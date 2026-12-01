@@ -1,38 +1,72 @@
 [
   {
     "id": "early-bird",
-    "name": { "vi": "Early Bird", "en": "Early Bird" },
-    "perks": { "vi": ["[copy needed]"], "en": ["[copy needed]"] },
+    "name": {
+      "vi": "Early Bird",
+      "en": "Early Bird"
+    },
+    "perks": {
+      "vi": [
+        "[copy needed]"
+      ],
+      "en": [
+        "[copy needed]"
+      ]
+    },
     "vip": false,
     "quantity": 100,
-    "saleStartsAt": "2027-02-08T20:00:00+07:00",
+    "saleStartsAt": "2027-01-09T20:00:00+07:00",
     "saleEndsAt": null,
     "opensAfter": null,
     "priceSteps": [
-      { "from": "2027-02-08T20:00:00+07:00", "priceVnd": 150000 }
+      {
+        "from": "2027-01-09T20:00:00+07:00",
+        "priceVnd": 150000
+      }
     ],
-    "source": "Price from Dex. Quantity and opening time proposed in docs/selling.md, 1 Dec 2026"
+    "source": "Price from Dex. Opens Sat 9 Jan 2027 20:00 per docs/selling.md (1 Dec 2026, after Dex said January). selling.md says 60 to 100 tickets; 100 here until Dex picks"
   },
   {
     "id": "standard",
-    "name": { "vi": "Standard", "en": "Standard" },
-    "perks": { "vi": ["[copy needed]"], "en": ["[copy needed]"] },
+    "name": {
+      "vi": "Standard",
+      "en": "Standard"
+    },
+    "perks": {
+      "vi": [
+        "[copy needed]"
+      ],
+      "en": [
+        "[copy needed]"
+      ]
+    },
     "vip": false,
     "quantity": null,
-    "saleStartsAt": "2027-02-08T20:00:00+07:00",
+    "saleStartsAt": "2027-01-09T20:00:00+07:00",
     "saleEndsAt": null,
     "opensAfter": "early-bird",
     "priceSteps": [
-      { "from": "2027-02-08T20:00:00+07:00", "priceVnd": 200000 },
-      { "from": "2027-03-29T00:00:00+07:00", "priceVnd": 250000 }
+      {
+        "from": "2027-01-09T20:00:00+07:00",
+        "priceVnd": 200000
+      },
+      {
+        "from": "2027-03-29T00:00:00+07:00",
+        "priceVnd": 250000
+      }
     ],
-    "source": "200k from Dex. The 250k step from 29 March is proposed in docs/selling.md, 1 Dec 2026"
+    "source": "200k from Dex, from when Early Bird runs out. The 250k step from 29 March is proposed in docs/selling.md, 1 Dec 2026"
   },
   {
     "id": "vip",
-    "name": { "vi": "VIP", "en": "VIP" },
+    "name": {
+      "vi": "VIP",
+      "en": "VIP"
+    },
     "perks": {
-      "vi": ["[copy needed]"],
+      "vi": [
+        "[copy needed]"
+      ],
       "en": [
         "Acrylic keychain of the mascot, 5 cm, printed both sides",
         "VIP pass: a printed plastic card on a lanyard",
@@ -50,8 +84,11 @@
     "saleEndsAt": null,
     "opensAfter": null,
     "priceSteps": [
-      { "from": "2027-02-08T20:00:00+07:00", "priceVnd": 400000 }
+      {
+        "from": "2027-02-08T20:00:00+07:00",
+        "priceVnd": 400000
+      }
     ],
-    "source": "Price, count and pack all proposed in docs/selling.md, 1 Dec 2026"
+    "source": "Opens Mon 8 Feb 2027 20:00 (third day of Tết). Price, count and pack proposed in docs/selling.md, 1 Dec 2026"
   }
 ]

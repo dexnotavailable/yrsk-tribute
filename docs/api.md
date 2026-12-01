@@ -75,7 +75,7 @@ The tier cards, in order.
     "nextPrice": null,
     "quantity": 100,
     "left": 87,
-    "saleStartsAt": "2027-02-08T13:00:00.000Z",
+    "saleStartsAt": "2027-01-09T13:00:00.000Z",
     "saleEndsAt": null,
     "opensAfter": null
 } ] }
@@ -324,7 +324,7 @@ The numbers the bot and the money screen need.
 
 ```json
 { "preview": true,
-  "showDate": "2027-04-11", "salesOpen": "2027-02-08T13:00:00.000Z",
+  "showDate": "2027-04-11", "salesOpen": "2027-01-09T13:00:00.000Z",
   "seatsTotal": 400, "targetTickets": 400,
   "ticketsSold": 124,
   "ticketsHeld": 6,

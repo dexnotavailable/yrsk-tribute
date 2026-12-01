@@ -6,7 +6,7 @@ import { openDb } from './db.ts';
 import { ApiError, consoleLogger, realClock, type Clock, type Core, type Logger } from './core.ts';
 import { allowedOrigins, serverPath, type Settings } from './settings.ts';
 import { createHandler, type Route } from './http.ts';
-import { readWincred, type SecretReader } from './secrets.ts';
+import { readSecret as defaultReadSecret, type SecretReader } from './secrets.ts';
 import { loadVenue, syncSeats, hall, type Layout } from './venue.ts';
 import { loadTiersFile, syncTiers, listTiers } from './tiers.ts';
 import { LoginLimiter, register, login, endSession, updateMe, resolveSession } from './accounts.ts';
@@ -56,7 +56,7 @@ export function createApp(opts: AppOptions): App {
   syncSeats(db, venue.seats);
   syncTiers(db, loadTiersFile(serverPath(settings.TIERS_FILE)));
 
-  const readSecret = opts.readSecret ?? readWincred;
+  const readSecret = opts.readSecret ?? defaultReadSecret;
   const secretCache = new Map<string, Promise<string | null>>();
   const getSecret = (ref: string) => {
     let p = secretCache.get(ref);

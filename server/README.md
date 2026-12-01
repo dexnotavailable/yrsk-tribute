@@ -46,7 +46,7 @@ Restart the server afterwards. Not made yet: making a key is left to Dex or the 
 
 ## Settings
 
-All settings live in [settings.json](settings.json). For values that belong to this PC only, such as the bank account number, make `settings.local.json` beside it with just the keys you change; it is never committed. An environment variable with the same name beats both. Paths are relative to this folder. Secrets are never written here, only `wincred://` references to Windows Credential Manager.
+All settings live in [settings.json](settings.json). For values that belong to this PC only, such as the bank account number, make `settings.local.json` beside it with just the keys you change; it is never committed. An environment variable with the same name beats both. Paths are relative to this folder. Secrets are never written here, only references: `wincred://name` for Windows Credential Manager, or `env://NAME` for an environment variable on a host that has no Credential Manager.
 
 | Setting | Today | What it does |
 |---|---|---|
@@ -81,7 +81,7 @@ All settings live in [settings.json](settings.json). For values that belong to t
 
 [config/tiers.json](config/tiers.json) is the list of tiers: name, perks, VIP or not, how many (`null` for no cap of its own), when on sale, which tier it waits for, and price steps by date. It is copied into the database on every start, so changing a price is: edit the file, restart. A tier removed from the file is switched off, never deleted.
 
-Seeded from [docs/selling.md](../docs/selling.md): Early Bird 150k (100 tickets), Standard 200k then 250k from 29 March (opens when Early Bird is gone), VIP 400k (40 packs), all opening Monday 8 Feb 2027 at 20:00. Early Bird 150k and Standard 200k are Dex's prices; the rest are proposals in that file and not final. Perk text in Vietnamese is `[copy needed]` until a person writes it.
+Seeded from [docs/selling.md](../docs/selling.md): Early Bird 150k opening Saturday 9 Jan 2027 at 20:00 (100 tickets; the plan says 60 to 100, so Dex picks), Standard 200k from when Early Bird is gone and 250k from 29 March, and VIP 400k (40 packs) opening Monday 8 Feb 2027 at 20:00. Early Bird 150k, Standard 200k and the January opening are Dex's calls; the rest are proposals in that file and not final. The preview's pretend clock sits just after the VIP drop, so all three can be tried. Perk text in Vietnamese is `[copy needed]` until a person writes it.
 
 ## How it is built
 
@@ -91,6 +91,7 @@ The default stack, unchanged: Node, TypeScript, SQLite. Choices inside it, and w
 - **TypeScript run directly by Node** (type stripping), no build step. `npm run typecheck` runs the compiler for checking only.
 - **A small router on `node:http`** instead of a framework: about 200 lines, and the SePay webhook needs the raw request bytes anyway.
 - **`node:test`** for tests. One runtime package: `qrcode`.
+- **Portable.** Hosting may move off Dex's PC (decided open, 1 Dec 2026). Nothing here needs Windows except reading `wincred://` secrets; on any other host, point the `*_REF` settings at `env://NAME` and the server runs as it is, with one SQLite file.
 
 Where things are:
 

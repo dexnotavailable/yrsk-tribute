@@ -1,4 +1,5 @@
-// Secrets come from Windows Credential Manager by reference: "wincred://name".
+// Secrets come by reference: "wincred://name" from Windows Credential Manager on Dex's PC, or
+// "env://NAME" from an environment variable on a host without Credential Manager.
 // The value travels from PowerShell to this process through a pipe, never as a command argument,
 // and is never logged.
 import { execFile, spawn } from 'node:child_process';
@@ -12,7 +13,14 @@ function nameFromRef(ref: string): string {
   return m[1];
 }
 
-/** Reads a secret. Answers null when no credential has that name. */
+/** Reads a secret by reference: wincred://name (Credential Manager) or env://NAME (an environment variable). */
+export const readSecret: SecretReader = async (ref) => {
+  const env = /^env:\/\/([A-Za-z_][A-Za-z0-9_]*)$/.exec(ref);
+  if (env) return process.env[env[1]] || null;
+  return readWincred(ref);
+};
+
+/** Reads a Credential Manager secret. Answers null when no credential has that name. */
 export const readWincred: SecretReader = (ref) => {
   const name = nameFromRef(ref);
   if (process.platform !== 'win32') return Promise.reject(new Error('Credential Manager exists only on Windows'));
