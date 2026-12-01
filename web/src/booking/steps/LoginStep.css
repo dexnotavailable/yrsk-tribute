@@ -1,0 +1,84 @@
+/* The log-in panel. The panel itself is `.slip` (../Field.css). */
+
+/* ---------- The two text tabs: one baseline, a 2 px Ink underline under the chosen one ---------- */
+.login__tabs {
+  display: flex;
+  gap: var(--s5);
+  margin-bottom: var(--s6);
+  border-bottom: var(--line) solid var(--rule);
+}
+
+.login__tab {
+  position: relative;
+  min-height: 44px;
+  padding: 0;
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: color var(--t-fade) var(--ease-out);
+}
+
+/* The underline sits on the row's hairline, covering it. */
+.login__tab::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(-1 * var(--line));
+  height: var(--line-strong);
+  background: var(--ink);
+  opacity: 0;
+  transition: opacity var(--t-fade) var(--ease-out);
+}
+
+.login__tab--on {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.login__tab--on::after {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .login__tab:not(.login__tab--on):hover {
+    color: var(--ink);
+  }
+}
+
+.login__tab:focus-visible {
+  outline-offset: 2px;
+}
+
+/* ---------- The ways in that wait for the domain ---------- */
+.login__social {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  margin-top: var(--s6);
+  padding-top: var(--s6);
+  border-top: var(--line) solid var(--rule);
+}
+
+.login__social .btn,
+.login__social .btn__face {
+  width: 100%;
+}
+
+/* Disabled, in the quiet button's frame: a hairline, no fill. */
+.login__social .btn:disabled .btn__face {
+  border-color: var(--rule);
+  background: transparent;
+  color: color-mix(in srgb, var(--ink) 50%, transparent);
+}
+
+.login__wait {
+  font-size: var(--text-xs);
+  line-height: 20px;
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+}
+
+/* ---------- Inside the booking strip ---------- */

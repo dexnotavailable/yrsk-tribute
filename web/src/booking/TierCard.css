@@ -1,0 +1,265 @@
+/*
+  A tier panel (theme 3). Flat Cloud, a --rule frame, square corners.
+  Five rows: name, price, perks, state, counter. On wide screens the rows
+  come from the list's grid (subgrid), so every panel shares them.
+*/
+.tiercard {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto auto 1fr auto;
+  row-gap: var(--s3);
+  padding: var(--s4);
+  border: var(--line) solid var(--rule);
+  background: var(--cloud);
+  color: var(--ink);
+}
+
+/* VIP: a 2 px Ink rule across the top edge, over the hairline. */
+.tiercard--vip::before {
+  content: '';
+  position: absolute;
+  top: calc(-1 * var(--line));
+  left: calc(-1 * var(--line));
+  right: calc(-1 * var(--line));
+  height: var(--line-strong);
+  background: var(--ink);
+}
+
+/* Tickets of this tier in the basket: the frame becomes 2 px Ink. Drawn over the hairline, so nothing shifts. */
+.tiercard::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--line));
+  border: var(--line-strong) solid var(--ink);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-fade) var(--ease-out);
+}
+
+.tiercard.is-mine::after {
+  opacity: 1;
+}
+
+/* ---- Name and price ---- */
+.tiercard__name {
+  font-family: var(--font-plain);
+  font-weight: 600;
+  font-size: var(--text-body);
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+
+.tiercard__price {
+  font-family: var(--font-loud);
+  font-weight: 650;
+  font-size: 1.75rem;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---- Perks ---- */
+.tiercard__perks {
+  display: grid;
+  gap: var(--s1);
+}
+
+.tiercard__perk {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.tiercard__tick {
+  flex: none;
+  align-self: center;
+}
+
+.tiercard__tick path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+  stroke-linecap: square;
+}
+
+/* ---- State ---- */
+.tiercard__state {
+  display: grid;
+  align-content: start;
+  gap: var(--s2);
+}
+
+.tiercard__left {
+  display: grid;
+  gap: var(--s2);
+}
+
+.tiercard__note {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+.tiercard__gone {
+  font-weight: 600;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+/* Tickets left: a 4 px flat bar, the share LEFT in Ink on Haze. */
+.tiercard__bar {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  background: var(--haze);
+}
+
+.tiercard__bar-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform-origin: left center;
+  transition: transform 600ms var(--ease-out);
+}
+
+/* ---- The counter: minus, number, plus, joined in one row ---- */
+.tiercard__foot {
+  min-height: 44px;
+}
+
+.tiercard__counter {
+  display: inline-flex;
+  align-items: stretch;
+}
+
+.tiercard__step,
+.tiercard__count {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: var(--line) solid var(--ink);
+}
+
+.tiercard__step {
+  background: var(--cloud);
+  color: var(--ink);
+  transition: background-color var(--t-fade) var(--ease-out);
+}
+
+/* The number shares its frame lines with the buttons beside it. */
+.tiercard__count {
+  margin-inline: calc(-1 * var(--line));
+  font-weight: 600;
+  font-size: var(--text-body);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  background: var(--cloud);
+  transition: background-color var(--t-fade) var(--ease-out);
+}
+
+.tiercard.is-mine .tiercard__count {
+  background: var(--marker);
+}
+
+.tiercard__step path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+@media (hover: hover) {
+  .tiercard__step:not(:disabled):hover {
+    background: color-mix(in srgb, var(--ink) 6%, var(--cloud));
+  }
+}
+
+.tiercard__step:active:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 10%, var(--cloud));
+}
+
+.tiercard__step:disabled {
+  cursor: not-allowed;
+  color: color-mix(in srgb, var(--ink) 35%, transparent);
+}
+
+.tiercard__step:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline-offset: 2px;
+}
+
+/* ---- Waiting: the whole panel in Haze, text at 65% ---- */
+.tiercard--not_yet {
+  background: var(--haze);
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+}
+
+.tiercard--not_yet .tiercard__tick path {
+  stroke: currentColor;
+}
+
+/* ---- Sold out, ended: the panel stays, its offer quietened ---- */
+.tiercard--sold_out .tiercard__price,
+.tiercard--ended .tiercard__price,
+.tiercard--sold_out .tiercard__perks,
+.tiercard--ended .tiercard__perks {
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+}
+
+/* ---- Phones: compact, so all three are reachable in a short scroll ---- */
+@media (max-width: 859px) {
+  .tiercard {
+    row-gap: var(--s2);
+  }
+
+  /* Name and price on one line; perks, state and counter under them. */
+  .tiercard {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: none;
+    column-gap: var(--s4);
+  }
+
+  .tiercard__name {
+    grid-column: 1;
+    align-self: baseline;
+  }
+
+  .tiercard__price {
+    grid-column: 1;
+    font-size: 1.5rem;
+  }
+
+  .tiercard__perks,
+  .tiercard__state {
+    grid-column: 1 / -1;
+  }
+
+  /* The counter sits on the right of the name and price, on the panel's right padding. */
+  .tiercard__foot {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+}
+
+/* ---- Wide: the list owns the rows ---- */
+@media (min-width: 860px) {
+  .tiercard {
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+    row-gap: var(--s4);
+    padding: var(--s6) var(--s5) var(--s5);
+  }
+
+  .tiercard__price {
+    font-size: 2.5rem;
+  }
+
+  .tiercard__foot {
+    margin-top: var(--s3);
+  }
+}

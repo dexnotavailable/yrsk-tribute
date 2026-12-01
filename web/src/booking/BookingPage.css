@@ -1,0 +1,141 @@
+/* The booking page frame. Phones first. Everything sits inside the content width, on the gutters. */
+.bk {
+  --bk-head: 56px; /* the site header on phones */
+  --bk-path: 68px; /* the path under it */
+  padding-top: var(--bk-head);
+  min-height: 100svh;
+  background: var(--paper);
+}
+
+/* With the stand-in label under the path on narrow screens, the strip is one line taller. */
+.bk[data-standin] {
+  --bk-path: 92px;
+}
+
+/* ---------- The path: stays in view under the header ---------- */
+.bk__top {
+  position: sticky;
+  top: var(--bk-head);
+  z-index: calc(var(--z-header) - 1);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  height: var(--bk-path);
+  padding: 0 var(--gutter);
+  background: var(--paper);
+}
+
+/* The hairline under the path shows only once something scrolls beneath it. */
+.bk__top::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--line);
+  background: var(--rule);
+  opacity: 0;
+  transition: opacity var(--t-fade) var(--ease-out);
+}
+
+.bk__top[data-scrolled]::after {
+  opacity: 1;
+}
+
+/* Narrow: a line of its own under the path, on the right gutter of the content width. */
+.bk__standin {
+  display: flex;
+  justify-content: flex-end;
+  width: min(100%, var(--content));
+  margin-top: var(--s1);
+}
+
+/* Wide: on the labels' baseline at the right end of the content width. */
+@media (min-width: 1100px) {
+  .bk__top > * {
+    grid-area: 1 / 1;
+  }
+
+  .bk__standin {
+    align-self: end;
+    width: min(100%, var(--content));
+    margin: 0 0 var(--s1); /* the row ends at the path's own bottom padding: this lands on the labels' baseline */
+    text-align: right;
+    line-height: 1;
+  }
+}
+
+/* ---------- The stage the strip slides across ---------- */
+.bk__stage {
+  position: relative;
+  /* As tall as the screen left under the path, so a slide never makes the page jump. */
+  min-height: calc(100svh - var(--bk-head) - var(--bk-path));
+  padding-bottom: calc(var(--bk-summary, 0px) + var(--s8));
+  overflow-x: clip;
+}
+
+.bk-panel {
+  padding: var(--s4) var(--gutter) 0;
+  outline: none;
+  will-change: transform;
+}
+
+.bk-panel > * {
+  max-width: var(--content);
+  margin-inline: auto;
+}
+
+/* The panel on its way out leaves the flow, so the arriving one sets the height. */
+.bk-panel--leaving {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+}
+
+/* Focus is moved to the step's heading after a slide, for screen readers: no ring for that. */
+.bk-panel:focus,
+.bk-panel [tabindex='-1']:focus {
+  outline: none;
+}
+
+/* ---------- Waiting for the first load ---------- */
+.bk__wait {
+  display: grid;
+  place-items: center;
+  min-height: calc(100svh - var(--bk-head) - var(--bk-path) - var(--s9));
+  padding: 0 var(--gutter);
+}
+
+.bk__start-failed {
+  width: 100%;
+  max-width: 440px;
+}
+
+@media (min-width: 700px) {
+  .bk {
+    --bk-path: 88px;
+  }
+
+  .bk[data-standin] {
+    --bk-path: 108px;
+  }
+
+  .bk-panel {
+    padding-top: var(--s7);
+  }
+}
+
+@media (min-width: 900px) {
+  .bk {
+    --bk-head: var(--bar);
+  }
+}
+
+@media (min-width: 1100px) {
+  .bk[data-standin] {
+    --bk-path: 88px;
+  }
+}

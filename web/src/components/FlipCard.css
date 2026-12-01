@@ -1,0 +1,27 @@
+/* A square that fills the width it is given. Flat: no frame, no shadow. */
+.flip {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  perspective: 1600px;
+}
+
+.flip__card {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.flip__side {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--haze);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* The face-up side starts turned away. Its turn is the flip itself, not a tilt. */
+.flip__side--up {
+  transform: rotateY(180deg);
+}

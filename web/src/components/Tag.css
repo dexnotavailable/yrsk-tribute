@@ -1,0 +1,36 @@
+/* A straight label in a hairline box. Square corners, no shadow. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--s1) var(--s3);
+  border: var(--line) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-plain);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.tag--pennant {
+  padding: 2px var(--s2);
+}
+
+.tag--haze {
+  background: var(--haze);
+}
+
+.tag--marker {
+  background: var(--marker);
+}
+
+.tag--dashed {
+  border-style: dashed;
+}
+
+.tag__content {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--s1);
+}

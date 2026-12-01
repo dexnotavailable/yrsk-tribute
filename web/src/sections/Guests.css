@@ -1,0 +1,65 @@
+/*
+  Two equal columns. From 900px the gap is the section grid's gap, so each
+  card covers exactly four of the twelve columns. On a phone the cards stay
+  side by side until each would be under 150px, then they stack.
+*/
+.guests__body {
+  container-type: inline-size;
+}
+
+.guests__cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s6) var(--s4);
+}
+
+@media (min-width: 900px) {
+  .guests__cards {
+    column-gap: var(--s5);
+  }
+}
+
+@container (max-width: 315px) {
+  .guests__cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.guests__label {
+  margin-top: var(--s4);
+  font-size: var(--text-body);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+/* ---------- Face down ---------- */
+.gcard-back {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  background: var(--sky);
+}
+
+.gcard-back__mark {
+  color: var(--cloud);
+  font-family: var(--font-loud);
+  font-size: 46cqmin;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- Face up ---------- */
+.gcard-front {
+  position: absolute;
+  inset: 0;
+  background: var(--haze); /* what shows if the picture fails */
+}
+
+.gcard-front img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

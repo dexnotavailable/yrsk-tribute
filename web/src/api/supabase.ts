@@ -1,0 +1,275 @@
+/*
+  The real back: the Supabase project, as docs/api.md describes.
+
+  Every call is a database function through `supabase.rpc(...)`. Logging in is
+  Supabase's own; it keeps the session in the browser and sends it with every
+  call. A refused call becomes an ApiError with the contract's code
+  (`error.message`), status (`error.code` "PT409" -> 409) and details
+  (`error.hint`, JSON text). A request that never got an answer becomes
+  'network' (status 0); an answer of the wrong shape becomes 'bad_response'.
+  So a failed request can never reach a screen looking like a success.
+
+  supabase-js is loaded with a dynamic import inside the factory, so it is
+  fetched only when this back is chosen. The address and the public key come
+  from index.ts (the site's config); they are never written here.
+*/
+import type { AuthError, RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
+import { createAuthFlag, type ApiClient, type SeatChange } from './client';
+import { ApiError } from './errors';
+import { ShapeError, shapes } from './shapes';
+import type { ApiErrorCode, SeatState, User } from './types';
+
+/** "Errors": every code the contract's table has. Anything else is reported as 'bad_response'. */
+const CONTRACT_CODES: ReadonlySet<string> = new Set<ApiErrorCode>([
+  'bad_request', 'login_needed', 'not_allowed', 'not_found', 'seat_taken', 'seat_blocked',
+  'tier_not_on_sale', 'tier_sold_out', 'too_many_seats', 'order_not_held', 'checked_in', 'not_queued',
+]);
+
+const SEAT_STATES: ReadonlySet<string> = new Set<SeatState>(['free', 'held', 'sold', 'blocked', 'mine']);
+
+/** "The seat map, live": ask `hall()` this often while the live connection is down. */
+const SEAT_FALLBACK_MS = 15_000;
+
+type PostgrestLikeError = { message?: unknown; details?: unknown; hint?: unknown; code?: unknown };
+
+function parseHint(hint: unknown): Record<string, unknown> {
+  if (typeof hint !== 'string' || hint.trim() === '') return {};
+  try {
+    const parsed: unknown = JSON.parse(hint);
+    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    return { hint };
+  }
+}
+
+/** A refused rpc call, as the contract's "Errors" section describes it. */
+function fromPostgrest(fn: string, error: PostgrestLikeError, httpStatus: number, loggedIn: boolean): ApiError {
+  const message = typeof error.message === 'string' ? error.message : '';
+  const pgCode = typeof error.code === 'string' ? error.code : '';
+  const devText = typeof error.details === 'string' && error.details ? error.details : message;
+  if (httpStatus === 0) return new ApiError(0, 'network', `No answer for ${fn}: ${message}`);
+
+  const fromCode = /^PT(\d{3})$/.exec(pgCode);
+  const status = fromCode ? Number(fromCode[1]) : httpStatus;
+  if (CONTRACT_CODES.has(message)) {
+    return new ApiError(status, message as ApiErrorCode, `${fn}: ${devText}`, parseHint(error.hint));
+  }
+  // "42501 means this role may not call it at all": logged out, that is a login; logged in, a refusal.
+  if (pgCode === '42501') {
+    return loggedIn
+      ? new ApiError(403, 'not_allowed', `${fn}: ${message}`)
+      : new ApiError(401, 'login_needed', `${fn}: ${message}`);
+  }
+  return new ApiError(status || 502, 'bad_response', `Unexpected error from ${fn} (HTTP ${httpStatus}, ${pgCode}): ${message}`, {
+    serverCode: pgCode,
+    serverMessage: message,
+  });
+}
+
+/** Supabase's own login errors, mapped to the site's codes. */
+function fromAuth(error: AuthError | Error, during: 'register' | 'login'): ApiError {
+  const code = 'code' in error && typeof error.code === 'string' ? error.code : '';
+  const status = 'status' in error && typeof error.status === 'number' ? error.status : 0;
+  const name = error.name;
+  const message = `Supabase auth (${during}): ${error.message}`;
+  if (name === 'AuthRetryableFetchError' || status === 0) return new ApiError(0, 'network', message);
+  switch (code) {
+    case 'invalid_credentials':
+      return new ApiError(400, 'wrong_login', message);
+    case 'user_already_exists':
+    case 'email_exists':
+      return new ApiError(422, 'email_taken', message);
+    case 'email_not_confirmed':
+      return new ApiError(400, 'confirm_email', message);
+    case 'over_request_rate_limit':
+    case 'over_email_send_rate_limit':
+    case 'over_sms_send_rate_limit':
+      return new ApiError(429, 'too_many_attempts', message);
+    case 'weak_password':
+      return new ApiError(422, 'bad_request', message, { field: 'password' });
+    case 'email_address_invalid':
+    case 'email_address_not_authorized':
+      return new ApiError(400, 'bad_request', message, { field: 'email' });
+    case 'validation_failed':
+      return new ApiError(400, 'bad_request', message, { field: /password/i.test(error.message) ? 'password' : 'email' });
+  }
+  if (name === 'AuthWeakPasswordError') return new ApiError(422, 'bad_request', message, { field: 'password' });
+  if (status === 429) return new ApiError(429, 'too_many_attempts', message);
+  return new ApiError(status || 502, 'bad_response', message, { serverCode: code });
+}
+
+/** Supabase's own storage key for the session, so the first `isLoggedIn()` can answer before the library has loaded. */
+function hasSavedSession(url: string): boolean {
+  try {
+    const ref = new URL(url).hostname.split('.')[0] ?? '';
+    return typeof localStorage !== 'undefined' && localStorage.getItem(`sb-${ref}-auth-token`) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function createSupabaseClient(url: string, publishableKey: string): ApiClient {
+  const auth = createAuthFlag(hasSavedSession(url));
+
+  const ready: Promise<SupabaseClient> = import('@supabase/supabase-js').then(({ createClient }) => {
+    const sb = createClient(url, publishableKey);
+    sb.auth.onAuthStateChange((_event, session) => {
+      // Never call back into supabase from inside this callback (it holds a lock): tell listeners on the next turn.
+      setTimeout(() => auth.set(session !== null), 0);
+    });
+    return sb;
+  });
+
+  async function client(): Promise<SupabaseClient> {
+    try {
+      return await ready;
+    } catch (err) {
+      throw new ApiError(0, 'network', `Could not load supabase-js: ${(err as Error)?.message ?? String(err)}`);
+    }
+  }
+
+  async function rpc<T>(fn: string, check: (value: unknown, at: string) => T, args?: Record<string, unknown>): Promise<T> {
+    const sb = await client();
+    let answer: { data: unknown; error: PostgrestLikeError | null; status: number };
+    try {
+      answer = await sb.rpc(fn, args);
+    } catch (err) {
+      throw new ApiError(0, 'network', `No answer for ${fn}: ${(err as Error)?.message ?? String(err)}`);
+    }
+    if (answer.error) {
+      const error = fromPostgrest(fn, answer.error, answer.status, auth.get());
+      // The session ran out or was ended elsewhere: forget it here, so the screens show "log in".
+      if (error.code === 'login_needed' && auth.get()) void sb.auth.signOut({ scope: 'local' });
+      throw error;
+    }
+    try {
+      return check(answer.data, fn);
+    } catch (err) {
+      if (err instanceof ShapeError) throw new ApiError(answer.status || 200, 'bad_response', `Answer from ${fn} has the wrong shape: ${err.message}`);
+      throw err;
+    }
+  }
+
+  const me = async (): Promise<User> => (await rpc('me', shapes.user)).user;
+
+  async function signedIn(during: 'register' | 'login', hasSession: boolean): Promise<User> {
+    if (!hasSession) throw new ApiError(400, 'confirm_email', `Supabase auth (${during}): no session until the email is confirmed`);
+    auth.set(true);
+    return me();
+  }
+
+  return {
+    serverTime: () => rpc('server_time', shapes.serverTime),
+    tiers: async () => (await rpc('list_tiers', shapes.tiers)).tiers,
+    hall: () => rpc('hall', shapes.hall),
+    progress: () => rpc('progress', shapes.progress),
+
+    watchSeats(onChange: SeatChange): () => void {
+      let stopped = false;
+      let channel: RealtimeChannel | null = null;
+      let timer: ReturnType<typeof setInterval> | null = null;
+
+      const askHall = async () => {
+        try {
+          const hall = await rpc('hall', shapes.hall);
+          if (!stopped) hall.seats.forEach((seat) => onChange(seat.id, seat.state, seat.holdExpiresAt));
+        } catch {
+          // A missed look is not a failure: the next one is 15 seconds away.
+        }
+      };
+      const startFallback = () => {
+        if (timer === null && !stopped) timer = setInterval(() => void askHall(), SEAT_FALLBACK_MS);
+      };
+      const stopFallback = () => {
+        if (timer !== null) clearInterval(timer);
+        timer = null;
+      };
+
+      startFallback(); // until the live channel says it is up
+      void client().then(
+        (sb) => {
+          if (stopped) return;
+          channel = sb
+            .channel(`seats-${Math.random().toString(36).slice(2)}`)
+            .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'seats' }, (payload) => {
+              const row = payload.new as Record<string, unknown>;
+              const id = row.id;
+              const state = row.state;
+              const expires = row.hold_expires_at;
+              if (typeof id !== 'string' || typeof state !== 'string' || !SEAT_STATES.has(state)) return;
+              onChange(id, state as SeatState, typeof expires === 'string' ? expires : null);
+            })
+            .subscribe((status) => {
+              if (stopped) return;
+              if (status === 'SUBSCRIBED') {
+                stopFallback();
+                void askHall(); // catch up on anything missed while it was down
+              } else {
+                startFallback(); // CHANNEL_ERROR, TIMED_OUT, CLOSED
+              }
+            });
+        },
+        () => undefined, // supabase-js did not load: the fallback keeps going (and will fail the same way)
+      );
+
+      return () => {
+        stopped = true;
+        stopFallback();
+        const ch = channel;
+        channel = null;
+        if (ch) void ready.then((sb) => sb.removeChannel(ch));
+      };
+    },
+
+    async register(input) {
+      const sb = await client();
+      const { data, error } = await sb.auth.signUp({ email: input.email.trim(), password: input.password });
+      if (error) throw fromAuth(error, 'register');
+      // With "Confirm email" on, an existing email answers with a user that has no identities and no session.
+      if (!data.session && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        throw new ApiError(422, 'email_taken', 'Supabase auth (register): that email already has an account');
+      }
+      return signedIn('register', data.session !== null);
+    },
+
+    async login(input) {
+      const sb = await client();
+      const { data, error } = await sb.auth.signInWithPassword({ email: input.email.trim(), password: input.password });
+      if (error) throw fromAuth(error, 'login');
+      return signedIn('login', data.session !== null);
+    },
+
+    async logout() {
+      try {
+        const sb = await client();
+        const { error } = await sb.auth.signOut({ scope: 'local' });
+        if (error) await sb.auth.signOut({ scope: 'local' });
+      } finally {
+        auth.set(false);
+      }
+    },
+
+    isLoggedIn: auth.get,
+    subscribeAuth: auth.subscribe,
+    me,
+    updateMe: async (patch) =>
+      (await rpc('update_me', shapes.user, { p_name: patch.name ?? null, p_phone: patch.phone ?? null })).user,
+
+    createOrder: async (input) =>
+      (
+        await rpc('place_order', shapes.order, {
+          p_buyer: input.buyer,
+          p_items: input.items,
+          p_source: input.source ?? null,
+        })
+      ).order,
+    getOrder: async (code) => (await rpc('get_order', shapes.order, { p_code: code })).order,
+    cancelOrder: async (code) => (await rpc('cancel_order', shapes.order, { p_code: code })).order,
+    testPay: async (code) => (await rpc('test_pay', shapes.order, { p_code: code })).order,
+    requestPaymentCheck: () => rpc('request_payment_check', shapes.paymentCheck),
+    myOrders: async () => (await rpc('my_orders', shapes.orders)).orders,
+    myTickets: async () => (await rpc('my_tickets', shapes.tickets)).tickets,
+    renameTicket: async (id, holderName) =>
+      (await rpc('rename_ticket', shapes.ticket, { p_ticket_id: id, p_holder_name: holderName })).ticket,
+  };
+}

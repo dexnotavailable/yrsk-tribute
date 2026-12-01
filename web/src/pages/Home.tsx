@@ -32,14 +32,21 @@ function chooseOpening(): OpeningMode {
   return getPrefs().seenOpening ? 'returning' : 'first';
 }
 
+/** Preview helper: ?arrive=full | quick plays the page assembling with no opening in front of it. */
+function forcedArrival(): 'full' | 'quick' | null {
+  const value = new URLSearchParams(location.search).get('arrive');
+  return value === 'full' || value === 'quick' ? value : null;
+}
+
 function removeBootScreen(): void {
   document.getElementById('boot')?.remove();
 }
 
 export function Home() {
   const lessMotion = useReducedMotion() ?? false;
-  const [mode] = useState<OpeningMode>(chooseOpening);
-  const [stage, setStage] = useState<'opening' | 'assembling' | 'done'>(mode === 'none' ? 'done' : 'opening');
+  const [forced] = useState(forcedArrival);
+  const [mode] = useState<OpeningMode>(() => (forced ? 'none' : chooseOpening()));
+  const [stage, setStage] = useState<'opening' | 'assembling' | 'done'>(mode === 'none' && !forced ? 'done' : 'opening');
   const [ready, setReady] = useState(false);
 
   // The heavy things load behind the white screen.
@@ -61,6 +68,13 @@ export function Home() {
   useEffect(() => {
     if (mode === 'none') removeBootScreen();
   }, [mode]);
+
+  // Preview helper (?arrive=): start assembling shortly after load.
+  useEffect(() => {
+    if (!forced) return;
+    const timer = window.setTimeout(() => setStage('done'), 300);
+    return () => window.clearTimeout(timer);
+  }, [forced]);
 
   // A returning visitor never clicked "continue", so the first touch anywhere unlocks the music.
   useEffect(() => {
@@ -94,7 +108,7 @@ export function Home() {
     };
   }, [stage]);
 
-  const arrival = mode === 'none' || lessMotion ? 'none' : mode === 'first' ? 'full' : 'quick';
+  const arrival = lessMotion ? 'none' : (forced ?? (mode === 'none' ? 'none' : mode === 'first' ? 'full' : 'quick'));
   const play = stage !== 'opening';
 
   return (

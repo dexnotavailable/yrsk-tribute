@@ -1,0 +1,121 @@
+/*
+  A thin flat bar. Haze track, Ink fill, square ends, hairline ticks.
+  Labels sit under their ticks while there is room (container 560px and up);
+  narrower, the ticks keep a short name and the rewards become rows.
+*/
+.fillbar {
+  container-type: inline-size;
+  width: 100%;
+}
+
+.fillbar__bar {
+  position: relative;
+  padding-block: var(--s2); /* room for the ticks to stand above and below */
+}
+
+.fillbar__track {
+  position: relative;
+  height: 12px;
+  overflow: hidden;
+  background: var(--haze);
+}
+
+.fillbar__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+}
+
+/* A hairline across the bar, a little taller than it, so it reads on the fill too. */
+.fillbar__tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--line);
+  background: color-mix(in srgb, var(--ink) 50%, transparent);
+  transition: background-color var(--t-fade) var(--ease-out);
+}
+
+.fillbar__tick.is-reached {
+  background: var(--ink);
+}
+
+/* ---- Labels under the ticks ---- */
+.fillbar__labels {
+  display: grid;
+  margin-top: var(--s3);
+}
+
+.fillbar__label {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  min-width: 0;
+  max-width: calc(var(--room) * 100% - var(--s4));
+  margin-left: calc(var(--at) * 100%);
+  color: color-mix(in srgb, var(--ink) 50%, transparent);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  transition: color var(--t-fade) var(--ease-out);
+}
+
+.fillbar__label.is-reached,
+.fillbar__row.is-reached {
+  color: var(--ink);
+}
+
+.fillbar__label-name,
+.fillbar__row-name {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fillbar__label .copy-needed,
+.fillbar__row .copy-needed {
+  white-space: normal;
+}
+
+/* ---- The list: read out always, seen only when narrow ---- */
+.fillbar__list {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@container (max-width: 559px) {
+  .fillbar__label-note {
+    display: none;
+  }
+
+  .fillbar__list {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: var(--s6) 0 0;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+
+  .fillbar__row {
+    display: grid;
+    grid-template-columns: 5.5em 1fr;
+    gap: var(--s4);
+    align-items: baseline;
+    padding-block: var(--s3);
+    border-top: var(--line) solid var(--rule);
+    color: color-mix(in srgb, var(--ink) 50%, transparent);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    transition: color var(--t-fade) var(--ease-out);
+  }
+
+  .fillbar__row:last-child {
+    border-bottom: var(--line) solid var(--rule);
+  }
+}

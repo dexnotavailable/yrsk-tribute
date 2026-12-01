@@ -1,0 +1,205 @@
+/*
+  The opening screen. White, nearly colourless, one thing to look at.
+  The grid copies the boot screen in index.html (#boot) exactly, so the
+  loading line sits in the identical spot when this takes over.
+*/
+.opening {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-opening);
+  background: #fff;
+  color: var(--plum);
+  display: grid;
+  grid-template-rows: 1fr auto 0.34fr;
+  justify-items: center;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.opening:focus,
+.opening:focus-visible {
+  outline: none; /* the dialog itself is not a control */
+}
+
+.opening[data-ready='true'] {
+  cursor: pointer;
+}
+
+/* Logo and switches, centred in the space above the line. */
+.opening__stage {
+  grid-row: 1;
+  align-self: stretch;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s8);
+  padding: var(--s5) var(--gutter) 0;
+}
+
+/* The stacked logo. Height is capped too, so a short screen still fits. */
+.opening__logo {
+  --logo-w: min(62vw, 400px, 34vh * 1.266);
+  position: relative;
+  width: var(--logo-w);
+  aspect-ratio: 1493.6 / 1179.6;
+  flex: none;
+}
+
+@media (max-height: 700px) {
+  .opening__stage {
+    gap: var(--s7);
+  }
+}
+
+@media (min-width: 900px) {
+  .opening__logo {
+    /* Smaller than the phone's share of the screen: on a wide screen the white around it is the point. */
+    --logo-w: min(25vw, 360px, 32vh * 1.266);
+  }
+}
+
+.opening__letter {
+  position: absolute;
+}
+
+.opening__letter-toss,
+.opening__letter-toss svg {
+  width: 100%;
+  height: 100%;
+}
+
+.opening__letter-toss svg {
+  overflow: visible;
+}
+
+/* Two switches, stacked; each track sits on the centre line. */
+.opening__switches {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s4);
+  width: min(100%, 340px);
+}
+
+.opening__switch-row {
+  width: 100%;
+}
+
+.opening__switch.switch {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: var(--s3);
+  width: 100%;
+}
+
+.opening__switch .switch__mark--before {
+  justify-self: end;
+}
+
+.opening__switch .switch__mark--after {
+  justify-self: start;
+}
+
+.opening__switch--music .switch__mark {
+  color: var(--plum);
+}
+
+.opening__lang {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  font-family: var(--font-plain);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: var(--leading-body);
+  white-space: nowrap;
+}
+
+.opening__lang--en {
+  color: var(--lang-en);
+}
+
+.opening__lang--vi {
+  color: var(--lang-vi);
+}
+
+.opening__lang svg,
+.opening__switch--music svg {
+  flex: none;
+}
+
+/* The line at the bottom: the loading line, then "continue", in one spot. */
+.opening__line {
+  grid-row: 2;
+  display: grid;
+  height: 48px; /* the boot line: 14px string + 10px gap + one 24px line of text */
+  justify-items: center;
+}
+
+.opening__loading,
+.opening__continue {
+  grid-area: 1 / 1;
+}
+
+/* An exact copy of #boot .boot-line, so the hand-over does not move a pixel. */
+.opening__loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  font: 500 15px/1.6 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  white-space: nowrap;
+}
+
+.opening__loading svg {
+  width: 72px;
+  height: 14px;
+  overflow: visible;
+}
+
+.opening__loading path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* The words land on the same baseline as the loading words. */
+.opening__continue {
+  align-self: end;
+  margin-bottom: -10px;
+  padding: 10px var(--s5);
+  font-family: var(--font-plain);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: 0.01em;
+  color: var(--plum);
+  white-space: nowrap;
+}
+
+.opening__continue-words {
+  display: block;
+}
+
+/* The Sky pours in from where the visitor clicked. */
+.opening__disc {
+  position: fixed;
+  border-radius: 50%;
+  background: var(--sky);
+  pointer-events: none;
+  transform: scale(0);
+}
+
+/* The loading line gives way to "continue". */
+.opening__loading {
+  transition: opacity 150ms var(--ease-out);
+}
+
+.opening__loading[data-hidden='true'] {
+  opacity: 0;
+}

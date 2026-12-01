@@ -1,7 +1,8 @@
 .preview {
   position: fixed;
   left: 0;
-  bottom: 14px;
+  /* --bk-summary is the height of booking's bottom bar, when there is one. */
+  bottom: calc(var(--bk-summary, 0px) + 14px);
   z-index: var(--z-preview);
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
   font-size: 0.75rem;
@@ -11,10 +12,10 @@
 
 .preview__tab {
   padding: 3px 10px 4px 8px;
-  border: 1.5px dashed var(--ink);
+  border: var(--line) solid var(--rule);
   border-left: 0;
-  background: var(--paper);
-  font-weight: 600;
+  background: var(--cloud);
+  font-weight: 500;
   min-height: 28px;
 }
 
@@ -27,9 +28,7 @@
   gap: 10px;
   padding: 12px;
   border: var(--line) solid var(--ink);
-  border-radius: var(--cut);
-  background: var(--paper);
-  box-shadow: var(--shadow-x) var(--shadow-y) 0 var(--ink);
+  background: var(--cloud);
 }
 
 .preview__note {
@@ -44,7 +43,7 @@
 .preview__action {
   min-height: 32px;
   padding: 2px 8px;
-  border: 1.5px solid var(--ink);
+  border: var(--line) solid var(--ink);
   background: var(--cloud);
   text-align: left;
 }
@@ -67,4 +66,11 @@
 .preview__range input {
   width: 100%;
   accent-color: var(--ink);
+}
+
+/* Wide screens: sit just above the bottom cinema bar, clear of the date written in it. */
+@media (min-width: 900px) {
+  .preview {
+    bottom: calc(max(var(--bar), var(--bk-summary, 0px)) + 14px);
+  }
 }

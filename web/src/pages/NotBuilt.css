@@ -1,14 +1,18 @@
+/* A page that is not built yet: one line and the way back, on the left gutter of the content width. */
 .not-built {
   min-height: 100svh;
   display: grid;
   align-content: center;
   justify-items: start;
   gap: var(--s6);
-  padding: calc(var(--bar) + var(--s8)) var(--gutter) var(--s9);
+  padding: calc(var(--bar) + var(--s8)) max(var(--gutter), (100% - var(--content)) / 2) var(--s9);
   background: var(--paper);
 }
 
 .not-built__line {
+  font-family: var(--font-soft);
+  font-weight: 400;
   font-size: var(--text-xl);
+  line-height: var(--leading-tight);
   max-width: 22ch;
 }

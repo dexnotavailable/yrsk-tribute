@@ -1,0 +1,39 @@
+.seats__body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* The paragraph carries the big size, so the trim measures the figures themselves. */
+.seats__count {
+  font-family: var(--font-loud);
+  font-size: var(--text-3xl);
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  /* The box starts at the top of the figures, level with the heading's capitals. */
+  text-box: trim-both cap alphabetic;
+}
+
+.seats__numbers .copy-needed {
+  font-size: 0.32em;
+  letter-spacing: 0;
+  vertical-align: 0.4em;
+}
+
+.seats__unit {
+  margin-left: var(--s3);
+  font-size: var(--text-lg);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.seats__bar {
+  width: 100%;
+  margin-top: var(--s7);
+}
+
+.seats__sample {
+  margin-top: var(--s5);
+}

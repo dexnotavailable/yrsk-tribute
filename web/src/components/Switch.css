@@ -1,8 +1,15 @@
-/* FOUNDATION STUB styles. The Opening builder replaces these. */
+/*
+  The iPhone-style switch, flat: no shadow, a thin outline on the knob. It makes no
+  assumption about the background: it sits on white (the opening), Night
+  (the header on wide screens) and Sky (the header on phones).
+  The pixel sizes here must match GEOMETRY in Switch.tsx.
+*/
 .switch {
   --w: 60px;
   --h: 36px;
+  --k: 30px; /* knob */
   --pad: 3px;
+  --stretch: 6px;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -11,40 +18,107 @@
 .switch--sm {
   --w: 44px;
   --h: 26px;
+  --k: 22px;
   --pad: 2px;
+  --stretch: 5px;
   gap: 6px;
 }
 
 .switch__track {
   position: relative;
+  flex: none;
   width: var(--w);
   height: var(--h);
   border-radius: 999px;
-  background: #c9c6cf;
-  flex: none;
+  touch-action: manipulation;
+}
+
+/* The touch target is at least 44 x 44, even when the pill is smaller. */
+.switch__track::before {
+  content: '';
+  position: absolute;
+  inset: min(0px, (var(--h) - 44px) / 2) min(0px, (var(--w) - 44px) / 2);
+}
+
+.switch__track:focus-visible {
+  border-radius: 999px;
+}
+
+.switch__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
 }
 
 .switch__knob {
   position: absolute;
   top: var(--pad);
   left: var(--pad);
-  width: calc(var(--h) - 2 * var(--pad));
-  height: calc(var(--h) - 2 * var(--pad));
-  border-radius: 50%;
-  background: #fff;
-  transition: transform 220ms var(--ease-back);
+  width: var(--k);
+  height: var(--k);
 }
 
-.switch[data-checked='true'] .switch__knob {
-  transform: translateX(calc(var(--w) - var(--h)));
+/* Each layer is one flat shape (two caps and a strip), faded as a group. */
+.switch__layer {
+  position: absolute;
+  inset: 0;
+}
+
+.switch__layer--ring {
+  opacity: 0.22;
+}
+
+.switch__cap,
+.switch__mid {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--k);
+  height: var(--k);
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.switch__mid {
+  left: calc(var(--k) / 2);
+  width: var(--stretch);
+  border-radius: 0;
+  transform-origin: left center;
+}
+
+/* The white face sits 1 px inside the outline. */
+.switch__layer--fill .switch__cap {
+  top: 1px;
+  left: 1px;
+  width: calc(var(--k) - 2px);
+  height: calc(var(--k) - 2px);
+  background: #fff;
+}
+
+.switch__layer--fill .switch__mid {
+  top: 1px;
+  height: calc(var(--k) - 2px);
+  background: #fff;
 }
 
 .switch__mark {
   display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-plain);
   opacity: 0.35;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
   transition: opacity var(--t-fade) var(--ease-out);
 }
 
 .switch__mark[data-active='true'] {
   opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch__mark {
+    transition-duration: 120ms;
+  }
 }

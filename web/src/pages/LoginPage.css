@@ -1,0 +1,41 @@
+/* /dang-nhap: the log-in panel on its own page, centred in the content column. */
+.login-page {
+  min-height: 100svh;
+  padding: calc(56px + var(--s8)) var(--gutter) var(--s9);
+  background: var(--paper);
+}
+
+.login-page__as {
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 20px;
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+}
+
+.login-page__name {
+  margin-top: var(--s2);
+  font-family: var(--font-soft);
+  font-weight: 400;
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+
+.login-page__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  margin-top: var(--s6);
+}
+
+.login-page__actions .btn,
+.login-page__actions .btn__face {
+  width: 100%;
+  text-align: center;
+}
+
+@media (min-width: 900px) {
+  .login-page {
+    padding-top: calc(var(--bar) + var(--s9));
+  }
+}

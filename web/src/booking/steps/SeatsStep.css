@@ -1,0 +1,122 @@
+/*
+  Step 3. The map takes the screen from under the heading down to the
+  frame's bottom bar.
+*/
+.seats-step {
+  /* What sits above and below the map. The frame publishes its own sizes
+     (--bk-head, --bk-path on .bk, --bk-summary measured on <html>); the
+     numbers after the commas are used when it does not. */
+  --seats-header: var(--bk-head, var(--bar)); /* the page header */
+  --seats-path: var(--bk-path, 68px); /* the step path under it */
+  --seats-panel-top: var(--s4); /* the frame panel's own top padding */
+  --seats-bottom: var(--bk-summary, 130px); /* the frame's bar: chosen seats and pay */
+}
+
+@media (min-width: 700px) {
+  .seats-step {
+    --seats-panel-top: var(--s7);
+  }
+}
+
+@media (min-width: 900px) {
+  .seats-step {
+    --seats-bottom: var(--bk-summary, 96px);
+  }
+}
+
+/* The step fills the screen between the path and the bar; the map takes what the heading leaves. */
+.seats-step {
+  display: flex;
+  flex-direction: column;
+  height: calc(100svh - var(--seats-header) - var(--seats-path) - var(--seats-panel-top) - var(--seats-bottom));
+  min-height: 300px;
+}
+
+/* Heading on the left gutter, legend on the right one, on one baseline. */
+.seats-step__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s2) var(--s5);
+  padding-bottom: var(--s4);
+}
+
+.seats-step__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--s4);
+}
+
+.seats-step__heading {
+  font-family: var(--font-soft);
+  font-weight: 400;
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+}
+
+.seats-step__standin {
+  font-size: var(--text-xs);
+  line-height: 20px;
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+}
+
+.seats-step__map {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 200px;
+}
+
+.seats-step__center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--gutter);
+}
+
+.seats-step__notes {
+  position: absolute;
+  top: var(--s3);
+  left: var(--s3);
+  right: var(--s3);
+  z-index: 4;
+  display: grid;
+  justify-items: center;
+  gap: var(--s3);
+  pointer-events: none;
+}
+
+.seats-step__notes > * {
+  width: 100%;
+  max-width: 440px;
+  pointer-events: auto;
+}
+
+/* Phones: the path above already names the step, so the heading is for screen readers
+   only, and the map runs edge to edge so every finger-width counts. */
+@media (max-width: 699.98px) {
+  .seats-step__title {
+    display: contents;
+  }
+
+  .seats-step__heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .seats-step__head {
+    padding-bottom: var(--s3);
+  }
+
+  .seats-step__map {
+    margin-inline: calc(-1 * var(--gutter));
+    border-block: var(--line) solid var(--rule);
+  }
+}

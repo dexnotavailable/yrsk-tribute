@@ -1,0 +1,113 @@
+/*
+  A labelled text box: the label above in Inter 500, a square input with an
+  Ink hairline frame, a hint under it, and the error in Coral when there is one.
+*/
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.field__label {
+  font-family: var(--font-plain);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--ink);
+}
+
+.field__input {
+  width: 100%;
+  height: 52px;
+  margin: 0;
+  padding: 0 var(--s4);
+  border: var(--line) solid var(--ink);
+  border-radius: 0;
+  background: var(--cloud);
+  color: var(--ink);
+  font-family: var(--font-plain);
+  font-size: var(--text-body); /* 17px: phones do not zoom in */
+  font-weight: 400;
+  line-height: 1.2;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: border-color var(--t-fade) var(--ease-out);
+}
+
+/* Focus: the frame becomes 2 px, drawn inside the same box, so nothing shifts. */
+.field__input:focus-visible {
+  outline: var(--line-strong) solid var(--ink);
+  outline-offset: calc(-1 * var(--line-strong));
+}
+
+.field--error .field__input {
+  border-color: var(--coral);
+}
+
+.field--error .field__input:focus-visible {
+  outline-color: var(--coral);
+}
+
+.field__hint,
+.field__error {
+  font-size: var(--text-xs);
+  line-height: 20px;
+}
+
+.field__hint {
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+}
+
+.field__error {
+  color: var(--coral);
+  font-weight: 500;
+}
+
+/* ---------- The form panel ----------
+   Shared by the log-in panel and the details panel: a plain Cloud panel with a
+   hairline frame, centred in the content column. */
+.slip {
+  width: 100%;
+  max-width: 440px;
+  margin-inline: auto;
+  padding: var(--s6) var(--s5);
+  border: var(--line) solid var(--rule);
+  background: var(--cloud);
+}
+
+.slip__heading {
+  font-family: var(--font-soft);
+  font-weight: 400;
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+  color: var(--ink);
+  margin-bottom: var(--s6);
+}
+
+.slip__heading:focus {
+  outline: none; /* focus lands here after a slide, for screen readers only */
+}
+
+.slip__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+}
+
+.slip__submit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  margin-top: var(--s6);
+}
+
+.slip__submit .btn,
+.slip__submit .btn__face {
+  width: 100%;
+}
+
+@media (min-width: 480px) {
+  .slip {
+    padding: var(--s7) var(--s6) var(--s6);
+  }
+}

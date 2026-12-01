@@ -1,6 +1,6 @@
 /*
-  The button: a thick paper tab with a hard shadow. Pressing drops it onto
-  its shadow; letting go springs it back. A busy button cannot be pressed twice.
+  The button: a flat, square block (see Button.css). A busy button cannot be
+  pressed twice.
 */
 import type { MouseEvent, ReactNode } from 'react';
 import { Link } from 'wouter';
@@ -11,7 +11,7 @@ type Common = {
   /** 'marker' is the one main action on a screen. */
   tone?: 'marker' | 'paper' | 'ink';
   size?: 'lg' | 'md' | 'sm';
-  /** A very small turn, so it looks placed by hand. Degrees. */
+  /** No longer used: nothing on the site is tilted (theme 3). Kept so old callers still compile. */
   tilt?: number;
   className?: string;
   'data-layer'?: string;
@@ -35,9 +35,9 @@ type AsLink = Common & {
 export type ButtonProps = AsButton | AsLink;
 
 export function Button(props: ButtonProps) {
-  const { children, tone = 'paper', size = 'md', tilt = 0, className } = props;
+  const { children, tone = 'paper', size = 'md', className } = props;
   const classes = ['btn', `btn--${tone}`, `btn--${size}`, className].filter(Boolean).join(' ');
-  const style = tilt ? { rotate: `${tilt}deg` } : undefined;
+  const style = undefined;
   const face = <span className="btn__face">{children}</span>;
 
   if (props.href !== undefined) {

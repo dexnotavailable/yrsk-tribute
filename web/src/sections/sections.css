@@ -1,0 +1,60 @@
+/*
+  The frame every section below the poster shares (theme 3).
+
+  Phones and tablets: one column on the gutter, heading above content.
+  900px and up: a 12-column grid inside --content, gap --s5. The heading
+  takes columns 1-4, the content columns 5-12. A section that needs the
+  width (the programme) runs its content under the heading across all 12.
+  Every section has the same vertical padding and one full-width hairline
+  above it. Sections do not animate in.
+*/
+.sections {
+  background: var(--paper);
+}
+
+.sec {
+  position: relative;
+  padding: var(--s9) var(--gutter);
+}
+
+.sec + .sec {
+  border-top: var(--line) solid var(--rule);
+}
+
+.sec__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--s7);
+  max-width: var(--content);
+  margin-inline: auto;
+}
+
+.sec__head,
+.sec__body {
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .sec {
+    padding-block: var(--s10);
+    scroll-margin-top: var(--bar);
+  }
+
+  .sec__inner {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--s5);
+    row-gap: var(--s8);
+  }
+
+  .sec__head {
+    grid-column: 1 / 5;
+  }
+
+  .sec__body {
+    grid-column: 5 / 13;
+  }
+
+  .sec__body--full {
+    grid-column: 1 / 13;
+  }
+}

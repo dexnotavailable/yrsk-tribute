@@ -1,0 +1,44 @@
+/*
+  Rows between hairlines. From 900px each row is an 8-column grid that
+  matches the section grid: title in the first 3 columns, sentence in the last 5.
+*/
+.know__fact {
+  display: grid;
+  gap: var(--s2);
+  padding-block: var(--s5);
+  border-top: var(--line) solid var(--rule);
+}
+
+.know__fact:last-child {
+  border-bottom: var(--line) solid var(--rule);
+}
+
+.know__title {
+  font-family: var(--font-plain);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.know__body {
+  max-width: var(--measure);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+
+@media (min-width: 900px) {
+  .know__fact {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    column-gap: var(--s5);
+    align-items: baseline;
+    padding-block: var(--s6);
+  }
+
+  .know__title {
+    grid-column: 1 / 4;
+  }
+
+  .know__body {
+    grid-column: 4 / 9;
+  }
+}

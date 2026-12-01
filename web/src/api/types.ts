@@ -1,0 +1,246 @@
+/*
+  The shapes the backend sends and accepts, for the calls the public site uses.
+  Copied from docs/api.md (the Server lane's contract, "Backend API (Supabase)").
+  Field names and which fields can be null follow it exactly; each type names
+  the heading it comes from. If the contract changes, change this file first
+  (and shapes.ts, which checks real answers against it) and let the compiler
+  point at every screen that has to follow.
+*/
+
+/** "The basics": text shown to buyers comes in both languages. "[copy needed]" means nobody has written it yet. */
+export type LocalText = { vi: string; en: string };
+
+/** "me()": `stats` is the bot's account. Every registered person is a buyer; staff roles are given by hand. */
+export type Role = 'buyer' | 'door' | 'admin' | 'stats';
+
+// ---------------------------------------------------------------------------
+// For everyone, no login
+// ---------------------------------------------------------------------------
+
+/** "server_time()": the database's clock, pretend (in preview) or real. Use `now` for countdowns, never the phone's clock. */
+export type ServerTime = { now: string; preview: boolean };
+
+/** "list_tiers()": where a tier stands right now. */
+export type TierStatus = 'not_yet' | 'on_sale' | 'sold_out' | 'ended';
+
+/** "list_tiers()": the next price step, for the price clock. */
+export type NextPrice = { priceVnd: number; from: string };
+
+/** "list_tiers()": one tier card. */
+export type Tier = {
+  id: string;
+  name: LocalText;
+  perks: { vi: string[]; en: string[] };
+  vip: boolean;
+  status: TierStatus;
+  /** Whole đồng. */
+  priceVnd: number;
+  nextPrice: NextPrice | null;
+  quantity: number | null;
+  /** Honest number still free in this tier; null when the tier has no cap of its own. */
+  left: number | null;
+  saleStartsAt: string;
+  saleEndsAt: string | null;
+  /** Id of a tier this one waits for (Standard waits for Early Bird). */
+  opensAfter: string | null;
+};
+
+/** "list_tiers()" answer. */
+export type TiersResponse = { tiers: Tier[] };
+
+/** "hall()": one floor of the hall and its rows, front to back. */
+export type HallLevel = { id: string; rows: string[] };
+
+/** "hall()": the layout. While `standIn` is true the site must say the map is a stand-in. `width`, `height` frame every seat. */
+export type HallLayout = {
+  id: string;
+  name: string;
+  standIn: boolean;
+  width: number;
+  height: number;
+  levels: HallLevel[];
+};
+
+/** "hall()": a seat's state. `mine` means it is in your own live order or tickets. */
+export type SeatState = 'free' | 'held' | 'sold' | 'blocked' | 'mine';
+
+/**
+ * "hall()": one seat. `x`, `y` are its centre in layout units: one seat is 10
+ * units wide, the stage is above y = 0, bigger y is further back.
+ */
+export type Seat = {
+  id: string;
+  level: string;
+  block: string;
+  row: string;
+  number: number;
+  x: number;
+  y: number;
+  /** For priced blocks later; null today, any tier works with any seat. */
+  zone: string | null;
+  state: SeatState;
+  /** "The seat map, live": a `held` seat whose hold has passed counts as free. Null unless held. */
+  holdExpiresAt: string | null;
+};
+
+/** "hall()" answer. */
+export type Hall = { layout: HallLayout; seats: Seat[] };
+
+/** "progress()": the seats-sold bar on the front page. */
+export type Progress = { seatsTotal: number; ticketsSold: number; preview: boolean };
+
+// ---------------------------------------------------------------------------
+// Logging in
+// ---------------------------------------------------------------------------
+
+/** "me()": `name` and `phone` are null until given; the first booking fills them in. `id` is a uuid. */
+export type User = {
+  id: string;
+  email: string;
+  role: Role;
+  name: string | null;
+  phone: string | null;
+  createdAt: string;
+};
+
+/** "Logging in", Register: `auth.signUp({ email, password })`. */
+export type RegisterInput = { email: string; password: string };
+
+/** "Logging in", Log in: `auth.signInWithPassword({ email, password })`. */
+export type LoginInput = { email: string; password: string };
+
+/** "update_me(p_name, p_phone)": either or both. */
+export type UpdateMeInput = { name?: string; phone?: string };
+
+/** "me()" and "update_me()" answer. */
+export type UserResponse = { user: User };
+
+// ---------------------------------------------------------------------------
+// Booking
+// ---------------------------------------------------------------------------
+
+/** "place_order()", `p_buyer`: one name (a nickname is fine), phone and email for the whole order. */
+export type Buyer = { name: string; phone: string; email: string };
+
+/** "place_order()", `p_items`: one seat, and the tier it is bought at. */
+export type OrderItemInput = { tierId: string; seatId: string };
+
+/** "place_order()": `items` 1 to 10 seats (`p_items`); `source` the `?from=` tag (`p_source`). */
+export type CreateOrderInput = {
+  buyer: Buyer;
+  items: OrderItemInput[];
+  source?: string;
+};
+
+/** "place_order()", Order: where an order stands. */
+export type OrderStatus = 'held' | 'paid' | 'expired' | 'cancelled';
+
+/**
+ * "place_order()", Order: how to pay. `accountNumber`, `accountName` and
+ * `qrImageUrl` are null until the ticket account is filled into the settings.
+ * `testPay` is true only in preview.
+ */
+export type Payment = {
+  bankName: string;
+  bankCode: string;
+  accountNumber: string | null;
+  accountName: string | null;
+  amountVnd: number;
+  /** The transfer note: the order code alone. */
+  note: string;
+  qrImageUrl: string | null;
+  testPay: boolean;
+};
+
+/** "my_tickets()", Ticket: where a ticket stands. */
+export type TicketStatus = 'held' | 'valid' | 'released' | 'cancelled';
+
+/** "my_tickets()", Ticket: the seat part. */
+export type TicketSeat = { id: string; level: string; row: string; number: number };
+
+/** "my_tickets()", Ticket: the tier part. */
+export type TicketTier = { id: string; name: LocalText; vip: boolean };
+
+/**
+ * "my_tickets()", Ticket. `code` exists only on `valid` tickets (null
+ * otherwise). The site draws the QR from `code` (see `ticketQrSvg` in qr.ts).
+ */
+export type Ticket = {
+  id: number;
+  orderCode: string;
+  seat: TicketSeat;
+  tier: TicketTier;
+  priceVnd: number;
+  holderName: string;
+  status: TicketStatus;
+  code: string | null;
+  checkedInAt: string | null;
+};
+
+/** "place_order()", Order: tickets inside an order have the same shape as Ticket. */
+export type OrderTicket = Ticket;
+
+/** "place_order()", Order. `payment` is there while held or expired, null once paid or cancelled. */
+export type Order = {
+  /** The order code, also the transfer note. */
+  code: string;
+  status: OrderStatus;
+  buyer: Buyer;
+  totalVnd: number;
+  createdAt: string;
+  holdExpiresAt: string;
+  paidAt: string | null;
+  tickets: OrderTicket[];
+  payment: Payment | null;
+};
+
+/** "place_order()", "get_order()", "cancel_order()", "test_pay()" answer. */
+export type OrderResponse = { order: Order };
+
+/** "my_orders()" answer, newest first. */
+export type OrdersResponse = { orders: Order[] };
+
+/** "my_tickets()" answer. */
+export type TicketsResponse = { tickets: Ticket[] };
+
+/** "rename_ticket()" answer. */
+export type TicketResponse = { ticket: Ticket };
+
+/** "request_payment_check()" answer. Either way, keep watching the order. */
+export type PaymentCheck =
+  | { requested: true }
+  | { requested: false; reason: 'no_waiting_order' | 'too_soon' };
+
+// ---------------------------------------------------------------------------
+// Errors
+// ---------------------------------------------------------------------------
+
+/**
+ * "Errors": every code in the contract's errors table, plus the ones only the
+ * site makes (marked). The site shows its own words for each code.
+ */
+export type ApiErrorCode =
+  | 'bad_request'
+  | 'login_needed'
+  | 'not_allowed'
+  | 'not_found'
+  | 'seat_taken'
+  | 'seat_blocked'
+  | 'tier_not_on_sale'
+  | 'tier_sold_out'
+  | 'too_many_seats'
+  | 'order_not_held'
+  | 'checked_in'
+  | 'not_queued'
+  /** The site's own, from Supabase's login: wrong email or password. */
+  | 'wrong_login'
+  /** The site's own, from Supabase's login: that email already has an account. */
+  | 'email_taken'
+  /** The site's own, from Supabase's login: its rate limits. */
+  | 'too_many_attempts'
+  /** The site's own, from Supabase's login: the email must be confirmed before logging in. */
+  | 'confirm_email'
+  /** The site's own: the request never got an answer (offline, backend down, blocked). Status 0. */
+  | 'network'
+  /** The site's own: an answer came back that is not the contract's shape (or a code this file does not know). */
+  | 'bad_response';

@@ -1,24 +1,15 @@
+/*
+  The button: a flat, square block. No shadow, no tilt.
+  'marker' is the one main action on a screen: solid Ink on light grounds,
+  solid Paper on Night. 'paper' is the quiet one: a hairline frame.
+  Pressing it gives a little (a small scale), and it comes back.
+*/
 .btn {
-  position: relative;
   display: inline-block;
-  isolation: isolate;
   text-decoration: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
   cursor: pointer;
-  /* Room for the shadow, so neighbours do not sit on it. */
-  margin: 0 var(--shadow-x) var(--shadow-y) 0;
-}
-
-/* The hard shadow: a flat Ink copy of the face, down and to the right. It never moves. */
-.btn::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--ink);
-  border-radius: var(--cut);
-  transform: translate(var(--shadow-x), var(--shadow-y));
 }
 
 .btn__face {
@@ -27,51 +18,55 @@
   justify-content: center;
   gap: 0.5em;
   min-height: 52px;
-  padding: 0 1.5em;
+  padding: 0 1.75em;
   border: var(--line) solid var(--ink);
-  border-radius: var(--cut);
-  background: var(--paper);
+  background: transparent;
   color: var(--ink);
   font-family: var(--font-plain);
-  font-weight: 700;
+  font-weight: 600;
   font-size: var(--text-body);
   line-height: 1.2;
+  letter-spacing: 0.005em;
   white-space: nowrap;
-  /* Letting go: spring back with a small overshoot. */
-  transition: transform var(--t-release) var(--ease-back);
+  transition:
+    transform var(--t-release) var(--ease-out),
+    background-color var(--t-fade) var(--ease-out),
+    color var(--t-fade) var(--ease-out);
 }
 
-.btn--marker .btn__face {
-  background: var(--marker);
-}
-
+/* The main action. */
+.btn--marker .btn__face,
 .btn--ink .btn__face {
   background: var(--ink);
   color: var(--paper);
 }
 
 .btn--lg .btn__face {
-  min-height: 62px;
-  padding: 0 2.1em;
-  font-size: 1.25rem;
+  min-height: 60px;
+  padding: 0 2.4em;
+  font-size: 1.125rem;
 }
 
 .btn--sm .btn__face {
   min-height: 44px;
-  padding: 0 1em;
+  padding: 0 1.1em;
   font-size: var(--text-sm);
 }
 
 @media (hover: hover) {
-  .btn:hover .btn__face {
-    transform: translate(-1px, -2px);
+  .btn--marker:hover .btn__face,
+  .btn--ink:hover .btn__face {
+    background: color-mix(in srgb, var(--ink) 86%, var(--sky));
+  }
+
+  .btn--paper:hover .btn__face {
+    background: color-mix(in srgb, var(--ink) 6%, transparent);
   }
 }
 
-/* Pressing: straight down onto the shadow, fast. */
 .btn:active .btn__face,
 .btn[aria-busy='true'] .btn__face {
-  transform: translate(var(--shadow-x), var(--shadow-y));
+  transform: scale(0.97);
   transition: transform var(--t-press) var(--ease-out);
 }
 
@@ -79,17 +74,37 @@
   cursor: progress;
 }
 
+.btn[aria-busy='true'] .btn__face {
+  opacity: 0.72;
+}
+
 .btn:disabled {
   cursor: not-allowed;
 }
 
 .btn:disabled .btn__face {
-  background: var(--haze);
-  color: color-mix(in srgb, var(--ink) 55%, transparent);
+  border-color: transparent;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  color: color-mix(in srgb, var(--ink) 46%, transparent);
   transform: none;
 }
 
-/* On the Night screen an Ink shadow would vanish, so the thickness is Deep sky. */
-.on-night .btn::before {
-  background: var(--deep-sky);
+/* On the Night screen the main action turns light, and the quiet one gets a light frame. */
+.on-night .btn--marker .btn__face,
+.on-night .btn--ink .btn__face {
+  border-color: var(--paper);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.on-night .btn--paper .btn__face {
+  border-color: var(--paper);
+  color: var(--paper);
+}
+
+@media (hover: hover) {
+  .on-night .btn--marker:hover .btn__face,
+  .on-night .btn--ink:hover .btn__face {
+    background: var(--cloud);
+  }
 }

@@ -1,0 +1,128 @@
+/*
+  The receipt panel: flat Cloud, a --rule frame, square corners.
+  Every row runs edge to edge inside the panel's padding, and the rows are
+  divided by --rule hairlines. Labels: Inter 500, 14 px, Ink at 65%.
+  Values: Inter 500/600, tabular figures, right-aligned.
+*/
+.receipt {
+  --receipt-pad: var(--s4);
+  width: 100%;
+  max-width: 480px;
+  padding: var(--s5) var(--receipt-pad);
+  border: var(--line) solid var(--rule);
+  background: var(--cloud);
+  color: var(--ink);
+}
+
+@media (min-width: 700px) {
+  .receipt {
+    --receipt-pad: var(--s6);
+    padding-block: var(--s6);
+  }
+}
+
+.receipt__rule {
+  margin: 0;
+  border: 0;
+  border-top: var(--line) solid var(--rule);
+}
+
+/* ---- What is printed on the panel (shared by the pay and done steps) ---- */
+.slip__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s4);
+  padding-bottom: var(--s4);
+}
+
+/* The step heading inside the panel (its own class: .slip__heading belongs to the details and login forms). */
+.receipt__heading {
+  font-size: var(--text-xl);
+  color: var(--ink);
+}
+
+/* One table row: label left, value right, a hairline underneath. */
+.slip__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s4);
+  min-height: 44px;
+  padding: var(--s3) 0;
+  border-top: var(--line) solid var(--rule);
+}
+
+.slip__label {
+  flex: none;
+  font-weight: 500;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+}
+
+.slip__value {
+  min-width: 0;
+  font-weight: 500;
+  font-size: var(--text-body);
+  line-height: 1.4;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.slip__code-value {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* A ticket: seat and tier on the left, the price (or the holder) on the right. */
+.slip__ticket {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s3);
+  min-width: 0;
+}
+
+.slip__seat {
+  flex: none;
+  min-width: 3em;
+  font-weight: 600;
+  font-size: var(--text-body);
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.slip__tier {
+  font-weight: 500;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+}
+
+.slip__total {
+  align-items: baseline;
+  padding-block: var(--s4);
+}
+
+.slip__total .slip__label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.slip__total-value {
+  font-weight: 650;
+  font-size: var(--text-xl);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A line of plain text across the whole row (the no-refund line). */
+.slip__text {
+  padding: var(--s3) 0;
+  border-top: var(--line) solid var(--rule);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}

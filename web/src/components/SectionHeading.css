@@ -1,0 +1,18 @@
+.section-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s4);
+}
+
+.section-heading__text {
+  color: var(--ink);
+  font-size: var(--text-2xl);
+  line-height: 1.1;
+  /* The box starts at the top of the capitals, so the heading lines up with the first rule beside it. */
+  text-box: trim-both cap alphabetic;
+}
+
+.on-night .section-heading__text {
+  color: var(--paper);
+}

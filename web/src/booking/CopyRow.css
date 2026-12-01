@@ -1,0 +1,94 @@
+/*
+  A copy row: label | value | copy button, on one baseline, a hairline above.
+  The button column has a fixed width in every row, so all values end on one edge.
+*/
+.copyrow {
+  display: grid;
+  /* The label takes what the value leaves; the value breaks only between words. */
+  grid-template-columns: minmax(0, 1fr) auto 4.75em;
+  align-items: baseline;
+  column-gap: var(--s3);
+  min-height: 44px;
+  padding: var(--s1) 0;
+  border-top: var(--line) solid var(--rule);
+}
+
+.copyrow__label {
+  align-self: center;
+  font-weight: 500;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+}
+
+.copyrow__value {
+  align-self: center;
+  min-width: 0;
+  font-weight: 500;
+  font-size: var(--text-body);
+  line-height: 1.4;
+  text-align: right;
+  overflow-wrap: break-word;
+  font-variant-numeric: tabular-nums;
+}
+
+.copyrow__action {
+  align-self: center;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* The transfer note: the one emphasised row. */
+.copyrow--important .copyrow__value {
+  font-weight: 650;
+  font-size: var(--text-lg);
+  letter-spacing: 0.01em;
+}
+
+/* Its label is long and the value large: the label takes its own line, the value and button sit under it. */
+.copyrow--important {
+  padding-top: var(--s3);
+}
+
+.copyrow--important .copyrow__label {
+  grid-column: 1 / -1;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.copyrow--important .copyrow__value {
+  grid-column: 2;
+}
+
+/* "Chép" / "Đã chép": a small text button, 44 px tall to tap. */
+.copyrow__btn {
+  display: grid;
+  justify-items: end;
+  align-items: center;
+  min-height: 44px;
+  min-width: 100%;
+  padding: 0;
+  font-weight: 600;
+  font-size: var(--text-xs);
+  line-height: 1;
+  color: var(--deep-sky);
+  text-decoration: underline;
+  text-decoration-thickness: var(--line);
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+
+.copyrow__btn[data-copied] {
+  color: var(--ink);
+  text-decoration-color: transparent;
+}
+
+/* Both words share one cell, so the button keeps its width when the word changes. */
+.copyrow__btn-text {
+  grid-area: 1 / 1;
+  transition: opacity var(--t-fade) var(--ease-out);
+}
+
+.copyrow__btn-text[data-shown='false'] {
+  opacity: 0;
+}

@@ -1,0 +1,372 @@
+/*
+  The poster. Sizes are in em of the giant letters wherever they belong to
+  the composition, so the whole picture scales as one. The composition hangs
+  from one point (.poster__comp, the block's centre); everything else is
+  placed from there.
+*/
+.poster {
+  --row: 0.86em; /* must match ROW in TitleCopy.tsx */
+  position: relative;
+  background: var(--sky);
+  color: var(--ink);
+  overflow: clip;
+}
+
+/* Hidden from the very first paint until the arrival reaches each piece. */
+.poster[data-stage='waiting'] [data-arrive] {
+  opacity: 0;
+}
+
+/* ---------- The composition (both sizes) ---------- */
+
+.poster__field {
+  position: relative;
+}
+
+.poster__comp {
+  position: absolute;
+  left: var(--ax);
+  top: var(--ay);
+  width: 0;
+  height: 0;
+}
+
+.poster__layer {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+/* The block of rows, turned -45 degrees about its centre (inline transform). */
+.poster__block,
+.poster__turned {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+
+.poster__turned {
+  transform: rotate(180deg);
+}
+
+.title {
+  font-family: var(--font-loud);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+  color: var(--cloud);
+  user-select: none;
+}
+
+.title__row {
+  position: absolute;
+  height: var(--row);
+  line-height: 0.86;
+  white-space: nowrap;
+}
+
+.title__ink {
+  display: inline-block;
+}
+
+.title__glyph {
+  position: relative;
+}
+
+.title__glyph[data-hidden='true'] {
+  visibility: hidden;
+}
+
+/* A music bar: Cloud white, as wide as the letter's stem, growing out of its flat top. */
+.title__bar {
+  position: absolute;
+  background: var(--cloud);
+  transform: scaleY(0);
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+
+/* The two lines in Ink on the same diagonal: above the block at its start, below it at its end. */
+.poster__kicker,
+.poster__band {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.poster__kicker {
+  left: var(--kicker-x);
+  top: -0.1em;
+}
+
+.poster__band {
+  left: var(--band-x);
+  top: calc(4 * var(--row) + 0.1em);
+}
+
+.poster__kicker span,
+.poster__band span {
+  position: absolute;
+  left: 0;
+  display: block;
+  width: max-content;
+  max-width: 1px; /* one word per line: "Yorushika / Tribute", "kodomare / band" */
+  font-family: var(--font-loud);
+  font-weight: 600;
+  font-size: 0.4em;
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  white-space: normal;
+  overflow-wrap: normal;
+}
+
+.poster__kicker span {
+  bottom: 0;
+}
+
+.poster__band span {
+  top: 0;
+}
+
+/* Tiny quiet lines, turned the other way (+45 degrees on the page), near the top right.
+   The holder is placed in em of the giant letters; the lines inside have their own size. */
+.poster__notes-at {
+  position: absolute;
+  left: var(--notes-x);
+  top: var(--notes-y);
+  width: 0;
+  height: 0;
+}
+
+.poster__notes {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s5);
+  font-family: var(--font-soft);
+  font-weight: 400;
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  color: var(--ink);
+  white-space: nowrap;
+  transform: rotate(90deg) translateY(-100%);
+  transform-origin: 0 0;
+}
+
+.poster__note {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+/* ---------- The character ---------- */
+
+.poster__mascot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: calc(var(--mrows, 2.5) * var(--row));
+  aspect-ratio: 796.3 / 1024;
+  transform: translate(calc(-50% + var(--mdx)), calc(-50% + var(--mdy)));
+}
+
+.poster__mascot-arrive,
+.mascot,
+.mascot__drawing,
+.mascot__drawing svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.mascot__drawing svg {
+  display: block;
+  max-width: none;
+  overflow: visible;
+}
+
+/* No drawing on this machine: a plain outline holds the place. */
+.mascot__standin {
+  position: absolute;
+  inset: 4% 8% 2%;
+  border: var(--line) solid var(--ink);
+  background: var(--cloud);
+}
+
+/* ---------- Under the composition ---------- */
+
+.poster__actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.poster__buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s4);
+}
+
+.poster__button {
+  display: inline-block;
+}
+
+.poster__programme {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--s2);
+  font-family: var(--font-plain);
+  font-weight: 500;
+  font-size: var(--text-sm);
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+
+@media (hover: hover) {
+  .poster__programme:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* ---------- Wide screens: cinema ---------- */
+
+.poster--wide {
+  --fh: calc(100svh - 2 * var(--bar));
+  height: 100svh;
+  min-height: 560px;
+  padding: var(--bar) 0;
+}
+
+.poster--wide .poster__frame {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.poster--wide .poster__field {
+  flex: 1;
+  font-size: min(7vw, calc(var(--fh) * 0.132));
+  --ax: 50%;
+  --ay: 49%; /* a little above centre, so the turned "G" stays clear of the booking button */
+  --mrows: 3; /* on a wide frame the character can stand a little taller */
+  --mdx: 0.32em;
+  --mdy: 0.02em;
+  --kicker-x: 0.06em;
+  --band-x: 2.5em;
+  --notes-x: 4.7em;
+  --notes-y: 0.42em;
+}
+
+.poster--wide .poster__actions {
+  padding: 0 var(--gutter) var(--s6);
+}
+
+/* The bottom cinema bar: date and time left, venue right. */
+.poster__bottom {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--bar);
+}
+
+.poster__bottom-bar {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s5);
+  padding: 0 var(--gutter);
+  background: var(--night);
+  color: var(--paper);
+  font-family: var(--font-plain);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+/* ---------- Phones: the screen is the poster ---------- */
+
+.poster--phone {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--header-h, 56px);
+}
+
+.poster--phone .poster__frame {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.poster--phone .poster__field {
+  flex: none;
+  font-size: min(21vw, calc((100svh - 56px - 170px) / 6.3));
+  height: 6.3em;
+  --ax: calc(var(--gutter) + 2.72em);
+  --ay: 3.15em;
+  --mdx: 0.32em;
+  --mdy: 0.02em;
+  --kicker-x: 1.1em;
+  --band-x: 0.2em;
+  /* No room at the top right of a phone: the lines go to the lower left, where the
+     reference keeps its other small text. */
+  --notes-x: calc(-0.22em - 68px); /* the lines stack 68 px deep and end clear of the turned G */
+  --notes-y: 1.95em;
+}
+
+.poster--phone .poster__notes {
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.poster--phone .poster__actions {
+  margin-top: auto;
+  /* The bottom step clears the preview tab in the corner. */
+  padding: var(--s5) var(--gutter) var(--s8);
+  align-items: stretch;
+}
+
+.poster--phone .poster__buttons {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--s3);
+}
+
+.poster--phone .poster__button,
+.poster--phone .poster__button .btn {
+  display: block;
+}
+
+.poster--phone .poster__programme {
+  align-self: center;
+}
+
+/* Tablets in portrait still get the phone poster, centred, with a button a hand can cover. */
+@media (min-width: 600px) and (max-width: 899.98px) {
+  .poster--phone .poster__field {
+    font-size: min(15vw, calc((100svh - 56px - 170px) / 6.3));
+    --ax: 50%;
+  }
+  .poster--phone .poster__actions {
+    align-self: center;
+    width: min(100%, 26rem);
+  }
+}

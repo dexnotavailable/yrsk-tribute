@@ -1,0 +1,33 @@
+/* A flat Cloud panel with a 2 px Coral bar down its left edge; the words in Ink, the action a text link on the right. */
+.failure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--s4);
+  padding: var(--s3) var(--s4);
+  border: var(--line) solid var(--rule);
+  border-left: var(--line-strong) solid var(--coral);
+  background: var(--cloud);
+  color: var(--ink);
+  text-align: left;
+}
+
+.failure__text {
+  font-size: var(--text-xs);
+  line-height: 22px;
+}
+
+.failure__action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: -11px;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 22px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}

@@ -1,0 +1,45 @@
+.holdbar {
+  display: grid;
+  gap: var(--s2);
+}
+
+.holdbar__line {
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.holdbar__time {
+  display: inline-block;
+  min-width: 3.2em;
+  margin-inline: 0.25em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: color 600ms var(--ease-out);
+}
+
+.holdbar--low .holdbar__time {
+  color: var(--coral);
+}
+
+/* A 4 px flat bar: Ink draining over Haze; Coral under two minutes. */
+.holdbar__track {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  background: var(--haze);
+}
+
+.holdbar__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--ink);
+  transform-origin: left center;
+  transition:
+    transform 1s linear,
+    background-color 600ms var(--ease-out);
+  will-change: transform;
+}
+
+.holdbar--low .holdbar__fill {
+  background: var(--coral);
+}

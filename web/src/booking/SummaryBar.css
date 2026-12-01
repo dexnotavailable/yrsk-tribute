@@ -1,0 +1,198 @@
+/* The bar at the bottom: flat Paper, one hairline on top. Phones first. */
+.summary {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: calc(var(--z-header) - 2);
+  background: var(--paper);
+  border-top: var(--line) solid var(--rule);
+  padding: var(--s3) var(--gutter) calc(var(--s3) + env(safe-area-inset-bottom, 0px));
+  will-change: transform;
+}
+
+.summary__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'chosen chosen'
+    'back act';
+  align-items: center;
+  column-gap: var(--s4);
+  row-gap: var(--s3);
+  max-width: var(--content);
+  margin-inline: auto;
+}
+
+/* ---------- What is chosen: one line of chips that scrolls sideways ---------- */
+.summary__chosen {
+  grid-area: chosen;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.summary__chosen::-webkit-scrollbar {
+  display: none;
+}
+
+.summary__row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.summary__row:empty {
+  display: none;
+}
+
+.summary__chip {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 var(--s3);
+  font-family: var(--font-plain);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+/* Tier chips: a hairline frame. */
+.summary__chip--tier {
+  border: var(--line) solid var(--ink);
+}
+
+/* Seat chips: yours, so a flat Marker fill. */
+.summary__chip--seat {
+  min-width: 48px;
+  justify-content: center;
+  border: var(--line) solid var(--marker);
+  background: var(--marker);
+  font-weight: 600;
+}
+
+.summary__more {
+  flex: none;
+  font-size: var(--text-xs);
+  font-weight: 400;
+  line-height: 32px;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+}
+
+/* ---------- Back, total, the one button ---------- */
+.summary__back {
+  grid-area: back;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: -6px;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.summary__act {
+  grid-area: act;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s4);
+}
+
+.summary__total {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+  text-align: right;
+}
+
+.summary__total-word {
+  font-size: var(--text-xs);
+  font-weight: 400;
+  line-height: 20px;
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+}
+
+.summary__total-sum {
+  font-family: var(--font-plain);
+  font-size: 1.375rem;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.summary__act .btn {
+  flex: none;
+}
+
+.summary .btn--lg .btn__face {
+  min-height: 52px;
+  padding: 0 var(--s6);
+  font-size: var(--text-body);
+}
+
+/* Wide: one line. Chosen on the left gutter; back, total and the button on the right one. */
+@media (min-width: 900px) {
+  .summary {
+    padding-top: var(--s4);
+    padding-bottom: calc(var(--s4) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .summary__inner {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'chosen back act';
+    column-gap: var(--s6);
+  }
+
+  .summary__act {
+    gap: var(--s6);
+  }
+
+  .summary__back {
+    margin-block: 0;
+  }
+
+  .summary__total-sum {
+    font-size: 1.75rem;
+  }
+
+  .summary .btn--lg .btn__face {
+    min-height: 56px;
+    padding: 0 var(--s7);
+  }
+}
+
+/* Narrowest phones: "back" moves up beside the chips so the total and the button keep their room. */
+@media (max-width: 379.98px) {
+  .summary__inner {
+    grid-template-areas:
+      'chosen back'
+      'act act';
+  }
+
+  .summary__act {
+    justify-content: space-between;
+  }
+
+  .summary__total {
+    align-items: flex-start;
+    text-align: left;
+  }
+}

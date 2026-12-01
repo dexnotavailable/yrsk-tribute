@@ -1,0 +1,329 @@
+/*
+  The chart. Sizes inside `.chart` are sheet pixels at zoom 1 (one seat cell
+  is 40 px); the zoom library scales the whole thing. Lines and labels that
+  must stay readable change in four steps with the zoom (`data-detail` on
+  `.chart`: tiny, small, comfy, big), so a hairline stays about 1 screen px.
+*/
+
+.seatmap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.seatmap__viewport {
+  cursor: grab;
+}
+
+.seatmap__viewport:active {
+  cursor: grabbing;
+}
+
+/* --- The sheet ------------------------------------------------------------------------ */
+
+.chart {
+  position: relative;
+  --seat-line: 1.25px;
+  --sheet-line: 1.25px;
+  --letter: 17px;
+  --stage-text: 20px;
+  --level-text: 17px;
+  --hatch: 1.25px;
+}
+
+.chart[data-detail='tiny'] {
+  --seat-line: 3.5px;
+  --sheet-line: 3.5px;
+  --letter: 40px;
+  --stage-text: 48px;
+  --level-text: 40px;
+  --hatch: 3px;
+}
+
+.chart[data-detail='small'] {
+  --seat-line: 2px;
+  --sheet-line: 2px;
+  --letter: 26px;
+  --stage-text: 30px;
+  --level-text: 26px;
+  --hatch: 2px;
+}
+
+.chart[data-detail='big'] {
+  --seat-line: 1px;
+  --sheet-line: 1px;
+  --letter: 14px;
+  --stage-text: 16px;
+  --level-text: 14px;
+  --hatch: 1px;
+}
+
+.chart__sheet {
+  position: absolute;
+  background: var(--cloud);
+  border: var(--sheet-line) solid color-mix(in srgb, var(--ink) 18%, transparent);
+  pointer-events: none;
+}
+
+.chart__stage {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-plain);
+  font-weight: 500;
+  font-size: var(--stage-text);
+  line-height: 1;
+  pointer-events: none;
+}
+
+.chart__row,
+.chart__level {
+  position: absolute;
+  white-space: nowrap;
+  pointer-events: none;
+  line-height: 1;
+  font-family: var(--font-plain);
+  font-weight: 500;
+}
+
+.chart__row {
+  translate: -50% -50%;
+  font-size: var(--letter);
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+}
+
+/* Level names start on the first seat column's left edge. */
+.chart__level {
+  translate: 0 -50%;
+  font-size: var(--level-text);
+  color: var(--ink);
+}
+
+/* --- Seats --------------------------------------------------------------------------- */
+
+.seat {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 48px;
+  padding: 0;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.chart[data-pick='off'] .seat,
+.seat[aria-disabled='true'] {
+  cursor: inherit;
+}
+
+.seat:focus-visible {
+  outline: none;
+}
+
+.seat__square {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  background-color: var(--cloud);
+  border: var(--seat-line) solid var(--ink);
+  font-family: var(--font-plain);
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  transition: background-color 160ms var(--ease-out);
+}
+
+.seat__square[data-still] {
+  transition: none;
+}
+
+.seat__number {
+  visibility: hidden;
+}
+
+.chart[data-numbers='on'] .seat__number {
+  visibility: visible;
+}
+
+/* Yours: a flat Marker fill inside the Ink frame. */
+.seat[data-look='yours'] .seat__square,
+.seat[data-look='mine'] .seat__square {
+  background-color: var(--marker);
+}
+
+/* Taken: a quiet flat Haze fill with a fine diagonal hatch, no frame. Held, sold and blocked all look the same. */
+.seat[data-look='taken'] .seat__square {
+  border-color: transparent;
+  background-color: var(--haze);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--ink) 22%, transparent) 0 var(--hatch),
+    transparent var(--hatch) 6px
+  );
+}
+
+.seat[data-look='taken'] .seat__number {
+  visibility: hidden;
+}
+
+@media (hover: hover) {
+  .chart[data-pick='on'] .seat[data-look='free']:hover .seat__square {
+    background-color: color-mix(in srgb, var(--ink) 8%, var(--cloud));
+  }
+}
+
+/* The focus ring sits around the drawn square, outside its frame. */
+.seat:focus-visible .seat__square {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.chart[data-detail='tiny'] .seat:focus-visible .seat__square,
+.chart[data-detail='small'] .seat:focus-visible .seat__square {
+  outline-width: 5px;
+  outline-offset: 5px;
+}
+
+/* --- Hover label: a small flat Ink block with Paper text ------------------------------ */
+
+.seatmap__tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.seatmap__tag-body {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  translate: -50% 0;
+  padding: var(--s1) var(--s2);
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-plain);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+/* --- Legend: one flat row of three samples, on the heading's baseline ------------------ */
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s1) var(--s5);
+  font-family: var(--font-plain);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--ink);
+}
+
+.map-legend li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s2);
+  white-space: nowrap;
+}
+
+.map-legend__seat {
+  align-self: center;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  background-color: var(--cloud);
+  border: var(--line) solid var(--ink);
+}
+
+.map-legend__seat[data-look='yours'] {
+  background-color: var(--marker);
+}
+
+.map-legend__seat[data-look='taken'] {
+  border-color: transparent;
+  background-color: var(--haze);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--ink) 30%, transparent) 0 1px,
+    transparent 1px 3.5px
+  );
+}
+
+/* --- Controls: three 44 px squares joined in one column ---------------------------------- */
+
+.map-controls {
+  position: absolute;
+  right: var(--s3);
+  bottom: var(--s3);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  border: var(--line) solid var(--ink);
+  background: var(--cloud);
+}
+
+.map-btn {
+  display: block;
+  width: 44px;
+  height: 44px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.map-btn + .map-btn {
+  border-top: var(--line) solid var(--rule);
+}
+
+.map-btn__face {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  transition: background-color var(--t-fade) var(--ease-out);
+}
+
+.map-btn svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+
+@media (hover: hover) {
+  .map-btn:hover .map-btn__face {
+    background-color: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+}
+
+.map-btn:active .map-btn__face {
+  background-color: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+
+.map-btn:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-btn__face,
+  .seat__square {
+    transition: none;
+  }
+}

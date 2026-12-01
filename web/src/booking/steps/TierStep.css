@@ -1,0 +1,55 @@
+.tier-step {
+  width: 100%;
+  max-width: calc(var(--content) + 2 * var(--gutter));
+  margin-inline: auto;
+  /* The frame's fixed bar sits in the last ~130 px; keep 150 px clear. */
+  padding: var(--s4) var(--gutter) 150px;
+}
+
+.tier-step__heading {
+  font-size: var(--text-xl);
+  color: var(--ink);
+  margin-bottom: var(--s4);
+}
+
+.tier-step__cards {
+  display: grid;
+  gap: var(--s3);
+  max-width: 560px;
+}
+
+.tier-step__max {
+  margin-top: var(--s4);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.tier-step__failure {
+  margin-top: var(--s4);
+  max-width: 560px;
+}
+
+/* Wide: equal panels side by side across the content width, sharing five rows. */
+@media (min-width: 860px) {
+  .tier-step {
+    padding-top: var(--s7);
+  }
+
+  .tier-step__heading {
+    font-size: var(--text-2xl);
+    margin-bottom: var(--s6);
+  }
+
+  .tier-step__cards {
+    grid-template-columns: repeat(var(--tiers, 3), minmax(0, 1fr));
+    grid-template-rows: repeat(5, auto);
+    column-gap: var(--s5);
+    row-gap: 0;
+    max-width: none;
+  }
+
+  .tier-step__max,
+  .tier-step__failure {
+    margin-top: var(--s5);
+  }
+}

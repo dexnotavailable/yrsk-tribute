@@ -1,47 +1,66 @@
 /*
   Every colour, typeface, size and timing on the site comes from this file.
-  The values follow docs/design.md (version 2). Change them here, nowhere else.
+  Change the look here, nowhere else.
+
+  THEME 3, 1 Dec 2026, from Dex after seeing the first build:
+  "clean and straight, no shadow for buttons, keep stuff aligned", "a font
+  that is clean and trustable, the one in the reference", and "tranquil
+  enough for a tribute, something that would sell for a premium".
+  So: quiet colours, one clean grotesque, hairlines, square corners, nothing
+  tilted, nothing with a shadow, calm movement. It replaces the paper-sticker
+  look of docs/design.md version 2 ("Controls: paper things with weight").
 */
 :root {
-  /* Colours */
-  --sky: #4a90d9; /* the poster's ground */
-  --haze: #bfe0f5; /* soft bands, quiet panels */
-  --paper: #f6f3ea; /* the page below the poster; cards and tickets */
-  --cloud: #ffffff; /* the giant letters on Sky; the mascot's fill */
-  --ink: #14224a; /* all text, outlines and hard shadows */
-  --deep-sky: #2e62b0; /* headings and links on Paper */
-  --marker: #e4f54a; /* the booking button, "yours" */
+  /* Colours: a hazy summer sky, print white, deep navy. */
+  --sky: #8eafd2; /* the poster's ground */
+  --haze: #dbe6f1; /* soft bands, quiet panels, things not yet available */
+  --paper: #f6f5f1; /* the page below the poster */
+  --cloud: #ffffff; /* the giant letters on Sky; panels on Paper */
+  --ink: #14224a; /* all text, all lines, the main button */
+  --deep-sky: #35598f; /* headings and links on Paper */
+  --marker: #f0dc82; /* "yours": chosen seats, your count. Soft afternoon yellow */
   --night: #0b1437; /* cinema bars, the last screen */
-  --leaf: #1f8f4e; /* the paid stamp only */
-  --coral: #e5533f; /* errors only */
+  --leaf: #2f7d5b; /* the paid stamp only */
+  --coral: #c2503a; /* errors and time nearly out only */
+  /* Hairlines that divide without shouting. */
+  --rule: color-mix(in srgb, var(--ink) 18%, transparent);
+  --rule-on-night: color-mix(in srgb, var(--paper) 24%, transparent);
 
   /* The band's mark. Logo and opening screen only. */
   --plum: #483650;
   --brick: #a14a51;
-  /* The language switch on the opening screen. */
-  --lang-en: #2350c4;
-  --lang-vi: #da251d;
-  --lang-vi-star: #ffdd00;
+  /* The language switch. Flag colours, a little quieter. */
+  --lang-en: #2b4c9b;
+  --lang-vi: #c8372d;
+  --lang-vi-star: #f4d24a;
+  /* No colour fringe on the character's lines any more; kept so old uses resolve to nothing visible. */
+  --fringe-red: transparent;
+  --fringe-blue: transparent;
 
-  /* Typefaces: loud, soft, plain, handwritten, Japanese print */
-  --font-loud: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
+  /*
+    Typefaces. One clean grotesque does everything that has to be trusted:
+    the title, buttons, prices, forms. A graceful serif carries the quiet lines.
+    --font-loud and --font-plain are the same family on purpose.
+  */
+  --font-loud: 'Inter Variable', 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-plain: 'Inter Variable', 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --font-soft: 'Newsreader Variable', 'Newsreader', Georgia, serif;
-  --font-plain: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-hand: 'Shantell Sans Variable', 'Shantell Sans', cursive;
   --font-jp: 'Shippori Mincho B1', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  /* There is no handwriting any more. Old uses fall back to the quiet serif. */
+  --font-hand: var(--font-soft);
 
   /* Sizes. Body is 17px on a phone; nothing goes below 14px. */
   --text-xs: 0.875rem;
   --text-sm: 0.9375rem;
   --text-body: 1.0625rem;
   --text-lg: 1.25rem;
-  --text-xl: clamp(1.5rem, 1.2rem + 1.4vw, 2.25rem);
-  --text-2xl: clamp(2rem, 1.4rem + 3vw, 3.75rem);
+  --text-xl: clamp(1.5rem, 1.25rem + 1.1vw, 2rem);
+  --text-2xl: clamp(2rem, 1.5rem + 2.4vw, 3.25rem);
   --text-3xl: clamp(2.75rem, 1.6rem + 5.6vw, 6rem);
   --leading-body: 1.65; /* Vietnamese accents need the room */
   --leading-tight: 1.15;
 
-  /* Spacing steps */
+  /* Spacing steps. Everything sits on these. */
   --s1: 4px;
   --s2: 8px;
   --s3: 12px;
@@ -53,26 +72,28 @@
   --s9: 96px;
   --s10: 128px;
   --s11: 192px;
-  --gutter: clamp(20px, 5vw, 72px); /* page side margin */
+  --gutter: clamp(20px, 5vw, 72px); /* page side margin: every block starts on it */
   --measure: 34rem; /* longest comfortable line of text */
+  --content: 1120px; /* widest a block of content gets */
 
-  /* Paper things with weight: outline, hard shadow, hand-cut corners */
-  --line: 2px;
-  --shadow-x: 4px;
-  --shadow-y: 5px;
-  --cut: 2px 5px 3px 6px / 5px 2px 6px 3px; /* slightly uneven corners */
-  --cut-alt: 5px 2px 6px 3px / 2px 6px 3px 5px;
+  /* Lines and edges: hairlines, square corners. */
+  --line: 1px;
+  --line-strong: 2px; /* the current thing; focus */
+  /* Kept at zero so nothing built for the old look still draws a shadow or a cut corner. */
+  --shadow-x: 0px;
+  --shadow-y: 0px;
+  --cut: 0px;
+  --cut-alt: 0px;
 
   /* Cinema bars on wide screens */
   --bar: clamp(56px, 9vh, 84px);
-  --wide: 900px; /* reference only: media queries use the literal 900px */
 
   /* Timing for CSS-only movement. Springs live in src/motion/springs.ts. */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1); /* a small overshoot */
+  --ease-back: cubic-bezier(0.22, 1, 0.36, 1); /* no overshoot any more; kept so old uses stay calm */
   --t-press: 110ms;
-  --t-release: 260ms;
+  --t-release: 220ms;
   --t-fade: 200ms;
 
   /* Stacking order */

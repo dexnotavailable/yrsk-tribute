@@ -1,0 +1,58 @@
+/*
+  Night, with a straight top edge. Left-aligned from the first grid column,
+  the same edge the section headings start on. The rest is dark empty space.
+*/
+.last {
+  min-height: 80svh;
+  padding-top: var(--s10);
+  padding-bottom: var(--s11);
+  background: var(--night);
+  color: var(--paper);
+}
+
+.sec + .last {
+  border-top: 0;
+}
+
+.last__inner {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.last__when {
+  max-width: 22em;
+  font-size: var(--text-2xl);
+  line-height: 1.15;
+}
+
+/* A gap marker stays a small team note, not a headline. */
+.last__when .copy-needed {
+  font-size: 0.42em;
+  vertical-align: 0.35em;
+}
+
+.last__action {
+  margin-top: var(--s7);
+}
+
+.last__support {
+  margin-top: var(--s8);
+  color: color-mix(in srgb, var(--paper) 78%, transparent);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+
+.last__mail {
+  color: var(--paper);
+  text-decoration-thickness: var(--line);
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 900px) {
+  .last__inner {
+    grid-column: 1 / 10;
+  }
+}

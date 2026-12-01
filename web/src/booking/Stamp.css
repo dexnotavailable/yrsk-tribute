@@ -1,0 +1,22 @@
+/* The paid mark: a straight Leaf rectangle, two hairlines (outer frame, inner frame), the words in Inter 600. */
+.stamp {
+  display: inline-block;
+  flex: none;
+  padding: 3px;
+  border: var(--line) solid var(--leaf);
+  color: var(--leaf);
+  pointer-events: none;
+  user-select: none;
+  transform-origin: 100% 50%;
+}
+
+.stamp__word {
+  display: block;
+  padding: var(--s1) var(--s3);
+  border: var(--line) solid var(--leaf);
+  font-family: var(--font-plain);
+  font-weight: 600;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  white-space: nowrap;
+}

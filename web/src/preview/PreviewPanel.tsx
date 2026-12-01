@@ -43,11 +43,7 @@ export function PreviewPanel() {
               type="checkbox"
               checked={ownsTickets}
               onChange={(event) =>
-                setPreviewSession(
-                  event.target.checked
-                    ? { user: { displayName: 'Preview' }, ticketCount: 2 }
-                    : { user: null, ticketCount: 0 },
-                )
+                setPreviewSession(event.target.checked ? { user: { displayName: 'Preview' }, ticketCount: 2 } : null)
               }
             />
             Logged in and owns tickets

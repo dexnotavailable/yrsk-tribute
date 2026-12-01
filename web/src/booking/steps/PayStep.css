@@ -1,0 +1,133 @@
+/* The pay step: one 480 px column, centred in the content width; everything starts on the panel's left edge. */
+.pay-step {
+  width: 100%;
+  max-width: calc(480px + 2 * var(--gutter));
+  margin-inline: auto;
+  padding: var(--s5) var(--gutter) var(--s9);
+}
+
+/* ---- The QR ---- */
+.pay-step__qr {
+  display: grid;
+  justify-items: start;
+  gap: var(--s2);
+  padding: var(--s5) 0;
+  border-top: var(--line) solid var(--rule);
+}
+
+.pay-step__qr-img {
+  width: 220px;
+  height: 220px;
+  padding: var(--s2);
+  background: var(--cloud);
+  border: var(--line) solid var(--rule);
+  image-rendering: pixelated;
+}
+
+.pay-step__qr-save {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  font-size: var(--text-sm);
+  color: var(--deep-sky);
+  text-decoration-thickness: var(--line);
+  text-underline-offset: 4px;
+}
+
+/* No receiving account yet: a framed square with one plain line. Never a pretend QR. */
+.pay-step__qr-empty {
+  display: grid;
+  place-items: center;
+  width: 220px;
+  height: 220px;
+  padding: var(--s4);
+  border: var(--line) solid var(--rule);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+}
+
+/* ---- Rows to copy, and the hold bar ---- */
+.pay-step__rows {
+  display: grid;
+}
+
+.pay-step__hold {
+  padding-top: var(--s4);
+  border-top: var(--line) solid var(--rule);
+}
+
+/* ---- The hold ran out: same panel, the payment part replaced ---- */
+.pay-step__expired {
+  display: grid;
+  justify-items: start;
+  gap: var(--s3);
+  padding-top: var(--s4);
+  border-top: var(--line) solid var(--rule);
+}
+
+.pay-step__expired-title {
+  font-weight: 600;
+  font-size: var(--text-lg);
+  line-height: 1.3;
+}
+
+.pay-step__expired-body {
+  font-size: var(--text-sm);
+  line-height: 1.6;
+  margin-bottom: var(--s2);
+  overflow-wrap: anywhere;
+}
+
+/* ---- Under the panel ---- */
+.pay-step__waiting {
+  max-width: 480px;
+  margin-top: var(--s4);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+}
+
+.pay-step__actions {
+  display: grid;
+  justify-items: start;
+  gap: var(--s3);
+  max-width: 480px;
+  margin-top: var(--s5);
+}
+
+.pay-step__failure {
+  justify-self: stretch;
+}
+
+/* Preview only: a team tool, so its own plain look. The one place a dashed frame is allowed. */
+.pay-step__test {
+  min-height: 44px;
+  padding: 0 var(--s3);
+  border: var(--line) dashed var(--ink);
+  background: transparent;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: var(--text-xs);
+}
+
+.pay-step__test[aria-busy='true'] {
+  cursor: progress;
+  opacity: 0.55;
+}
+
+.pay-step__cancel {
+  min-height: 44px;
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: var(--line);
+  text-underline-offset: 4px;
+  color: var(--ink);
+}
+
+.pay-step__cancel[aria-busy='true'] {
+  cursor: progress;
+  opacity: 0.55;
+}

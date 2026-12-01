@@ -2,20 +2,19 @@
   Fonts are served from our own files (Fontsource), not from Google, so the
   page makes no third-party request and works from Cloudflare alone.
   Each file is split by script, so a visitor only downloads Latin + Vietnamese.
+
+  Inter: the clean grotesque. It is the free typeface closest to the one on
+  the "One Planet" reference poster, and it has full Vietnamese accents. The
+  "opsz" file lets its shapes tighten at very large sizes, for the title.
+  Newsreader: the graceful serif for quiet lines and section headings.
 */
-@import '@fontsource-variable/bricolage-grotesque/wdth.css'; /* weight + width axes */
+@import '@fontsource-variable/inter/opsz.css';
 @import '@fontsource-variable/newsreader/opsz.css';
 @import '@fontsource-variable/newsreader/opsz-italic.css';
-@import '@fontsource/be-vietnam-pro/vietnamese-400.css';
-@import '@fontsource/be-vietnam-pro/vietnamese-500.css';
-@import '@fontsource/be-vietnam-pro/vietnamese-700.css';
-@import '@fontsource/be-vietnam-pro/latin-400.css';
-@import '@fontsource/be-vietnam-pro/latin-500.css';
-@import '@fontsource/be-vietnam-pro/latin-700.css';
-@import '@fontsource/be-vietnam-pro/latin-ext-400.css';
-@import '@fontsource/be-vietnam-pro/latin-ext-500.css';
-@import '@fontsource/be-vietnam-pro/latin-ext-700.css';
-@import '@fontsource-variable/shantell-sans/wght.css';
-/* Japanese song titles only. It has no Vietnamese accents and never sets Vietnamese. */
-@import '@fontsource/shippori-mincho-b1/japanese-500.css';
-@import '@fontsource/shippori-mincho-b1/japanese-700.css';
+/*
+  The Japanese typeface (Shippori Mincho B1, song titles only) is not loaded
+  here. Its stylesheet lists about 120 slices and weighs more than the rest of
+  the site's styles put together, so src/sections/Programme.tsx fetches it when
+  the programme is on the page. A browser then downloads only the slices holding
+  the characters on screen. It has no Vietnamese accents and never sets Vietnamese.
+*/
