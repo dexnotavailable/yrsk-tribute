@@ -1,0 +1,14 @@
+.not-built {
+  min-height: 100svh;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--s6);
+  padding: calc(var(--bar) + var(--s8)) var(--gutter) var(--s9);
+  background: var(--paper);
+}
+
+.not-built__line {
+  font-size: var(--text-xl);
+  max-width: 22ch;
+}

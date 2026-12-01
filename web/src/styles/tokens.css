@@ -1,0 +1,82 @@
+/*
+  Every colour, typeface, size and timing on the site comes from this file.
+  The values follow docs/design.md (version 2). Change them here, nowhere else.
+*/
+:root {
+  /* Colours */
+  --sky: #4a90d9; /* the poster's ground */
+  --haze: #bfe0f5; /* soft bands, quiet panels */
+  --paper: #f6f3ea; /* the page below the poster; cards and tickets */
+  --cloud: #ffffff; /* the giant letters on Sky; the mascot's fill */
+  --ink: #14224a; /* all text, outlines and hard shadows */
+  --deep-sky: #2e62b0; /* headings and links on Paper */
+  --marker: #e4f54a; /* the booking button, "yours" */
+  --night: #0b1437; /* cinema bars, the last screen */
+  --leaf: #1f8f4e; /* the paid stamp only */
+  --coral: #e5533f; /* errors only */
+
+  /* The band's mark. Logo and opening screen only. */
+  --plum: #483650;
+  --brick: #a14a51;
+  /* The language switch on the opening screen. */
+  --lang-en: #2350c4;
+  --lang-vi: #da251d;
+  --lang-vi-star: #ffdd00;
+
+  /* Typefaces: loud, soft, plain, handwritten, Japanese print */
+  --font-loud: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-soft: 'Newsreader Variable', 'Newsreader', Georgia, serif;
+  --font-plain: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-hand: 'Shantell Sans Variable', 'Shantell Sans', cursive;
+  --font-jp: 'Shippori Mincho B1', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+
+  /* Sizes. Body is 17px on a phone; nothing goes below 14px. */
+  --text-xs: 0.875rem;
+  --text-sm: 0.9375rem;
+  --text-body: 1.0625rem;
+  --text-lg: 1.25rem;
+  --text-xl: clamp(1.5rem, 1.2rem + 1.4vw, 2.25rem);
+  --text-2xl: clamp(2rem, 1.4rem + 3vw, 3.75rem);
+  --text-3xl: clamp(2.75rem, 1.6rem + 5.6vw, 6rem);
+  --leading-body: 1.65; /* Vietnamese accents need the room */
+  --leading-tight: 1.15;
+
+  /* Spacing steps */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+  --s9: 96px;
+  --s10: 128px;
+  --s11: 192px;
+  --gutter: clamp(20px, 5vw, 72px); /* page side margin */
+  --measure: 34rem; /* longest comfortable line of text */
+
+  /* Paper things with weight: outline, hard shadow, hand-cut corners */
+  --line: 2px;
+  --shadow-x: 4px;
+  --shadow-y: 5px;
+  --cut: 2px 5px 3px 6px / 5px 2px 6px 3px; /* slightly uneven corners */
+  --cut-alt: 5px 2px 6px 3px / 2px 6px 3px 5px;
+
+  /* Cinema bars on wide screens */
+  --bar: clamp(56px, 9vh, 84px);
+  --wide: 900px; /* reference only: media queries use the literal 900px */
+
+  /* Timing for CSS-only movement. Springs live in src/motion/springs.ts. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1); /* a small overshoot */
+  --t-press: 110ms;
+  --t-release: 260ms;
+  --t-fade: 200ms;
+
+  /* Stacking order */
+  --z-header: 30;
+  --z-opening: 80;
+  --z-preview: 70;
+}

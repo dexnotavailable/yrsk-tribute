@@ -1,0 +1,40 @@
+.ph-label {
+  display: inline-block;
+  padding: 1px 7px 2px;
+  border: 1.5px dashed var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.6875rem; /* a label for the team, not copy for visitors */
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  rotate: -2deg;
+}
+
+.ph-label--top-left,
+.ph-label--top-right,
+.ph-label--bottom-left,
+.ph-label--bottom-right {
+  position: absolute;
+  z-index: 2;
+}
+
+.ph-label--top-left {
+  top: 8px;
+  left: 8px;
+}
+.ph-label--top-right {
+  top: 8px;
+  right: 8px;
+}
+.ph-label--bottom-left {
+  bottom: 8px;
+  left: 8px;
+}
+.ph-label--bottom-right {
+  bottom: 8px;
+  right: 8px;
+}

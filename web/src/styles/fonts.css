@@ -1,0 +1,21 @@
+/*
+  Fonts are served from our own files (Fontsource), not from Google, so the
+  page makes no third-party request and works from Cloudflare alone.
+  Each file is split by script, so a visitor only downloads Latin + Vietnamese.
+*/
+@import '@fontsource-variable/bricolage-grotesque/wdth.css'; /* weight + width axes */
+@import '@fontsource-variable/newsreader/opsz.css';
+@import '@fontsource-variable/newsreader/opsz-italic.css';
+@import '@fontsource/be-vietnam-pro/vietnamese-400.css';
+@import '@fontsource/be-vietnam-pro/vietnamese-500.css';
+@import '@fontsource/be-vietnam-pro/vietnamese-700.css';
+@import '@fontsource/be-vietnam-pro/latin-400.css';
+@import '@fontsource/be-vietnam-pro/latin-500.css';
+@import '@fontsource/be-vietnam-pro/latin-700.css';
+@import '@fontsource/be-vietnam-pro/latin-ext-400.css';
+@import '@fontsource/be-vietnam-pro/latin-ext-500.css';
+@import '@fontsource/be-vietnam-pro/latin-ext-700.css';
+@import '@fontsource-variable/shantell-sans/wght.css';
+/* Japanese song titles only. It has no Vietnamese accents and never sets Vietnamese. */
+@import '@fontsource/shippori-mincho-b1/japanese-500.css';
+@import '@fontsource/shippori-mincho-b1/japanese-700.css';
