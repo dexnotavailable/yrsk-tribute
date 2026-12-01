@@ -7,7 +7,7 @@ What the show is likely to cost, how many tickets pay for it, and where the cash
 | Item | Amount | Where the number comes from |
 |---|---|---|
 | Rạp Đại Nam, hall | 10M per 3 hours | Dex, from working there |
-| Rạp Đại Nam, screen | 15M | Dex. Optional |
+| Rạp Đại Nam, screen | 15M | Dex. Confirmed on 1 Dec 2026: we are hiring it |
 | Rạp Đại Nam, lighting and the rest | not known | Not included in the hall price |
 | Nhà hát Ngôi Sao, hall | 30–35M | Dex's guess for a weekend; nothing confirmed |
 | Rehearsal in the venue, 3 hours with sound | 5M | What Đại Nam charged Dex last time |
@@ -16,7 +16,7 @@ What the show is likely to cost, how many tickets pay for it, and where the cash
 
 **At Đại Nam one 3-hour block covers the show.** Dex has run a show there: three hours is the official slot, running over is allowed, the venue's crew does the setting up, and soundcheck happens beforehand. Other halls may not work this way, so ask each one.
 
-**Known so far at Đại Nam:** hall 10M + rehearsal 5M + drums 4M = **19M without the screen, 34M with it.** Lighting and in-ears come on top.
+**Known so far at Đại Nam: 34M.** That is hall 10M + screen 15M + rehearsal 5M + drums 4M. Lighting and in-ears come on top.
 
 ## What has no number yet
 
@@ -33,7 +33,7 @@ Each of these needs a quote or a decision.
 - Food and water for crew, guest bands and volunteers
 - Emergency money. The planning sheet uses 10% of the total
 
-Dex's feel for the total is **40M, likely a good deal more**. With 19M known, a 40M total leaves about 21M for this list. If the screen is hired, it leaves about 6M.
+Dex's feel for the total is **40M, likely a good deal more**. With 34M already known, a 40M total would leave 6M for this whole list. The planning sheet's 10% emergency buffer alone is 4M of that. So treat 40M as the floor, and read the 50M and 60M rows of the table below as the likelier ones until quotes come in.
 
 ## How many tickets pay for it
 
@@ -68,6 +68,7 @@ There is about **10M on hand, 5M at worst**. Ticket money only starts arriving w
 | Venue deposit of 2–5M | Before sales open | Yes |
 | Venue deposit of half (12.5–15M) | Before sales open | **No** |
 | Venue rehearsal, 5M | Can be after sales open | Only if scheduled late |
+| Screen, 15M | Not known. Ask Đại Nam | Only if it is paid after the show, like the hall was |
 | Backdrop, printing | Mostly after sales open | Depends on quotes |
 | Equipment hire, first 50% | Usually at booking | Depends on quotes |
 | Venue balance | After the show, if it works like Đại Nam did last time | Paid from ticket money |

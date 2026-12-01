@@ -8,7 +8,8 @@ What we decided and why, newest first. One line each where possible. Add to the 
 - **Every ticket gets a second version with no QR, for posting.** A posted QR is a ticket someone else can walk in with.
 - **Models by kind of work.** Fable decides and designs, Opus builds, Sonnet runs the mechanical work. Dex's rule.
 - **Venue search widened.** Dex welcomes more options. Five more halls are listed in [logistics/venues.md](logistics/venues.md); Nhà hát Tuổi Trẻ is the strongest lead.
-- **Rạp Đại Nam pricing, from Dex:** 10M per 3 hours, 15M for the screen, lighting extra. Monitors are the weak point; plan is to hire in-ears.
+- **We are hiring the screen.** 15M at Đại Nam. Dex: "definitely".
+- **Rạp Đại Nam pricing, from Dex:** 10M per 3 hours, 15M for the screen, lighting extra. One 3-hour block covers the show. Drums about 4M. Monitors are the weak point; plan is to hire in-ears.
 - **Discord bot invite link made** with the fewest permissions that still let it post graphs and ping teams. In `bot/README.md`.
 
 ## 1 Dec 2026 — spec agreed with Dex

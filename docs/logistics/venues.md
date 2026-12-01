@@ -35,7 +35,7 @@ Neither venue publishes a price. Nothing online confirms or contradicts Dex's fi
 - The ground floor is large: room for a photo backdrop and a ticket desk.
 - One 3-hour block covers the show. Three hours is the official slot, running over is allowed, the venue's crew sets up, and soundcheck is done beforehand. This is how it worked last time; other halls may differ.
 - Drum kit hire: about 4M, including the drum mics and help setting up (Dex's estimate).
-- To decide: the screen is 15M on its own, which is more than the cash on hand. Is it needed?
+- The screen is confirmed (Dex, 1 Dec 2026): 15M. That is more than the cash on hand, so ask when it has to be paid.
 
 **Nhà hát Ngôi Sao** — looks cleaner, newer and better equipped. Worth the higher price mainly if the monitors are good. The layout is attractive. Nothing confirmed yet.
 
