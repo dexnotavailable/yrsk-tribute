@@ -39,7 +39,9 @@ Tickets needed to cover the whole cost, for three possible totals and three aver
 | 50M | 334 | 278 | 250 |
 | 60M | 400 | 334 | 300 |
 
-A full 400-seat hall brings in 60M at 150k, 72M at 180k and 80M at 200k.
+A full 400-seat hall (Đại Nam) brings in 60M at 150k, 72M at 180k and 80M at 200k.
+
+Ngôi Sao has 336 seats by its own brochure, so a full house there brings in 50.4M, 60.5M and 67.2M. Any cell in the table above 336 cannot be reached at Ngôi Sao. See [venues.md](venues.md).
 
 Read the bottom-left corner: a 60M show sold entirely at Early Bird price needs every seat just to break even. How many Early Bird tickets there are matters.
 

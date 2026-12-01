@@ -22,7 +22,7 @@ Who is doing what right now. Each lane keeps its own three lines up to date. Las
 
 ## Logistics
 
-- **Done:** First read of every sheet and doc. Findings in `docs/logistics/drive-findings.md`. Budget and audience first pass.
+- **Done:** First read of every sheet and doc. Findings in `docs/logistics/drive-findings.md`. Budget and audience first pass. Web research on both venues in `docs/logistics/venues.md`.
 - **Next:** Rebuild the Tasklist (layout and content) with Dex. Merge the two people tabs. Rewrite the three leftover tabs.
 - **Blocked:** Editing needs a way in. The Google connector was refused on these files; reading worked through Brave.
 
