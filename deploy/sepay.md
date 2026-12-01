@@ -43,7 +43,7 @@ Nothing else in the account was changed. No webhook was registered.
 
 ## What Dex has to do, in order
 
-1. **Pick the account tickets are paid into.** Either confirm VPBank …2003 is meant for this, or link the project's own account in SePay under *Ngân hàng → Kết nối mới*. Linking needs the bank login and a one-time code, so only Dex can do it. A dedicated account matters for two reasons: every transaction on the linked account uses up the plan, and every buyer's transfer is visible to whoever holds the account.
+1. **Done 1 Dec 2026: Dex confirmed VPBank …2003 (the treasurer's) as the ticket account.** Put its number and holder name in `server/settings.local.json` (`BANK_ACCOUNT`, `BANK_ACCOUNT_NAME`) so the pay page can show the QR. Two things stay true while it is a personal account: every transaction on it uses up the SePay plan, and every incoming transfer, personal ones included, reaches the server and waits in the staff queue as "no code", where admins can see the sender's note.
 2. **Choose a paid plan before sales open**, under *Cấu hình Công ty → Gói dịch vụ → Đổi gói*. Prices on sepay.vn/bang-gia.html on 1 Dec 2026, monthly:
 
    | Transactions a month | Price a month |
@@ -65,7 +65,7 @@ The buyer's transfer note carries a short order code. SePay reads the code out o
 
 SePay finds codes by a pattern set under *Cấu hình chung → Cấu trúc mã thanh toán*: a prefix of 2 to 5 letters, then 1 to 30 characters that are either digits only or letters and digits. Today's pattern is the default, `DH` then 3 to 10 digits. If nothing in the note matches, `code` is `null`.
 
-What I would set instead, when the server is built (not changed today): add a second pattern just for tickets, for example prefix `YT` then exactly 6 digits (`YT482913`). It is short enough to type by hand and unlikely to match anything else. The Server lane settles the exact format in `docs/api.md`.
+**Settled by the server (1 Dec 2026): `YT` then exactly 6 digits, for example `YT482913`.** The server finds the code in the transfer note itself, so it works without changing SePay. Adding the same pattern under *Cấu trúc mã thanh toán* is optional: it would only fill SePay's `code` field, which the server also reads. Not changed today.
 
 ### Way 1: SePay calls us (the webhook)
 
@@ -76,7 +76,7 @@ SePay sends an HTTP POST to our server for every matching transaction. Not regis
 | Step | Field | Value |
 |---|---|---|
 | Basic | Name | `yrsk-tribute-payments` |
-| Basic | URL | `{API_URL}/webhooks/sepay`, the path to be fixed in `docs/api.md` |
+| Basic | URL | `https://yrsk-api.kodomare.com/webhooks/sepay` (`{API_URL}/webhooks/sepay`; the server answers there already) |
 | Basic | Transaction type | Tiền vào (money in) |
 | Basic | Data format | JSON |
 | Basic | Retry when our server returns an error | On |

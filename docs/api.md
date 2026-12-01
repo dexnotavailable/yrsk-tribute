@@ -30,6 +30,7 @@ Every error has the same shape, with an HTTP status to match:
 | 400 | `bad_request` | Something missing or the wrong shape. `details.field` names it |
 | 401 | `login_needed` | No token, or the token ran out |
 | 401 | `wrong_login` | Email or password wrong (one message for both, on purpose) |
+| 401 | `bad_signature` | A call to `/webhooks/sepay` whose signature or timestamp does not check out |
 | 403 | `not_allowed` | Logged in, but this role may not do this, or it is someone else's |
 | 404 | `not_found` | No such thing, or a preview-only call while not in preview |
 | 409 | `email_taken` | Registering an email that already has an account |
@@ -40,8 +41,10 @@ Every error has the same shape, with an HTTP status to match:
 | 409 | `too_many_seats` | More seats than `maxSeatsPerOrder`. `details.max` |
 | 409 | `order_not_held` | Cancelling or test-paying an order that is not waiting for payment |
 | 409 | `checked_in` | Renaming a ticket that has already been scanned |
+| 409 | `not_queued` | Resolving a payment that is not in the queue any more |
 | 429 | `too_many_attempts` | Too many failed logins. `details.retryAfterSeconds` |
 | 501 | `not_yet` | A call whose seam exists but which waits for something (Google login waits for the domain) |
+| 500 | `server_error` | A bug on our side. The server log has the details |
 | 503 | `not_configured` | A setting the call needs is not filled in |
 
 ## For everyone, no login
@@ -89,14 +92,14 @@ The tier cards, in order.
 The seat map, with each seat's state right now. Send the token if you have one, so your own seats show as `mine`.
 
 ```json
-{ "layout": { "id": "stand-in-hall", "name": "Stand-in hall (not the real venue)", "standIn": true,
+{ "layout": { "id": "stand-in-hall", "name": "Stand-in hall (not the real venue)", "standIn": true, "width": 240, "height": 256,
               "levels": [ { "id": "downstairs", "rows": ["A", "...", "O"] }, { "id": "upstairs", "rows": ["P", "Q", "R", "S"] } ] },
   "seats": [ { "id": "A1", "level": "downstairs", "block": "left", "row": "A", "number": 1,
                "x": 0, "y": 0, "zone": null, "state": "free" } ] }
 ```
 
 - `state` is `free`, `held` (in someone's unpaid order; may come free within 15 minutes), `sold`, `blocked` (staff took it off sale), or `mine` (in your own live order or tickets).
-- `x` and `y` are the seat's centre in layout units. One seat is 10 units wide; the stage is above `y = 0`; bigger `y` is further back. Upstairs rows carry on below the downstairs ones with a gap.
+- `x` and `y` are the seat's centre in layout units. One seat is 10 units wide; the stage is above `y = 0`; bigger `y` is further back. Upstairs rows carry on below the downstairs ones with a gap. `layout.width` and `layout.height` frame every seat.
 - `zone` is for priced blocks later. `null` today: any tier works with any seat.
 - While `layout.standIn` is `true`, the site must say the map is a stand-in.
 
@@ -170,7 +173,7 @@ The pay step. Holds the seats for 15 minutes and gives the payment details.
 - One account has one waiting order at a time. Making a new one cancels the old waiting one and frees its seats.
 - Prices are fixed at this moment, so a price step during the 15 minutes does not change the bill.
 
-Answers `201` with `{ "order": Order }`. Errors: `seat_taken`, `seat_blocked`, `tier_not_on_sale`, `tier_sold_out`, `too_many_seats`, `bad_request`. Two people pressing pay for the same seat at the same instant: one gets the order, the other gets `seat_taken`.
+Answers `201` with `{ "order": Order }`. Errors: `seat_taken`, `seat_blocked`, `tier_not_on_sale`, `tier_sold_out`, `too_many_seats`, `bad_request` (with `details.field`, for example `buyer.phone`; an unknown seat also gives `details.seats`). Two people pressing pay for the same seat at the same instant: one gets the order, the other gets `seat_taken`.
 
 ```json
 Order = {
@@ -196,7 +199,7 @@ Order = {
 
 ### `GET /orders/{code}` — built
 
-Your own order (staff can read any). Answers `{ "order": Order }`. **The pay page asks this every 3 seconds** while the order is `held`; when `status` becomes `paid`, show the green tick. The server notices payments by itself.
+Your own order (an admin can read any; anyone else gets `403`). Answers `{ "order": Order }`. **The pay page asks this every 3 seconds** while the order is `held`; when `status` becomes `paid`, show the green tick. The server notices payments by itself.
 
 If money arrives after the hold ran out and the seats are still free, the order still becomes `paid`. If the seats were taken meanwhile, the money goes to the staff queue and the order stays `expired`; staff sort it out by hand.
 
@@ -206,7 +209,7 @@ Cancels your own waiting order and frees its seats. Answers `{ "order": Order }`
 
 ### `POST /orders/{code}/test-pay` — built, preview only
 
-Pretends the exact payment arrived for your own waiting order, through the same matching as a real one. Answers `{ "order": Order }` (now `paid`). Answers `404 not_found` when preview mode is off.
+Pretends the exact payment arrived for your own waiting order (an admin may use any order), through the same matching as a real one. Answers `{ "order": Order }` (now `paid`). Answers `404 not_found` when preview mode is off.
 
 ### `GET /me/orders` — built
 
@@ -236,7 +239,7 @@ Ticket = {
 
 ### `PATCH /tickets/{id}` — built
 
-Rename your own ticket for a friend: `{ "holderName": "Lan" }`, 1 to 60 characters. Answers `{ "ticket": Ticket }`. Error: `checked_in` once the ticket has been scanned.
+Rename your own ticket for a friend: `{ "holderName": "Lan" }`, 1 to 60 characters. Answers `{ "ticket": Ticket }` with its `qrSvg`. Errors: `checked_in` once the ticket has been scanned, `403` for someone else's ticket.
 
 ## Staff
 
@@ -258,7 +261,7 @@ Second scan of the same ticket, `409`:
 { "result": "already_used", "ticket": DoorTicket, "checkedInAt": "<time of the first scan>", "checkedInBy": { "id": 3, "name": "Kylain" } }
 ```
 
-Not a ticket (unknown code, cancelled, or the order is unpaid), `404`: `{ "result": "invalid" }`.
+Not a ticket (unknown code, cancelled, or the order is unpaid), `404`: `{ "result": "invalid" }`. Sending neither `code` nor `ticketId` is `400 bad_request`. Every scan, green or red, is recorded with who scanned and when.
 
 ```json
 DoorTicket = { "id": 31, "orderCode": "YT482913", "holderName": "Dex", "seat": { "id": "A12", "level": "downstairs", "row": "A", "number": 12 },
@@ -269,7 +272,7 @@ When `tier.vip` is `true`, the green screen says "VIP — hand over the pack".
 
 ### `GET /staff/tickets/search?q=...` — built — door, admin
 
-For people with dead phones. `q` matches part of the holder's name, the buyer's name or phone, or an order code. At most 50 results: `{ "tickets": [ DoorTicket + { "status", "checkedInAt", "buyerPhone" } ] }`. Check one in with `POST /staff/checkin { "ticketId": ... }`.
+For people with dead phones. `q` (at least 2 characters) matches part of the holder's name, the buyer's name, an order code, or 3 or more digits of the buyer's phone. Paid tickets only, at most 50 results: `{ "tickets": [ DoorTicket + { "status", "checkedInAt", "buyerPhone" } ] }`. Check one in with `POST /staff/checkin { "ticketId": ... }`.
 
 ### `GET /staff/orders?status=...&q=...` — built — admin
 
@@ -306,14 +309,14 @@ Payments the server has seen. `status` is `queued` (default: the ones that did n
 
 Sort out a queued payment by hand. Every resolution is written to the staff log with who and when.
 
-- `{ "action": "attach", "orderCode": "YT482913", "note": "paid 500k for 550k, rest in cash" }` — counts the money towards that order and issues its tickets, whatever the amount, if its seats can still be had. Errors: `seat_taken`, `tier_sold_out`, `order_not_held` (already paid).
+- `{ "action": "attach", "orderCode": "YT482913", "note": "paid 500k for 550k, rest in cash" }` — counts the money towards that order and issues its tickets, whatever the amount, if its seats can still be had. Errors: `seat_taken`, `tier_sold_out`, `order_not_held` (already paid), `not_queued`.
 - `{ "action": "dismiss", "note": "refunded by hand 9 Feb" }` — takes it out of the queue without issuing anything. A note is required.
 
 Answers `{ "payment": Payment, "order": Order | null }`.
 
 ### `POST /preview/fake-payment` — built — admin, preview only
 
-Makes a pretend incoming transfer, for testing the queue: `{ "amountVnd": 500000, "content": "CK YT482913" }`. Answers `{ "payment": Payment, "order": Order | null }`. `404` when preview mode is off.
+Makes a pretend incoming transfer, for testing the queue: `{ "amountVnd": 500000, "content": "CK YT482913" }`. It goes through the same matching as a real one, so the right amount with a waiting order's code pays it. Answers `{ "payment": Payment, "order": Order | null }`. `404` when preview mode is off.
 
 ### `GET /stats` — built — admin, or the bot's key
 
@@ -326,13 +329,14 @@ The numbers the bot and the money screen need.
   "ticketsSold": 124,
   "ticketsHeld": 6,
   "moneyInVnd": 24800000,
-  "byTier": [ { "id": "early-bird", "sold": 100, "moneyVnd": 15000000 } ],
-  "byDay": [ { "date": "2027-02-08", "sold": 80, "moneyVnd": 12000000 } ],
+  "byTier": [ { "id": "early-bird", "sold": 100, "valueVnd": 15000000 } ],
+  "byDay": [ { "date": "2027-02-08", "sold": 80, "valueVnd": 12000000 } ],
   "bySource": [ { "source": "vnrock", "sold": 12 }, { "source": null, "sold": 40 } ],
   "queuedPayments": 2 }
 ```
 
-- `ticketsSold` counts tickets on paid orders. `byDay` dates are Vietnam dates, from the first sale to today.
+- `ticketsSold` counts tickets on paid orders; `ticketsHeld` counts seats in unpaid orders that are still inside their 15 minutes.
+- `valueVnd` is the sum of those tickets' prices. `byDay` groups by the Vietnam date the order was paid and lists only days with sales; fill the gaps yourself. `bySource` uses the `source` sent with each order; `null` is "no tracked link".
 - `targetTickets` is the full hall unless `TARGET_TICKETS` says otherwise.
 - `moneyInVnd` is money matched to orders, including staff-attached payments. Queued money is not counted.
 - **The bot's key:** `Authorization: Bearer <key>`, the key read from `wincred://yrsk-tribute-bot-api-key`. The key only opens `GET /stats`. Making it is in `server/README.md`.

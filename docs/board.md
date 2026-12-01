@@ -22,9 +22,9 @@ Who is doing what right now. Each lane keeps its own three lines up to date. Las
 
 ## Server
 
-- **Done:** SePay checked: API token stored as `wincred://yrsk-tribute-sepay-api`, and `server/tools/sepay-check.ps1` reads the payment list. Payment detection by polling works today. Findings in `deploy/sepay.md`.
-- **Next:** Project skeleton, accounts, stand-in seat layout, orders with the test-pay button. Write `docs/api.md`.
-- **Blocked:** Real payments wait on Dex: which bank account, a paid SePay plan, and the domain for the webhook. Real login waits for the domain.
+- **Done:** Jobs 1 to 8, with 34 passing tests. `docs/api.md` is the contract and matches the code. `npm start` in `server/` runs it on port 8787: accounts with buyer, door and admin roles; a stand-in 400-seat hall in `venue/` (not the real venue); the three tiers from `docs/selling.md` with price steps; orders holding seats for 15 minutes; payments found by pulling SePay's list (proved live, read-only), a staff queue for anything that does not match, test-pay in preview; tickets with random codes and QR; check-in where the first scan wins. Webhook code is ready for the domain. Filed the inbox's VPBank, domain and tier lines into `deploy/sepay.md` and `server/config/tiers.json`.
+- **Next:** Job 9: codes, invites, "sit next to me". Then merch at checkout, the seats-sold marks, remind-me, and the staff calls.
+- **Blocked:** Real payments wait on Dex: a paid SePay plan and the domain for the webhook. The pay-page QR needs the ticket account's number in `server/settings.local.json`. Google and Facebook login wait for the domain. The bot's key is not made yet (`npm run make-bot-key`, one command).
 
 ## Logistics
 

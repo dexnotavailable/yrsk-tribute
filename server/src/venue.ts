@@ -8,6 +8,9 @@ export interface Layout {
   id: string;
   name: string;
   standIn: boolean;
+  /** Frames every seat, in layout units. */
+  width: number;
+  height: number;
   levels: { id: string; rows: string[] }[];
 }
 
@@ -31,7 +34,10 @@ export function loadVenue(file: string): { layout: Layout; seats: SeatRow[] } {
     if (![seat.number, seat.x, seat.y].every(Number.isFinite)) throw new Error(`Venue file line ${i + 2}: bad number`);
     return seat;
   });
-  const layout: Layout = { id: manifest.id, name: manifest.name, standIn: manifest.standIn === true, levels: manifest.levels };
+  const half = 5; // half a seat
+  const width = Math.max(manifest.width ?? 0, ...seats.map((x) => x.x + half));
+  const height = Math.max(...seats.map((x) => x.y + half));
+  const layout: Layout = { id: manifest.id, name: manifest.name, standIn: manifest.standIn === true, width, height, levels: manifest.levels };
   return { layout, seats };
 }
 

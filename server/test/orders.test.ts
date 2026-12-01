@@ -31,6 +31,7 @@ describe('orders and seat holds', () => {
     assert.equal(other.body.seats.find((x: any) => x.id === 'A1').state, 'held');
     assert.equal(other.body.seats.length, 400);
     assert.equal(other.body.layout.standIn, true);
+    assert.deepEqual([other.body.layout.width, other.body.layout.height], [240, 256]);
 
     const me = await s.api('GET', '/me', { token: a.token });
     assert.equal(me.body.user.name, BUYER.name, 'first booking fills in the account name');
