@@ -2,6 +2,8 @@
 
 Builds everything behind the screens: accounts, seats, orders, payments, tickets, codes and invites. Runs on Opus.
 
+**The backend lives on Supabase** (decided 1 Dec 2026, see `docs/spec.md` section 7). Postgres is the single source of truth. Login is Supabase's own. The rules are database functions; who-sees-what is enforced in the database; small hosted functions handle anything that needs a secret, such as SePay's messages. Nothing a customer touches runs on Dex's PC. Where the jobs below say "server", read "the Supabase project". The first Node and SQLite skeleton stays as a reference for the rules and tests until the port passes the same tests, then goes.
+
 ## Owns
 
 - `server/`, `deploy/`, `venue/`, `docs/api.md`

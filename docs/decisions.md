@@ -2,6 +2,16 @@
 
 What we decided and why, newest first. One line each where possible. Add to the top.
 
+## 1 Dec 2026 — backend moves to Supabase
+
+- **The database and login move to Supabase.** Dex said yes. Ticket sales and check-in must not depend on one home PC, and there must be only one list of seats.
+- **What it replaces:** a server program with its own database file on Dex's PC, reached through a Cloudflare Tunnel.
+- **What carries over:** the API contract, the rules, and the tests the Server lane already wrote. Storage and login get redone on Postgres.
+- **It unblocks two things:** Google and Facebook login, and SePay's instant payment message. Both get permanent addresses without waiting for the domain.
+- **Free plan to start.** The $25 a month plan from the January drop until the show is recommended and is Dex's to approve then.
+- **How agents reach it:** through the official Supabase connector, once Dex connects it. Dex's Brave was not signed in to Supabase when checked, and agents do not sign in for him.
+- **Dex's PC** keeps the bot and a nightly copy of the database.
+
 ## 1 Dec 2026 — Dex's calls after the overall review
 
 - **No government paperwork and no song licence.** Dex's decision. Shows like this run informally, the team is not a legal entity, and other fan shows do not file either. The coordinator had flagged both; Dex chose to play by the same book as comparable shows.

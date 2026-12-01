@@ -161,7 +161,7 @@ Booking stays at three fields, however many tickets are bought.
 SePay watches the project bank account and calls our server each time money arrives. We match the order code in the transfer note and the amount, then issue the tickets.
 
 - SePay's free plan covers 50 payments a month. We will need a paid plan while tickets are on sale. Dex is handling this.
-- If Dex's PC is off, SePay retries for about 33 minutes and then gives up. So the server also pulls the payment list from SePay every few minutes and on every start, and catches anything it missed.
+- If SePay cannot reach us, it retries for about 33 minutes and then gives up. So a scheduled job also pulls the payment list from SePay every few minutes and catches anything that was missed.
 - **Checked on 1 Dec 2026: it works today.** The server can already pull the payment list from SePay, with no domain. Only the instant call from SePay waits for the domain. Everything found is in [deploy/sepay.md](../deploy/sepay.md).
 - SePay has a Test Mode that makes fake payments. The whole booking flow can be tested with it without moving money.
 - Ticket money goes into the VPBank account already linked in SePay, the treasurer's. Dex confirmed this on 1 Dec 2026. Every transaction on that account counts against the SePay plan, personal ones included.
@@ -180,7 +180,7 @@ SePay watches the project bank account and calls our server each time money arri
 - Several staff can scan at once. The server decides; first scan wins.
 - **Live copy in a Google Sheet.** Every check-in writes a row (ticket, name, seat, time, who scanned). The database is the truth and the sheet is a copy for the treasurer to watch. Editing the sheet changes nothing in the system.
 - **If the venue signal is bad**, the scan page loads the ticket list when it opens, keeps working without signal, and sends its check-ins when signal returns.
-- **If Dex's PC or the power dies on show day**, the fallback is the sheet exported the night before.
+- **If everything fails on show day**, the fallback is the list exported the night before. Check-in no longer depends on Dex's PC, only on the phones having signal.
 
 ---
 
@@ -203,22 +203,28 @@ Behind staff login, in English. Two roles: **admin** (everything) and **door** (
 
 ## 7. Backend and hosting
 
-- One server program on Dex's PC: API, database and scheduled jobs. The Discord bot runs beside it and reads the same data.
-- The database is a single SQLite file kept on the A: drive. Copies are made every hour to a second drive and every night to cloud storage.
-- It starts by itself after a reboot.
-- A Cloudflare Tunnel connects the PC to the internet without opening any ports on the home router.
-- The public site's files are served from Cloudflare, so the landing page stays up even when the PC is off. Booking needs the PC.
-- **The domain will be `kodomare.com`,** the band's own address, which Dex buys. The tribute sits at sub-addresses of it, so the main address stays free for the band and for later shows.
-  - Site: `yrsk.kodomare.com`. Server: `yrsk-api.kodomare.com`. **(names assumed)**
-  - Keep every address one level below the domain. Cloudflare's free certificate covers `something.kodomare.com` but not `api.something.kodomare.com`.
+Decided 1 Dec 2026: the database and login live on **Supabase**, a hosted service, and not on anyone's PC. This replaces the first plan of a server on Dex's PC behind a tunnel.
+
+**Why.** Ticket sales and show-night check-in must not depend on one home computer staying on. There must be exactly one list of seats, because two copies is how a seat gets sold twice.
+
+- **Database:** Postgres on Supabase, in the Singapore region. It is the single source of truth for seats, orders, payments and tickets.
+- **Login:** Supabase's own. Email and password with no confirmation step, plus Google and Facebook. These work before the domain exists, because the sign-in address is Supabase's.
+- **The rules live in the database.** Booking seats, holding them, paying and checking in are database functions that run all-or-nothing. A seat cannot be in two live orders because the database refuses it.
+- **Who can see what is enforced in the database too.** A buyer reads only their own orders and tickets. Staff rights are checked there, not in the browser.
+- **Small hosted functions** do what needs a secret: receiving SePay's payment messages, the catch-up pull of the payment list, staff actions.
+- **SePay can call us now.** Its messages go to a hosted function with a permanent address, so the instant payment notice no longer waits for the domain.
+- **The seat map updates live,** with a regular refresh as the fallback. The free plan allows 200 people connected live at once.
+- **The site's files** are served from Cloudflare.
+- **Dex's PC** runs the Discord bot and pulls a full copy of the database every night to the A: drive. Nothing a customer touches depends on it.
+- **Plan.** Free to start: 500 MB and 50,000 users a month. Free projects have no backups of their own and pause after a week with no activity. From the January ticket drop until the show, the $25 a month plan is worth paying: it never pauses, keeps daily backups, and allows 500 live connections. That spend is Dex's to approve when the time comes.
+- **The domain will be `kodomare.com`,** the band's own address, which Dex buys. The tribute sits at a sub-address, `yrsk.kodomare.com` **(name assumed)**, so the main address stays free for the band and for later shows. Keep every address one level below the domain: Cloudflare's free certificate covers `something.kodomare.com` but not `api.something.kodomare.com`.
 - The domain slots in through one config file. No address is written into the code.
-- Until the domain exists, we preview on a temporary tunnel address with the test-pay button. Real Google and Facebook login and real SePay payments get wired the day the domain is live, because all three need an address that does not change.
-- Staff permissions are checked on the server for every request. Passwords are stored hashed. Login attempts are rate-limited.
+- Until the domain exists, the site previews on a Cloudflare address with the test-pay button.
 - Names and phone numbers are personal data under Vietnamese rules (Decree 13/2023). The site needs a short plain privacy note, and we delete the data a set time after the show.
 
-### Tools (default; the lanes confirm on day one)
+### Tools (default; the lanes confirm)
 
-TypeScript everywhere, so one person can read all of it. Web: React + Vite. Server: Node with SQLite. Bot: discord.js.
+TypeScript everywhere, so one person can read all of it. Web: React + Vite, talking to Supabase with its own library. Backend: Postgres, database functions and hosted functions on Supabase. Bot: discord.js.
 
 ---
 
