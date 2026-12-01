@@ -7,11 +7,11 @@ Notes for any agent that needs the planning sheets and cannot use the Google con
 | File | Type | ID |
 |---|---|---|
 | Folder "2704_YRSK Tribute" | Drive folder | `1Ma3fyCGJxPHjJWCTgWO2lHYeMG75JcdZ` |
-| TRIBUTE: YRSK | Sheet | `1a35Z-VG3rnAGD88vvj0kNYFTrx3KbqLeoLCLgkOjvAk` |
+| TỔNG (was "TRIBUTE: YRSK" until 1 Dec 2026) | Sheet | `1a35Z-VG3rnAGD88vvj0kNYFTrx3KbqLeoLCLgkOjvAk` |
 | DATA | Sheet | `1taOT_mxxn203_iNs-v5OEw_gYZ4zUIhakVAt4V6BU34` |
 | Notes | Doc | `10AXy4ZJh4EtY50SRCfdEjaxoPG0g_XWK6iyVQ_GfWfU` |
 
-Tabs in TRIBUTE: YRSK, with the `gid` each one uses in its address:
+Tabs in the main sheet, with the `gid` each one uses in its address:
 
 | Tab | gid |
 |---|---|
@@ -34,10 +34,11 @@ Tabs in DATA: DATA_nhà tài trợ (0), DATA_khách mời (396976273), DATA_venu
 
 ## What works
 
-1. **Try the Google Sheets and Docs connectors first.** They were refused on these files on 1 Dec 2026. If Dex has since given the connected Google account access, they are the easy way and the only practical way to edit a lot of cells.
-2. **Otherwise use the Claude browser extension in Brave.** Dex's Google login is in Brave, not Chrome. Two browsers show up as connected with no label; use the "let me pick in the browser" option and Dex clicks Connect in Brave.
-3. **Sheets:** open `https://docs.google.com/spreadsheets/d/<ID>/htmlview`. From that page, fetch `.../htmlview/sheet?headers=true&gid=<gid>` for each tab. It comes back as a plain HTML table.
-4. **Docs:** open `https://docs.google.com/document/d/<ID>/mobilebasic` and read the page text.
+1. **To list and read: the Google Drive connector.** Dex connected it on 1 Dec 2026 and it works on this folder. Search the folder by its ID, read a file by its ID. It returns the text of docs and sheets.
+2. **To edit cells: the Google Sheets connector is still refused** on these files ("Permission denied"), even though the Drive connector reads the same files with the same Google login. Try it again before assuming; if it still fails, edit through the browser as below.
+3. **Browser route: the Claude extension in Brave.** Dex's Google login is in Brave, not Chrome. Two browsers show up as connected with no label; use the "let me pick in the browser" option and Dex clicks Connect in Brave.
+4. **Sheets in the browser:** open `https://docs.google.com/spreadsheets/d/<ID>/htmlview`. From that page, fetch `.../htmlview/sheet?headers=true&gid=<gid>` for each tab. It comes back as a plain HTML table.
+5. **Docs in the browser:** open `https://docs.google.com/document/d/<ID>/mobilebasic` and read the page text.
 
 ## Things that cost time
 

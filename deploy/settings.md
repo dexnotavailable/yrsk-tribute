@@ -18,5 +18,5 @@ The Server lane turns this list into the real settings file when it builds the s
 | `GOOGLE_CLIENT_SECRET_REF` | not set | Google login |
 | `FACEBOOK_APP_ID` | not set | Facebook login |
 | `FACEBOOK_APP_SECRET_REF` | not set | Facebook login |
-| `PLANNING_SHEET_ID` | `1a35Z-VG3rnAGD88vvj0kNYFTrx3KbqLeoLCLgkOjvAk` | The "TRIBUTE: YRSK" planning sheet |
+| `PLANNING_SHEET_ID` | `1a35Z-VG3rnAGD88vvj0kNYFTrx3KbqLeoLCLgkOjvAk` | The main planning sheet, titled "TỔNG" |
 | `DATA_SHEET_ID` | `1taOT_mxxn203_iNs-v5OEw_gYZ4zUIhakVAt4V6BU34` | The "DATA" sheet (sponsors, guests, venues) |

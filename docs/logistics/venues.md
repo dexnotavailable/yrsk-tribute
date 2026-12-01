@@ -33,7 +33,8 @@ Neither venue publishes a price. Nothing online confirms or contradicts Dex's fi
 **Rạp Đại Nam** — he has worked there and calls the place solid.
 - Sound is good enough. The weak point is stage monitors, so the plan is to hire in-ear monitors: 2 sets or 4, Kylain to decide.
 - The ground floor is large: room for a photo backdrop and a ticket desk.
-- To pin down: 10M buys 3 hours, and the show alone runs about 3 hours. Load-in, soundcheck and clearing out need more time, so ask how many 3-hour blocks show day really takes.
+- One 3-hour block covers the show. Three hours is the official slot, running over is allowed, the venue's crew sets up, and soundcheck is done beforehand. This is how it worked last time; other halls may differ.
+- Drum kit hire: about 4M, including the drum mics and help setting up (Dex's estimate).
 - To decide: the screen is 15M on its own, which is more than the cash on hand. Is it needed?
 
 **Nhà hát Ngôi Sao** — looks cleaner, newer and better equipped. Worth the higher price mainly if the monitors are good. The layout is attractive. Nothing confirmed yet.

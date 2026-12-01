@@ -11,16 +11,12 @@ What the show is likely to cost, how many tickets pay for it, and where the cash
 | Rạp Đại Nam, lighting and the rest | not known | Not included in the hall price |
 | Nhà hát Ngôi Sao, hall | 30–35M | Dex's guess for a weekend; nothing confirmed |
 | Rehearsal in the venue, 3 hours with sound | 5M | What Đại Nam charged Dex last time |
+| Drum kit hire | about 4M | Dex's estimate. Includes the drum mics and help setting up |
 | In-ear monitors, 2 or 4 sets | not known | Needed at Đại Nam. Kylain decides how many |
 
-At Đại Nam the total depends on two open questions. One 3-hour block with the screen is 25M, which matches Dex's earlier 25–30M. But a 3-hour show cannot fit load-in, soundcheck and clearing out into one block. Two blocks with the screen is 35M before lighting. Without the screen it is 20M.
+**At Đại Nam one 3-hour block covers the show.** Dex has run a show there: three hours is the official slot, running over is allowed, the venue's crew does the setting up, and soundcheck happens beforehand. Other halls may not work this way, so ask each one.
 
-Adding one 5M rehearsal, **known so far at Đại Nam** is:
-
-| | Without the screen | With the screen |
-|---|---|---|
-| One 3-hour block | 15M | 30M |
-| Two 3-hour blocks | 25M | 40M |
+**Known so far at Đại Nam:** hall 10M + rehearsal 5M + drums 4M = **19M without the screen, 34M with it.** Lighting and in-ears come on top.
 
 ## What has no number yet
 
@@ -28,8 +24,7 @@ Each of these needs a quote or a decision.
 
 - Photo backdrop
 - Merch printing (keychains and the rest), and the VIP packs
-- Drum kit hire
-- Stage monitors and in-ear monitors — likely needed at Ngôi Sao
+- In-ear monitors, and lighting at Đại Nam
 - Transport for instruments and gear
 - Practice rooms before the venue rehearsal
 - Song licence through VCPMC
@@ -38,7 +33,7 @@ Each of these needs a quote or a decision.
 - Food and water for crew, guest bands and volunteers
 - Emergency money. The planning sheet uses 10% of the total
 
-Dex's feel for the total is **40M, likely a good deal more**. If the known part lands near the top of its range, a 40M total leaves almost nothing for this list.
+Dex's feel for the total is **40M, likely a good deal more**. With 19M known, a 40M total leaves about 21M for this list. If the screen is hired, it leaves about 6M.
 
 ## How many tickets pay for it
 
