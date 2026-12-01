@@ -9,7 +9,7 @@ Real values live in **Windows Credential Manager** on Dex's PC. The code and con
 | Reference | What it is | Stored |
 |---|---|---|
 | `wincred://yrsk-tribute-discord-bot` | Discord bot token (application ID 1577141918461198467) | 1 Dec 2026 |
-| `wincred://yrsk-tribute-sepay-api` | SePay API token named `yrsk-tribute-server`, read-only access to the payment list. 64 characters | 1 Dec 2026 |
+| `wincred://yrsk-tribute-sepay-api` | SePay API token named `yrsk-tribute-server`. Reads the payment list; SePay gives tokens full API rights, see [../sepay.md](../sepay.md) | 1 Dec 2026 |
 
 Add a row here whenever a new secret is stored. Never write the value.
 

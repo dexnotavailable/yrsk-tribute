@@ -16,9 +16,9 @@ Who is doing what right now. Each lane keeps its own three lines up to date. Las
 
 ## Server
 
-- **Done:** Nothing yet.
+- **Done:** SePay checked: API token stored as `wincred://yrsk-tribute-sepay-api`, and `server/tools/sepay-check.ps1` reads the payment list. Payment detection by polling works today. Findings in `deploy/sepay.md`.
 - **Next:** Project skeleton, accounts, stand-in seat layout, orders with the test-pay button. Write `docs/api.md`.
-- **Blocked:** Real login and real payments wait for the domain and the bank account.
+- **Blocked:** Real payments wait on Dex: which bank account, a paid SePay plan, and the domain for the webhook. Real login waits for the domain.
 
 ## Logistics
 
