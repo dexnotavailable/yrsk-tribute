@@ -71,10 +71,16 @@ How it looks is in [design.md](design.md). This section is what it does.
 
 ### Pages
 
-1. **Landing.** Backdrop art, show title, date and place, one main button: book a seat. Under it, "my tickets" once you are logged in and own any. Scroll for the programme timeline, then a second booking button and support contacts. Top right: log in, or your name and log out.
+1. **Landing.** Backdrop art, show title, date and place, one main button: book a seat. Under it, "my tickets" once you are logged in and own any. Top right: log in, or your name and log out. Scrolling down:
+   - **Programme.** The sets in order, with the songs. Some songs are named now, because people are paying and need to know what they are buying. The rest show as hidden slots that get revealed as the show gets closer.
+   - **Guest bands.** One slot per guest, shown as "to be announced" until its reveal date.
+   - **Good to know.** All ages welcome. Parking at the venue. Tickets are not refundable.
+   - A second booking button and support contacts.
 2. **Log in / register.** One screen. Skipped completely if you are already logged in.
-3. **Booking.** Seat map → names → bank QR → done.
-4. **My tickets.** Every ticket on the account, each with its QR.
+3. **Booking.** Your details → tier → seats → pay → done. See section 4.
+4. **My tickets.** Its own tab. Every ticket on the account, each with its QR.
+
+The show's title is drawn art, not typed text. The working name is "Yorushika Tribute". When the team's art piece exists, it is traced into a vector file so it stays sharp at any size.
 
 ### Rules
 
@@ -90,7 +96,7 @@ At launch: **Google**, **Facebook**, and **email + password** (no email verifica
 
 Zalo is left out: it returns only a name and a picture, so it saves the visitor nothing.
 
-An account is only a login. No phone number, no address, no profile form.
+An account is a login, plus the name and phone you gave at your first booking so you never type them twice. There is no profile form.
 
 ---
 
@@ -98,15 +104,18 @@ An account is only a login. No phone number, no address, no profile form.
 
 ### Flow
 
-1. Pick seats on the map. Free, held, sold and blocked seats look different.
-2. For each seat: name, phone, and a Standard / VIP switch. One tap fills in your own details.
-3. See the bank QR with the exact amount and a short order code in the transfer note.
-4. Pay in your banking app. The page notices the payment by itself and shows your tickets.
+Pressing "book a seat" starts five steps. They are the same on a phone and on a computer.
+
+1. **Your details.** Name, phone number, email. The name can be a nickname; it is only used at check-in. Whatever your login already knows is filled in, and someone who has booked before skips this step.
+2. **Tier.** One card per tier, each written to sell what you get. Each card has a counter for how many tickets of that tier you want.
+3. **Seats.** The hall layout. Pick as many seats as you chose tickets. You can zoom and drag; on a phone it opens zoomed in further.
+4. **Pay.** The total, the bank QR, and the account number, amount and transfer note each with a copy button, for people who have to type the transfer by hand.
+5. **Done.** A green tick when the payment is seen. The page notices the payment by itself. Your tickets are now in "my tickets".
 
 ### Prices and tiers
 
 - **Early Bird and Standard** are the same seats at different times. The site applies whichever is current. Early Bird ends on a date or after a set number sold, whichever comes first.
-- **VIP is an upgrade on any seat, not a section.** You pick the seat you want, then switch that ticket to VIP for the extra perks (merch pack, signed postcard, whatever the team settles on).
+- **VIP is a tier you choose first, and it works with any seat.** You pick VIP on its card for the extra perks (merch pack, signed postcard, whatever the team settles on), then sit wherever you like.
   - Why: some people want the front and some want the back, and that has nothing to do with wanting the perks.
   - A VIP-only front block that does not sell out leaves empty rows right in front of the stage.
   - Front seats going to whoever books first gives people a reason to buy early, and early money is what the budget needs.
@@ -117,7 +126,9 @@ An account is only a login. No phone number, no address, no profile form.
 
 ### Who is on the ticket
 
-Each ticket carries the name and phone of the person who will sit there. The buyer's own ticket is pre-filled. Name and phone can be edited from "my tickets" until check-in, which covers "my friend can't come, someone else is taking the seat".
+The buyer gives one name, one phone number and one email for the whole order. Every ticket in the order starts with the buyer's name. From "my tickets" each ticket's name can be changed until check-in, for a friend or for "someone else is taking this seat". Nobody has to type a name per seat while booking.
+
+Booking stays at three fields, however many tickets are bought.
 
 ### Details
 
@@ -125,7 +136,8 @@ Each ticket carries the name and phone of the person who will sit there. The buy
 - **Seats per order.** Up to 6 **(assumed)**.
 - **Paying on the same phone.** You cannot scan a QR that is on your own screen, so the payment step also has "save QR image" and copy buttons for account number, amount and transfer note.
 - **Late or wrong payments.** Wrong amount, missing note, or money arriving after the hold ran out: if the seats are still free the order completes on its own. Otherwise it lands in a staff queue to re-seat or refund by hand.
-- **Refunds** are bank transfers made by the treasurer. The site only records them. The refund policy text is a team decision.
+- **No refunds.** The payment step says so before you pay. If the show itself is cancelled or moved, money goes back by bank transfer from the treasurer and the site records it **(assumed)**.
+- **Zooming the seat map.** Pinch or scroll to zoom, drag to move, and plus and minus buttons for people who prefer them. Tapping a block of seats zooms into it. Your chosen seats and the running total stay in a bar at the bottom.
 - **Seat layout is a data file** in `venue/`, one row per seat (block, row, number, position), so the real hall slots in once the venue is signed. Until then we build against a stand-in hall.
 
 ### How SePay fits
@@ -141,6 +153,7 @@ SePay watches the project bank account and calls our server each time money arri
 ## 5. Tickets and check-in
 
 - Each ticket has a QR holding a random code. No personal data in the QR.
+- A ticket can be shown at the door straight from the site, or saved to the phone as a picture with one tap, so it works with no signal.
 - Each ticket also has a second version with no QR, saved as a picture with a "Khoe vé" button. People post their tickets, and a posted QR is a ticket someone else can walk in with.
 - **Staff check-in page**, built for a phone: point the camera, get a full-screen answer.
   - Green: name, seat, checked in. A VIP ticket also says "VIP — hand over the pack".

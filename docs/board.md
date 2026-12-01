@@ -11,8 +11,8 @@ Who is doing what right now. Each lane keeps its own three lines up to date. Las
 ## Web
 
 - **Done:** Nothing yet.
-- **Next:** Landing page with placeholder art.
-- **Blocked:** Nothing. Real art comes from the artists later.
+- **Next:** Build the site from `docs/spec.md` and `docs/design.md`. The lane may fan out to helpers.
+- **Blocked:** Waiting for Dex to say go. The site is being specified in words first; the art approach (pixel or flat) is not picked yet.
 
 ## Server
 

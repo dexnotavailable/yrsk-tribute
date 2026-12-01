@@ -14,6 +14,54 @@ Everything else stays quiet so that two things carry the page: the artists' draw
 
 Warm yellow means one thing everywhere: **this is lit, this is yours.** The booking button, the seats you picked, your ticket.
 
+## What Dex asked for (1 Dec 2026)
+
+- A clean interface that does not look machine-made.
+- Motion that feels fluid. This matters most.
+- Something cute. The people who love Yorushika in Vietnam are anime fans, osu! players, J-pop fans and the wider weeb crowd, and cute goes a long way with them.
+
+## Mood: cute, with a little ache
+
+Yorushika's songs are summer evenings, night walks and missing someone. The crowd coming is young, online and fond of small charming things. Put together: **a warm night with small living details.** Not dark and edgy, not corporate and tidy. Like walking home after a good show.
+
+## Two ways to draw it
+
+Both keep the dusk-to-night idea, the colours and the type. They differ in how the pictures are made.
+
+### A. Pixel art (recommended)
+
+A small pixel-art town at dusk across the top of the page: rooftops, power lines, a vending machine, a lamp post, a cat. Tiny loops keep it alive: a lamp flickers, a moth circles, a tail swishes.
+
+- **Why it suits the crowd.** Pixel night scenes of Japanese streets are already loved by exactly these people. It reads as made by a fan, by hand.
+- **Why it suits us.** Pixel art is data: a grid of squares and a short list of colours. Agents can place it, recolour it, animate it and scale it exactly. Files are tiny, so it is fast on a phone.
+- **Dusk to night becomes a colour swap.** Pixel art uses a fixed list of colours. Swap the list as you scroll and the same scene goes from dusk to night, windows lighting one by one.
+- **The seat map joins in.** Seats are little windows. Yours light up.
+- **Risk.** Weak pixel art looks amateur fast. It needs either someone on the team who draws it, or a deliberately simple set of pieces.
+
+**Pixel pictures, clean words.** The pictures are pixel art; the text is not. Most pixel fonts have no Vietnamese accents (checked 1 Dec 2026: Press Start 2P, Pixelify Sans, Silkscreen, DotGothic16 and Jersey 10 do not; VT323, Handjet and Tiny5 do). A pixel font is used only for numbers and tiny accents such as seat numbers, prices and the countdown. Everything people read is in Be Vietnam Pro and Newsreader.
+
+The interface matches the pictures by being crisp: square corners, solid one-pixel lines, hard-edged shadows, no blur.
+
+### B. Flat and solid
+
+The artists draw in their usual anime style. The interface is built from big flat shapes, thick outlines and hard-edged shadows, like stickers or cut paper. It has weight without pixels.
+
+- **Good:** closer to how Yorushika's own covers feel. No pixel skill needed.
+- **Less good:** everything depends on the artists' drawings arriving. A finished drawing is one flat picture, so there is much less to animate unless the artists deliver it in layers.
+
+### A small character
+
+Either way, a mascot would carry the cuteness: **a little ghost holding a flower.** One of the songs in the set is "Ghost in a Flower", so fans get it at once, and it belongs to the night. It can wait with you while payment goes through, hold up your ticket, and wave on the green tick. It also works as a keychain, a sticker and a Discord emote. It must be the team's own drawing, not anything from official art.
+
+## Motion: what "fluid" means here
+
+- **Nothing snaps.** Everything that changes eases into place.
+- **Booking is one continuous strip.** Each step slides into the next. The thing you chose travels with you: the tier card shrinks into the header, picked seats drop into the total bar, the QR prints out.
+- **The seat map moves like a map.** Drag it and it glides to a stop. Pinch and it zooms under your fingers.
+- **The scene breathes.** A few small loops, never more than two or three moving at once.
+- **Pixels stay sharp while they move.** Pictures scale by whole numbers only, so nothing goes blurry.
+- **Smooth on a cheap phone.** Only position and fade are animated, which phones do well.
+
 ## Colours
 
 | Name | Hex | Used for |
@@ -27,6 +75,7 @@ Warm yellow means one thing everywhere: **this is lit, this is yours.** The book
 
 Two more, used rarely:
 
+- **Leaf** `#7BD88F` — the green tick when payment is seen. Nothing else is green.
 - **Coral** `#FF9484` — error messages on blue.
 - **Alarm red** `#D8342B` — the staff "graph of death" only. Nothing on the public site is red.
 
@@ -142,11 +191,11 @@ The check-in result fills the whole screen: Lamp yellow with the name and seat w
 
 The graph of death is the only place Alarm red appears. When the show is losing money the whole panel goes red.
 
-## Motion
+## Motion, moment by moment
 
-One moment, once: when the landing page opens, the drawing comes up out of the blue and the booking button lights. After that nothing moves by itself.
+When the landing page opens, the picture comes up out of the blue and the booking button lights. That happens once. After it, the only things moving on their own are the scene's small loops.
 
-Things move only when you do something:
+Everything else moves because you did something:
 
 - Pick a seat and its light comes on.
 - Pay, and the ticket slides out like it is being printed.
@@ -192,6 +241,8 @@ These are the looks that make a site feel machine-made, so none of them are used
 
 ## Still to settle
 
+- Pixel art or flat and solid. And whether anyone on the team draws pixel art.
+- Whether the little ghost is in.
 - The show's name and concept. The content team is choosing between four ideas, and the artists' drawing follows from that.
 - Who the artists are and when a first sketch could exist.
 - Whether the team's brand kit keeps these colours or changes them.

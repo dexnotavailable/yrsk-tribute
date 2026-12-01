@@ -2,6 +2,19 @@
 
 What we decided and why, newest first. One line each where possible. Add to the top.
 
+## 1 Dec 2026 — site design session with Dex
+
+- **What the site should feel like:** clean, not machine-made, fluid motion above all, and cute. The audience is anime fans, osu! players, J-pop fans and the wider weeb crowd.
+- **Booking order changed:** your details (name or nickname, phone, email) → tier cards → seat picker → pay → green tick. Tickets live in their own tab. Same layout on a phone, with more zoom on the seat picker.
+- **One name, phone and email per order,** not per seat. Each ticket's name can be changed afterwards. This replaces the earlier "name and phone on every ticket".
+- **Tier comes before seats.** Each tier is a card that sells its perks. VIP still works with any seat.
+- **No refunds.** All ages. Parking is covered at Đại Nam; unknown elsewhere.
+- **The programme shows songs.** Some named now, some hidden and revealed later. Guest bands get reveal slots.
+- **The title is drawn art.** Working name "Yorushika Tribute". The coordinator traces the art into a vector file when it exists.
+- **Two art approaches on the table:** pixel art (easier for agents to control) or flat and solid. Coordinator recommends pixel art with clean, non-pixel text. Not decided.
+- **The site is specified fully in words first.** When Dex says go, a new Web lane starts and may fan out to helpers to assemble it.
+- **SePay lane started** to check the account and get API access in place.
+
 ## 1 Dec 2026 — later the same day
 
 - **Site look proposed: "the page is the evening of the show".** Dusk blue at the top stepping down to night through the programme, warm yellow for anything that is yours. Full plan in [design.md](design.md). Waiting on Dex's reaction and the artists.
