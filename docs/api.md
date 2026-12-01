@@ -2,7 +2,9 @@
 
 Every call the site, the staff screens and the bot can make. Owned by the Server lane; kept true as the code lands. If you need a call that is not here, add one line to `docs/inbox.md`.
 
-Status of each call: **built** (works and is tested), **planned** (shape agreed, not built yet).
+> **Read this first (1 Dec 2026).** The backend moves to Supabase (`docs/spec.md` section 7). This page describes the **Node reference server** in `server/`, which works and is tested, and which the Supabase port must match rule for rule. The calls below will be rewritten as Supabase calls (database functions and tables guarded per user) before the site builds login or booking against them. The shapes of orders, tickets, tiers, the hall and the stats are expected to carry over.
+
+Status of each call: **built** (works and is tested in the Node reference server), **planned** (shape agreed, not built yet).
 
 ## The basics
 

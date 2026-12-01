@@ -2,6 +2,8 @@
 
 API, database, payments and tickets. Owned by the Server lane. See [docs/lanes/server.md](../docs/lanes/server.md). Every call is described in [docs/api.md](../docs/api.md).
 
+**Reference implementation.** On 1 Dec 2026 Dex moved the backend to Supabase (`docs/spec.md` section 7). This Node and SQLite server holds the agreed rules and the tests; it stays until the Supabase port passes the same tests, then goes.
+
 **Preview only.** Nothing here is in service. Payments are detected by reading SePay's payment list; nothing is ever sent to SePay or the bank.
 
 ## Run it
