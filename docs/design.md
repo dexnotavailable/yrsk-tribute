@@ -24,7 +24,20 @@ Warm yellow means one thing everywhere: **this is lit, this is yours.** The book
 
 Yorushika's songs are summer evenings, night walks and missing someone. The crowd coming is young, online and fond of small charming things. Put together: **a warm night with small living details.** Not dark and edgy, not corporate and tidy. Like walking home after a good show.
 
+## Where the look stands (1 Dec 2026, evening)
+
+Dex's call after seeing the two options below:
+
+- **Pictures are illustrated,** in the painted anime style of the placeholders. Not pixel art.
+- **Buttons and controls lean pixel:** hard edges, real weight, nothing soft or floaty. It has to be done well, not as a gimmick.
+- **A mascot is in.** What it looks like is up to the artist.
+- **Dex is gathering reference sites.** The exact treatment of buttons and edges waits for those.
+
+So the working rule for the interface: square or near-square corners, solid borders, hard-edged shadows that look like a physical step, buttons that visibly press down. No blur, no glow, no glassy panels.
+
 ## Two ways to draw it
+
+The options as first laid out. Kept for the reasoning; the choice is above.
 
 Both keep the dusk-to-night idea, the colours and the type. They differ in how the pictures are made.
 
@@ -224,7 +237,7 @@ Until these exist the site shows flat Dusk blue with the title set in Newsreader
 
 Dex collected 34 stand-in pictures on 1 Dec 2026 so we can see which kind of picture suits which spot before the team's own art exists. They live in `art/placeholders/`. The rules for using them are in that folder's README: never committed, always labelled, gone before go-live.
 
-They are painted anime scenery and chibi characters, not pixel art. So the first build uses the illustrated look, and the pixel look stays an experiment that can be switched on beside it.
+They are painted anime scenery and chibi characters, which matches the look Dex chose: illustrated pictures, hard-edged controls.
 
 ### What to try where
 
@@ -250,7 +263,7 @@ Likely poor fits, worth one look to confirm:
 
 ### Trying them out
 
-The preview gets a small art panel, visible only in preview mode. For each spot it steps through the placeholders, so Dex can flip pictures on the real page. It also switches the whole look between illustrated and pixel. The panel is removed at go-live.
+The preview gets a small art panel, visible only in preview mode. For each spot it steps through the placeholders, so Dex can flip pictures on the real page. It also switches between a few button and edge treatments, so they can be compared on the real page instead of argued about. The panel is removed at go-live.
 
 ## Words
 
@@ -273,8 +286,8 @@ These are the looks that make a site feel machine-made, so none of them are used
 
 ## Still to settle
 
-- Pixel art or flat and solid. And whether anyone on the team draws pixel art.
-- Whether the little ghost is in.
+- Dex's reference sites, and from them the exact look of buttons and edges.
+- The mascot's design, from the artist.
 - The show's name and concept. The content team is choosing between four ideas, and the artists' drawing follows from that.
 - Who the artists are and when a first sketch could exist.
 - Whether the team's brand kit keeps these colours or changes them.

@@ -2,6 +2,17 @@
 
 What we decided and why, newest first. One line each where possible. Add to the top.
 
+## 1 Dec 2026 — Dex's answers to eight questions
+
+- **No lanes start yet.** Keep specifying in words.
+- **Look:** illustrated pictures; buttons and controls pixel-ish, with hard edges and weight, done well. Dex is gathering reference sites.
+- **Mascot: yes.** The artist decides what it is.
+- **Ticket money goes to the VPBank account already linked in SePay** (the treasurer's).
+- **Three tier cards for now: Early Bird, Standard, VIP.** Tiers are a list that can grow. This replaces "Early Bird is applied automatically with no card".
+- **How many songs are named up front:** not decided. Build named and hidden slots.
+- **Domain: `kodomare.com`.** The band's own address; the tribute sits at a sub-address. Dex buys it.
+- **Vietnamese with an English switch** from day one. This replaces "Vietnamese only, English later".
+
 ## 1 Dec 2026 — placeholder art and SePay result
 
 - **Placeholder art is allowed while building.** Dex supplied 34 stand-in pictures to learn which kind of picture suits which spot. They are other people's work: never committed, always labelled, private preview only, all replaced before go-live. Copies are kept in `art/placeholders/` on A:.

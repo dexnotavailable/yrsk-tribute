@@ -90,7 +90,7 @@ The show's title is drawn art, not typed text. The working name is "Yorushika Tr
 - **Phone first.** Most people arrive from a Facebook or Discord link on their phone.
 - **Room for the artists.** Fixed slots for the backdrop (wide and tall crops), the title lockup and section art. The site has to look finished with plain placeholders in those slots.
 - **No official Yorushika artwork or logos.** Team-made art only.
-- Vietnamese first. All text lives in one file so English can be added later.
+- **Vietnamese and English from day one,** with a switch at the top. Vietnamese is what opens first. Every line of text lives in one file per language. Song titles stay in Japanese. Staff screens are Vietnamese only **(assumed)**.
 
 ### Log in
 
@@ -116,7 +116,10 @@ Pressing "book a seat" starts five steps. They are the same on a phone and on a 
 
 ### Prices and tiers
 
-- **Early Bird and Standard** are the same seats at different times. The site applies whichever is current. Early Bird ends on a date or after a set number sold, whichever comes first.
+- **Three tier cards today: Early Bird, Standard, VIP.**
+- **Tiers are a list, not built in.** Each tier is one entry in a settings file: its name, price, what you get, when it is on sale and how many exist. Adding or removing a tier is editing that list.
+- **Early Bird** is on sale until a date or until its tickets run out, whichever comes first. After that its card stays on screen, marked as gone, so latecomers see what they missed.
+- **Standard** shows from the start but opens for sale when Early Bird ends, so nobody pays more by mistake **(assumed)**.
 - **VIP is a tier you choose first, and it works with any seat.** You pick VIP on its card for the extra perks (merch pack, signed postcard, whatever the team settles on), then sit wherever you like.
   - Why: some people want the front and some want the back, and that has nothing to do with wanting the perks.
   - A VIP-only front block that does not sell out leaves empty rows right in front of the stage.
@@ -150,7 +153,7 @@ SePay watches the project bank account and calls our server each time money arri
 - If Dex's PC is off, SePay retries for about 33 minutes and then gives up. So the server also pulls the payment list from SePay every few minutes and on every start, and catches anything it missed.
 - **Checked on 1 Dec 2026: it works today.** The server can already pull the payment list from SePay, with no domain. Only the instant call from SePay waits for the domain. Everything found is in [deploy/sepay.md](../deploy/sepay.md).
 - SePay has a Test Mode that makes fake payments. The whole booking flow can be tested with it without moving money.
-- The bank account linked today is a personal one, not a project account. Dex to confirm which account tickets are paid into.
+- Ticket money goes into the VPBank account already linked in SePay, the treasurer's. Dex confirmed this on 1 Dec 2026. Every transaction on that account counts against the SePay plan, personal ones included.
 
 ---
 
@@ -191,7 +194,10 @@ Behind staff login. Two roles: **admin** (everything) and **door** (check-in onl
 - It starts by itself after a reboot.
 - A Cloudflare Tunnel connects the PC to the internet without opening any ports on the home router.
 - The public site's files are served from Cloudflare, so the landing page stays up even when the PC is off. Booking needs the PC.
-- **The domain slots in later** through one config file. No address is written into the code.
+- **The domain will be `kodomare.com`,** the band's own address, which Dex buys. The tribute sits at sub-addresses of it, so the main address stays free for the band and for later shows.
+  - Site: `yrsk.kodomare.com`. Server: `yrsk-api.kodomare.com`. **(names assumed)**
+  - Keep every address one level below the domain. Cloudflare's free certificate covers `something.kodomare.com` but not `api.something.kodomare.com`.
+- The domain slots in through one config file. No address is written into the code.
 - Until the domain exists, we preview on a temporary tunnel address with the test-pay button. Real Google and Facebook login and real SePay payments get wired the day the domain is live, because all three need an address that does not change.
 - Staff permissions are checked on the server for every request. Passwords are stored hashed. Login attempts are rate-limited.
 - Names and phone numbers are personal data under Vietnamese rules (Decree 13/2023). The site needs a short plain privacy note, and we delete the data a set time after the show.
