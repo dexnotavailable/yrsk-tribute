@@ -1,0 +1,57 @@
+[
+  {
+    "id": "early-bird",
+    "name": { "vi": "Early Bird", "en": "Early Bird" },
+    "perks": { "vi": ["[copy needed]"], "en": ["[copy needed]"] },
+    "vip": false,
+    "quantity": 100,
+    "saleStartsAt": "2027-02-08T20:00:00+07:00",
+    "saleEndsAt": null,
+    "opensAfter": null,
+    "priceSteps": [
+      { "from": "2027-02-08T20:00:00+07:00", "priceVnd": 150000 }
+    ],
+    "source": "Price from Dex. Quantity and opening time proposed in docs/selling.md, 1 Dec 2026"
+  },
+  {
+    "id": "standard",
+    "name": { "vi": "Standard", "en": "Standard" },
+    "perks": { "vi": ["[copy needed]"], "en": ["[copy needed]"] },
+    "vip": false,
+    "quantity": null,
+    "saleStartsAt": "2027-02-08T20:00:00+07:00",
+    "saleEndsAt": null,
+    "opensAfter": "early-bird",
+    "priceSteps": [
+      { "from": "2027-02-08T20:00:00+07:00", "priceVnd": 200000 },
+      { "from": "2027-03-29T00:00:00+07:00", "priceVnd": 250000 }
+    ],
+    "source": "200k from Dex. The 250k step from 29 March is proposed in docs/selling.md, 1 Dec 2026"
+  },
+  {
+    "id": "vip",
+    "name": { "vi": "VIP", "en": "VIP" },
+    "perks": {
+      "vi": ["[copy needed]"],
+      "en": [
+        "Acrylic keychain of the mascot, 5 cm, printed both sides",
+        "VIP pass: a printed plastic card on a lanyard",
+        "Sticker sheet",
+        "Art print signed by the band",
+        "Button badge, 58 mm",
+        "In through the doors 15 minutes early",
+        "Your nickname in the thank-you roll on the big screen",
+        "A group photo with the bands after the show"
+      ]
+    },
+    "vip": true,
+    "quantity": 40,
+    "saleStartsAt": "2027-02-08T20:00:00+07:00",
+    "saleEndsAt": null,
+    "opensAfter": null,
+    "priceSteps": [
+      { "from": "2027-02-08T20:00:00+07:00", "priceVnd": 400000 }
+    ],
+    "source": "Price, count and pack all proposed in docs/selling.md, 1 Dec 2026"
+  }
+]

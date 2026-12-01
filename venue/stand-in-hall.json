@@ -1,0 +1,39 @@
+{
+  "id": "stand-in-hall",
+  "name": "Stand-in hall (not the real venue)",
+  "standIn": true,
+  "note": "Made up to build against. Rows A-O downstairs and P-S upstairs follow reports about Rạp Đại Nam; seats per row are guesses. Replace with the venue chart.",
+  "seatsFile": "stand-in-hall.csv",
+  "levels": [
+    {
+      "id": "downstairs",
+      "rows": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "H",
+        "I",
+        "J",
+        "K",
+        "L",
+        "M",
+        "N",
+        "O"
+      ]
+    },
+    {
+      "id": "upstairs",
+      "rows": [
+        "P",
+        "Q",
+        "R",
+        "S"
+      ]
+    }
+  ],
+  "width": 240
+}
