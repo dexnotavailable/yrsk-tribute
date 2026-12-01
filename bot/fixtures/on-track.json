@@ -1,0 +1,184 @@
+{
+  "_read_me": "MADE-UP NUMBERS for judging the KPI chart, shaped like the server's GET /stats. Not real sales. Regenerate with: npm run fixtures",
+  "case": "on-track",
+  "now": "2027-03-10T12:00:00+07:00",
+  "preview": true,
+  "seatsTotal": 400,
+  "targetTickets": 400,
+  "ticketsSold": 216,
+  "moneyInVnd": 41400000,
+  "byTier": [
+    {
+      "id": "early-bird",
+      "sold": 100,
+      "moneyVnd": 15000000
+    },
+    {
+      "id": "vip",
+      "sold": 16,
+      "moneyVnd": 6400000
+    },
+    {
+      "id": "standard",
+      "sold": 100,
+      "moneyVnd": 20000000
+    }
+  ],
+  "byDay": [
+    {
+      "date": "2027-02-08",
+      "sold": 4,
+      "moneyVnd": 600000
+    },
+    {
+      "date": "2027-02-09",
+      "sold": 17,
+      "moneyVnd": 2800000
+    },
+    {
+      "date": "2027-02-10",
+      "sold": 17,
+      "moneyVnd": 3050000
+    },
+    {
+      "date": "2027-02-11",
+      "sold": 17,
+      "moneyVnd": 2550000
+    },
+    {
+      "date": "2027-02-12",
+      "sold": 20,
+      "moneyVnd": 3750000
+    },
+    {
+      "date": "2027-02-13",
+      "sold": 31,
+      "moneyVnd": 5650000
+    },
+    {
+      "date": "2027-02-14",
+      "sold": 22,
+      "moneyVnd": 4400000
+    },
+    {
+      "date": "2027-02-15",
+      "sold": 3,
+      "moneyVnd": 600000
+    },
+    {
+      "date": "2027-02-16",
+      "sold": 4,
+      "moneyVnd": 800000
+    },
+    {
+      "date": "2027-02-17",
+      "sold": 2,
+      "moneyVnd": 400000
+    },
+    {
+      "date": "2027-02-18",
+      "sold": 2,
+      "moneyVnd": 400000
+    },
+    {
+      "date": "2027-02-19",
+      "sold": 2,
+      "moneyVnd": 400000
+    },
+    {
+      "date": "2027-02-20",
+      "sold": 2,
+      "moneyVnd": 400000
+    },
+    {
+      "date": "2027-02-21",
+      "sold": 3,
+      "moneyVnd": 600000
+    },
+    {
+      "date": "2027-02-22",
+      "sold": 4,
+      "moneyVnd": 800000
+    },
+    {
+      "date": "2027-02-23",
+      "sold": 6,
+      "moneyVnd": 1200000
+    },
+    {
+      "date": "2027-02-24",
+      "sold": 4,
+      "moneyVnd": 1000000
+    },
+    {
+      "date": "2027-02-25",
+      "sold": 6,
+      "moneyVnd": 1200000
+    },
+    {
+      "date": "2027-02-26",
+      "sold": 7,
+      "moneyVnd": 1400000
+    },
+    {
+      "date": "2027-02-27",
+      "sold": 6,
+      "moneyVnd": 1200000
+    },
+    {
+      "date": "2027-02-28",
+      "sold": 7,
+      "moneyVnd": 1600000
+    },
+    {
+      "date": "2027-03-01",
+      "sold": 2,
+      "moneyVnd": 400000
+    },
+    {
+      "date": "2027-03-02",
+      "sold": 4,
+      "moneyVnd": 1000000
+    },
+    {
+      "date": "2027-03-03",
+      "sold": 4,
+      "moneyVnd": 800000
+    },
+    {
+      "date": "2027-03-04",
+      "sold": 2,
+      "moneyVnd": 400000
+    },
+    {
+      "date": "2027-03-05",
+      "sold": 2,
+      "moneyVnd": 400000
+    },
+    {
+      "date": "2027-03-06",
+      "sold": 4,
+      "moneyVnd": 800000
+    },
+    {
+      "date": "2027-03-07",
+      "sold": 4,
+      "moneyVnd": 1000000
+    },
+    {
+      "date": "2027-03-08",
+      "sold": 3,
+      "moneyVnd": 600000
+    },
+    {
+      "date": "2027-03-09",
+      "sold": 3,
+      "moneyVnd": 800000
+    },
+    {
+      "date": "2027-03-10",
+      "sold": 2,
+      "moneyVnd": 400000
+    }
+  ]
+}

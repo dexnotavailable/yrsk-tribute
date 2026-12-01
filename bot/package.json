@@ -1,0 +1,29 @@
+{
+  "name": "yrsk-tribute-bot",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Discord bot for the Yorushika tribute show: ticket KPI chart, sale pings.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/main.ts",
+    "check-login": "node --env-file-if-exists=.env src/main.ts --check-login",
+    "kpi": "node --env-file-if-exists=.env src/tools/kpi-once.ts",
+    "samples": "node src/tools/make-samples.ts",
+    "fixtures": "node src/tools/make-fixtures.ts",
+    "register": "node --env-file-if-exists=.env src/tools/register-commands.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test src/**/*.test.ts"
+  },
+  "dependencies": {
+    "@napi-rs/keyring": "^2.1.2",
+    "@resvg/resvg-js": "^2.6.2",
+    "discord.js": "^14.28.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^7.0.2"
+  }
+}

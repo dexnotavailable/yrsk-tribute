@@ -1,0 +1,34 @@
+# The lines the bot adds under each ticket post. The team writes these, not the bot.
+#
+# How it works:
+#   - Each "=== name ===" heading is a situation. Write one line per joke underneath it.
+#   - The bot picks one line at random from the right situation every time it posts.
+#   - "[copy needed]" lines are skipped when the bot posts for real. Delete them once
+#     a situation has real lines.
+#   - Lines starting with # are notes and are ignored.
+#   - You can drop numbers into a line:
+#       {sold} tickets sold          {left} tickets left
+#       {days} days left             {perDay} tickets a day needed
+#       {short} tickets short of target (0 when not behind)
+#       {ahead} tickets ahead of target (0 when not ahead)
+#   - Example of the format only, not a suggestion:  {left} vé, {days} ngày. [your line]
+#
+# Edit this file any time; the bot reads it fresh at every post.
+
+=== ahead ===
+[copy needed]
+
+=== on-track ===
+[copy needed]
+
+=== behind ===
+[copy needed]
+
+=== badly-behind ===
+[copy needed]
+
+=== not-open ===
+[copy needed]
+
+=== over ===
+[copy needed]

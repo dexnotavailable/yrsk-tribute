@@ -1,0 +1,43 @@
+{
+  "_read_me": "What the KPI chart measures against. Edit freely; the bot reads this file at every post. Sources are in bot/README.md.",
+
+  "show": {
+    "name": "Yorushika Tribute",
+    "doorsAt": "2027-04-11T18:00:00+07:00",
+    "_source": "docs/selling.md: Sunday 11 April 2027, doors 18:00"
+  },
+  "salesOpenAt": "2027-02-08T20:00:00+07:00",
+  "_salesOpenAt_source": "docs/selling.md: Early Bird and VIP open Mon 8 Feb, 20:00 (proposed)",
+
+  "capacity": 400,
+  "_capacity_source": "docs/spec.md: the goal is every seat; Đại Nam holds about 400. Change if the venue changes (Ngôi Sao is 336)",
+
+  "totalCostVnd": 50000000,
+  "_totalCostVnd_source": "docs/logistics/budget-draft.md: 40M is the floor, 50M and 60M the likelier totals. Assumed until quotes come in",
+
+  "priceSteps": [
+    { "name": "Early Bird", "tierId": "early-bird", "priceVnd": 150000, "firstTickets": 100 },
+    { "name": "Standard", "tierId": "standard", "priceVnd": 200000 },
+    { "name": "Standard, last weeks", "tierId": "standard", "priceVnd": 250000, "from": "2027-03-29T00:00:00+07:00" }
+  ],
+  "vip": { "tierId": "vip", "priceVnd": 400000, "packs": 40 },
+  "_prices_source": "docs/selling.md: the price ladder (proposed). Used to price the remaining tickets for the break-even line. tierId matches the ids in the server's GET /stats byTier",
+
+  "target": [
+    { "at": "2027-02-08T20:00:00+07:00", "sold": 0,   "why": "Sales open, third day of Tết" },
+    { "at": "2027-02-14T23:59:00+07:00", "sold": 130, "why": "Opening spike: Early Bird 100 plus VIP and the first Standard" },
+    { "at": "2027-02-21T23:59:00+07:00", "sold": 150, "why": "Students still away" },
+    { "at": "2027-02-28T23:59:00+07:00", "sold": 185, "why": "Students back about 22 Feb, second push, first guest band" },
+    { "at": "2027-03-14T23:59:00+07:00", "sold": 235, "why": "Song reveals 3 and 8 Mar, White Day pair offer" },
+    { "at": "2027-03-28T23:59:00+07:00", "sold": 285, "why": "Last days at 200k before the step to 250k" },
+    { "at": "2027-04-01T23:59:00+07:00", "sold": 300, "why": "Ten days to go" },
+    { "at": "2027-04-11T18:00:00+07:00", "sold": 400, "why": "Last-ten-days rush and the door: full hall" }
+  ],
+  "_target_source": "Proposed by the Bot lane from the calendar and the U-shaped sales curve in docs/selling.md. The shape is a guess; only the end point (full hall on show day) is agreed",
+
+  "status": {
+    "toleranceTickets": 5,
+    "tolerancePercent": 5,
+    "badlyBehindBelowPercentOfTarget": 75
+  }
+}
