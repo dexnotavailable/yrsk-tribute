@@ -2,25 +2,34 @@
 
 The look and feel of the public site: mood, colours, type, layout, motion, and what the artists deliver. The Web lane builds from this page.
 
-**Version 2, 1 Dec 2026.** Rewritten around the eight reference pictures Dex sent. It replaces the first version, which was a dark page going from dusk to night. Colours and fonts here are a starting set: they change in one file if the team's art points somewhere else.
+**Version 3, 1 Dec 2026.** Dex saw the first build and called it far too templated and too wonky to sell at a premium or to feel right for a tribute. His direction, given to the Web lane in his own words:
+
+1. "keep it clean and straight, no shadow for buttons, keep stuff aligned and nice looking, right now this is wayyyy too ai templated"
+2. "make the font less playful where it matters, something clean and trustable, especially for the opening, switch it over to the font in the ref, and that creative placement too"
+3. "again the theme right now is wayy too wonky, does not make for something that would sell for a premium and definitely does not feel tranquil enough for a tribute"
+
+So version 2's paper objects with hard shadows, hand-cut edges, small tilts, swinging tags, thumping stamps, bounces and the "cute" mood are gone. What stays from version 2: the summer-sky palette family, the layered poster top, the cinema bars, the opening sequence, the music bars, the mascot, and the rule of deliberate empty space.
 
 ## The look in one line
 
-**A summer-sky poster, with paper things on it.**
+**A quiet summer-sky poster: flat, straight and calm.**
 
-The page is light and airy: sky blue, cream, clouds, a lot of empty space, and very large type woven through the picture. Everything you touch (buttons, tier cards, tickets, the seat chart) is a solid little object with hard edges and weight, like stickers, tags and stamps laid on the poster.
+Pale sky and paper, very large type set like the "One Planet" poster, everything else on one strict grid. Controls are flat shapes with square corners and thin lines. Nothing tilts, nothing casts a shadow, nothing bounces. It should feel tranquil, careful and worth paying for.
 
 ## What Dex asked for
 
-- Clean, and not machine-made looking.
-- Fluid motion above everything else.
-- Cute. The crowd is anime fans, osu! players, J-pop fans and the wider weeb crowd, mostly 18 to 25.
-- Illustrated pictures. Controls with hard edges and weight.
-- A wide-screen version that feels like cinema, with black bars. A phone version that feels cuter.
+- Clean, straight and aligned. Not machine-made looking.
+- Tranquil, as a tribute should be. Premium enough to sell.
+- Fluid motion, calm rather than playful.
+- A clean, trustworthy typeface where it matters, especially in the opening.
+- The creative type placement of the "One Planet" poster at the top.
+- Illustrated pictures and a mascot. A wide-screen version with cinema bars.
 
 ## The rule above the others
 
 **Deliberate empty space.** The page is not short of detail; the detail is placed, and the emptiness around it is what makes the eye go where it should. Every screen has one thing to look at. If a screen feels busy, take something away before making anything smaller.
+
+**One grid.** Every edge lines up with something. If an element sits off the grid, it needs a reason.
 
 ## The references and what each one gives us
 
@@ -28,67 +37,64 @@ Copies are in `art/refs/` on this PC (not in git; they are other people's work).
 
 | Reference | What we take from it |
 |---|---|
-| "One Planet" concert poster | The top of our page. Huge letters set on a diagonal, woven through the picture: some letters in front of it, some behind. Small lines of text set at angles around it |
-| "LOVE" tulip poster | The same layering, done softly: one big word sitting behind the flowers. Cream and pale blue. Fine dotted print texture |
-| "Mặt trời" banner | Proof the mood works in Vietnamese. Pale sky, a big graceful serif with accents, tiny wide-spaced sans beside it, one highlighted phrase |
-| Japanese summer page ("六畳半の夏") | Our summer. A band of sky with heaped clouds, thin line frames and corner marks, a streak of highlighter yellow, a little handwriting, vertical Japanese |
-| "Miaoo" cat brand | How a scribbly line-drawn mascot carries a whole identity. Flat colour, bold type, the character cut out like a sticker |
-| Game interface kit | The controls. Cards, tags, ribbons, stamps and bars that look hand-cut and have thickness. A dotted path with stops |
-| Grid of page layouts | How the lower sections are composed: big blocks, big characters, and plenty of empty space |
-| The guitar mascot drawing | The character style: thin wobbly line, white fill, sticker border, a slight red and blue fringe on the lines |
+| "One Planet" concert poster | The top of our page, and the typeface direction. Huge capitals set at 45 degrees, woven through the picture, the word pair repeated upside down, small lines of text running both ways |
+| "LOVE" tulip poster | The same layering, done softly: one big word sitting behind the picture. Cream and pale blue |
+| "Mặt trời" banner | Proof the calm mood works in Vietnamese: pale sky, a graceful serif with accents, tiny wide-spaced sans beside it |
+| Japanese summer page ("六畳半の夏") | Thin line frames and corner marks, a band of sky, vertical Japanese |
+| Grid of page layouts | How the lower sections are composed: big blocks and plenty of empty space |
+| The guitar mascot drawing | The character's line style |
 
-The flat colour with a thin-line character and big type is also how Yorushika's own early videos look, so fans will read it as theirs.
+Version 2 also leaned on a game interface kit and a cat brand for cute, hand-cut controls. Those two no longer apply.
 
-## Mood: cute, with a little ache
+## Mood: tranquil, with a little ache
 
-Yorushika's songs are summer skies, walks home and missing someone. The crowd is young, online and fond of small charming things. So: bright and light on top, never corporate, never edgy. A summer afternoon that ends in the night of the show.
+Yorushika's songs are summer skies, walks home and missing someone. The site should feel like that: quiet, light and careful, never loud, never wonky. The mascot keeps a little warmth, but the page around it is calm.
 
 ## Colours
 
+Working values, set by the Web lane inside Dex's direction.
+
 | Name | Hex | Used for |
 |---|---|---|
-| Sky | `#4A90D9` | The poster's ground at the top of the page |
-| Haze | `#BFE0F5` | Soft bands and quiet panels |
-| Paper | `#F6F3EA` | The page below the poster. Cards and tickets |
+| Sky | `#8EAFD2` | The poster's ground at the top of the page |
+| Haze | `#DBE6F1` | Soft bands and quiet panels |
+| Paper | `#F6F5F1` | The page below the poster. Cards and tickets |
 | Cloud | `#FFFFFF` | The giant letters on Sky. The mascot's fill |
-| Ink | `#14224A` | All text, all outlines, all hard shadows |
-| Deep sky | `#2E62B0` | Headings and links on Paper |
-| Marker | `#E4F54A` | The booking button, your chosen seats, highlighter strokes. Means "yours" |
+| Ink | `#14224A` | All text, thin lines, and the main button |
+| Marker | `#F0DC82` | Only for what is yours: chosen seats, your tier, your tickets |
 | Night | `#0B1437` | The cinema bars on wide screens. The last section of the page |
 
-Used rarely: **Leaf** `#1F8F4E` for the paid stamp, **Coral** `#E5533F` for errors, **Alarm red** `#D8342B` for the staff money graph only.
+Used rarely: **Leaf** `#1F8F4E` for "paid", **Coral** `#E5533F` for errors, **Alarm red** `#D8342B` for the staff money graph only.
 
 Contrast, checked by calculation. 4.5 passes for normal text, 3 for very large text.
 
 | Pair | Ratio |
 |---|---|
-| Ink on Paper | 13.9 |
-| Ink on Haze | 11.2 |
-| Ink on Marker | 12.9 |
-| Ink on Sky | 4.6 |
-| Deep sky on Paper | 5.4 |
-| Cloud on Sky | 3.3 — the giant letters only |
-| Paper on Night | 16.2 |
+| Ink on Paper | 14.2 |
+| Ink on Haze | 12.2 |
+| Ink on Marker | 11.2 |
+| Ink on Sky | 6.8 |
+| Paper on Ink (the main button) | 14.2 |
+| Paper on Night | 16.5 |
+| Cloud on Sky | 2.3, under the 3.0 mark even for huge text |
 
-Small text on Sky is always Ink, never white.
+The giant white letters on Sky are too faint to count as readable text. The show's name and date must also appear as real Ink text on the first screen, and the giant letters are treated as decoration. Small text on Sky is always Ink.
 
 ## Type
 
-| Typeface | Voice | Used for |
-|---|---|---|
-| **Bricolage Grotesque**, heavy | Loud | The giant poster letters until the drawn title exists. Prices, the countdown, seat numbers |
-| **Newsreader** | Soft | Section headings, song titles, the words on the ticket |
-| **Be Vietnam Pro** | Plain | Everything you read or tap: buttons, forms, small print |
-| **Shantell Sans** | Handwritten | Tiny notes only: a scribble beside the mascot, the message in the gift box |
-| **Shippori Mincho B1** | Japanese print | Japanese song titles, set vertically where there is room |
+| Typeface | Used for |
+|---|---|
+| **Inter** | Everything: the giant poster letters until the drawn title exists, buttons, forms, numbers, small print. The closest free match to the "One Planet" lettering, with full Vietnamese |
+| **Newsreader** | Quiet lines only: song titles, a line on the ticket |
+| **Shippori Mincho B1** | Japanese song titles, set vertically where there is room. It has no Vietnamese and never sets Vietnamese |
 
-All free on Google Fonts. The first four were checked for Vietnamese accents on 1 Dec 2026. Shippori Mincho has none and never sets Vietnamese.
+Dropped in version 3: Bricolage Grotesque, Be Vietnam Pro and Shantell Sans.
 
 Rules:
 
-- No all-capitals in Vietnamese. Accents stack on capital letters and collide with the line above.
+- No all-capitals in Vietnamese. Accents stack on capital letters and collide with the line above. The giant poster letters are English and may be capitals.
 - Line spacing of at least 1.6 for Vietnamese body text.
-- The loud and soft voices are kept apart: one of them leads each block, never both at the same size.
+- Weights stay few and steady. Size and space make hierarchy, not decoration.
 - Body text 17px on a phone, nothing below 14px.
 
 ## The band's mark
@@ -103,8 +109,8 @@ Plum and brick belong to the logo and the opening screen. The rest of the site k
 
 What a first-time visitor sees, in order. Dex's sequence, 1 Dec 2026.
 
-1. **A white screen** with one small, cute loading line.
-2. **The Kodomare logo arrives,** letter by letter, each with a little bounce.
+1. **A white screen** with one small loading line.
+2. **The Kodomare logo arrives,** letter by letter, each easing gently into place. Dex first asked for the letters to pop in cutely; after his version-3 note on the opening, the motion stays gentle and the logo carries the warmth by itself.
 3. **Two switches appear under it,** styled like the on/off switches on an iPhone:
    - **Language.** English on one side, in blue, with a small British flag. Vietnamese on the other, in red, with the yellow star. Flipping it changes the words on this screen at once.
    - **Music.** A speaker with sound lines when on, a speaker with an X when off.
@@ -181,7 +187,7 @@ Under the poster, in this order:
 - The frame between them is mostly empty Sky. The poster sits in the middle with room around it.
 - Scrolling slides the bottom bar away and the page continues on Paper.
 
-### Phones: cuter
+### Phones: closer
 
 ```
 ┌──────────────────────┐
@@ -190,8 +196,8 @@ Under the poster, in this order:
 │  Yorushika Tribute   │
 │   W O R K            │
 │     I N G    (mascot │
-│   T I T L E   large, │
-│               tilted)│
+│   T I T L E   large) │
+│                      │
 │  kodomare band       │
 │                      │
 │  Chủ nhật, [ngày]    │
@@ -204,7 +210,7 @@ Under the poster, in this order:
 ```
 
 - No bars. The Sky fills the screen.
-- The mascot is bigger and tilted, like a sticker slapped on.
+- The mascot is bigger, standing straight.
 - The diagonal is gentler so the letters stay readable on a narrow screen.
 - The button sits where a thumb reaches.
 
@@ -219,67 +225,58 @@ Below the poster the page turns to Paper, with wide margins and one idea per scr
 
 The page starts in daylight and ends at night. The show itself runs from 18:00, around sunset in April, to 21:00. This is the one idea kept from version 1. If it feels forced once built, the last screen can simply stay Paper.
 
-## Controls: paper things with weight
+## Controls: flat and straight
 
-Every control is an object. The rules:
-
-- **A solid Ink outline,** two pixels thick.
-- **A hard shadow,** a flat Ink shape offset down and to the right. No blur anywhere.
-- **Corners are square or barely rounded.** Edges may be very slightly uneven, as if cut by hand.
-- **Pressing moves it.** A button drops onto its shadow when pressed and springs back.
-- **No glass, no glow, no soft gradients.**
-
-The pieces, each borrowed from the game kit:
+- **Flat fills, thin lines.** One-pixel Ink lines where a line is needed. No shadows anywhere.
+- **Square corners.**
+- **Everything aligned** to the grid. Nothing tilted, nothing placed at an angle except the poster type.
+- **The main button is solid Ink** with Paper text. Other buttons are outlined.
+- **Pressing is shown calmly:** a change of fill, not movement.
+- **No glass, no glow, no gradients, no hand-cut edges.**
 
 | Piece | Looks like | Used for |
 |---|---|---|
-| Button | A thick tab that presses down | Every action. The main one is Marker yellow |
-| Tier card | A hanging banner with a ribbon across the top | The tier step. Perks listed as rows with small icons |
-| Tag | A luggage tag on a string | Song names, seat labels, discount codes |
-| Stamp | An inked rubber stamp | "Đã thanh toán" when payment is seen |
-| Receipt | A torn-edge slip of paper | The payment screen |
-| Ticket | A stub with a tear line | "My tickets" |
-| Path | Dots with stops | The programme. The five booking steps |
-| Bar | A chunky fill bar | Time left on a seat hold. Early Bird tickets remaining |
-| Parcel | A small wrapped box | The gift after an order |
+| Button | A flat rectangle | Every action. The main one is solid Ink |
+| Tier card | A flat card with a thin line, perks in rows | The tier step. The one you pick fills with Marker |
+| Tag | A small outlined label | Song names, seat labels, discount codes |
+| Path | A thin line with stops | The programme. The five booking steps |
+| Bar | A thin fill bar | Time left on a seat hold. Early Bird tickets remaining |
 
 ## The booking steps
 
-The five steps sit on one strip that slides sideways. A dotted path at the top shows where you are.
+The five steps sit on one strip that slides sideways. A thin path at the top shows where you are.
 
-1. **Your details.** Three fields on a slip of paper.
-2. **Tier.** Three hanging cards. The one you pick lifts; the others step back. Early Bird shows a bar of tickets left.
-3. **Seats.** The hall as a paper chart. A free seat is an outlined square. Yours is filled Marker yellow. A taken seat is hatched. Pinch, drag, or use the plus and minus buttons. A bar at the bottom holds your seats and the total.
-4. **Pay.** A receipt: the total, the QR, and rows for account number, amount and transfer note, each with a copy button. A bar shows the time left on your seats.
-5. **Done.** The stamp comes down. The mascot celebrates. Then a parcel appears with your gift inside.
+1. **Your details.** Three fields.
+2. **Tier.** Flat cards. The one you pick fills with Marker. Early Bird shows a bar of tickets left.
+3. **Seats.** The hall drawn in thin lines. A free seat is an outlined square, yours is filled Marker, a taken seat is filled pale grey. Pinch, drag, or use the plus and minus buttons. A bar at the bottom holds your seats and the total.
+4. **Pay.** The total, the QR, and rows for account number, amount and transfer note, each with a copy button. A bar shows the time left on your seats.
+5. **Done.** A quiet "paid" mark in Leaf green and the mascot. Then your invite code.
 
 ## The ticket
 
-A paper stub: a strip of art across the top, row and seat in large Newsreader, the name, the date and place, a tear line, then the QR.
+A clean stub: a strip of art across the top, row and seat set large, the name, the date and place, a thin dashed tear line, then the QR.
 
 Every ticket has a second version with no QR, for posting. A "Khoe vé" button saves it as a picture.
 
 ## The mascot
 
-A line-drawn character, cut out like a sticker with a border. For now the guitar drawing Dex supplied stands in. The team's artist draws the real one.
+A line-drawn character. For now the guitar drawing Dex supplied stands in. The team's artist draws the real one. It is the one place warmth and a little playfulness are allowed.
 
-Where it appears: inside the poster, beside empty states ("no tickets yet"), waiting with you during payment, celebrating on the stamp, on the parcel, and on the staff check-in screen when a ticket is good.
+Where it appears: inside the poster, beside empty states ("no tickets yet"), waiting with you during payment, on the "paid" screen, and on the staff check-in screen when a ticket is good.
 
 It needs a handful of poses: standing, waiting, cheering, pointing, sleeping.
 
 ## Motion
 
-Fluid means nothing snaps and nothing jerks.
+Fluid and calm. Nothing snaps, nothing bounces, nothing wobbles.
 
-- **The poster has depth.** Tilt the phone or move the mouse and the three layers shift by different amounts, so the character really stands inside the word.
-- **Arrival.** When the page opens, the giant letters slide in along their diagonal from both ends and the mascot lands with a small bounce. Once.
-- **The line is alive.** The mascot's outline shivers slightly, the way hand-drawn animation does when each frame is redrawn.
-- **Booking is one strip.** Each step slides into the next. What you chose travels with you: the tier card shrinks into the header, picked seats drop into the total bar.
-- **Paper behaves like paper.** Cards lift and settle. Tags swing on their strings. The stamp thumps and leaves ink. The parcel wobbles until opened.
+- **The poster has depth.** Tilt the phone or move the mouse and the layers shift slightly by different amounts.
+- **Arrival.** When the page opens, the layers come together with slow, even easing. Once.
+- **Booking is one strip.** Each step slides into the next. What you chose travels with you: the tier shrinks into the header, picked seats settle into the total bar.
 - **The seat chart moves like a map.** It glides to a stop and zooms under your fingers.
+- **Easing is soft and slow at the end.** No overshoot, no spring.
 - **Smooth on a cheap phone.** Only position, size and fade are animated.
 - **For people who asked their phone for less motion,** everything is instant and the layers stay still.
-
 Not doing: every section fading in as you scroll, things floating about for no reason, hover effects on everything.
 
 ## Music and the bars

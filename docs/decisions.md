@@ -2,6 +2,14 @@
 
 What we decided and why, newest first. One line each where possible. Add to the top.
 
+## 1 Dec 2026 — design version 3, from Dex's look at the first build
+
+- **Flat, straight, calm and premium.** Dex told the Web lane the first build was "wayyyy too ai templated", too wonky to sell at a premium, and not tranquil enough for a tribute. No button shadows, everything aligned, a clean trustworthy typeface, and the "One Planet" type placement at the top.
+- **What it replaces:** version 2's hard-shadow paper controls, hand-cut edges, tilts, swinging tags, stamps, bounces and the "cute" mood. `docs/design.md` is updated.
+- **The Web lane's calls inside that:** Inter as the one sans typeface, a quieter Sky `#8EAFD2`, Paper `#F6F5F1`, the main button in solid Ink, Marker softened to `#F0DC82` and kept only for what is yours.
+- **Not yet confirmed by Dex:** that "the font in the ref" means the "One Planet" poster.
+- **The bot's KPI post is dark on purpose** and meant to stress the team, as Dex asked the Bot lane: its headline every 5 hours is "VÉ CÒN PHẢI BÁN HÔM NAY" (tickets still to sell today). It is a staff tool, so it does not follow the public site's look.
+
 ## 1 Dec 2026 — backend moves to Supabase
 
 - **The database and login move to Supabase.** Dex said yes. Ticket sales and check-in must not depend on one home PC, and there must be only one list of seats.
