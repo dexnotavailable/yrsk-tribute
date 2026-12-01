@@ -67,6 +67,8 @@ End: update your part of the board with three lines — done, next, blocked.
 
 ## 3. Public website
 
+How it looks is in [design.md](design.md). This section is what it does.
+
 ### Pages
 
 1. **Landing.** Backdrop art, show title, date and place, one main button: book a seat. Under it, "my tickets" once you are logged in and own any. Scroll for the programme timeline, then a second booking button and support contacts. Top right: log in, or your name and log out.
@@ -139,6 +141,7 @@ SePay watches the project bank account and calls our server each time money arri
 ## 5. Tickets and check-in
 
 - Each ticket has a QR holding a random code. No personal data in the QR.
+- Each ticket also has a second version with no QR, saved as a picture with a "Khoe vé" button. People post their tickets, and a posted QR is a ticket someone else can walk in with.
 - **Staff check-in page**, built for a phone: point the camera, get a full-screen answer.
   - Green: name, seat, checked in. A VIP ticket also says "VIP — hand over the pack".
   - Red: already used (shows when and by whom), or not a valid ticket.

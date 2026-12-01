@@ -2,6 +2,15 @@
 
 What we decided and why, newest first. One line each where possible. Add to the top.
 
+## 1 Dec 2026 — later the same day
+
+- **Site look proposed: "the page is the evening of the show".** Dusk blue at the top stepping down to night through the programme, warm yellow for anything that is yours. Full plan in [design.md](design.md). Waiting on Dex's reaction and the artists.
+- **Every ticket gets a second version with no QR, for posting.** A posted QR is a ticket someone else can walk in with.
+- **Models by kind of work.** Fable decides and designs, Opus builds, Sonnet runs the mechanical work. Dex's rule.
+- **Venue search widened.** Dex welcomes more options. Five more halls are listed in [logistics/venues.md](logistics/venues.md); Nhà hát Tuổi Trẻ is the strongest lead.
+- **Rạp Đại Nam pricing, from Dex:** 10M per 3 hours, 15M for the screen, lighting extra. Monitors are the weak point; plan is to hire in-ears.
+- **Discord bot invite link made** with the fewest permissions that still let it post graphs and ping teams. In `bot/README.md`.
+
 ## 1 Dec 2026 — spec agreed with Dex
 
 - **Numbered seats.** Venue shortlist is down to Rạp Đại Nam and Nhà hát Ngôi Sao, both seated halls.

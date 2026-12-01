@@ -6,6 +6,7 @@ This is the Yorushika tribute show project (Hanoi, April 2027). Dex is the event
 
 1. Read `README.md`, `docs/board.md`, and your lane page in `docs/lanes/`.
 2. Read the part of `docs/spec.md` your job touches. Check `docs/decisions.md` before reopening a settled question.
+3. Building anything people see? Read `docs/design.md`.
 
 ## Lanes
 
@@ -19,6 +20,18 @@ This is the Yorushika tribute show project (Hanoi, April 2027). Dex is the event
 Stay in your folders. If Dex tells you something that belongs to another lane, write it as one line in `docs/inbox.md` and carry on.
 
 When you stop, update your three lines on `docs/board.md`: done, next, blocked.
+
+## Which model does which work
+
+Dex's rule (1 Dec 2026): the strongest model makes the decisions and hands the rest down.
+
+| Work | Model |
+|---|---|
+| Decisions, coordination, design | Fable |
+| Building: writing the site, server and bot | Opus |
+| Running: searches, lookups, checks, bulk edits, anything mechanical | Sonnet |
+
+When you start a helper agent or a lane session, set its model by this table. Do not spend the top model on work a cheaper one does as well.
 
 ## What Dex has already said yes to (1 Dec 2026)
 

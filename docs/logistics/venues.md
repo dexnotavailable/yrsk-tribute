@@ -24,9 +24,19 @@ Neither venue publishes a price. Nothing online confirms or contradicts Dex's fi
 
 | | Rạp Đại Nam | Nhà hát Ngôi Sao |
 |---|---|---|
-| Dex's figure | 25–30M for the hall; 5M for a 3-hour rehearsal with sound last time | About 28M (a guess) |
+| Dex's figure | 10M for 3 hours of the hall. 15M for the screen. Lighting and the rest are extra. A 3-hour rehearsal with sound was 5M last time | 30–35M if they mark up for a weekend (a guess, nothing confirmed) |
 | Found online | A broker listing: 11–16M per half day, no date, no word on what is included [7] | Roundup sites: "about 20M for a 300-person room", no date [22]; "from 10M" for the whole complex, Jan 2024 [23] |
 | Deposit and payment terms | Not found. Dex: likely 2–5M or half up front; the balance was paid after the show last time | Not found |
+
+## Dex's read (1 Dec 2026)
+
+**Rạp Đại Nam** — he has worked there and calls the place solid.
+- Sound is good enough. The weak point is stage monitors, so the plan is to hire in-ear monitors: 2 sets or 4, Kylain to decide.
+- The ground floor is large: room for a photo backdrop and a ticket desk.
+- To pin down: 10M buys 3 hours, and the show alone runs about 3 hours. Load-in, soundcheck and clearing out need more time, so ask how many 3-hour blocks show day really takes.
+- To decide: the screen is 15M on its own, which is more than the cash on hand. Is it needed?
+
+**Nhà hát Ngôi Sao** — looks cleaner, newer and better equipped. Worth the higher price mainly if the monitors are good. The layout is attractive. Nothing confirmed yet.
 
 ## What the seat count does to the sales goal
 
@@ -60,6 +70,42 @@ A 60M show cannot break even at Ngôi Sao unless the average ticket is about 179
 - Contact on the venue's own page: 091 666 1581, hcsales@stargalaxy.vn [14].
 
 No band show, anime show or J-pop show was found at either hall.
+
+## Second look at Ngôi Sao
+
+A second search on 1 Dec 2026 went after the band-specific questions. The web has run dry: the venue publishes no equipment sheet, no prices and no rules. The rest needs a phone call or a visit.
+
+- **Monitors:** nothing found about floor monitors, in-ears or a separate monitor mix.
+- **Bands with a drum kit:** no page, photo or video found showing one on that stage. It has hosted singer nights.
+- **Lobby:** no size or floor plan. 2017 reviews say the corridor fits only one or two tables ([Foody](https://www.foody.vn/ha-noi/star-galaxy-theter-convention-lang-ha/binh-luan)). That matters for a backdrop, check-in and merch.
+- **Price:** the venue answers enquiries with a quote by email ([Marry.vn](https://www.marry.vn/nha-cung-cap/star-galaxy-theater-amp-convention)). No real figure found.
+- **Parking:** 2017 reviewers say there is none on site and people used the cinema's basement next door. The venue's blog mentions a large parking area at the front of the building without saying it serves the theatre.
+- **"Newer":** the 2025 press was about a new name for the hall's tenth anniversary. No article mentions a renovation ([CafeBiz](https://cafebiz.vn/nha-hat-ngoi-sao-buoc-tien-moi-cua-trung-tam-su-kien-star-galaxy-176250331170426429.chn)).
+- **Recent audience reviews:** none found after 2018.
+- **Seat counts per row:** the charts online are too small to count. The real chart has to come from the venue.
+
+## Other halls worth a call
+
+Found on 1 Dec 2026. No hire price was found for any of them.
+
+| Hall | Address | Seats | Why it is on the list |
+|---|---|---|---|
+| **Nhà hát Tuổi Trẻ** | 11 Ngô Thì Nhậm | About 500 (third-party) | An anime-music show with a live band sold out here in April 2023. A Japanese drum-rock group played here in March 2025 |
+| **Trung tâm Văn hóa Kim Đồng** | 21 Hàng Bài | 475 on two tiers | Has a stage, sound and lights, and has been let to fan clubs before |
+| **Rạp Công Nhân** | 42 Tràng Tiền | 471 | Sound and lights installed. Its lease was auctioned in July 2026, so who rents out the evenings is unclear |
+| **Cung Việt Xô, small hall** | 91 Trần Hưng Đạo | 300 | Mostly conferences and ceremonies |
+| **Trung tâm Nghệ thuật Âu Cơ** | 8 Huỳnh Thúc Kháng | About 800 | Twice the size we want, but the hall anime-music shows have used most |
+
+Contacts as publicly listed:
+- Tuổi Trẻ: 024 3943 4673, nhahattuoitrevietnam@gmail.com
+- Việt Xô: 0913 305 507 (performance halls)
+- Âu Cơ: 024 3835 1463
+
+Sources: [Tuổi Trẻ show, VTV](https://vtv.vn/van-hoa-giai-tri/trai-nghiem-concert-hoat-hinh-nhat-ban-your-lie-in-april-dau-tien-tai-viet-nam-20230412112023353.htm), [Japan Foundation](https://hn.jpf.go.jp/events/batiholic2025-vn), [Kim Đồng](https://myhanoi.vn/vi/rapkimdong), [Công Nhân auction](https://baodauthau.vn/dau-gia-quyen-thue-mat-bang-rap-cong-nhan-42-trang-tien-voi-gia-khoi-diem-hon-23-ty-dong-post201359.html), [Việt Xô](https://cungvanhoalaodonghuunghivietxo.vn/), [Âu Cơ](https://nhahatcamuanhacvietnam.com/trung-tam-nghe-thuat-au-co/).
+
+### What nearby shows charged
+
+The "Ukiyo" anime-music concerts with a live band, run by a professional company, sold seats in Hanoi at 390k–695k in 2023 and 2024 ([8 the Theatre](https://8thetheatre.com/tc-events/ukiyochap5-hn3003/)). That is a professional production, so it is not a like-for-like comparison. It does show this audience has paid well above our 150k–200k for a seated show.
 
 ## To ask each venue
 

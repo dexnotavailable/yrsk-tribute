@@ -4,8 +4,8 @@ Who is doing what right now. Each lane keeps its own three lines up to date. Las
 
 ## Coordinator
 
-- **Done:** Read the Drive. Spec agreed. Repo created. Bot token stored. Project registered.
-- **Next:** Start the lanes when Dex says go. Keep decisions and this board current.
+- **Done:** Read the Drive. Spec agreed. Repo created. Bot token stored. Project registered. Site look proposed in `docs/design.md`. Bot invite link in `bot/README.md`.
+- **Next:** Settle the site look with Dex and the artists. Start the lanes when Dex says go.
 - **Blocked:** Nothing.
 
 ## Web

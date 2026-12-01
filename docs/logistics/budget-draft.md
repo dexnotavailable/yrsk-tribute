@@ -6,10 +6,21 @@ What the show is likely to cost, how many tickets pay for it, and where the cash
 
 | Item | Amount | Where the number comes from |
 |---|---|---|
-| Venue hire, Rạp Đại Nam | 25–30M | Dex's estimate |
-| Venue hire, Nhà hát Ngôi Sao | about 28M | Dex's guess; he has not hosted there |
+| Rạp Đại Nam, hall | 10M per 3 hours | Dex, from working there |
+| Rạp Đại Nam, screen | 15M | Dex. Optional |
+| Rạp Đại Nam, lighting and the rest | not known | Not included in the hall price |
+| Nhà hát Ngôi Sao, hall | 30–35M | Dex's guess for a weekend; nothing confirmed |
 | Rehearsal in the venue, 3 hours with sound | 5M | What Đại Nam charged Dex last time |
-| **Known so far** | **30–35M** | |
+| In-ear monitors, 2 or 4 sets | not known | Needed at Đại Nam. Kylain decides how many |
+
+At Đại Nam the total depends on two open questions. One 3-hour block with the screen is 25M, which matches Dex's earlier 25–30M. But a 3-hour show cannot fit load-in, soundcheck and clearing out into one block. Two blocks with the screen is 35M before lighting. Without the screen it is 20M.
+
+Adding one 5M rehearsal, **known so far at Đại Nam** is:
+
+| | Without the screen | With the screen |
+|---|---|---|
+| One 3-hour block | 15M | 30M |
+| Two 3-hour blocks | 25M | 40M |
 
 ## What has no number yet
 
@@ -27,7 +38,7 @@ Each of these needs a quote or a decision.
 - Food and water for crew, guest bands and volunteers
 - Emergency money. The planning sheet uses 10% of the total
 
-Dex's feel for the total is **40M, likely a good deal more**. With 30–35M already known, a 40M total leaves only 5–10M for everything in this list.
+Dex's feel for the total is **40M, likely a good deal more**. If the known part lands near the top of its range, a 40M total leaves almost nothing for this list.
 
 ## How many tickets pay for it
 
