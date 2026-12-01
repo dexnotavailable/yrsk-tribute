@@ -11,6 +11,7 @@ What we decided and why, newest first. One line each where possible. Add to the 
 - **Free plan to start.** The $25 a month plan from the January drop until the show is recommended and is Dex's to approve then.
 - **How agents reach it:** through the official Supabase connector, once Dex connects it. Dex's Brave was not signed in to Supabase when checked, and agents do not sign in for him.
 - **Dex's PC** keeps the bot and a nightly copy of the database.
+- **The project was created at 13:55:** named `yrsk-tribute`, reference `mcrpmomjdmwayjolelni`, Singapore, free plan ($0 a month quoted), in Dex's organisation "dexCode". His older paused project in the same organisation is left alone.
 
 ## 1 Dec 2026 — Dex's calls after the overall review
 
