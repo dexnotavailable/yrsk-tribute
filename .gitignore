@@ -1,0 +1,25 @@
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# The live database and its backups never go to GitHub
+data/
+backups/
+*.sqlite
+*.sqlite-*
+*.db
+
+# Build output and dependencies
+node_modules/
+dist/
+build/
+.vite/
+.wrangler/
+
+# Editor and OS noise
+.DS_Store
+Thumbs.db
+*.log

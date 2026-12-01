@@ -1,0 +1,34 @@
+# Board
+
+Who is doing what right now. Each lane keeps its own three lines up to date. Last updated 1 Dec 2026.
+
+## Coordinator
+
+- **Done:** Read the Drive. Spec agreed. Repo created. Bot token stored. Project registered.
+- **Next:** Start the lanes when Dex says go. Keep decisions and this board current.
+- **Blocked:** Nothing.
+
+## Web
+
+- **Done:** Nothing yet.
+- **Next:** Landing page with placeholder art.
+- **Blocked:** Nothing. Real art comes from the artists later.
+
+## Server
+
+- **Done:** Nothing yet.
+- **Next:** Project skeleton, accounts, stand-in seat layout, orders with the test-pay button. Write `docs/api.md`.
+- **Blocked:** Real login and real payments wait for the domain and the bank account.
+
+## Logistics
+
+- **Done:** First read of every sheet and doc. Findings in `docs/logistics/drive-findings.md`. Budget and audience first pass.
+- **Next:** Rebuild the Tasklist (layout and content) with Dex. Merge the two people tabs. Rewrite the three leftover tabs.
+- **Blocked:** Editing needs a way in. The Google connector was refused on these files; reading worked through Brave.
+
+## Waiting on Dex or the team
+
+- Pick the venue and the Sunday.
+- Domain, project bank account, SePay paid plan.
+- Google and Facebook login apps.
+- Owners and deadlines for the tasks.

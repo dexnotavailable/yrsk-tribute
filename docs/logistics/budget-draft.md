@@ -1,0 +1,80 @@
+# Budget, first pass
+
+What the show is likely to cost, how many tickets pay for it, and where the cash runs thin. Built from what Dex said on 1 Dec 2026. Nothing here is a quote unless it says so.
+
+## What we have numbers for
+
+| Item | Amount | Where the number comes from |
+|---|---|---|
+| Venue hire, Rạp Đại Nam | 25–30M | Dex's estimate |
+| Venue hire, Nhà hát Ngôi Sao | about 28M | Dex's guess; he has not hosted there |
+| Rehearsal in the venue, 3 hours with sound | 5M | What Đại Nam charged Dex last time |
+| **Known so far** | **30–35M** | |
+
+## What has no number yet
+
+Each of these needs a quote or a decision.
+
+- Photo backdrop
+- Merch printing (keychains and the rest), and the VIP packs
+- Drum kit hire
+- Stage monitors and in-ear monitors — likely needed at Ngôi Sao
+- Transport for instruments and gear
+- Practice rooms before the venue rehearsal
+- Song licence through VCPMC
+- Printing: posters, standee, wristbands, signs
+- Photo and video
+- Food and water for crew, guest bands and volunteers
+- Emergency money. The planning sheet uses 10% of the total
+
+Dex's feel for the total is **40M, likely a good deal more**. With 30–35M already known, a 40M total leaves only 5–10M for everything in this list.
+
+## How many tickets pay for it
+
+Tickets needed to cover the whole cost, for three possible totals and three average ticket prices. The average depends on the mix: more Early Bird pulls it toward 150k, more VIP pushes it past 200k.
+
+| Total cost | Average 150k | Average 180k | Average 200k |
+|---|---|---|---|
+| 40M | 267 | 223 | 200 |
+| 50M | 334 | 278 | 250 |
+| 60M | 400 | 334 | 300 |
+
+A full 400-seat hall brings in 60M at 150k, 72M at 180k and 80M at 200k.
+
+Read the bottom-left corner: a 60M show sold entirely at Early Bird price needs every seat just to break even. How many Early Bird tickets there are matters.
+
+Sponsor cash and merch profit are left out on purpose. Treat them as a bonus until they are in the bank.
+
+## What VIP adds
+
+Each VIP upgrade adds: **VIP price − 200k − what the pack costs to make**.
+
+With the placeholder prices, that is between 100k and 250k per upgrade before the pack cost. The pack has to cost clearly less than that or VIP is work for nothing.
+
+## Cash: the real risk
+
+There is about **10M on hand, 5M at worst**. Ticket money only starts arriving when sales open, 60 days before the show.
+
+| Bill | When | Fits in 5–10M? |
+|---|---|---|
+| Venue deposit of 2–5M | Before sales open | Yes |
+| Venue deposit of half (12.5–15M) | Before sales open | **No** |
+| Venue rehearsal, 5M | Can be after sales open | Only if scheduled late |
+| Backdrop, printing | Mostly after sales open | Depends on quotes |
+| Equipment hire, first 50% | Usually at booking | Depends on quotes |
+| Venue balance | After the show, if it works like Đại Nam did last time | Paid from ticket money |
+| Equipment hire, last 50% | Around show day | Paid from ticket money |
+
+What follows from that:
+
+1. **Get each venue's deposit and payment terms in writing before anything else.** A half-up-front deposit does not fit the cash on hand.
+2. **Book the paid venue rehearsal for after sales open.**
+3. **Sell merch on pre-order** so buyers pay for the print run.
+4. **Ticket money spent before show day is owed back if the show is cancelled.** Keep enough untouched to cover the venue balance first, and spend the rest on equipment.
+5. Give every line in the Budget sheet a "paid?" and a "due date" column. The bot can then warn before a bill lands (spec section 8.3) and the shortfall is never a surprise.
+
+## Next
+
+- Quotes for every line in "what has no number yet".
+- Decide how many Early Bird tickets there are, and the VIP price.
+- Put these figures into the Budget tab once Dex has looked at them.
