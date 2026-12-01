@@ -29,6 +29,8 @@ Who is doing what right now. Each lane keeps its own three lines up to date. Las
 ## Waiting on Dex or the team
 
 - Pick the venue and the Sunday.
-- Domain, project bank account, SePay paid plan.
+- Domain. Name ideas were checked on 1 Dec 2026; `yrsk.live` and `yrsktribute.com` were unregistered.
+- Which bank account tickets are paid into. The one linked in SePay now is a personal VPBank account.
+- SePay paid plan before sales open. The account is on Free: 50 transactions a month.
 - Google and Facebook login apps.
 - Owners and deadlines for the tasks.

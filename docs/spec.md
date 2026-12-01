@@ -146,7 +146,9 @@ SePay watches the project bank account and calls our server each time money arri
 
 - SePay's free plan covers 50 payments a month. We will need a paid plan while tickets are on sale. Dex is handling this.
 - If Dex's PC is off, SePay retries for about 33 minutes and then gives up. So the server also pulls the payment list from SePay every few minutes and on every start, and catches anything it missed.
-- It needs the project's own bank account.
+- **Checked on 1 Dec 2026: it works today.** The server can already pull the payment list from SePay, with no domain. Only the instant call from SePay waits for the domain. Everything found is in [deploy/sepay.md](../deploy/sepay.md).
+- SePay has a Test Mode that makes fake payments. The whole booking flow can be tested with it without moving money.
+- The bank account linked today is a personal one, not a project account. Dex to confirm which account tickets are paid into.
 
 ---
 
