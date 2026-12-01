@@ -1,30 +1,36 @@
 # Server lane
 
-Builds everything behind the screens: accounts, seats, orders, payments, tickets, and the Discord bot.
+Builds everything behind the screens: accounts, seats, orders, payments, tickets, codes and invites. Runs on Opus.
 
 ## Owns
 
-- `server/`, `bot/`, `deploy/`, `venue/`, `docs/api.md`
+- `server/`, `deploy/`, `venue/`, `docs/api.md`
 
 ## Leaves alone
 
-- `web/`. Need a screen to change? Write one line in `docs/inbox.md`.
+- `web/` and `bot/`. Need one of them to change? One line in `docs/inbox.md`.
 
 ## Read first
 
-- `docs/spec.md` sections 4 (booking and payment), 5 (tickets), 6 (staff site), 7 (hosting), 8 (bot)
-- `deploy/settings.md` and `deploy/secrets/README.md`
+- `docs/spec.md` sections 4 to 7
+- `docs/selling.md`: tiers, price steps, codes, invites, "sit next to me", merch at checkout, the seats-sold bar
+- `deploy/sepay.md`, `deploy/settings.md`, `deploy/secrets/README.md`
+- `docs/inbox.md`: lines marked "for Server"
 
 ## Jobs, in order
 
-1. **Skeleton.** Server that starts, a database, the settings file, and `docs/api.md` describing every call the site can make.
-2. **Accounts.** Email + password first. Google and Facebook once the domain exists.
-3. **Seats and orders.** A stand-in seat layout in `venue/`, seat holds, orders, and the test-pay button for preview mode.
-4. **Real payments** through SePay: the incoming-payment call, plus the catch-up job that pulls the payment list.
-5. **Tickets and check-in.** QR codes, the check-in call, the Google Sheet copy.
-6. **Staff actions**: clear seat, block seat, move ticket, grant ticket, the action log, the money numbers.
-7. **Bot**: ticket KPI, money heads-up, task heads-up, buyer sources.
-8. **Running it for real** on Dex's PC: start on boot, tunnel, hourly and nightly backups.
+1. **Write `docs/api.md` first.** Every call the site and the bot can make, with what goes in and what comes back. The Web lane builds against it from day one, so get it up early and keep it true.
+2. **Skeleton.** A server that starts, a database file, settings read from one place, tests that run.
+3. **Accounts.** Email and password first. Google and Facebook once the domain exists. Roles: buyer, door, admin.
+4. **The hall.** A stand-in seat layout in `venue/` for about 400 seats on two levels (Đại Nam has rows A to O downstairs and P to S upstairs; the exact chart comes from the venue). One row per seat.
+5. **Tiers and prices.** Tiers as a list: name, perks, how many, when on sale, and price steps by date.
+6. **Orders.** Seat holds, up to 10 seats, one name, phone and email per order, a name on each ticket that can be changed later.
+7. **Payments.** SePay: pull the payment list while an order waits, as in `deploy/sepay.md`. A test-pay switch for preview mode. SePay's Test Mode for end-to-end tests. The queue for payments that do not match.
+8. **Tickets.** A random code and QR per ticket, the check-in call, first scan wins.
+9. **Codes and invites.** Codes with limits. An invite code per paid order, rewards counted when the friend pays. "Sit next to me" links.
+10. **Merch at checkout, the seats-sold count, "remind me" sign-ups.**
+11. **Staff calls:** clear a seat, block a seat, move a ticket, grant a ticket, edit tiers, the action log, the money numbers.
+12. **Running it for real** on Dex's PC: start on boot, the tunnel, hourly and nightly backups. After the domain exists.
 
 ## Things to hold to
 
@@ -34,3 +40,8 @@ Builds everything behind the screens: accounts, seats, orders, payments, tickets
 - Never test by deleting or rewriting real data. Preview data is tagged and wiped only at go-live.
 - The database file lives on the A: drive.
 - Check what the code does by running it, then by reloading and looking again.
+- Secrets come from Credential Manager by reference. Never print one.
+
+## When you stop
+
+Update the Server lines on `docs/board.md`. Say what works, how to run it, and what is waiting on Dex.

@@ -13,9 +13,9 @@ Prices, when tickets drop, what is in each tier, merch, and the tricks our own w
 
 What research could **not** find: any survey of how much lucky money this age group gets or how fast they spend it, any fan-run show's prices in Hanoi, or solid studies on drops and referrals. The numbers below lean on our own reasoning more than on evidence. The survey the team ran asked what people would pay; those answers would settle the price question better than anything here, and they are not in the Drive.
 
-## Proposed: the show date
+## The show date
 
-**Sunday 11 April 2027**, if the venue is free.
+**Sunday 11 April 2027**, if the venue is free. Dex agreed to aim for it on 1 Dec 2026.
 
 - It is the day after 10 April, the anniversary of *Dakara Boku wa Ongaku wo Yameta* (2019). Fans notice that date, and it gives the marketing a hook.
 - It avoids 18 April, which is the last day of the Hùng Kings long weekend (16–18 April), when many students go home.

@@ -33,3 +33,6 @@ web/public/placeholders/
 # Reference pictures Dex collected: other people's work, kept locally only.
 art/refs/*
 !art/refs/README.md
+
+# The logo source file is 31 MB. The PNG and WEBP beside it are tracked.
+art/brand/*.psd

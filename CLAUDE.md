@@ -13,8 +13,9 @@ This is the Yorushika tribute show project (Hanoi, April 2027). Dex is the event
 | Lane | Owns | Leaves alone |
 |---|---|---|
 | Coordinator | `docs/` (except `docs/logistics/`, `docs/api.md`) | Feature code |
-| Web | `web/` | `server/`, `bot/` |
-| Server | `server/`, `bot/`, `deploy/`, `venue/`, `docs/api.md` | `web/` |
+| Web | `web/`, finished assets in `art/brand/` | `server/`, `bot/` |
+| Server | `server/`, `deploy/`, `venue/`, `docs/api.md` | `web/`, `bot/` |
+| Bot | `bot/` | `server/`, `web/` |
 | Logistics | The Drive sheets, `docs/logistics/` | Code |
 
 Stay in your folders. If Dex tells you something that belongs to another lane, write it as one line in `docs/inbox.md` and carry on.
@@ -32,6 +33,13 @@ Dex's rule (1 Dec 2026): the strongest model makes the decisions and hands the r
 | Running: searches, lookups, checks, bulk edits, anything mechanical | Sonnet |
 
 When you start a helper agent or a lane session, set its model by this table. Do not spend the top model on work a cheaper one does as well.
+
+Two standing arrangements from Dex:
+
+- **The Web lane's head runs on Fable** and hands building to Opus helpers and mechanical work to Sonnet helpers. Dex asked for helpers there so every part is fleshed out.
+- **The coordinator runs on Opus while it is only tracking the lanes,** and goes back to Fable for planning and decisions. Dex switches it.
+
+Each lane has its own worktree. Commit as you go, rebase on `origin/main`, and push with `git push origin HEAD:main`. Touch only your own folders, your lines on `docs/board.md`, and `docs/inbox.md`.
 
 ## What Dex has already said yes to (1 Dec 2026)
 

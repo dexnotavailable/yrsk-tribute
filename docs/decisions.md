@@ -2,6 +2,19 @@
 
 What we decided and why, newest first. One line each where possible. Add to the top.
 
+## 1 Dec 2026 — go
+
+- **Build starts.** Dex gave the go for the Web, Server and Bot lanes.
+- **Target date: Sunday 11 April 2027.**
+- **The Web lane's head runs on Fable with helpers,** so every part is fleshed out. It is to find good libraries and study what good motion feels like before building.
+- **Deliberate empty space** is the rule above the others: detail is placed, and the emptiness gives it focus.
+- **The opening, from Dex:** white screen with a cute loading line, the Kodomare logo popping in letter by letter, a language switch (English blue with the British flag, Vietnamese red with the star) and a music switch in the style of iPhone switches, "click to continue", the logo fades out, the page assembles in layers.
+- **Music on the site,** with solid white bars growing out of the title letters only when a note lands. A piano cover stands in until the band's own recording.
+- **The Kodomare logo** is traced so each letter is its own piece. Its plum and brick stay with the logo and the opening.
+- **Bot gets its own lane,** separate from the server.
+- **The coordinator runs on Opus while tracking lanes** and returns to Fable for planning. A recurring check watches usage.
+- **Logistics stays parked.** The Sheets connector is still refused.
+
 ## 1 Dec 2026 — references, selling plan, more answers
 
 - **The look is rewritten** around eight references from Dex: a light summer-sky poster with giant type woven through the picture, and controls that are paper objects with weight. Replaces the dark dusk-to-night first version. See [design.md](design.md).

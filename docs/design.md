@@ -18,6 +18,10 @@ The page is light and airy: sky blue, cream, clouds, a lot of empty space, and v
 - Illustrated pictures. Controls with hard edges and weight.
 - A wide-screen version that feels like cinema, with black bars. A phone version that feels cuter.
 
+## The rule above the others
+
+**Deliberate empty space.** The page is not short of detail; the detail is placed, and the emptiness around it is what makes the eye go where it should. Every screen has one thing to look at. If a screen feels busy, take something away before making anything smaller.
+
 ## The references and what each one gives us
 
 Copies are in `art/refs/` on this PC (not in git; they are other people's work).
@@ -86,6 +90,51 @@ Rules:
 - Line spacing of at least 1.6 for Vietnamese body text.
 - The loud and soft voices are kept apart: one of them leads each block, never both at the same size.
 - Body text 17px on a phone, nothing below 14px.
+
+## The band's mark
+
+The Kodomare logo is hand-cut letters in plum `#483650` with two brick-red Os `#A14A51`. Copies are in `art/brand/`: a wide version and a stacked one.
+
+It gets traced into a vector file with **each letter as its own piece**, so the letters can pop in one at a time.
+
+Plum and brick belong to the logo and the opening screen. The rest of the site keeps Ink for text, because plum is too weak on Sky blue.
+
+## The opening
+
+What a first-time visitor sees, in order. Dex's sequence, 1 Dec 2026.
+
+1. **A white screen** with one small, cute loading line.
+2. **The Kodomare logo arrives,** letter by letter, each with a little bounce.
+3. **Two switches appear under it,** styled like the on/off switches on an iPhone:
+   - **Language.** English on one side, in blue, with a small British flag. Vietnamese on the other, in red, with the yellow star. Flipping it changes the words on this screen at once.
+   - **Music.** A speaker with sound lines when on, a speaker with an X when off.
+4. **"Click to continue."** A click or tap anywhere carries on.
+5. **The logo fades out of frame.**
+6. **The main page comes together in layers:** the Sky, the back letters, the mascot, the front letters, the small lines of text, the bars on a wide screen, and the booking button last.
+
+Rules:
+
+- The white screen is almost weightless, so it shows instantly. The heavy things (fonts, pictures, the music) load behind it. "Click to continue" becomes active when the page is ready.
+- The click is also what lets the browser play sound. Browsers refuse to start music before a person has touched the page.
+- Both choices are remembered. A returning visitor gets a short flash of the logo and goes straight in.
+- A link straight to booking or to "my tickets" skips the opening.
+- Small versions of both switches stay at the top of the page afterwards.
+- Colours here are nearly none: white, the logo's plum and brick, the blue and red of the language switch.
+
+```
+┌──────────────────────────────┐
+│                              │
+│                              │
+│          K O D O             │
+│          M A R E             │
+│                              │
+│     EN  (  ●)  VN ★          │
+│     🔈  (●  )                │
+│                              │
+│      click to continue       │
+│                              │
+└──────────────────────────────┘
+```
 
 ## The top of the page
 
@@ -232,6 +281,26 @@ Fluid means nothing snaps and nothing jerks.
 - **For people who asked their phone for less motion,** everything is instant and the layers stay still.
 
 Not doing: every section fading in as you scroll, things floating about for no reason, hover effects on everything.
+
+## Music and the bars
+
+Music plays on the site when the visitor leaves it on. For now it is a piano cover used as a placeholder (`art/placeholders/audio/`); the band's own recording replaces it.
+
+The giant title letters react to the music. **Solid white bars grow out of the letters.**
+
+- **At rest they are invisible.** The bars are the same white as the letters and sit flush inside them.
+- **They are few, thick and solid.** No thin spikes, no gradients, no glow.
+- **They only move when a note lands.** A bar jumps on a real hit, such as a struck note or a kick, and settles back. Between hits nothing twitches.
+- **Up fast, down slow.** A quick jump and a soft fall.
+- **They follow the letters' angle,** growing straight out from the top edge of each letter.
+
+How to keep it light:
+
+- Work out where the notes land **ahead of time**, from the audio file, and save that as a small list of moments. The page then only plays the list back in step with the music. That costs almost nothing while the page runs, and the tuning can be done by ear before anything ships.
+- Listening to the sound live is the fallback, for a track that has no list yet.
+- Nothing runs when the music is off, the tab is hidden, or the visitor has asked for less motion.
+
+The placeholder track is nearly three hours long and 107 MB. The site uses a short cut of it, a few minutes, looped.
 
 ## Placeholder art
 

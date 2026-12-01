@@ -11,7 +11,7 @@ When something here changes, add a line to [decisions.md](decisions.md) saying w
 | Thing | Current answer |
 |---|---|
 | Event | Yorushika tribute concert, Hanoi |
-| Date | A Sunday in April 2027, not picked yet (4, 11, 18 or 25 April) |
+| Date | Target: Sunday 11 April 2027, if the venue is free. Why is in [selling.md](selling.md) |
 | Venue | Down to two: Rạp Đại Nam or Nhà hát Ngôi Sao. See [logistics/venues.md](logistics/venues.md) |
 | Seating | Numbered seats |
 | Sales goal | Every seat in the venue. If the hall holds 400, the goal is 400 |
@@ -34,7 +34,8 @@ A lane is one stream of work with its own folder and its own agent session. Dex 
 |---|---|---|
 | **Coordinator** | `docs/`, the decisions list, the board, lane pages, joining work together | Feature code |
 | **Web** | `web/` — the public site and the staff screens | `server/`, `bot/` |
-| **Server** | `server/`, `bot/`, `deploy/`, `venue/` — API, database, payments, Discord bot | `web/` |
+| **Server** | `server/`, `deploy/`, `venue/` — API, database, payments | `web/`, `bot/` |
+| **Bot** | `bot/` — the Discord bot | `server/`, `web/` |
 | **Logistics** | The Drive sheets and `docs/logistics/` | Code |
 
 Two lanes never edit the same folder. When Web and Server need to agree on something (what the API sends back, for example), it gets written in `docs/api.md` first. Server writes that file; Web asks for changes through the coordinator.
@@ -75,6 +76,7 @@ How it looks is in [design.md](design.md). This section is what it does.
 
 ### Pages
 
+0. **The opening.** A first-time visitor gets a white screen where the Kodomare logo pops in, with a language switch, a music switch and "click to continue". Then the landing page assembles itself. Returning visitors and direct links to booking skip it. Full sequence in [design.md](design.md).
 1. **Landing.** The top is a poster: the show title in giant letters woven through the picture, with date and place. Under it, in order: the booking button; a small "view the programme" link that scrolls down to it; and a "view tickets" button that appears only when you are logged in and own any. Top right: language switch, and log in or your name and log out. Wide screens get black cinema bars above and below; phones do not. Scrolling down:
    - **Programme.** The sets in order, with the songs. Some songs are named now, because people are paying and need to know what they are buying. The rest show as hidden slots that get revealed as the show gets closer.
    - **Guest bands.** One slot per guest, shown as "to be announced" until its reveal date.
@@ -93,6 +95,7 @@ The show's title is drawn art, not typed text. The working name is "Yorushika Tr
 - **Phone first.** Most people arrive from a Facebook or Discord link on their phone.
 - **Room for the artists.** Fixed slots for the backdrop (wide and tall crops), the title lockup and section art. The site has to look finished with plain placeholders in those slots.
 - **No official Yorushika artwork or logos.** Team-made art only.
+- **Music.** The site plays a track when the visitor leaves music on, and the title letters react to it. A small switch at the top turns it off at any time. The choice is remembered.
 - **Vietnamese and English from day one,** with a switch at the top. Vietnamese is what opens first. Every line of text lives in one file per language. Song titles stay in Japanese. Staff screens are in English, which is easier for the team to work and debug in.
 
 ### Log in
