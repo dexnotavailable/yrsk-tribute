@@ -13,7 +13,7 @@ The Server lane turns this list into the real settings file when it builds the s
 | `DISCORD_TOKEN_REF` | `wincred://yrsk-tribute-discord-bot` | Where the bot token is stored |
 | `DISCORD_GUILD_ID` | not set | The team's Discord server |
 | `SEPAY_WEBHOOK_KEY_REF` | not set | Proves a payment message really came from SePay |
-| `SEPAY_API_TOKEN_REF` | not set | Lets the server pull the payment list from SePay |
+| `SEPAY_API_TOKEN_REF` | `wincred://yrsk-tribute-sepay-api` | Lets the server pull the payment list from SePay. See [sepay.md](sepay.md) |
 | `GOOGLE_CLIENT_ID` | not set | Google login |
 | `GOOGLE_CLIENT_SECRET_REF` | not set | Google login |
 | `FACEBOOK_APP_ID` | not set | Facebook login |

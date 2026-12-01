@@ -9,6 +9,7 @@ Real values live in **Windows Credential Manager** on Dex's PC. The code and con
 | Reference | What it is | Stored |
 |---|---|---|
 | `wincred://yrsk-tribute-discord-bot` | Discord bot token (application ID 1577141918461198467) | 1 Dec 2026 |
+| `wincred://yrsk-tribute-sepay-api` | SePay API token named `yrsk-tribute-server`, read-only access to the payment list. 64 characters | 1 Dec 2026 |
 
 Add a row here whenever a new secret is stored. Never write the value.
 
@@ -24,6 +25,12 @@ From a file, when nobody is at the keyboard. Put the value in a temporary file o
 
 ```powershell
 & '.\deploy\secrets\store-secret-from-file.ps1' -Target yrsk-tribute-NAME -File 'D:\Dex\Temp\the-secret.tmp'
+```
+
+From the clipboard, when a website has its own copy button. Click the button, then run this. It stores the value, prints only its length and shape, and clears the clipboard. If the clipboard does not look like the secret, it stores nothing and leaves the clipboard alone:
+
+```powershell
+powershell.exe -NoProfile -STA -File '.\deploy\secrets\store-secret-from-clipboard.ps1' -Target yrsk-tribute-NAME -Pattern '^[A-Za-z0-9]{32,128}$'
 ```
 
 `check-secret-matches-file.ps1` compares what is stored against a file and prints only yes or no, never the value.
