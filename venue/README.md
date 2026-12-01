@@ -1,6 +1,6 @@
 # venue
 
-Seat layouts as data files: one row per seat, with its block, row, number and position on the map. Owned by the Server lane. The server reads the file named by `VENUE_FILE` in `server/settings.json` on every start.
+Seat layouts as data files: one row per seat, with its block, row, number and position on the map. Owned by the Server lane. A migration made by `server/tools/make-seed-sql.ts` loads them into the database.
 
 ## The stand-in hall (not the real venue)
 
@@ -11,7 +11,7 @@ Seat layouts as data files: one row per seat, with its block, row, number and po
 - One centre aisle splits every row into a `left` and a `right` block. Seats are numbered 1 upward from left to right, as the audience faces the stage.
 - Made by `server/tools/make-stand-in-hall.ts` (`npm run make-hall` in `server/`), so it can be remade.
 
-When the venue's real chart arrives, replace both files (or add new ones and point `VENUE_FILE` at them).
+When the venue's real chart arrives, replace both files and make a new seed migration from them (`npm run make-seed` in `server/`).
 
 ## The format
 

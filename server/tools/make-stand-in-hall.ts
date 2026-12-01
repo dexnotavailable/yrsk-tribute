@@ -1,9 +1,13 @@
 // Writes the stand-in hall: venue/stand-in-hall.csv and venue/stand-in-hall.json.
 // NOT the real venue. Rạp Đại Nam is reported to have rows A to O downstairs and P to S upstairs;
 // the seat counts per row below are guesses that add up to 400. Replace both files with the
-// venue's real chart when it arrives. Run: npm run make-hall
+// venue's real chart when it arrives. Run: npm run make-hall, then npm run make-seed to turn it
+// into a new migration.
 import { writeFileSync } from 'node:fs';
-import { serverPath } from '../src/settings.ts';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const serverPath = (p: string) => resolve(dirname(fileURLToPath(import.meta.url)), '..', p);
 
 const SEAT = 10;          // one seat is 10 units wide
 const AISLE = 20;         // one centre aisle splits every row into left and right

@@ -3,27 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Ticketing server for the Yorushika tribute show: accounts, seats, orders, payments, tickets.",
+  "description": "Backend for the Yorushika tribute show on Supabase: migrations, database functions, hosted functions, and their tests.",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
-    "start": "node src/main.ts",
-    "dev": "node --watch src/main.ts",
     "test": "node --test --test-reporter=spec --test-global-setup=test/pg/global-setup.ts \"test/pg/*.test.ts\"",
     "typecheck": "tsc --noEmit",
     "make-hall": "node tools/make-stand-in-hall.ts",
-    "set-role": "node tools/set-role.ts",
-    "make-bot-key": "node tools/make-bot-key.ts",
-    "test:node-reference": "node --test --test-reporter=spec \"test/*.test.ts\""
-  },
-  "dependencies": {
-    "qrcode": "^1.5.4"
+    "make-seed": "node tools/make-seed-sql.ts"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",
     "@types/pg": "^8.23.1",
-    "@types/qrcode": "^1.5.6",
     "embedded-postgres": "^17.12.0-beta.19",
     "pg": "^8.23.1",
     "typescript": "^5.9.3"

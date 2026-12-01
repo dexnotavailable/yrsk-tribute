@@ -15,7 +15,6 @@
     ]
   },
   "include": [
-    "src",
     "test",
     "tools",
     "supabase/functions/_shared/sepay.ts",

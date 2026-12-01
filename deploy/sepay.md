@@ -43,7 +43,7 @@ Nothing else in the account was changed. No webhook was registered.
 
 ## What Dex has to do, in order
 
-1. **Done 1 Dec 2026: Dex confirmed VPBank …2003 (the treasurer's) as the ticket account.** Put its number and holder name in `server/settings.local.json` (`BANK_ACCOUNT`, `BANK_ACCOUNT_NAME`) so the pay page can show the QR. Two things stay true while it is a personal account: every transaction on it uses up the SePay plan, and every incoming transfer, personal ones included, reaches the server and waits in the staff queue as "no code", where admins can see the sender's note.
+1. **Done 1 Dec 2026: Dex confirmed VPBank …2003 (the treasurer's) as the ticket account.** Its number and holder name go into the database's `public.settings` (`bank_account`, `bank_account_name`) so the pay page can show the QR. Two things stay true while it is a personal account: every transaction on it uses up the SePay plan, and every incoming transfer, personal ones included, reaches the server and waits in the staff queue as "no code", where admins can see the sender's note.
 2. **Choose a paid plan before sales open**, under *Cấu hình Công ty → Gói dịch vụ → Đổi gói*. Prices on sepay.vn/bang-gia.html on 1 Dec 2026, monthly:
 
    | Transactions a month | Price a month |
@@ -55,7 +55,7 @@ Nothing else in the account was changed. No webhook was registered.
    | 1,000 | 589,000đ |
 
    Paying yearly is up to 20% cheaper, per the same page. Going over the allowance does not stop anything; SePay bills the extra transactions at the plan's price per transaction at the end of the cycle. The page does not say what that price is on the Free plan. For scale: if every order were a single seat, a full 400-seat hall would be about 400 payments, spread over the months tickets are on sale.
-3. **Buy the domain.** Then the webhook below can be registered. An agent can do that part.
+3. **Register the webhook** below when you are ready. It no longer waits for the domain: it goes to the Supabase project's hosted function, whose address never changes. Registering it changes the SePay account, so it is yours to say yes to.
 
 ## How payment detection will work
 
@@ -69,24 +69,24 @@ SePay finds codes by a pattern set under *Cấu hình chung → Cấu trúc mã 
 
 ### Way 1: SePay calls us (the webhook)
 
-SePay sends an HTTP POST to our server for every matching transaction. Not registered yet, because the address has to stay the same.
+SePay sends an HTTP POST to our server for every matching transaction. Not registered yet. The address is the Supabase project's hosted function, which never changes, so it can be registered whenever Dex agrees.
 
-**Exactly what to enter when the domain exists** (*Tích hợp WebHooks → Tạo webhook*, four steps):
+**Exactly what to enter** (*Tích hợp WebHooks → Tạo webhook*, four steps):
 
 | Step | Field | Value |
 |---|---|---|
 | Basic | Name | `yrsk-tribute-payments` |
-| Basic | URL | `https://yrsk-api.kodomare.com/webhooks/sepay` (`{API_URL}/webhooks/sepay`; the server answers there already) |
+| Basic | URL | `https://mcrpmomjdmwayjolelni.supabase.co/functions/v1/sepay-webhook` (the hosted function answers there already, with 503 until its key is set) |
 | Basic | Transaction type | Tiền vào (money in) |
 | Basic | Data format | JSON |
 | Basic | Retry when our server returns an error | On |
 | Account and filter | Bank account | Only the ticket account |
 | Account and filter | Used to confirm payments | On |
 | Account and filter | Only send when there is a payment code | **Off**, so payments with a wrong or missing note still reach us and land in the staff queue |
-| Security | Method | HMAC-SHA256. Press *Tạo khoá ngẫu nhiên*, then SePay's copy button, then run `store-secret-from-clipboard.ps1 -Target yrsk-tribute-sepay-webhook`. SePay shows the key in full only once |
+| Security | Method | HMAC-SHA256. Press *Tạo khoá ngẫu nhiên*, then SePay's copy button, and paste it into the Supabase dashboard under Edge Functions → Secrets as `SEPAY_WEBHOOK_KEY`. SePay shows the key in full only once |
 | Alerts | Alert on repeated failures | On, to the team Discord. SePay offers Telegram, Slack and Discord |
 
-Then set `SEPAY_WEBHOOK_KEY_REF` to `wincred://yrsk-tribute-sepay-webhook` in `deploy/settings.md`, and press *Gửi thử* (send test) on the webhook page to send a sample.
+Then press *Gửi thử* (send test) on the webhook page to send a sample.
 
 **What SePay sends** (JSON body):
 
@@ -118,7 +118,7 @@ SePay sends from these addresses, if we ever want to allow only them: 172.236.13
 
 ### Way 2: we ask SePay (the catch-up job)
 
-The server pulls the payment list on every start and every few minutes, and more often while an order is waiting to be paid. This catches anything the webhook missed, and it is the only way until the domain exists. It works today.
+The `sepay-pull` hosted function pulls the payment list every 5 minutes on a schedule, and whenever a pay page nudges it while an order waits (at most once every 5 seconds overall). This catches anything the webhook missed, and it is the only way until the webhook is registered. It needs the token in the project's Edge Function secrets as `SEPAY_API_TOKEN`.
 
 - **Address:** `GET https://my.sepay.vn/userapi/transactions/list`
 - **Header:** `Authorization: Bearer <token>`, token from `wincred://yrsk-tribute-sepay-api`

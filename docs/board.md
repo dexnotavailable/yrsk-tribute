@@ -22,9 +22,9 @@ Who is doing what right now. Each lane keeps its own three lines up to date. Las
 
 ## Server
 
-- **Done:** Jobs 1 to 8, with 34 passing tests, as a Node and SQLite reference server. `docs/api.md` matches it. `npm start` in `server/` runs it on port 8787: accounts with buyer, door and admin roles; a stand-in 400-seat hall in `venue/` (not the real venue); the three tiers from the revised `docs/selling.md` (Early Bird from 9 Jan, VIP from 8 Feb) with price steps; orders holding seats for 15 minutes; payments found by pulling SePay's list (proved live, read-only), a staff queue for anything that does not match, test-pay in preview; tickets with random codes and QR; check-in where the first scan wins. Webhook code is ready for the domain. Portable: secrets can also come from `env://` references if hosting moves off the PC. Filed the inbox's VPBank, domain and tier lines into `deploy/sepay.md` and `server/config/tiers.json`.
-- **Next:** The Supabase port (decided 1 Dec 2026, landed while jobs 1 to 8 were being built): rewrite `docs/api.md` as Supabase calls, move the schema and rules into Postgres functions and per-user access rules, SePay into hosted functions, then run the same tests against it. After that, job 9.
-- **Blocked:** The Supabase port waits on Dex connecting the Supabase connector (agents do not sign in for him). Real payments still need a paid SePay plan. The pay-page QR needs the ticket account's number.
+- **Done:** The Supabase port. Five migrations (tables, the one-live-ticket-per-seat index, row-level security on every table, every rule as a database function, the stand-in hall and tiers, live seat map, schedules) and two hosted functions for SePay, in `server/supabase/`. 40 tests pass on a local Postgres 17, including two buyers racing for one seat, the same payment twice at once, and four phones scanning one ticket. `docs/api.md` is the Supabase contract. The Node reference server is removed (in history at `f118896`).
+- **Next:** Check the migrations once applied to the project (advisors, a smoke test), then job 9: codes, invites, "sit next to me".
+- **Blocked:** Applying to the project: the Supabase connector does not load in the Server session, so the coordinator applies. Dex: "Confirm email" off, the SePay token into the project's Edge Function secrets, the bot's account. Real payments still need a paid SePay plan; the webhook needs Dex's yes to register it in SePay.
 
 ## Logistics
 
