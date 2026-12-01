@@ -91,10 +91,10 @@ To start posting once Dex names a channel: set `KPI_CHANNEL_ID`, `POSTING=on` an
 
 [config/plan.json](config/plan.json), read fresh at every post. Every number in it says where it came from:
 
-- Show day and door time, sales opening, the hall size (400): from `docs/selling.md` and `docs/spec.md`.
-- The price ladder (100 Early Bird at 150k, then 200k, then 250k from 29 March; VIP 400k): from `docs/selling.md`, proposed. Used to price the tickets still to sell for the break-even line.
+- Show day and door time, sales opening (Sat 9 Jan, 20:00), the hall size (400): from `docs/selling.md`, `docs/spec.md` and `server/config/tiers.json`.
+- The price ladder (100 Early Bird at 150k, then 200k, then 250k from 29 March; VIP 400k from 8 Feb): from `docs/selling.md`, proposed. Early Bird is "60 to 100" there; 100 matches its money table. Used to price the tickets still to sell for the break-even line.
 - **Total cost: 50M, assumed.** `docs/logistics/budget-draft.md` gives 40M as the floor and 50–60M as likelier. Change it when quotes come in.
-- **The plan line's shape is the Bot lane's proposal.** It follows the calendar and the U-shaped sales curve in `docs/selling.md`: 130 by the end of the opening week, a slow middle with bumps at the reveals, 300 with ten days to go, a full hall on show day. Only the end point is agreed. Move the points and the next post follows.
+- **The plan line's shape is the Bot lane's proposal.** It follows the calendar and the U-shaped sales curve in `docs/selling.md`: 70 by the end of the opening weekend (Color Fiesta), Early Bird gone in the first week, a slow January, a jump when VIP opens at Tết, bumps at the reveals, 300 with ten days to go, a full hall on show day. Only the end point is agreed. Move the points and the next post follows.
 
 ## Made-up data to the real server
 

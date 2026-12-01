@@ -6,11 +6,11 @@
     "doorsAt": "2027-04-11T18:00:00+07:00",
     "_source": "docs/selling.md: Sunday 11 April 2027, doors 18:00"
   },
-  "salesOpenAt": "2027-02-08T20:00:00+07:00",
-  "_salesOpenAt_source": "docs/selling.md: Early Bird and VIP open Mon 8 Feb, 20:00 (proposed)",
+  "salesOpenAt": "2027-01-09T20:00:00+07:00",
+  "_salesOpenAt_source": "docs/selling.md and server/config/tiers.json: Early Bird and Standard open Sat 9 Jan, 20:00 (proposed)",
 
   "capacity": 400,
-  "_capacity_source": "docs/spec.md: the goal is every seat; Đại Nam holds about 400. Change if the venue changes (Ngôi Sao is 336)",
+  "_capacity_source": "docs/spec.md: the goal is every seat; Đại Nam holds about 400. Change if the venue changes (Ngôi Sao is 336). With DATA_SOURCE=api the server's targetTickets wins",
 
   "totalCostVnd": 50000000,
   "_totalCostVnd_source": "docs/logistics/budget-draft.md: 40M is the floor, 50M and 60M the likelier totals. Assumed until quotes come in",
@@ -20,16 +20,18 @@
     { "name": "Standard", "tierId": "standard", "priceVnd": 200000 },
     { "name": "Standard, last weeks", "tierId": "standard", "priceVnd": 250000, "from": "2027-03-29T00:00:00+07:00" }
   ],
-  "vip": { "tierId": "vip", "priceVnd": 400000, "packs": 40 },
-  "_prices_source": "docs/selling.md: the price ladder (proposed). Used to price the remaining tickets for the break-even line. tierId matches the ids in the server's GET /stats byTier",
+  "vip": { "tierId": "vip", "priceVnd": 400000, "packs": 40, "from": "2027-02-08T20:00:00+07:00" },
+  "_prices_source": "docs/selling.md: the price ladder (proposed). Early Bird is 60 to 100 there; 100 matches its money table. Used to price the tickets still to sell for the break-even line. tierId matches the ids in the server's GET /stats byTier",
 
   "target": [
-    { "at": "2027-02-08T20:00:00+07:00", "sold": 0,   "why": "Sales open, third day of Tết" },
-    { "at": "2027-02-14T23:59:00+07:00", "sold": 130, "why": "Opening spike: Early Bird 100 plus VIP and the first Standard" },
-    { "at": "2027-02-21T23:59:00+07:00", "sold": 150, "why": "Students still away" },
-    { "at": "2027-02-28T23:59:00+07:00", "sold": 185, "why": "Students back about 22 Feb, second push, first guest band" },
-    { "at": "2027-03-14T23:59:00+07:00", "sold": 235, "why": "Song reveals 3 and 8 Mar, White Day pair offer" },
-    { "at": "2027-03-28T23:59:00+07:00", "sold": 285, "why": "Last days at 200k before the step to 250k" },
+    { "at": "2027-01-09T20:00:00+07:00", "sold": 0,   "why": "Early Bird opens, the night before Color Fiesta" },
+    { "at": "2027-01-11T23:59:00+07:00", "sold": 70,  "why": "Opening weekend and Color Fiesta on 10 Jan" },
+    { "at": "2027-01-17T23:59:00+07:00", "sold": 100, "why": "Early Bird gone within the first week" },
+    { "at": "2027-02-07T23:59:00+07:00", "sold": 130, "why": "Exam season, then students away: the quiet stretch" },
+    { "at": "2027-02-14T23:59:00+07:00", "sold": 175, "why": "VIP opens at Tết on 8 Feb; Valentine's pair offer" },
+    { "at": "2027-02-28T23:59:00+07:00", "sold": 210, "why": "Students back about 22 Feb, second push" },
+    { "at": "2027-03-14T23:59:00+07:00", "sold": 250, "why": "Song reveals 3 and 8 Mar, White Day, second guest band" },
+    { "at": "2027-03-28T23:59:00+07:00", "sold": 290, "why": "Last days at 200k before the step to 250k" },
     { "at": "2027-04-01T23:59:00+07:00", "sold": 300, "why": "Ten days to go" },
     { "at": "2027-04-11T18:00:00+07:00", "sold": 400, "why": "Last-ten-days rush and the door: full hall" }
   ],

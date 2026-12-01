@@ -16,9 +16,9 @@ Who is doing what right now. Each lane keeps its own three lines up to date. Las
 
 ## Bot
 
-- **Done:** Nothing yet. Lane started 1 Dec 2026.
-- **Next:** Skeleton, then the ticket KPI chart from made-up data. See `docs/lanes/bot.md`.
-- **Blocked:** Posting in Discord waits for Dex to name a channel.
+- **Done:** Jobs 1 to 3. `npm start` in `bot/` runs it. The KPI post is dark and built to stress the team, as Dex asked: "VÉ CÒN PHẢI BÁN HÔM NAY" (tickets still to sell today) huge and red, today's quota as ticket boxes, then the chart of sold against the plan with break-even and profit or loss. A one-line ping on each sale (`SALE_PING=off` switches it off). Timer every 5 hours, quiet 00:00–07:00, switched off. Reads the server's `GET /stats`; until there are sales it draws from three made-up cases. Look at `bot/samples/`. Nothing has been sent to Discord.
+- **Next:** Post for real once a channel is named. Then job 4, the money heads-up.
+- **Blocked:** Dex: the Discord token in `wincred://yrsk-tribute-discord-bot` is stored empty, so the bot cannot log in yet; steps in `bot/README.md` under Token. Dex: name the channel to post in. Server: the bot's key for `GET /stats` is not made yet (`npm run make-bot-key` in `server/`).
 
 ## Server
 

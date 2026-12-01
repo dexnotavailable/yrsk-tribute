@@ -1,12 +1,21 @@
-// Reads secrets by reference. The value is returned to the caller only;
-// it is never logged, printed or passed on a command line.
+// Reads secrets by reference, the same two forms the server takes:
+//   wincred://name  Windows Credential Manager on Dex's PC
+//   env://NAME      an environment variable, for a host without Credential Manager
+// The value is returned to the caller only; it is never logged, printed or passed on a command line.
 import { Entry } from '@napi-rs/keyring';
 
 const WINCRED = /^wincred:\/\/([A-Za-z0-9._-]+)$/;
+const ENV = /^env:\/\/([A-Za-z_][A-Za-z0-9_]*)$/;
 
 export function readSecretRef(ref: string): string {
+  const env = ENV.exec(ref.trim());
+  if (env) {
+    const value = process.env[env[1]!]?.trim();
+    if (!value) throw new Error(`${ref}: that environment variable is not set.`);
+    return value;
+  }
   const match = WINCRED.exec(ref.trim());
-  if (!match) throw new Error(`Unsupported secret reference "${ref}". Expected wincred://name.`);
+  if (!match) throw new Error(`Unsupported secret reference "${ref}". Expected wincred://name or env://NAME.`);
   if (process.platform !== 'win32') throw new Error('wincred:// references only work on Windows.');
   const target = match[1]!;
   let value: string | null = null;

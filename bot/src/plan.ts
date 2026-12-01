@@ -11,7 +11,7 @@ export interface Plan {
   capacity: number;
   totalCostVnd: number;
   priceSteps: PriceStep[];
-  vip: { tierId: string; priceVnd: number; packs: number };
+  vip: { tierId: string; priceVnd: number; packs: number; from?: string };
   target: TargetPoint[];
   status: { toleranceTickets: number; tolerancePercent: number; badlyBehindBelowPercentOfTarget: number };
 }

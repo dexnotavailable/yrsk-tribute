@@ -72,7 +72,7 @@ function makeCase(plan: Plan, share: number, seed: number): Sale[] {
     for (const t of times) {
       let tier: string;
       let price: number;
-      if (vip < plan.vip.packs && rand() < 0.11) {
+      if (vip < plan.vip.packs && (!plan.vip.from || t >= Date.parse(plan.vip.from)) && rand() < 0.15) {
         tier = plan.vip.tierId;
         price = plan.vip.priceVnd;
         vip++;

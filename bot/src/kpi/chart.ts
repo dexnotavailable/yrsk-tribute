@@ -202,11 +202,15 @@ export function buildChartSvg(plan: Plan, k: Kpi, lang: Lang): string {
   for (let tm = open + twoWeeks; tm < doors - 7 * 86_400_000; tm += twoWeeks) {
     marks.push({ x: xs(tm), label: fmtDayMonth(tm), anchor: 'middle' });
   }
-  marks.push({ x: PX1, label: `${fmtDayMonth(doors)} ${w.showDay}`, bold: true, anchor: 'end' });
+  const showLabel = `${fmtDayMonth(doors)} ${w.showDay}`;
+  const showLeft = PX1 - measure(showLabel, F.axisBold) - 24;
+  marks.push({ x: PX1, label: showLabel, bold: true, anchor: 'end' });
   const todayLabel = `${fmtDayMonth(nowT)} · ${w.today}`;
   const todayW = measure(todayLabel, F.axisBold);
   for (const m of marks) {
-    const clash = live && Math.abs(m.x - nowX) < todayW / 2 + 40;
+    const half = measure(m.label, F.axis) / 2;
+    const clash =
+      (live && !m.bold && Math.abs(m.x - nowX) < todayW / 2 + half + 16) || (!m.bold && m.x + half > showLeft);
     out.push(`<line x1="${r(m.x)}" y1="${PY1}" x2="${r(m.x)}" y2="${PY1 + 8}" stroke="${C.paper}" stroke-opacity="0.9" stroke-width="2"/>`);
     if (!clash) out.push(t(m.x, PY1 + 34, m.label, m.bold ? F.axisBold : F.axis, `text-anchor="${m.anchor}" ${paper(m.bold ? 0.92 : 0.55)}`));
   }
