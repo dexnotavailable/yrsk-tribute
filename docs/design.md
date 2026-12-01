@@ -62,7 +62,8 @@ Working values, set by the Web lane inside Dex's direction.
 | Cloud | `#FFFFFF` | The giant letters on Sky. The mascot's fill |
 | Ink | `#14224A` | All text, thin lines, and the main button |
 | Marker | `#F0DC82` | Only for what is yours: chosen seats, your tier, your tickets |
-| Night | `#0B1437` | The cinema bars on wide screens. The last section of the page |
+| Black | `#000000` | The cinema bars on wide screens |
+| Night | `#0B1437` | The last section of the page |
 
 Used rarely: **Leaf** `#1F8F4E` for "paid", **Coral** `#E5533F` for errors, **Alarm red** `#D8342B` for the staff money graph only.
 
@@ -76,6 +77,7 @@ Contrast, checked by calculation. 4.5 passes for normal text, 3 for very large t
 | Ink on Sky | 6.8 |
 | Paper on Ink (the main button) | 14.2 |
 | Paper on Night | 16.5 |
+| Paper on Black | 19.2 |
 | Cloud on Sky | 2.3, under the 3.0 mark even for huge text |
 
 The giant white letters on Sky are too faint to count as readable text. The show's name and date must also appear as real Ink text on the first screen, and the giant letters are treated as decoration. Small text on Sky is always Ink.
@@ -111,9 +113,9 @@ What a first-time visitor sees, in order. Dex's sequence, 1 Dec 2026.
 
 1. **A white screen** with one small loading line.
 2. **The Kodomare logo arrives,** letter by letter, each easing gently into place. Dex first asked for the letters to pop in cutely; after his version-3 note on the opening, the motion stays gentle and the logo carries the warmth by itself.
-3. **Two switches appear under it,** styled like the on/off switches on an iPhone:
-   - **Language.** English on one side, in blue, with a small British flag. Vietnamese on the other, in red, with the yellow star. Flipping it changes the words on this screen at once.
-   - **Music.** A speaker with sound lines when on, a speaker with an X when off.
+3. **Two controls appear under it:**
+   - **Language.** A boxed switch whose knob is the flag: the British flag for English, the red flag with the yellow star for Vietnamese. Flipping it changes the words on this screen at once. (Dex, 2 Dec 2026; it replaces the first iPhone-style switch.)
+   - **Sound.** A plain speaker button: sound lines when on, an X when off.
 4. **"Click to continue."** A click or tap anywhere carries on.
 5. **The logo fades out of frame.**
 6. **The main page comes together in layers:** the Sky, the back letters, the mascot, the front letters, the small lines of text, the bars on a wide screen, and the booking button last.
@@ -152,13 +154,15 @@ What goes where, following Dex's reading of the "One Planet" poster:
 |---|---|
 | The giant white letters | The show's title. For now the words "Working title", marked as a placeholder |
 | The dark green words top left | "Yorushika Tribute" |
-| The dark green words bottom right | "kodomare band" |
-| The small white lines at angles | Date, time and place |
+| The dark green words bottom right | The Kodomare logo, moved here from the header (Dex, 2 Dec 2026) |
+| The small white lines at angles | Small lines of text running both ways |
 | The flowers | The mascot. For now the guitar drawing; later the team's own art |
+
+Under the poster title sits one subtitle and nothing else: "Chủ nhật, 11 tháng 4 · Rạp Đại Nam", in English "Sunday 11 April · Rạp Đại Nam".
 
 Under the poster, in this order:
 
-1. The booking button.
+1. The booking button. Dex wants it to be "the button that sells": the one thing on the screen the eye goes to.
 2. A small text link, "Xem chương trình". Tapping it scrolls down to the programme.
 3. A "Xem vé" button, only when you are logged in and own tickets.
 
@@ -172,17 +176,17 @@ Under the poster, in this order:
 │   Yorushika            W O R K I N G                           │
 │   Tribute         T I T L E   (giant, on a diagonal,           │
 │   (turned)          the mascot standing inside the word)       │
-│                                              kodomare band     │
+│                                              [Kodomare logo]   │
 │                                              (turned)          │
 │                       [ Đặt vé ]                               │
 │                    Xem chương trình                            │
 │                                                                │
 ████████████████████████████████████████████████████████████████
-█  Chủ nhật, [ngày] tháng 4, 18:00                  [Tên rạp]   █
+█  Chủ nhật, 11 tháng 4, 18:00                    Rạp Đại Nam   █
 ████████████████████████████████████████████████████████████████
 ```
 
-- Black bars in Night colour across the top and bottom, like a wide film frame.
+- Pure black bars across the top and bottom, like a wide film frame. Not navy: Dex, 2 Dec 2026, "switch to black, again its supposed to be cinematic".
 - The top bar holds the mark, the language switch and login. The bottom bar holds the date on the left and the venue on the right.
 - The frame between them is mostly empty Sky. The poster sits in the middle with room around it.
 - Scrolling slides the bottom bar away and the page continues on Paper.
@@ -198,10 +202,10 @@ Under the poster, in this order:
 │     I N G    (mascot │
 │   T I T L E   large) │
 │                      │
-│  kodomare band       │
+│  [Kodomare logo]     │
 │                      │
-│  Chủ nhật, [ngày]    │
-│  18:00, [Tên rạp]    │
+│  Chủ nhật, 11/4      │
+│  Rạp Đại Nam         │
 │ ┌──────────────────┐ │
 │ │      Đặt vé      │ │
 │ └──────────────────┘ │

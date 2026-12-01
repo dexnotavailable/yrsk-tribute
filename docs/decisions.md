@@ -2,6 +2,12 @@
 
 What we decided and why, newest first. One line each where possible. Add to the top.
 
+## 2 Dec 2026 — date and venue locked
+
+- **The show is on Sunday 11 April 2027 at Rạp Đại Nam.** Dex, reviewing the site with the Web lane: "lock in the following: sunday 4/11 - Rap Dai Nam". Until now the venue was down to two halls.
+- **The poster carries it as its only subtitle:** "Chủ nhật, 11 tháng 4 · Rạp Đại Nam".
+- **From the same review:** the cinema bars are pure black, not navy ("switch to black, again its supposed to be cinematic"); the Kodomare logo moves from the header into the poster in place of the words "kodomare band"; the booking button is to be "the button that sells"; the opening's language control becomes a boxed switch whose knob is the flag, and sound a plain speaker button.
+
 ## 1 Dec 2026 — design version 3, from Dex's look at the first build
 
 - **Flat, straight, calm and premium.** Dex told the Web lane the first build was "wayyyy too ai templated", too wonky to sell at a premium, and not tranquil enough for a tribute. No button shadows, everything aligned, a clean trustworthy typeface, and the "One Planet" type placement at the top.

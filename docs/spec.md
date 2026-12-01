@@ -11,10 +11,10 @@ When something here changes, add a line to [decisions.md](decisions.md) saying w
 | Thing | Current answer |
 |---|---|
 | Event | Yorushika tribute concert, Hanoi |
-| Date | Target: Sunday 11 April 2027, if the venue is free. Why is in [selling.md](selling.md) |
-| Venue | Down to two: Rạp Đại Nam or Nhà hát Ngôi Sao. See [logistics/venues.md](logistics/venues.md) |
+| Date | **Sunday 11 April 2027.** Locked by Dex on 2 Dec 2026. Why that day is in [selling.md](selling.md) |
+| Venue | **Rạp Đại Nam**, 89 Phố Huế. Locked by Dex on 2 Dec 2026. About 400 seats on two levels; the real seat chart still has to come from the venue. See [logistics/venues.md](logistics/venues.md) |
 | Seating | Numbered seats |
-| Sales goal | Every seat in the venue. If the hall holds 400, the goal is 400 |
+| Sales goal | Every seat in the hall: about 400 at Đại Nam |
 | Programme | 12 songs in 3 sets by the host band, plus 2 guest sets, about 3 hours |
 | Times | Doors 18:00, ends 21:00 |
 | Prices | Early Bird 150k, Standard 200k, door 250k (Standard only at the door). VIP and the rest of the plan are in [selling.md](selling.md) |

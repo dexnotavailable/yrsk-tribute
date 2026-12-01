@@ -34,7 +34,8 @@ Who is doing what right now. Each lane keeps its own three lines up to date. Las
 
 ## Waiting on Dex or the team
 
-- Pick the venue and the Sunday.
+- Confirm Sunday 11 April with Rạp Đại Nam, settle the deposit, and get the real seating chart row by row (locked 2 Dec 2026).
+- Pick the opening's loading line: "Đang lên dây đàn…" (in use) or "Chờ xíu, mây đang bay tới…".
 - Buy `kodomare.com` (chosen 1 Dec 2026; it was unregistered when checked).
 - SePay paid plan before sales open. The account is on Free: 50 transactions a month.
 - Reference sites for the look of buttons and edges.
