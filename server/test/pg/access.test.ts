@@ -7,7 +7,7 @@ import { freshDb, refused, BUYER, DbError, type TestDb, type TestUser } from './
 const ACCESS: Record<string, 'everyone' | 'user' | 'door' | 'admin' | 'stats' | 'service'> = {
   list_tiers: 'everyone', hall: 'everyone', progress: 'everyone', server_time: 'everyone',
   me: 'user', update_me: 'user', place_order: 'user', get_order: 'user', cancel_order: 'user', test_pay: 'user',
-  my_orders: 'user', my_tickets: 'user', rename_ticket: 'user',
+  my_orders: 'user', my_tickets: 'user', rename_ticket: 'user', request_payment_check: 'user',
   check_in: 'door', search_tickets: 'door',
   staff_orders: 'admin', staff_payments: 'admin', resolve_payment: 'admin', fake_payment: 'admin',
   stats: 'stats',
@@ -20,7 +20,7 @@ const ARGS: Record<string, Record<string, unknown>> = {
   cancel_order: { p_code: 'YT000000' }, test_pay: { p_code: 'YT000000' }, rename_ticket: { p_ticket_id: 1, p_holder_name: 'x' },
   check_in: { p_code: 'NOTACODE' }, search_tickets: { p_q: 'xx' }, resolve_payment: { p_payment_id: 1, p_action: 'dismiss', p_note: 'x' },
   fake_payment: { p_amount_vnd: 1000 }, record_payment: { p_sepay_id: 'x', p_source: 'poll', p_amount_vnd: 1, p_content: '' },
-  sepay_pull_done: { p_cursor: null },
+  sepay_pull_done: { p_cursor: null }, sepay_pull_begin: { p_secret: 'x' },
 };
 
 describe('who may do what', () => {

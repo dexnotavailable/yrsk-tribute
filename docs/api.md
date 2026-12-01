@@ -23,7 +23,7 @@ There are three kinds of call:
 
 1. **Database functions**: `supabase.rpc('place_order', { p_buyer, p_items })`. Almost everything. Each runs all-or-nothing and checks the caller itself.
 2. **Plain reads** of three things, for live updates: the seat map (`seats`), the tier list (`tiers`, `tier_prices`), and your own `orders` and `tickets`. Row-level security decides what each person sees. Nobody writes to any table directly; every change goes through a function.
-3. **Hosted functions**: `sepay-pull` (the pay page may nudge it) and `sepay-webhook` (SePay only).
+3. **Hosted functions**: `sepay-webhook` (SePay only) and `sepay-pull` (the database only). The site calls neither.
 
 ### The basics
 
@@ -104,6 +104,7 @@ The tier cards, in order.
 - `nextPrice`: the next price step for the price clock, `{ "priceVnd": 250000, "from": "..." }`, or `null`.
 - `opensAfter`: a tier this one waits for. Standard opens when Early Bird is sold out or ended.
 - Held seats count as taken; when a hold runs out the ticket comes back.
+- **In preview, `status` follows the pretend clock**, which started at 8 Feb 2027, 20:05 Vietnam time and runs on from there. That is why Early Bird and VIP show `on_sale` in December: on purpose, so booking can be tried. With preview off, the real clock applies and both show `not_yet` until 9 Jan and 8 Feb. `server_time()` says which clock is in use.
 
 ### `hall()` — built
 
@@ -187,9 +188,13 @@ Order = {
 While the order is `held`, the pay page does two things:
 
 1. **Watches the order.** Either follow your own order live (`postgres_changes` on `orders` with `filter: 'code=eq.YT482913'`; row-level security shows only your own), or call `get_order` every 3 seconds. When `status` becomes `paid`, show the green tick.
-2. **Nudges the payment check** every 5 seconds: `supabase.functions.invoke('sepay-pull')`. It is cheap and safe; at most one real check gets through every 5 seconds overall. Once SePay's instant message (the webhook) is switched on, this becomes the backup.
+2. **Nudges the payment check** every 5 seconds: `supabase.rpc('request_payment_check')`. It is cheap and safe; at most one real check gets through every 5 seconds overall. Once SePay's instant message (the webhook) is switched on, this becomes the backup.
 
 Money arriving after the hold ran out still pays the order if the seats are free; otherwise it goes to the staff queue and the order stays `expired`.
+
+### `request_payment_check()` — built
+
+The pay page's nudge. Asks the database to check SePay's payment list now. Only works while you have an order inside its hold, and at most once every 5 seconds across everyone. Answers `{ "requested": true }`, or `{ "requested": false, "reason": "no_waiting_order" | "too_soon" }`. Either way, keep watching the order; this only makes the green tick come sooner.
 
 ### `get_order(p_code)` — built
 
@@ -315,7 +320,7 @@ A pretend incoming transfer for testing the queue, through the same matching as 
 
 ### `sepay-pull` — built
 
-`POST https://mcrpmomjdmwayjolelni.supabase.co/functions/v1/sepay-pull`. Reads SePay's payment list and records new incoming transfers. Runs every 5 minutes on a schedule, and whenever a pay page nudges it (at most once every 5 seconds overall). Answers `{ "ok": true, "fresh": 1 }`, `{ "ok": true, "skipped": true }` or `{ "ok": false, "error": "..." }`; `503` until the SePay token is stored in the project.
+`POST https://mcrpmomjdmwayjolelni.supabase.co/functions/v1/sepay-pull`. Reads SePay's payment list and records new incoming transfers. **Only the database calls it**: every 5 minutes on a schedule, and through `request_payment_check()`. Each call carries a secret the database made and keeps itself; anyone else gets `401`. At most one real check every 5 seconds overall. Answers `{ "ok": true, "fresh": 1 }`, `{ "ok": true, "skipped": true }` or `{ "ok": false, "error": "..." }`; `503` until the SePay token is stored in the project.
 
 ## Planned
 

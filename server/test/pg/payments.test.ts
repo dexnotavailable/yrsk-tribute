@@ -180,13 +180,15 @@ describe('SePay messages (the hosted functions\' shared code)', () => {
   test('the pull throttle: at most one pull every 5 seconds', async () => {
     const db = await freshDb();
     try {
-      const first = await db.call('service', 'sepay_pull_begin');
+      const p_secret = (await db.sql(`select value from private.meta where key = 'sepay_pull_secret'`))[0].value;
+      assert.deepEqual(await db.call('service', 'sepay_pull_begin', { p_secret: 'wrong' }), { go: false, refused: true });
+      const first = await db.call('service', 'sepay_pull_begin', { p_secret });
       assert.equal(first.go, true);
       assert.equal(first.cursor, null);
-      assert.equal((await db.call('service', 'sepay_pull_begin')).go, false);
+      assert.equal((await db.call('service', 'sepay_pull_begin', { p_secret })).go, false);
       await db.call('service', 'sepay_pull_done', { p_cursor: '1234', p_error: null });
       await db.sql(`update private.meta set value = (now() - interval '6 seconds')::text where key = 'sepay_last_pull_at'`);
-      const again = await db.call('service', 'sepay_pull_begin');
+      const again = await db.call('service', 'sepay_pull_begin', { p_secret });
       assert.deepEqual([again.go, again.cursor], [true, '1234']);
     } finally { await db.close(); }
   });

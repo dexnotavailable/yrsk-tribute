@@ -10,14 +10,8 @@ export interface Deps {
   log?(msg: string): void;
 }
 
-export const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-
-const json = (status: number, body: unknown, extra: Record<string, string> = {}) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...extra } });
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
 /**
  * sepay-webhook: SePay calls this the moment money lands. Checks the HMAC signature (secret
@@ -49,17 +43,20 @@ export function webhookHandler(deps: Deps) {
 
 /**
  * sepay-pull: reads SePay's payment list (secret SEPAY_API_TOKEN) and records every incoming
- * transfer once. Safe for anyone to trigger: at most one pull every 5 seconds overall, read-only
- * towards SePay, and a payment already recorded changes nothing. Optional SEPAY_API_BASE and
- * SEPAY_LOOKBACK_MINUTES.
+ * transfer once. Only the database calls it: the request must carry the x-pull-secret header,
+ * which sepay_pull_begin checks against the secret kept inside the database. At most one pull every
+ * 5 seconds overall; read-only towards SePay; a payment already recorded changes nothing.
+ * Optional SEPAY_API_BASE and SEPAY_LOOKBACK_MINUTES.
  */
 export function pullHandler(deps: Deps) {
   return async (req: Request): Promise<Response> => {
-    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    if (req.method !== 'POST') return json(405, { ok: false, error: 'POST only' });
     const token = deps.env('SEPAY_API_TOKEN');
-    if (!token) return json(503, { ok: false, error: 'not_configured' }, cors);
-    const begin = await deps.rpc<{ go: boolean; cursor: string | null }>('sepay_pull_begin', {});
-    if (!begin.go) return json(200, { ok: true, skipped: true }, cors);
+    if (!token) return json(503, { ok: false, error: 'not_configured' });
+    const begin = await deps.rpc<{ go: boolean; refused?: boolean; cursor: string | null }>('sepay_pull_begin',
+      { p_secret: req.headers.get('x-pull-secret') });
+    if (begin.refused) return json(401, { ok: false, error: 'not_allowed' });
+    if (!begin.go) return json(200, { ok: true, skipped: true });
 
     const apiBase = deps.env('SEPAY_API_BASE') ?? 'https://my.sepay.vn/userapi';
     const lookback = Number(deps.env('SEPAY_LOOKBACK_MINUTES') ?? '60');
@@ -89,6 +86,6 @@ export function pullHandler(deps: Deps) {
       error = String(err).slice(0, 300);
     }
     await deps.rpc('sepay_pull_done', { p_cursor: cursor, p_error: error });
-    return json(error ? 502 : 200, { ok: !error, fresh, error }, cors);
+    return json(error ? 502 : 200, { ok: !error, fresh, error });
   };
 }

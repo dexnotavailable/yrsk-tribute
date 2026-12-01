@@ -118,7 +118,7 @@ SePay sends from these addresses, if we ever want to allow only them: 172.236.13
 
 ### Way 2: we ask SePay (the catch-up job)
 
-The `sepay-pull` hosted function pulls the payment list every 5 minutes on a schedule, and whenever a pay page nudges it while an order waits (at most once every 5 seconds overall). This catches anything the webhook missed, and it is the only way until the webhook is registered. It needs the token in the project's Edge Function secrets as `SEPAY_API_TOKEN`.
+The `sepay-pull` hosted function pulls the payment list every 5 minutes on a schedule, and whenever a pay page nudges it while an order waits (through the database function `request_payment_check()`, at most once every 5 seconds overall). Only the database can call `sepay-pull`: each call carries a shared secret that the database made itself and keeps in its private schema; nobody copies it anywhere, and any other caller gets 401 before SePay is asked anything (added 1 Dec 2026 at the coordinator's suggestion). This catches anything the webhook missed, and it is the only way until the webhook is registered. It needs the token in the project's Edge Function secrets as `SEPAY_API_TOKEN`.
 
 - **Address:** `GET https://my.sepay.vn/userapi/transactions/list`
 - **Header:** `Authorization: Bearer <token>`, token from `wincred://yrsk-tribute-sepay-api`

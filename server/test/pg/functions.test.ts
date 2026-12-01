@@ -26,9 +26,11 @@ describe('hosted functions', () => {
     method: 'POST', body,
     headers: { 'Content-Type': 'application/json', 'X-SePay-Timestamp': ts, 'X-SePay-Signature': sig ?? 'sha256=' + createHmac('sha256', KEY).update(`${ts}.${body}`).digest('hex') },
   }));
+  let secret = '';
+  const pullReq = (s: string | null = secret) => new Request('http://local/sepay-pull', { method: 'POST', headers: s ? { 'x-pull-secret': s } : {} });
   const doPull = async () => {
     await db.sql(`delete from private.meta where key = 'sepay_last_pull_at'`); // skip the 5-second throttle between test pulls
-    const res = await pull(new Request('http://local/sepay-pull', { method: 'POST' }));
+    const res = await pull(pullReq());
     return { status: res.status, body: await res.json() };
   };
   const newOrder = async (seat: string) =>
@@ -38,6 +40,7 @@ describe('hosted functions', () => {
     db = await freshDb();
     await db.setClock('2027-02-08T14:00:00.000Z');
     buyer = await db.user('buyer@example.test');
+    secret = (await db.sql(`select value from private.meta where key = 'sepay_pull_secret'`))[0].value;
   });
   after(async () => { await db.close(); });
 
@@ -78,8 +81,19 @@ describe('hosted functions', () => {
     r = await doPull();
     assert.equal(r.body.fresh, 0, 'the same list again records nothing');
     assert.equal(sepay.calls.at(-1)!.searchParams.get('since_id'), '6002', 'starts from the last id seen');
-    const throttled = await pull(new Request('http://local/sepay-pull', { method: 'POST' }));
+    const throttled = await pull(pullReq());
     assert.equal((await throttled.json()).skipped, true, 'a second pull within 5 seconds is skipped');
+  });
+
+  test("the pull refuses callers without the database's secret, before touching SePay", async () => {
+    assert.match(secret, /^[0-9a-f]{64}$/, 'a 256-bit secret made inside the database');
+    const calls = sepay.calls.length;
+    await db.sql(`delete from private.meta where key = 'sepay_last_pull_at'`);
+    for (const s of [null, 'wrong', secret.slice(0, -1) + (secret.endsWith('0') ? '1' : '0')]) {
+      assert.equal((await pull(pullReq(s))).status, 401);
+    }
+    assert.equal(sepay.calls.length, calls, 'SePay was not asked');
+    assert.equal((await db.sql(`select count(*)::int n from private.meta where key = 'sepay_last_pull_at'`))[0].n, 0, 'refused calls do not use up the 5-second slot');
   });
 
   test('the pull reports SePay errors instead of hiding them', async () => {
@@ -97,6 +111,14 @@ describe('hosted functions', () => {
     sepay.status = 200;
     assert.equal((await doPull()).body.ok, true);
     const bare = pullHandler(deps({}));
-    assert.equal((await bare(new Request('http://local', { method: 'POST' }))).status, 503);
+    assert.equal((await bare(pullReq())).status, 503);
+  });
+
+  test('the pay page nudge: only with a waiting order, at most once every 5 seconds', async () => {
+    const lone = await db.user('lone@example.test');
+    assert.deepEqual(await db.call(lone, 'request_payment_check'), { requested: false, reason: 'no_waiting_order' });
+    await db.call(lone, 'place_order', { p_buyer: BUYER, p_items: [{ seatId: 'C9', tierId: 'vip' }] });
+    assert.deepEqual(await db.call(lone, 'request_payment_check'), { requested: false }, 'let through; nothing to send on a local Postgres without pg_net');
+    assert.deepEqual(await db.call(lone, 'request_payment_check'), { requested: false, reason: 'too_soon' });
   });
 });

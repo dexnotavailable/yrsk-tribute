@@ -22,9 +22,9 @@ Who is doing what right now. Each lane keeps its own three lines up to date. Las
 
 ## Server
 
-- **Done:** The Supabase port. Five migrations (tables, the one-live-ticket-per-seat index, row-level security on every table, every rule as a database function, the stand-in hall and tiers, live seat map, schedules) and two hosted functions for SePay, in `server/supabase/`. 40 tests pass on a local Postgres 17, including two buyers racing for one seat, the same payment twice at once, and four phones scanning one ticket. `docs/api.md` is the Supabase contract. The Node reference server is removed (in history at `f118896`).
-- **Next:** Check the migrations once applied to the project (advisors, a smoke test), then job 9: codes, invites, "sit next to me".
-- **Blocked:** Applying to the project: the Supabase connector does not load in the Server session, so the coordinator applies. Dex: "Confirm email" off, the SePay token into the project's Edge Function secrets, the bot's account. Real payments still need a paid SePay plan; the webhook needs Dex's yes to register it in SePay.
+- **Done:** The Supabase port is live on the project: six migrations (tables, the one-live-ticket-per-seat index, row-level security on every table, every rule as a database function, the stand-in hall and tiers, live seat map, schedules, the pull secret) and the two SePay hosted functions, in `server/supabase/`. 42 tests pass on a local Postgres 17; staff calls refusing a buyer and test-pay refusing with preview off are also checked on the hosted project. `docs/api.md` is the Supabase contract. The Node reference server is removed (history `f118896`).
+- **Next:** Job 9: codes, invites, "sit next to me". A live read of SePay's list through `sepay-pull` once the token is in the project's secrets.
+- **Blocked:** Dex: the SePay token into the project's Edge Function secrets (doing it now), "Confirm email" off (doing it now), the bot's account. Real payments still need a paid SePay plan; the webhook needs Dex's yes to register it in SePay.
 
 ## Logistics
 

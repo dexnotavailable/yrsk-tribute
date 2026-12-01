@@ -76,7 +76,10 @@ The hosted functions get the project address and service key from Supabase itsel
 - **No match, no ticket.** Wrong amount, no code, unknown code, already paid, or seats gone after a late payment: the transfer waits in the staff queue.
 - **First scan wins.** Check-in is one update that only succeeds while the ticket is unscanned.
 - **Who sees what is in the database.** Row-level security is on for every table. Buyers read only their own orders, tickets and profile; the public reads the seat map and tier list, without anything personal; nobody writes to a table directly. Every function checks its caller's role, and grants say exactly who may call it. A test fails if a new function is added without deciding who may call it.
-- **Preview data is tagged.** Accounts, orders and payments made in preview carry `preview = true`, to be wiped at go-live.
+- **Preview data is tagged.** Accounts, orders and payments made in preview carry `preview = true`, to be wiped at go-live. `test_pay` and `fake_payment` refuse with `not_found` whenever preview is off (tested here, and checked on the hosted project).
+- **Only the database calls `sepay-pull`.** It needs a 256-bit secret the database made itself (`private.meta`); the schedule and `request_payment_check()` send it. Nobody handles it.
+
+The Supabase security advisor warns that the public functions are `SECURITY DEFINER` and callable by anon or signed-in users. That is the design: they are the API, each one checks its caller and role inside, and clients have no other way to change anything. Its "RLS enabled, no policy" notes on `settings`, `payments`, `scans` and `staff_log` are on purpose too: no client reads those tables directly.
 
 The first version of these rules was a Node and SQLite server; it was replaced by this once the port passed the same tests. It is in the git history at commit `f118896`.
 
