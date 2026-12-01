@@ -2,6 +2,16 @@
 
 What we decided and why, newest first. One line each where possible. Add to the top.
 
+## 1 Dec 2026 — Dex's calls after the overall review
+
+- **No government paperwork and no song licence.** Dex's decision. Shows like this run informally, the team is not a legal entity, and other fan shows do not file either. The coordinator had flagged both; Dex chose to play by the same book as comparable shows.
+- **The venue is a handshake deal.** At Rạp Đại Nam last time it was a deposit, then a bank transfer after the show. No contract.
+- **Marketing will not sit on one person.** The team will sort out who.
+- **Sponsors are a bonus, not a plan.** If none come, the team looks elsewhere.
+- **Ticket sales open in January,** not at Tết. The selling plan now has two drops: Early Bird in January, VIP at Tết.
+- **Hosting is being reconsidered.** Dex is open to the database living somewhere hosted instead of on his PC. Not decided. The Server lane has been told to keep its work portable meanwhile.
+- **Dex's read on demand:** VNMC LAN converted about 3% of its community with three weak reasons stitched together. A music show is one strong reason that anyone can come for, so he expects this to be easier. He uses 0.3% to 0.5% for the big groups.
+
 ## 1 Dec 2026 — go
 
 - **Build starts.** Dex gave the go for the Web, Server and Bot lanes.

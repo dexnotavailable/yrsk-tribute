@@ -20,23 +20,26 @@ What research could **not** find: any survey of how much lucky money this age gr
 - It is the day after 10 April, the anniversary of *Dakara Boku wa Ongaku wo Yameta* (2019). Fans notice that date, and it gives the marketing a hook.
 - It avoids 18 April, which is the last day of the Hùng Kings long weekend (16–18 April), when many students go home.
 - It avoids 25 April, the weekend before the 30 April holiday.
-- Sixty days before it is 10 Feb, the fifth day of Tết. The timing falls on lucky money by itself.
+- Tết falls two months before it, so the lucky-money week lands in the middle of the campaign instead of before it starts.
 
 ## Proposed: the price ladder
+
+Dex said on 1 Dec 2026 that sales open in **January**, not at Tết. So there are two drops: the cheap ticket in January, when attention is free, and the dear one at Tết, when wallets are full.
 
 One Standard ticket whose price only ever goes up. Each step is announced in advance.
 
 | Step | Price | When | How many |
 |---|---|---|---|
-| Early Bird | 150k | Opens Monday 8 Feb, 20:00 (third day of Tết) | 100 tickets, then gone |
+| Early Bird | 150k | Opens Saturday 9 Jan, 20:00 | 60 to 100 tickets, then gone |
 | Standard | 200k | From the moment Early Bird runs out | Until 28 March |
+| VIP | 400k | Opens Monday 8 Feb, 20:00 (third day of Tết) | 40 packs, more if they go fast |
 | Standard, last weeks | 250k | From Monday 29 March | Until the show |
 | Door | 250k | Show day | Standard only |
-| VIP | 400k | From 8 Feb | 40 packs |
 
 Why this shape:
 
-- **Lucky money arrives on the first three days.** By the evening of the third day people have it and are at home on their phones.
+- **January opens the night before Color Fiesta.** Color Fiesta #18, an anime and cosplay festival, is on Sunday 10 Jan 2027 at VEC in Đông Anh. Thousands of exactly our crowd will be in one place in Hanoi the day after tickets open.
+- **VIP is saved for Tết.** Lucky money arrives on the first three days. By the evening of the third day people have it and are at home on their phones. That is the moment to offer the 400k ticket, not the 150k one.
 - **Early Bird is kept small on purpose.** The best study found says early discounts move *when* people buy more than *whether* they buy. Its job for us is cash early and a "sold out" headline, so 100 is enough. Most Tết buyers then pay 200k.
 - **250k is tested on the people least bothered by it.** Late buyers have already decided to come. It also makes the door price nothing special, so nobody waits for the door.
 - **The first drop tells us how brave to be.** Rule of thumb: if the 100 Early Bird tickets go within two days, bring the 250k step forward. If they take two weeks, leave it. Prices are a settings change, not a rebuild.
@@ -53,15 +56,68 @@ For comparison, a full hall with Standard flat at 200k is 83M, and flat at 250k 
 
 Where our prices sit: anime festivals charge about 90–150k to get in. Professional anime concerts in Hanoi charge 395k–695k, and the Ghibli tribute concerts 695k and up. 150–250k for a seated fan concert sits between the two.
 
+## How many tickets, honestly
+
+There is no data that pins this down. This is a reasoned range, and the tracked links will replace it with real numbers in the first week of sales.
+
+**Dex's benchmark.** VNMC LAN drew 200 people, about 3% of its community. For the three big groups he uses a much lower 0.3% to 0.5%, because they are huge and loose.
+
+**The one correction.** Those groups are national, and only people within reach of Hanoi can come. The survey did not ask where people live, so the share is a guess. Dex's rates applied to different shares of the 152,436 members:
+
+| Share near Hanoi | At 0.3% | At 0.5% |
+|---|---|---|
+| 30% | 137 | 229 |
+| 40% | 183 | 305 |
+| 50% | 229 | 381 |
+
+On top of that come the people not in those three groups: the Yorushika Vietnam community, OVNC, the guest bands' followers, and friends brought along. No sizes are known for any of them.
+
+**The range.** About 200 at the low end, 250 to 350 as the likely middle, 400 if most things go right.
+
+What each outcome means in money, on the price ladder above, against a cost of 50 to 60M:
+
+| Tickets sold | Money in | Result |
+|---|---|---|
+| 200 | 40M | 10 to 20M short |
+| 250 | 50M | Break-even to 10M short |
+| 300 | 62M | 2 to 12M ahead |
+| 350 | 75M | 15 to 25M ahead |
+| 400 | 87M | 27 to 37M ahead |
+
+So the likely outcome sits around break-even, with real upside above 300.
+
+### What moves the number most
+
+Bigger first.
+
+1. **Guest bands with a real Hanoi following.** Each one that pushes to its own crowd is worth perhaps 30 to 60 seats, which is 6 to 12M. Give each its own code and it shows.
+2. **Group admins as sellers.** A pinned post in a 60,000-member group reaches far more people than an ordinary one. Give each community a code and its admins a reason to pin.
+3. **Pairs.** Most of the survey crowd has never been to a show, and first-timers rarely come alone. Every lone buyer turned into two is a seat. This is what "sit next to me" and the pair offers are for.
+4. **The band's own playing.** A cover clip every week. People decide on a tribute band by how it sounds.
+5. **Being where the crowd is.** Color Fiesta on 10 Jan, and the anime and Japanese-language clubs at Hanoi universities.
+6. **A small paid test.** Put about 500k into ads aimed at 18 to 25 in Hanoi with a tracked link. Spend more only if it costs clearly less than a ticket earns.
+
+### What raises the money per person
+
+These work even if the crowd is no bigger.
+
+- **Fewer Early Birds.** 60 instead of 100 moves 40 tickets from 150k to 200k: 2M.
+- **More VIP.** 80 instead of 40 is about 5.3M more, if they sell. Launching it at Tết is how to find out.
+- **Merch at checkout.** A keychain makes about 20k. If one buyer in three adds one, 300 buyers bring about 2M.
+- **The 250k step.** Every late ticket is 50k more than a mid-campaign one.
+
 ## Proposed: the calendar
 
 | When | What |
 |---|---|
-| January | Announce the show. Open "nhắc tôi" (remind me) sign-ups. People who answered the survey get a code for one day's head start |
-| Sun 7 Feb (2nd day of Tết) | Head start for survey people and the Yorushika Vietnam community |
-| **Mon 8 Feb, 20:00 (3rd day)** | **Early Bird and VIP open** |
+| Late December | Announce the show. Open "nhắc tôi" (remind me) sign-ups. First cover clip from the band |
+| Fri 8 Jan | Head start for survey people and the Yorushika Vietnam community |
+| **Sat 9 Jan, 20:00** | **Early Bird opens** |
+| Sun 10 Jan | Color Fiesta #18. Be there with flyers and a code |
+| Mid to late January | Exam season, so a quiet stretch. First guest band revealed |
+| **Mon 8 Feb, 20:00 (3rd day of Tết)** | **VIP opens.** A small Tết gift with every order that week |
 | Sun 14 Feb (Valentine's, 9th day) | Pair offer: two seats side by side come with a matching pair of cards |
-| About 22 Feb | Students are back in Hanoi. Second push. First guest band revealed |
+| About 22 Feb | Students are back in Hanoi. Second push |
 | Wed 3 Mar, Mon 8 Mar | Song reveals. 8 March is a gift day: "tặng một vé" |
 | Sun 14 Mar (White Day) | Pair offer again. Second guest band revealed |
 | Mon 29 Mar | Standard goes to 250k. Announced a week before |
