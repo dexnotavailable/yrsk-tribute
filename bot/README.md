@@ -110,7 +110,7 @@ Nothing else changes between the two.
 - **Node 24, TypeScript run directly** (Node strips the types itself, so there is no build step). discord.js 14.28.
 - **The picture is hand-drawn SVG, turned into PNG by resvg** (`@resvg/resvg-js`). No browser and no system graphics libraries. Fonts ship in [assets/fonts/](assets/fonts/), so it looks the same on any PC: Bricolage Grotesque for numbers, Be Vietnam Pro for words, both from `docs/design.md`, both under the SIL Open Font License (texts beside them). Bricolage comes from Google Fonts' variable font, cut into two fixed weights.
 - Colours are the site's own: Night ground, Paper text, Sky for the plan, Alarm red for warnings, Leaf for ahead, Marker for "now". The logo is the band's own, with its plum letters turned cream so they show on the dark ground (`assets/kodomare-logo-wide-dark.png`).
-- **The token is read from Windows Credential Manager by reference** (`@napi-rs/keyring`). It is never printed and never passed on a command line.
+- **Secrets are read by reference, read-only.** `wincred://name` goes through [tools/read-wincred.ps1](tools/read-wincred.ps1), which only calls Windows' `CredRead` and hands the value back through a pipe. `env://NAME` reads an environment variable, for a host without Credential Manager. Nothing is printed or passed on a command line. **Do not use a keyring library here:** `@napi-rs/keyring` blanked the token on 1 Dec 2026 (see Token below).
 
 ## Inviting it to a server
 
@@ -137,10 +137,12 @@ It does not ask for admin, kicking or banning, deleting messages, or managing ch
 
 Stored on Dex's PC as `wincred://yrsk-tribute-discord-bot`. Never in this repo. See [deploy/secrets/README.md](../deploy/secrets/README.md).
 
-**On 1 Dec 2026 that entry was empty** (0 bytes), so the bot cannot log in yet. To store it again: Discord Developer Portal → the app → Bot → Reset Token → Copy, then from the repo folder:
+The bot only ever reads this entry. `npm run check-login` says whether the token works and which servers the bot is in. On 1 Dec 2026 it logged in as `máy chạy thận#9122` and was in one server, TRIBUTE YRSK (1576604008196342004).
+
+**What happened on 1 Dec 2026.** The first version of the bot read the token with `@napi-rs/keyring`. Its `getPassword()` overwrote the entry with an empty value while reading. A throwaway entry tested the same way went from 48 bytes to 0, its write time moving to the moment of the read. That blanked the token at 13:26:51. The coordinator stored it again, and the bot now reads through `tools/read-wincred.ps1`, which was tested on a throwaway entry and left it unchanged.
+
+If the token ever does need storing again: Discord Developer Portal → the app → Bot → Reset Token → Copy, then from the repo folder:
 
 ```powershell
 powershell.exe -NoProfile -STA -File '.\deploy\secrets\store-secret-from-clipboard.ps1' -Target yrsk-tribute-discord-bot -Pattern '^[\w-]{20,}\.[\w-]{4,}\.[\w-]{20,}$'
 ```
-
-Then `npm run check-login` says whether it works and which servers the bot is in.

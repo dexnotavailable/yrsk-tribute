@@ -116,7 +116,7 @@ process.on('SIGINT', async () => {
 
 let token: string;
 try {
-  token = readSecretRef(s.tokenRef);
+  token = await readSecretRef(s.tokenRef);
 } catch (err) {
   log(`cannot start: ${(err as Error).message}`);
   process.exit(1);

@@ -20,7 +20,7 @@ if (!process.argv.includes('--yes')) {
   process.exit(0);
 }
 
-const rest = new REST().setToken(readSecretRef(s.tokenRef));
+const rest = new REST().setToken(await readSecretRef(s.tokenRef));
 const route = s.guildId ? Routes.applicationGuildCommands(s.appId, s.guildId) : Routes.applicationCommands(s.appId);
 await rest.put(route, { body: COMMANDS });
 console.log(`Registered ${COMMANDS.length} command(s) for ${where}.`);

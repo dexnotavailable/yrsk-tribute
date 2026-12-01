@@ -34,7 +34,7 @@ export class ApiSource implements DataSource {
 
   async snapshot(): Promise<Snapshot> {
     const health = await this.get<{ now: string; preview: boolean }>('/health');
-    const stats = await this.get<Stats>('/stats', readSecretRef(this.keyRef));
+    const stats = await this.get<Stats>('/stats', await readSecretRef(this.keyRef));
     return { now: new Date(health.now), stats, kind: stats.preview ?? health.preview ? 'preview' : 'real' };
   }
 }
