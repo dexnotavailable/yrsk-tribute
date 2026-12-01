@@ -60,8 +60,10 @@ End: update your part of the board with three lines — done, next, blocked.
 - Lanes commit and push to `main` without asking each time. Dex agreed to this on 1 Dec 2026 for this project.
 - `main` deploys to the live address automatically once hosting is set up.
 - Until Dex says "go live", the site runs in **preview mode**: search engines are told to stay away, and a staff-only test button marks an order as paid so the whole flow can be run without moving money.
+- The preview sits behind one shared password, because it has a test-pay button and shows placeholder art that is not ours.
+- The preview has a small art panel for flipping the placeholder picture in each spot and switching between looks. See [design.md](design.md).
 - Everything created in preview mode is tagged as test data and wiped at go-live.
-- Going live is a checklist run together with Dex: wipe test data, switch off the test button, check backups, send one real small payment end to end.
+- Going live is a checklist run together with Dex: wipe test data, switch off the test button, remove the art panel and the password, confirm no placeholder art is left, check backups, send one real small payment end to end.
 
 ---
 

@@ -2,6 +2,13 @@
 
 What we decided and why, newest first. One line each where possible. Add to the top.
 
+## 1 Dec 2026 — placeholder art and SePay result
+
+- **Placeholder art is allowed while building.** Dex supplied 34 stand-in pictures to learn which kind of picture suits which spot. They are other people's work: never committed, always labelled, private preview only, all replaced before go-live. Copies are kept in `art/placeholders/` on A:.
+- **The first build uses the illustrated look,** because that is what the placeholders are. Pixel stays as a switchable experiment. Dex: experiment freely, anything can be replaced.
+- **The preview gets a shared password and an art panel** for flipping pictures per spot.
+- **SePay works.** Payment detection by pulling the payment list works today. Waiting on Dex: which bank account, a paid plan, the domain. See `deploy/sepay.md`.
+
 ## 1 Dec 2026 — site design session with Dex
 
 - **What the site should feel like:** clean, not machine-made, fluid motion above all, and cute. The audience is anime fans, osu! players, J-pop fans and the wider weeb crowd.

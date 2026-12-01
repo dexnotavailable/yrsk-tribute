@@ -23,6 +23,7 @@ web/       public site and staff screens
 server/    API, database, payments, tickets
 bot/       Discord bot
 venue/     seat layouts as data files
+art/       placeholder pictures for building (the pictures themselves are not in git)
 deploy/    how it runs on Dex's PC, and how secrets are stored
 ```
 

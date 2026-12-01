@@ -220,6 +220,38 @@ The backdrop can be one drawing cropped two ways.
 
 Until these exist the site shows flat Dusk blue with the title set in Newsreader. It should look finished that way.
 
+## Placeholder art
+
+Dex collected 34 stand-in pictures on 1 Dec 2026 so we can see which kind of picture suits which spot before the team's own art exists. They live in `art/placeholders/`. The rules for using them are in that folder's README: never committed, always labelled, gone before go-live.
+
+They are painted anime scenery and chibi characters, not pixel art. So the first build uses the illustrated look, and the pixel look stays an experiment that can be switched on beside it.
+
+### What to try where
+
+A first guess from looking at all of them. The point of the build is to find out.
+
+| Spot | Kind of picture that should work | First tries | Why |
+|---|---|---|---|
+| Top of page, wide screen | **Small figure, big sky.** The person is small and off to one side | `B_scenery_4k/blue_sky_clouds_meadow`, `A_yorushika/yorushika_wheatfield_moon` | Leaves a calm third for the title and button |
+| Top of page, phone | **Figure in the middle, quiet ground below** | `C_portrait_phone/sunset_rooftop_alley`, `C_portrait_phone/cozy_room_night` | The title and button sit on the stairs or the floor without covering the person |
+| Behind the second booking button | **Low street shot with reflections** | `B_scenery_4k/petal_alley_dusk`, `B_scenery_4k/sakura_canal_city` | The dark wet ground at the bottom is a natural place for a button |
+| Seat picker and tier step | **Looking straight down** | `B_scenery_4k/sakura_from_above` | A seat map is also a view from above |
+| Ticket strip and link preview | **Wide scenery with nobody in it** | `B_scenery_4k/mountain_lake_sunset`, `B_scenery_4k/turquoise_bay_pier` | Survives being cropped to a thin strip |
+| Song rows, guest band slots, tier cards | **Square cover art** | The eight covers in `A_yorushika/` | Each song row can show its album |
+| Show title | **Lettering as the picture** | `A_yorushika/yorushika_logo_iite_blue`, `yorushika_logo_retro_pink` | Shows how a drawn title sits before ours exists |
+| Mascot moments: waiting for payment, the green tick, no tickets yet | **Small chibi with a see-through background** | The four in `D_mascot_sprites/` | Sits on top of any background |
+| End of the page | **Figures walking away** | `B_scenery_4k/forest_light_rays` | A closing image |
+
+Likely poor fits, worth one look to confirm:
+
+- **A big character in the middle** (`girl_on_water_plane`, `yorushika_bicycle_headphones_moon`): the title has nowhere to go.
+- **A centred group** (`dusk_field_figures`): the right mood, but the people sit where the text wants to be.
+- **Neon city pieces**: the wrong mood for most of the show, and one of them is another artist's character.
+
+### Trying them out
+
+The preview gets a small art panel, visible only in preview mode. For each spot it steps through the placeholders, so Dex can flip pictures on the real page. It also switches the whole look between illustrated and pixel. The panel is removed at go-live.
+
 ## Words
 
 - Plain Vietnamese, sentence case, short.

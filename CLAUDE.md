@@ -51,7 +51,7 @@ When you start a helper agent or a lane session, set its model by this table. Do
 - **Not in service.** The site runs in preview mode until Dex says "go live".
 - **Secrets never enter the repo or the chat.** They live in Windows Credential Manager and are referred to as `wincred://name`. See `deploy/secrets/README.md`. Never print a secret, and never pass one as a command argument.
 - **No scraping** of Facebook, TikTok or any other platform.
-- **No official Yorushika artwork or logos.**
+- **Nothing released uses official Yorushika artwork or logos, or anyone else's art.** The pictures in `art/placeholders/` are for building only: never committed, always labelled "placeholder" on screen, shown only on the private preview, and all replaced before go-live.
 - **No filler copy.** Every line on the site is a fact or an action. If you have nothing real to write, leave `[copy needed]`.
 - Staff and audience text is Vietnamese. Docs are plain English.
 - Never invent numbers. Prices, capacities and dates come from Dex, the sheets or a cited source.

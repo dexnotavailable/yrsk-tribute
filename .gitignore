@@ -23,3 +23,9 @@ build/
 .DS_Store
 Thumbs.db
 *.log
+
+# Placeholder art is other people's work, for building only. Never committed.
+art/placeholders/*
+!art/placeholders/README.md
+!art/placeholders/SOURCES.md
+web/public/placeholders/
