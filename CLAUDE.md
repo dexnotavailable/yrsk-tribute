@@ -46,7 +46,8 @@ When you stop, update your three lines on `docs/board.md`: done, next, blocked.
 ## Useful facts
 
 - The planning files are in the Google Drive folder "2704_YRSK Tribute". Sheet IDs are in `deploy/settings.md`.
-- On 1 Dec 2026 the Google Sheets and Docs connectors were refused on those files. Reading worked through the Claude browser extension, which lives in **Brave**, not Chrome.
+- On 1 Dec 2026 the Google Sheets and Docs connectors were refused on those files. Reading worked through the Claude browser extension, which lives in **Brave**, not Chrome. Step by step: `docs/logistics/reading-the-drive.md`.
+- Dex's project ledger: slug `yrsk-tribute`, ID `bc79c3ab-7119-43f6-be88-5ae8e1223a77`.
 - GitHub: `dexnotavailable/yrsk-tribute`, private.
 - Discord bot token: `wincred://yrsk-tribute-discord-bot`.
 - Dex's machine-wide agent rules still apply: `D:\Dex\Automation\Instructions\SHARED.md`.

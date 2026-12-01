@@ -15,6 +15,7 @@ Keeps the planning sheets true and readable, and looks things up.
 
 - `docs/logistics/drive-findings.md` — what is wrong in the sheets today
 - `docs/logistics/budget-draft.md`, `audience-estimate.md`, `venues.md`
+- `docs/logistics/reading-the-drive.md` — how to get at the files
 
 ## How much freedom
 
