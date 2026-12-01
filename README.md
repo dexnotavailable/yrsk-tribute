@@ -10,6 +10,7 @@ The team's tools for the show: the public website, seat booking and payment, sta
 |---|---|
 | [docs/spec.md](docs/spec.md) | What we are building |
 | [docs/design.md](docs/design.md) | How the site looks, and what the artists need to deliver |
+| [docs/selling.md](docs/selling.md) | Prices, when tickets drop, VIP, merch, invite-a-friend and codes |
 | [docs/decisions.md](docs/decisions.md) | What has been decided, and why |
 | [docs/board.md](docs/board.md) | Who is doing what right now and what is blocked |
 | [docs/lanes/](docs/lanes/) | What each stream of work owns |

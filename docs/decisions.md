@@ -2,6 +2,21 @@
 
 What we decided and why, newest first. One line each where possible. Add to the top.
 
+## 1 Dec 2026 — references, selling plan, more answers
+
+- **The look is rewritten** around eight references from Dex: a light summer-sky poster with giant type woven through the picture, and controls that are paper objects with weight. Replaces the dark dusk-to-night first version. See [design.md](design.md).
+- **Top of the page, per Dex:** giant title letters layered with the mascot, "Yorushika Tribute" and "kodomare band" as the smaller lines, then the booking button, a small link that scrolls to the programme, and a "view tickets" button for people who own some. Black cinema bars on wide screens, none on phones.
+- **Doors 18:00, ends 21:00.**
+- **Support address: kodomareband@gmail.com.**
+- **Staff screens are in English.**
+- **Prices from Dex:** Early Bird 150k, Standard 200k, door 250k with only Standard sold at the door. He would like 250k for Standard if it does not hurt sales.
+- **Seats per order: more than 6 is fine.** Set to 10 for now.
+- **The site gets codes and invite-a-friend.** After paying, a parcel holds your invite code.
+- **Sell around Tết** to catch lucky money.
+- **Mascot placeholder:** the guitar drawing, cut out with SAM 3.1 as Dex asked.
+- **The Tasklist is left alone for now.** The Sheets connector is still refused, and Dex does not want tokens burned doing it through the browser.
+- **Proposed, not yet agreed** (all in [selling.md](selling.md)): show on Sunday 11 April; Early Bird opens 20:00 on Monday 8 Feb with 100 tickets; Standard rises to 250k from 29 March; VIP at 400k with 40 packs; a plastic card for every ticket; merch ordered at checkout; "sit next to me" links; a hall-fills-up bar with rewards.
+
 ## 1 Dec 2026 — Dex's answers to eight questions
 
 - **No lanes start yet.** Keep specifying in words.

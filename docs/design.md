@@ -1,294 +1,288 @@
 # How the site looks
 
-The look and feel of the public site and the staff screens: colours, type, layout, motion, and what the artists need to deliver. Proposed 1 Dec 2026. The Web lane builds from this page.
+The look and feel of the public site: mood, colours, type, layout, motion, and what the artists deliver. The Web lane builds from this page.
 
-If the team's brand kit lands on different colours, they change in one file and everything else here still holds.
+**Version 2, 1 Dec 2026.** Rewritten around the eight reference pictures Dex sent. It replaces the first version, which was a dark page going from dusk to night. Colours and fonts here are a starting set: they change in one file if the team's art points somewhere else.
 
-## The idea
+## The look in one line
 
-**The page is the evening of the show.**
+**A summer-sky poster, with paper things on it.**
 
-"Yorushika" means "only at night". So the site opens in the blue of dusk, the few minutes after sunset when the sky turns deep blue and the first lamps come on. As you scroll down through the programme, the sky behind each set gets darker, the way it will outside the hall while the band plays. By the last set it is full night, and the second booking button sits there like a lit window.
+The page is light and airy: sky blue, cream, clouds, a lot of empty space, and very large type woven through the picture. Everything you touch (buttons, tier cards, tickets, the seat chart) is a solid little object with hard edges and weight, like stickers, tags and stamps laid on the poster.
 
-Everything else stays quiet so that two things carry the page: the artists' drawing at the top, and that slow change from dusk to night.
+## What Dex asked for
 
-Warm yellow means one thing everywhere: **this is lit, this is yours.** The booking button, the seats you picked, your ticket.
+- Clean, and not machine-made looking.
+- Fluid motion above everything else.
+- Cute. The crowd is anime fans, osu! players, J-pop fans and the wider weeb crowd, mostly 18 to 25.
+- Illustrated pictures. Controls with hard edges and weight.
+- A wide-screen version that feels like cinema, with black bars. A phone version that feels cuter.
 
-## What Dex asked for (1 Dec 2026)
+## The references and what each one gives us
 
-- A clean interface that does not look machine-made.
-- Motion that feels fluid. This matters most.
-- Something cute. The people who love Yorushika in Vietnam are anime fans, osu! players, J-pop fans and the wider weeb crowd, and cute goes a long way with them.
+Copies are in `art/refs/` on this PC (not in git; they are other people's work).
+
+| Reference | What we take from it |
+|---|---|
+| "One Planet" concert poster | The top of our page. Huge letters set on a diagonal, woven through the picture: some letters in front of it, some behind. Small lines of text set at angles around it |
+| "LOVE" tulip poster | The same layering, done softly: one big word sitting behind the flowers. Cream and pale blue. Fine dotted print texture |
+| "Mặt trời" banner | Proof the mood works in Vietnamese. Pale sky, a big graceful serif with accents, tiny wide-spaced sans beside it, one highlighted phrase |
+| Japanese summer page ("六畳半の夏") | Our summer. A band of sky with heaped clouds, thin line frames and corner marks, a streak of highlighter yellow, a little handwriting, vertical Japanese |
+| "Miaoo" cat brand | How a scribbly line-drawn mascot carries a whole identity. Flat colour, bold type, the character cut out like a sticker |
+| Game interface kit | The controls. Cards, tags, ribbons, stamps and bars that look hand-cut and have thickness. A dotted path with stops |
+| Grid of page layouts | How the lower sections are composed: big blocks, big characters, and plenty of empty space |
+| The guitar mascot drawing | The character style: thin wobbly line, white fill, sticker border, a slight red and blue fringe on the lines |
+
+The flat colour with a thin-line character and big type is also how Yorushika's own early videos look, so fans will read it as theirs.
 
 ## Mood: cute, with a little ache
 
-Yorushika's songs are summer evenings, night walks and missing someone. The crowd coming is young, online and fond of small charming things. Put together: **a warm night with small living details.** Not dark and edgy, not corporate and tidy. Like walking home after a good show.
-
-## Where the look stands (1 Dec 2026, evening)
-
-Dex's call after seeing the two options below:
-
-- **Pictures are illustrated,** in the painted anime style of the placeholders. Not pixel art.
-- **Buttons and controls lean pixel:** hard edges, real weight, nothing soft or floaty. It has to be done well, not as a gimmick.
-- **A mascot is in.** What it looks like is up to the artist.
-- **Dex is gathering reference sites.** The exact treatment of buttons and edges waits for those.
-
-So the working rule for the interface: square or near-square corners, solid borders, hard-edged shadows that look like a physical step, buttons that visibly press down. No blur, no glow, no glassy panels.
-
-## Two ways to draw it
-
-The options as first laid out. Kept for the reasoning; the choice is above.
-
-Both keep the dusk-to-night idea, the colours and the type. They differ in how the pictures are made.
-
-### A. Pixel art (recommended)
-
-A small pixel-art town at dusk across the top of the page: rooftops, power lines, a vending machine, a lamp post, a cat. Tiny loops keep it alive: a lamp flickers, a moth circles, a tail swishes.
-
-- **Why it suits the crowd.** Pixel night scenes of Japanese streets are already loved by exactly these people. It reads as made by a fan, by hand.
-- **Why it suits us.** Pixel art is data: a grid of squares and a short list of colours. Agents can place it, recolour it, animate it and scale it exactly. Files are tiny, so it is fast on a phone.
-- **Dusk to night becomes a colour swap.** Pixel art uses a fixed list of colours. Swap the list as you scroll and the same scene goes from dusk to night, windows lighting one by one.
-- **The seat map joins in.** Seats are little windows. Yours light up.
-- **Risk.** Weak pixel art looks amateur fast. It needs either someone on the team who draws it, or a deliberately simple set of pieces.
-
-**Pixel pictures, clean words.** The pictures are pixel art; the text is not. Most pixel fonts have no Vietnamese accents (checked 1 Dec 2026: Press Start 2P, Pixelify Sans, Silkscreen, DotGothic16 and Jersey 10 do not; VT323, Handjet and Tiny5 do). A pixel font is used only for numbers and tiny accents such as seat numbers, prices and the countdown. Everything people read is in Be Vietnam Pro and Newsreader.
-
-The interface matches the pictures by being crisp: square corners, solid one-pixel lines, hard-edged shadows, no blur.
-
-### B. Flat and solid
-
-The artists draw in their usual anime style. The interface is built from big flat shapes, thick outlines and hard-edged shadows, like stickers or cut paper. It has weight without pixels.
-
-- **Good:** closer to how Yorushika's own covers feel. No pixel skill needed.
-- **Less good:** everything depends on the artists' drawings arriving. A finished drawing is one flat picture, so there is much less to animate unless the artists deliver it in layers.
-
-### A small character
-
-Either way, a mascot would carry the cuteness: **a little ghost holding a flower.** One of the songs in the set is "Ghost in a Flower", so fans get it at once, and it belongs to the night. It can wait with you while payment goes through, hold up your ticket, and wave on the green tick. It also works as a keychain, a sticker and a Discord emote. It must be the team's own drawing, not anything from official art.
-
-## Motion: what "fluid" means here
-
-- **Nothing snaps.** Everything that changes eases into place.
-- **Booking is one continuous strip.** Each step slides into the next. The thing you chose travels with you: the tier card shrinks into the header, picked seats drop into the total bar, the QR prints out.
-- **The seat map moves like a map.** Drag it and it glides to a stop. Pinch and it zooms under your fingers.
-- **The scene breathes.** A few small loops, never more than two or three moving at once.
-- **Pixels stay sharp while they move.** Pictures scale by whole numbers only, so nothing goes blurry.
-- **Smooth on a cheap phone.** Only position and fade are animated, which phones do well.
+Yorushika's songs are summer skies, walks home and missing someone. The crowd is young, online and fond of small charming things. So: bright and light on top, never corporate, never edgy. A summer afternoon that ends in the night of the show.
 
 ## Colours
 
 | Name | Hex | Used for |
 |---|---|---|
-| Dusk | `#23408E` | Page background at the top |
-| Night | `#0B1437` | Page background at the bottom. The sky steps from Dusk to Night down the programme |
-| Paper | `#F2EEE3` | Text on blue. The ticket itself |
-| Lamp | `#F2B84B` | The booking button, chosen seats, anything that is "yours" |
-| Ink | `#0E1A40` | Text on Paper and on Lamp |
-| Mist | `#A9B8E0` | Quiet text and thin lines on blue |
+| Sky | `#4A90D9` | The poster's ground at the top of the page |
+| Haze | `#BFE0F5` | Soft bands and quiet panels |
+| Paper | `#F6F3EA` | The page below the poster. Cards and tickets |
+| Cloud | `#FFFFFF` | The giant letters on Sky. The mascot's fill |
+| Ink | `#14224A` | All text, all outlines, all hard shadows |
+| Deep sky | `#2E62B0` | Headings and links on Paper |
+| Marker | `#E4F54A` | The booking button, your chosen seats, highlighter strokes. Means "yours" |
+| Night | `#0B1437` | The cinema bars on wide screens. The last section of the page |
 
-Two more, used rarely:
+Used rarely: **Leaf** `#1F8F4E` for the paid stamp, **Coral** `#E5533F` for errors, **Alarm red** `#D8342B` for the staff money graph only.
 
-- **Leaf** `#7BD88F` — the green tick when payment is seen. Nothing else is green.
-- **Coral** `#FF9484` — error messages on blue.
-- **Alarm red** `#D8342B` — the staff "graph of death" only. Nothing on the public site is red.
-
-Contrast, checked by calculation (4.5 is the pass mark for normal text):
+Contrast, checked by calculation. 4.5 passes for normal text, 3 for very large text.
 
 | Pair | Ratio |
 |---|---|
-| Paper on Dusk | 8.3 |
-| Paper on Night | 15.5 |
-| Mist on Dusk | 4.8 |
-| Ink on Lamp | 9.5 |
-| Ink on Paper | 14.6 |
-| Lamp on Dusk (seat fill) | 5.3 |
-| Coral on Dusk | 4.5 — large or bold text only |
+| Ink on Paper | 13.9 |
+| Ink on Haze | 11.2 |
+| Ink on Marker | 12.9 |
+| Ink on Sky | 4.6 |
+| Deep sky on Paper | 5.4 |
+| Cloud on Sky | 3.3 — the giant letters only |
+| Paper on Night | 16.2 |
+
+Small text on Sky is always Ink, never white.
 
 ## Type
 
-| Typeface | Used for | Why |
+| Typeface | Voice | Used for |
 |---|---|---|
-| **Newsreader** | The show title when there is no drawn one, headings, the programme, the words on the ticket | A calm reading serif. Yorushika's lyrics read like literature, and this sits well beside Japanese |
-| **Be Vietnam Pro** | Buttons, forms, the seat map, prices, all staff screens | Drawn for Vietnamese. The accents sit right at small sizes |
-| **Shippori Mincho B1** | Japanese song titles only | A Japanese printing face with a slight ink bleed, like a lyric booklet. It has no Vietnamese accents, so it never sets Vietnamese |
+| **Bricolage Grotesque**, heavy | Loud | The giant poster letters until the drawn title exists. Prices, the countdown, seat numbers |
+| **Newsreader** | Soft | Section headings, song titles, the words on the ticket |
+| **Be Vietnam Pro** | Plain | Everything you read or tap: buttons, forms, small print |
+| **Shantell Sans** | Handwritten | Tiny notes only: a scribble beside the mascot, the message in the gift box |
+| **Shippori Mincho B1** | Japanese print | Japanese song titles, set vertically where there is room |
 
-All three are free on Google Fonts. Newsreader and Be Vietnam Pro were checked for Vietnamese coverage on 1 Dec 2026.
+All free on Google Fonts. The first four were checked for Vietnamese accents on 1 Dec 2026. Shippori Mincho has none and never sets Vietnamese.
 
 Rules:
 
-- **No all-capitals.** Vietnamese accents stack on capital letters and crash into the line above.
-- Line spacing of at least 1.6 for Vietnamese body text, for the same reason.
-- Text is left-aligned, like a page of a book. Nothing is centred except the seat map.
-- Times, prices and seat numbers use fixed-width numerals so columns line up.
-- Sizes on a phone: title 40px, section heading 28px, body 17px, small print 14px. Nothing below 14px.
+- No all-capitals in Vietnamese. Accents stack on capital letters and collide with the line above.
+- Line spacing of at least 1.6 for Vietnamese body text.
+- The loud and soft voices are kept apart: one of them leads each block, never both at the same size.
+- Body text 17px on a phone, nothing below 14px.
 
-## Layout
+## The top of the page
 
-### Landing page, on a phone
+This is the poster. It is built in three layers: letters behind, the picture, letters in front. The same giant word is split between the back and front layers so the character stands inside it.
 
-```
-┌──────────────────────────┐
-│ [logo]          Đăng nhập│
-│                          │
-│                          │
-│     ARTISTS' DRAWING     │   fills the screen,
-│                          │   fades into Dusk blue
-│                          │   at the bottom
-│                          │
-│  Show title              │   drawn by the artists
-│  Chủ nhật, [ngày] tháng 4│
-│  [Tên rạp], Hà Nội       │
-│ ┌──────────────────────┐ │
-│ │        Đặt vé        │ │   Lamp yellow, thumb height
-│ └──────────────────────┘ │
-│  Vé của tôi              │   only when you own tickets
-├──────────────────────────┤
-│ Chương trình             │   sky: Dusk
-│ │ [giờ]  Mở cửa          │
-│ │ [giờ]  Set 1           │   sky: a step darker
-│ │ [giờ]  Khách mời       │   a step darker
-│ │ [giờ]  Set 2           │   ...
-│ │ [giờ]  Khách mời       │
-│ │ [giờ]  Set 3           │   sky: Night
-├──────────────────────────┤
-│ ┌──────────────────────┐ │
-│ │        Đặt vé        │ │   the lit window
-│ └──────────────────────┘ │
-│  Hỗ trợ: [liên hệ]       │
-└──────────────────────────┘
-```
+What goes where, following Dex's reading of the "One Planet" poster:
 
-On a wide screen the drawing fills the window and the title, date and button sit in the left third. The programme becomes a single centred column no wider than a paperback page.
+| On the reference | On our page |
+|---|---|
+| The giant white letters | The show's title. For now the words "Working title", marked as a placeholder |
+| The dark green words top left | "Yorushika Tribute" |
+| The dark green words bottom right | "kodomare band" |
+| The small white lines at angles | Date, time and place |
+| The flowers | The mascot. For now the guitar drawing; later the team's own art |
 
-### Seat map
+Under the poster, in this order:
 
-- The hall is drawn from above on Night blue. The stage is a plain Paper-coloured shape at the top with the word "Sân khấu".
-- **Free seat:** a thin Paper ring.
-- **Your seat:** filled Lamp yellow. Picking a seat switches its light on.
-- **Taken seat:** a small dim dot. Held and blocked seats look the same as taken to the public.
-- States differ by shape as well as colour, so they read for colour-blind people.
-- A VIP ticket shows a small star on your seat. VIP belongs to the ticket, not to a part of the hall.
-- A bar at the bottom shows your seats and the total, with the button to continue.
-- The staff seat panel is the same map with more states: held, blocked, checked in.
+1. The booking button.
+2. A small text link, "Xem chương trình". Tapping it scrolls down to the programme.
+3. A "Xem vé" button, only when you are logged in and own tickets.
 
-### The ticket
-
-The one light object on a dark page: a Paper-coloured ticket, like a real one lying on a table at night.
+### Wide screens: cinema
 
 ```
-┌──────────────────────────────┐
-│ [strip of the artists' art]  │
-├──────────────────────────────┤
-│ Hàng F                       │
-│ Ghế 12                  VIP  │   big, serif
-│                              │
-│ Nguyễn Văn A                 │
-│ Chủ nhật, [ngày] tháng 4     │
-│ [Tên rạp], Hà Nội            │
-│ - - - - - - - - - - - - - - -│   tear line
-│          [ QR ]              │
-└──────────────────────────────┘
+████████████████████████████████████████████████████████████████
+█  [mark]                                    VI / EN   Đăng nhập █
+████████████████████████████████████████████████████████████████
+│                                                                │
+│   Yorushika            W O R K I N G                           │
+│   Tribute         T I T L E   (giant, on a diagonal,           │
+│   (turned)          the mascot standing inside the word)       │
+│                                              kodomare band     │
+│                                              (turned)          │
+│                       [ Đặt vé ]                               │
+│                    Xem chương trình                            │
+│                                                                │
+████████████████████████████████████████████████████████████████
+█  Chủ nhật, [ngày] tháng 4, 18:00                  [Tên rạp]   █
+████████████████████████████████████████████████████████████████
 ```
 
-**Two versions of every ticket.** The real one with the QR is for the door. A second one with no QR is for posting: a "Khoe vé" button saves it as a picture. People will post their tickets, and a posted QR is a ticket someone else can walk in with.
+- Black bars in Night colour across the top and bottom, like a wide film frame.
+- The top bar holds the mark, the language switch and login. The bottom bar holds the date on the left and the venue on the right.
+- The frame between them is mostly empty Sky. The poster sits in the middle with room around it.
+- Scrolling slides the bottom bar away and the page continues on Paper.
 
-### Payment screen
+### Phones: cuter
 
-Plain and calm. The bank QR large on Paper, the amount and transfer note beside it with copy buttons, the time left on the seat hold counting down. No decoration. This is the screen where people need to trust us.
+```
+┌──────────────────────┐
+│ [mark]     VI/EN  ☰  │
+│                      │
+│  Yorushika Tribute   │
+│   W O R K            │
+│     I N G    (mascot │
+│   T I T L E   large, │
+│               tilted)│
+│  kodomare band       │
+│                      │
+│  Chủ nhật, [ngày]    │
+│  18:00, [Tên rạp]    │
+│ ┌──────────────────┐ │
+│ │      Đặt vé      │ │
+│ └──────────────────┘ │
+│   Xem chương trình   │
+└──────────────────────┘
+```
 
-### Staff screens
+- No bars. The Sky fills the screen.
+- The mascot is bigger and tilted, like a sticker slapped on.
+- The diagonal is gentler so the letters stay readable on a narrow screen.
+- The button sits where a thumb reaches.
 
-Same colours and type, no drawings, tighter spacing. Built to be read at arm's length in a dark hall.
+## Down the page
 
-The check-in result fills the whole screen: Lamp yellow with the name and seat when the ticket is good, Coral with the reason when it is not.
+Below the poster the page turns to Paper, with wide margins and one idea per screen.
 
-The graph of death is the only place Alarm red appears. When the show is losing money the whole panel goes red.
+- **Programme.** A dotted path with a stop for each set, taken from the game kit's map. Each stop lists its songs as small tags. A hidden song is a tag with a question mark. Japanese titles can run vertically beside the path.
+- **Guest bands.** One card each. Until its reveal date a card is face down with "sắp công bố". On the day it flips.
+- **Good to know.** Three plain facts: all ages, parking, no refunds.
+- **The last screen** turns to Night, with the booking button in Marker yellow and the support address.
 
-## Motion, moment by moment
+The page starts in daylight and ends at night. The show itself runs from 18:00, around sunset in April, to 21:00. This is the one idea kept from version 1. If it feels forced once built, the last screen can simply stay Paper.
 
-When the landing page opens, the picture comes up out of the blue and the booking button lights. That happens once. After it, the only things moving on their own are the scene's small loops.
+## Controls: paper things with weight
 
-Everything else moves because you did something:
+Every control is an object. The rules:
 
-- Pick a seat and its light comes on.
-- Pay, and the ticket slides out like it is being printed.
-- Scroll, and the sky darkens. This follows your finger; it is not an animation.
+- **A solid Ink outline,** two pixels thick.
+- **A hard shadow,** a flat Ink shape offset down and to the right. No blur anywhere.
+- **Corners are square or barely rounded.** Edges may be very slightly uneven, as if cut by hand.
+- **Pressing moves it.** A button drops onto its shadow when pressed and springs back.
+- **No glass, no glow, no soft gradients.**
 
-For people who have asked their phone for less motion, all of it is instant.
+The pieces, each borrowed from the game kit:
 
-Not doing: sections fading in as you scroll, floating shapes, parallax on everything, hover effects on every element.
-
-## What the artists need to deliver
-
-| Piece | Size | Notes |
+| Piece | Looks like | Used for |
 |---|---|---|
-| Backdrop, phone | 1080 × 1920 | Keep the subject in the top half. The bottom third should fade toward Dusk blue `#23408E`; the title and button sit there |
-| Backdrop, wide | 2560 × 1440 | Keep the subject in the right two-thirds. The left third stays calm for text |
-| Show title | Vector (SVG), one colour | One wide version and one stacked. Must read at 280px wide |
-| Link preview picture | 1200 × 630 | Title, date and venue readable when small. This is what people see on Facebook before they ever open the site |
-| Ticket strip | 1200 × 400 | A crop or a companion piece for the top of the ticket |
-| Site icon | 512 × 512 | Simple enough to read at 32px |
+| Button | A thick tab that presses down | Every action. The main one is Marker yellow |
+| Tier card | A hanging banner with a ribbon across the top | The tier step. Perks listed as rows with small icons |
+| Tag | A luggage tag on a string | Song names, seat labels, discount codes |
+| Stamp | An inked rubber stamp | "Đã thanh toán" when payment is seen |
+| Receipt | A torn-edge slip of paper | The payment screen |
+| Ticket | A stub with a tear line | "My tickets" |
+| Path | Dots with stops | The programme. The five booking steps |
+| Bar | A chunky fill bar | Time left on a seat hold. Early Bird tickets remaining |
+| Parcel | A small wrapped box | The gift after an order |
 
-The backdrop can be one drawing cropped two ways.
+## The booking steps
 
-Until these exist the site shows flat Dusk blue with the title set in Newsreader. It should look finished that way.
+The five steps sit on one strip that slides sideways. A dotted path at the top shows where you are.
+
+1. **Your details.** Three fields on a slip of paper.
+2. **Tier.** Three hanging cards. The one you pick lifts; the others step back. Early Bird shows a bar of tickets left.
+3. **Seats.** The hall as a paper chart. A free seat is an outlined square. Yours is filled Marker yellow. A taken seat is hatched. Pinch, drag, or use the plus and minus buttons. A bar at the bottom holds your seats and the total.
+4. **Pay.** A receipt: the total, the QR, and rows for account number, amount and transfer note, each with a copy button. A bar shows the time left on your seats.
+5. **Done.** The stamp comes down. The mascot celebrates. Then a parcel appears with your gift inside.
+
+## The ticket
+
+A paper stub: a strip of art across the top, row and seat in large Newsreader, the name, the date and place, a tear line, then the QR.
+
+Every ticket has a second version with no QR, for posting. A "Khoe vé" button saves it as a picture.
+
+## The mascot
+
+A line-drawn character, cut out like a sticker with a border. For now the guitar drawing Dex supplied stands in. The team's artist draws the real one.
+
+Where it appears: inside the poster, beside empty states ("no tickets yet"), waiting with you during payment, celebrating on the stamp, on the parcel, and on the staff check-in screen when a ticket is good.
+
+It needs a handful of poses: standing, waiting, cheering, pointing, sleeping.
+
+## Motion
+
+Fluid means nothing snaps and nothing jerks.
+
+- **The poster has depth.** Tilt the phone or move the mouse and the three layers shift by different amounts, so the character really stands inside the word.
+- **Arrival.** When the page opens, the giant letters slide in along their diagonal from both ends and the mascot lands with a small bounce. Once.
+- **The line is alive.** The mascot's outline shivers slightly, the way hand-drawn animation does when each frame is redrawn.
+- **Booking is one strip.** Each step slides into the next. What you chose travels with you: the tier card shrinks into the header, picked seats drop into the total bar.
+- **Paper behaves like paper.** Cards lift and settle. Tags swing on their strings. The stamp thumps and leaves ink. The parcel wobbles until opened.
+- **The seat chart moves like a map.** It glides to a stop and zooms under your fingers.
+- **Smooth on a cheap phone.** Only position, size and fade are animated.
+- **For people who asked their phone for less motion,** everything is instant and the layers stay still.
+
+Not doing: every section fading in as you scroll, things floating about for no reason, hover effects on everything.
 
 ## Placeholder art
 
-Dex collected 34 stand-in pictures on 1 Dec 2026 so we can see which kind of picture suits which spot before the team's own art exists. They live in `art/placeholders/`. The rules for using them are in that folder's README: never committed, always labelled, gone before go-live.
+Dex collected 34 stand-in pictures and the guitar mascot so we can see what suits each spot before the team's own art exists. They live in `art/placeholders/`. The rules are in that folder's README: never committed, always labelled, private preview only, all replaced before go-live.
 
-They are painted anime scenery and chibi characters, which matches the look Dex chose: illustrated pictures, hard-edged controls.
+| Spot | First tries |
+|---|---|
+| The character inside the poster | `D_mascot_sprites/mascot_guitar_cutout`, then the four chibis |
+| A band of sky behind the poster, as in the Japanese summer reference | `B_scenery_4k/blue_sky_clouds_meadow`, `A_yorushika/yorushika_wheatfield_moon` |
+| Guest band cards, song tags | The square covers in `A_yorushika/` |
+| Ticket strip and link preview | `B_scenery_4k/mountain_lake_sunset`, `B_scenery_4k/turquoise_bay_pier` |
+| The Night screen at the end | `C_portrait_phone/cozy_room_night`, `B_scenery_4k/petal_alley_dusk` |
+| Mascot moments | The chibis in `D_mascot_sprites/` |
 
-### What to try where
+The preview gets a small art panel, visible only in preview mode, to flip the picture in each spot and to try a few button treatments on the real page. It is removed at go-live.
 
-A first guess from looking at all of them. The point of the build is to find out.
+## What the artists deliver
 
-| Spot | Kind of picture that should work | First tries | Why |
-|---|---|---|---|
-| Top of page, wide screen | **Small figure, big sky.** The person is small and off to one side | `B_scenery_4k/blue_sky_clouds_meadow`, `A_yorushika/yorushika_wheatfield_moon` | Leaves a calm third for the title and button |
-| Top of page, phone | **Figure in the middle, quiet ground below** | `C_portrait_phone/sunset_rooftop_alley`, `C_portrait_phone/cozy_room_night` | The title and button sit on the stairs or the floor without covering the person |
-| Behind the second booking button | **Low street shot with reflections** | `B_scenery_4k/petal_alley_dusk`, `B_scenery_4k/sakura_canal_city` | The dark wet ground at the bottom is a natural place for a button |
-| Seat picker and tier step | **Looking straight down** | `B_scenery_4k/sakura_from_above` | A seat map is also a view from above |
-| Ticket strip and link preview | **Wide scenery with nobody in it** | `B_scenery_4k/mountain_lake_sunset`, `B_scenery_4k/turquoise_bay_pier` | Survives being cropped to a thin strip |
-| Song rows, guest band slots, tier cards | **Square cover art** | The eight covers in `A_yorushika/` | Each song row can show its album |
-| Show title | **Lettering as the picture** | `A_yorushika/yorushika_logo_iite_blue`, `yorushika_logo_retro_pink` | Shows how a drawn title sits before ours exists |
-| Mascot moments: waiting for payment, the green tick, no tickets yet | **Small chibi with a see-through background** | The four in `D_mascot_sprites/` | Sits on top of any background |
-| End of the page | **Figures walking away** | `B_scenery_4k/forest_light_rays` | A closing image |
-
-Likely poor fits, worth one look to confirm:
-
-- **A big character in the middle** (`girl_on_water_plane`, `yorushika_bicycle_headphones_moon`): the title has nowhere to go.
-- **A centred group** (`dusk_field_figures`): the right mood, but the people sit where the text wants to be.
-- **Neon city pieces**: the wrong mood for most of the show, and one of them is another artist's character.
-
-### Trying them out
-
-The preview gets a small art panel, visible only in preview mode. For each spot it steps through the placeholders, so Dex can flip pictures on the real page. It also switches between a few button and edge treatments, so they can be compared on the real page instead of argued about. The panel is removed at go-live.
+| Piece | Form | Notes |
+|---|---|---|
+| Show title | Drawn lettering. The coordinator traces it into a vector file | It gets split into a front and a back layer, so letters must not touch each other |
+| Mascot | Line art on a see-through background, about five poses | Thin line, white fill. A sticker border is added by us |
+| Poster picture, if not the mascot alone | See-through background | It stands between two layers of letters, so it needs a clear outline |
+| Sky or cloud band | Wide picture, 2560 × 1000 | Optional. Flat Sky colour works without it |
+| Link preview picture | 1200 × 630 | Title, date and venue readable when small. This is what people see on Facebook first |
+| Ticket strip | 1200 × 400 | A crop or a companion piece |
+| Site icon | 512 × 512 | The mascot's face reads well at 32px |
+| Guest band cards | Square, 800 × 800 | One per band, plus a card back |
 
 ## Words
 
-- Plain Vietnamese, sentence case, short.
-- Every line is a fact or an action. No slogans, no line under a heading that only decorates it.
-- A button says what it does and keeps that name the whole way: "Đặt vé", then "Chọn ghế", then "Thanh toán", then "Đã thanh toán".
+- Plain language, sentence case, short. Vietnamese first, English behind a switch.
+- Every line is a fact or an action. No slogans.
+- A button says what it does and keeps that name all the way through.
 - An error says what happened and what to do next.
-- Date and place go on two separate lines, written out in full.
+
+## Staff screens
+
+English, plain, no art, tighter spacing. Same colours and controls. The check-in result fills the screen: Marker yellow with the name and seat when the ticket is good, Coral with the reason when it is not. The money graph is the only place Alarm red appears.
 
 ## Deliberately avoided
 
-These are the looks that make a site feel machine-made, so none of them are used:
-
 - A cream page with a serif headline and an orange accent.
 - A black page with one neon colour.
-- Everything chopped into identical rounded cards.
-- Small capital-letter labels above headings.
-- Facts strung together with dots, and arrows on the end of buttons.
-- Gradients as decoration. The one gradient here is the sky, and it tells the time.
+- Everything chopped into identical soft rounded cards.
+- Small capital-letter labels above headings, facts strung together with dots, arrows on the end of buttons.
+- Gradients and blur as decoration.
 
 ## Still to settle
 
-- Dex's reference sites, and from them the exact look of buttons and edges.
-- The mascot's design, from the artist.
-- The show's name and concept. The content team is choosing between four ideas, and the artists' drawing follows from that.
-- Who the artists are and when a first sketch could exist.
-- Whether the team's brand kit keeps these colours or changes them.
-- Start and end times, which decide how the sky steps.
+- More reference sites from Dex, especially for buttons.
+- The mascot and the drawn title, from the artist.
+- The show's real name.
+- Whether the page ends at Night or stays light.

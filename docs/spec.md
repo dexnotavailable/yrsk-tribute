@@ -16,8 +16,10 @@ When something here changes, add a line to [decisions.md](decisions.md) saying w
 | Seating | Numbered seats |
 | Sales goal | Every seat in the venue. If the hall holds 400, the goal is 400 |
 | Programme | 12 songs in 3 sets by the host band, plus 2 guest sets, about 3 hours |
-| Prices | Early Bird 150k, Standard 200k, VIP 300–450k, Door 250k — placeholders from the Budget tab |
-| Sales open | 60 days before the show **(assumed, from the Budget tab)** |
+| Times | Doors 18:00, ends 21:00 |
+| Prices | Early Bird 150k, Standard 200k, door 250k (Standard only at the door). VIP and the rest of the plan are in [selling.md](selling.md) |
+| Sales open | Around Tết 2027, to catch lucky money. Proposed dates are in [selling.md](selling.md) |
+| Support contact | kodomareband@gmail.com |
 | Who runs it | Dex and Kylain are event coordinators. Dex drives this repo |
 
 ---
@@ -73,11 +75,12 @@ How it looks is in [design.md](design.md). This section is what it does.
 
 ### Pages
 
-1. **Landing.** Backdrop art, show title, date and place, one main button: book a seat. Under it, "my tickets" once you are logged in and own any. Top right: log in, or your name and log out. Scrolling down:
+1. **Landing.** The top is a poster: the show title in giant letters woven through the picture, with date and place. Under it, in order: the booking button; a small "view the programme" link that scrolls down to it; and a "view tickets" button that appears only when you are logged in and own any. Top right: language switch, and log in or your name and log out. Wide screens get black cinema bars above and below; phones do not. Scrolling down:
    - **Programme.** The sets in order, with the songs. Some songs are named now, because people are paying and need to know what they are buying. The rest show as hidden slots that get revealed as the show gets closer.
    - **Guest bands.** One slot per guest, shown as "to be announced" until its reveal date.
    - **Good to know.** All ages welcome. Parking at the venue. Tickets are not refundable.
-   - A second booking button and support contacts.
+   - **How full the hall is.** A bar of seats sold, with rewards for everyone at each mark. See [selling.md](selling.md).
+   - A second booking button and the support address, kodomareband@gmail.com.
 2. **Log in / register.** One screen. Skipped completely if you are already logged in.
 3. **Booking.** Your details → tier → seats → pay → done. See section 4.
 4. **My tickets.** Its own tab. Every ticket on the account, each with its QR.
@@ -90,7 +93,7 @@ The show's title is drawn art, not typed text. The working name is "Yorushika Tr
 - **Phone first.** Most people arrive from a Facebook or Discord link on their phone.
 - **Room for the artists.** Fixed slots for the backdrop (wide and tall crops), the title lockup and section art. The site has to look finished with plain placeholders in those slots.
 - **No official Yorushika artwork or logos.** Team-made art only.
-- **Vietnamese and English from day one,** with a switch at the top. Vietnamese is what opens first. Every line of text lives in one file per language. Song titles stay in Japanese. Staff screens are Vietnamese only **(assumed)**.
+- **Vietnamese and English from day one,** with a switch at the top. Vietnamese is what opens first. Every line of text lives in one file per language. Song titles stay in Japanese. Staff screens are in English, which is easier for the team to work and debug in.
 
 ### Log in
 
@@ -112,7 +115,9 @@ Pressing "book a seat" starts five steps. They are the same on a phone and on a 
 2. **Tier.** One card per tier, each written to sell what you get. Each card has a counter for how many tickets of that tier you want.
 3. **Seats.** The hall layout. Pick as many seats as you chose tickets. You can zoom and drag; on a phone it opens zoomed in further.
 4. **Pay.** The total, the bank QR, and the account number, amount and transfer note each with a copy button, for people who have to type the transfer by hand.
-5. **Done.** A green tick when the payment is seen. The page notices the payment by itself. Your tickets are now in "my tickets".
+5. **Done.** A green tick when the payment is seen. The page notices the payment by itself. Your tickets are now in "my tickets". Then a small parcel appears with your own invite code inside: friends who use it get a perk, and you earn rewards as they pay.
+
+After booking, each ticket also has a "sit next to me" link. A friend who opens it lands on the seat map zoomed to your seat, with the free seats beside you lit up.
 
 ### Prices and tiers
 
@@ -138,7 +143,10 @@ Booking stays at three fields, however many tickets are bought.
 ### Details
 
 - **Seat hold.** Seats are held for 15 minutes once you reach the payment step, then released **(assumed)**.
-- **Seats per order.** Up to 6 **(assumed)**.
+- **Seats per order.** Up to 10 **(assumed; Dex said more is fine)**. The cap is a setting.
+- **Codes.** One box on the pay step takes a code. A code can take money off, add a free item, or open sales early. Each code has a limit on total uses and uses per person, an end date, and the tiers it works on. One code per order.
+- **Add merch while paying.** The pay step can offer items to collect at the show. They go on the same bill.
+- **The price can change by date.** Each tier's price is a list of steps, so Standard can go from 200k to 250k on a set day without a rebuild.
 - **Paying on the same phone.** You cannot scan a QR that is on your own screen, so the payment step also has "save QR image" and copy buttons for account number, amount and transfer note.
 - **Late or wrong payments.** Wrong amount, missing note, or money arriving after the hold ran out: if the seats are still free the order completes on its own. Otherwise it lands in a staff queue to re-seat or refund by hand.
 - **No refunds.** The payment step says so before you pay. If the show itself is cancelled or moved, money goes back by bank transfer from the treasurer and the site records it **(assumed)**.
@@ -175,11 +183,14 @@ SePay watches the project bank account and calls our server each time money arri
 
 ## 6. Staff site
 
-Behind staff login. Two roles: **admin** (everything) and **door** (check-in only, for volunteers).
+Behind staff login, in English. Two roles: **admin** (everything) and **door** (check-in only, for volunteers).
 
 - **Seat panel.** The same seat map. Click a seat to see who holds it, the order and the payment. Actions: clear the seat and cancel its ticket, block or unblock a seat, move a ticket to another seat.
 - **Grant a ticket.** Pick an account, a seat and a reason (guest, sponsor, door sale, comp). Free, or marked as paid in cash.
 - **Orders and payments.** All orders, plus the queue of payments that did not match.
+- **Codes and invites.** Make, limit and switch off codes. See who invited whom and which rewards are owed.
+- **Merch orders.** What was ordered at checkout, as a list to print from and a list to hand out from at the show.
+- **Tiers and prices.** Edit the tier list, the price steps and the opening times of each drop.
 - **Log.** Every staff action is recorded: who, what, when.
 - **The graph of death.** Money in minus total cost, over time. One huge number. Solid red while negative, with the tickets still needed to break even beside it: "−40.000.000đ · 200 vé nữa".
   - Costs are read from the Budget sheet so the treasurer keeps one source.

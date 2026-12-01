@@ -29,3 +29,7 @@ art/placeholders/*
 !art/placeholders/README.md
 !art/placeholders/SOURCES.md
 web/public/placeholders/
+
+# Reference pictures Dex collected: other people's work, kept locally only.
+art/refs/*
+!art/refs/README.md
