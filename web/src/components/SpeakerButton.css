@@ -1,0 +1,111 @@
+/*
+  The sound button: just the speaker, in the surrounding text colour.
+  Flat, no box. The tap area is 44 x 44 around the 30 px glyph.
+*/
+.speaker {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.speaker__glyph {
+  display: block;
+  overflow: visible;
+  transform-origin: center;
+  transition: opacity var(--t-fade) var(--ease-out);
+}
+
+.speaker[data-on='false'] .speaker__glyph {
+  opacity: 0.72;
+}
+
+.speaker__body {
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.speaker__waves path,
+.speaker__x {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+/* Off: the waves fold toward the speaker and fade. */
+.speaker__waves {
+  transform-box: fill-box;
+  transform-origin: left center;
+  transition:
+    transform 240ms var(--ease-out),
+    opacity 180ms var(--ease-out);
+}
+
+.speaker[data-on='false'] .speaker__waves {
+  transform: scale(0.6);
+  opacity: 0;
+}
+
+/* ...and a small x appears where they were. */
+.speaker__x {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.6);
+  opacity: 0;
+  transition:
+    transform 160ms var(--ease-out),
+    opacity 120ms var(--ease-out);
+}
+
+.speaker[data-on='false'] .speaker__x {
+  transform: scale(1);
+  opacity: 1;
+  transition:
+    transform 240ms var(--ease-out) 80ms,
+    opacity 180ms var(--ease-out) 80ms;
+}
+
+/* The press: the language switch's squish. Two names so every press restarts it. */
+.speaker__glyph[data-squish='a'] {
+  animation: speaker-squish-a 480ms ease-out;
+}
+
+.speaker__glyph[data-squish='b'] {
+  animation: speaker-squish-b 480ms ease-out;
+}
+
+@keyframes speaker-squish-a {
+  0% { transform: scale(1, 1); }
+  12% { transform: scale(0.86, 1.1); }
+  50% { transform: scale(1.14, 0.9); }
+  78% { transform: scale(0.95, 1.05); }
+  100% { transform: scale(1, 1); }
+}
+
+@keyframes speaker-squish-b {
+  0% { transform: scale(1, 1); }
+  12% { transform: scale(0.86, 1.1); }
+  50% { transform: scale(1.14, 0.9); }
+  78% { transform: scale(0.95, 1.05); }
+  100% { transform: scale(1, 1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speaker__glyph,
+  .speaker__waves,
+  .speaker__x,
+  .speaker[data-on='false'] .speaker__x {
+    transition: none;
+  }
+  .speaker__glyph[data-squish] {
+    animation: none;
+  }
+}

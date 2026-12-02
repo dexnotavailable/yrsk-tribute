@@ -1,10 +1,15 @@
-/* A small Vietnamese flag for the language switch: red ground, yellow star. */
-export function FlagVN({ size = 22 }: { size?: number }) {
+/*
+  The Vietnamese flag, drawn at the language switch's knob size (35 x 24):
+  red ground, yellow five-pointed star. Square corners: the switch rounds them
+  when the rounded variant is chosen. Colours are tokens.css --lang-vi and
+  --lang-vi-star.
+*/
+export function FlagVN({ width = 35, height = 24 }: { width?: number; height?: number }) {
   return (
-    <svg width={size} height={(size * 2) / 3} viewBox="0 0 30 20" aria-hidden="true" focusable="false">
-      <rect width="30" height="20" rx="3" style={{ fill: 'var(--lang-vi)' }} />
+    <svg width={width} height={height} viewBox="0 0 35 24" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <rect width="35" height="24" style={{ fill: 'var(--lang-vi)' }} />
       <path
-        d="M15 3.6L16.5 8.1L21.3 8.1L17.4 10.9L18.9 15.4L15 12.6L11.1 15.4L12.6 10.9L8.7 8.1L13.5 8.1Z"
+        d="M17.5 4.8L19.12 9.78L24.35 9.78L20.12 12.85L21.73 17.82L17.5 14.75L13.27 17.82L14.88 12.85L10.65 9.78L15.88 9.78Z"
         style={{ fill: 'var(--lang-vi-star)' }}
       />
     </svg>

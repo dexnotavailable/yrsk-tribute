@@ -1,6 +1,7 @@
 /*
-  The button: a flat, square block (see Button.css). A busy button cannot be
-  pressed twice.
+  The button: a flat, square block (see Button.css). 'marker' / 'ink' is the
+  heavy black main action, 'paper' the 2 px outlined secondary. A busy button
+  cannot be pressed twice.
 */
 import type { MouseEvent, ReactNode } from 'react';
 import { Link } from 'wouter';

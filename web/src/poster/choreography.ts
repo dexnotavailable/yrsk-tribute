@@ -1,59 +1,70 @@
 /*
   When each layer of the top of the page arrives. The poster and the header
-  both read from here, so they stay in step (docs/design.md, "The opening",
-  step 6: Sky, back letters, character, front letters, small lines, bars, button).
+  both read from here, so they stay in step.
 
-  Theme 3: tranquil. Everything fades while gliding a short way and settles;
-  nothing springs. About 2.2 s in all for a first visit.
+  Direction of 2 Dec 2026: tranquil and short. The picture fades in, the
+  masthead rises a few pixels and fades, the character settles softly, then
+  the band's logo, the date line and the button last. Everything eases out;
+  nothing springs. About 2.3 s in all for a first visit.
 
   All times are seconds after `play` turns true. The first `wait` is the
-  sky-coloured disc that covers the screen as the opening leaves.
+  opening's reveal, still uncovering the poster.
 */
 import { ease } from '../motion/springs';
 
 export type Arrival = 'full' | 'quick' | 'none';
 
 export type Choreography = {
-  /** Nothing moves before this: the opening's disc still covers the screen. */
+  /** Nothing moves before this: the opening's reveal is still uncovering the poster. */
   wait: number;
-  back: number;
+  /** The background picture fades in. */
+  sky: number;
+  /** The masthead (both lines) rises and fades in. */
+  title: number;
+  /** The character settles. */
   mascot: number;
-  front: number;
-  /** The first small line of text; the others follow `textStep` apart. */
-  text: number;
-  textStep: number;
-  /** Wide screens: the two cinema bars (and the header's contents with the top one). */
-  bars: number;
+  /** The Kodomare logo. */
+  logo: number;
+  /** The date line. */
+  date: number;
+  /** The booking button, last. */
   button: number;
+  /** The quiet "Xem vé" link under the button. */
   link: number;
+  /** The header's bar and controls (read by SiteHeader). */
+  bars: number;
+  /** The header's text (read by SiteHeader). */
+  text: number;
   /** Durations are multiplied by this (shorter in the quick version). */
   speed: number;
 };
 
 const FULL: Choreography = {
   wait: 0.45,
-  back: 0,
-  mascot: 0.2,
-  front: 0.35,
-  text: 0.6,
-  textStep: 0.06,
+  sky: 0,
+  title: 0.25,
+  mascot: 0.45,
+  logo: 0.75,
+  date: 0.95,
+  button: 1.15,
+  link: 1.3,
   bars: 0.75,
-  button: 1.05,
-  link: 1.15,
+  text: 0.95,
   speed: 1,
 };
 
-/** The same order squeezed into about 0.7 s, for a returning visitor. */
+/** The same order squeezed into about 0.8 s, for a returning visitor. */
 const QUICK: Choreography = {
   wait: 0.25,
-  back: 0,
-  mascot: 0.04,
-  front: 0.08,
-  text: 0.14,
-  textStep: 0.02,
-  bars: 0.18,
-  button: 0.26,
-  link: 0.3,
+  sky: 0,
+  title: 0.06,
+  mascot: 0.12,
+  logo: 0.2,
+  date: 0.26,
+  button: 0.32,
+  link: 0.36,
+  bars: 0.2,
+  text: 0.26,
   speed: 0.5,
 };
 

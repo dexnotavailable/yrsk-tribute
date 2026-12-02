@@ -1,0 +1,199 @@
+/*
+  The language switch. Exact sizes from the approved mock: box 80 x 34,
+  flag 35 x 24 inset 5 px from the top and 4 px from the side, code 13 px Inter 700.
+  Flat: no shadow, no tilt. The frame is drawn by ::after so switching between
+  framed and solid never moves anything inside.
+*/
+.ls-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.ls-label {
+  font-family: var(--font-plain);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: color-mix(in srgb, var(--ink) 62%, #fff); /* muted grey-navy, 4.6:1 on white */
+  white-space: nowrap;
+}
+
+.ls {
+  --ls-radius: 0px;
+  --ls-travel: 37px; /* 80 - 4 - 35 - 4 */
+  --ls-slide: 400ms cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  flex: none;
+  display: block;
+  width: 80px;
+  height: 34px;
+  border-radius: var(--ls-radius);
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--font-plain);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--t-fade) var(--ease-out);
+}
+
+/* The tap area is 44 px tall even though the box is 34. */
+.ls::before {
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+}
+
+/* The frame. */
+.ls::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--ink);
+  border-radius: inherit;
+  pointer-events: none;
+  transition: border-color var(--t-fade) var(--ease-out);
+}
+
+/* On black or over a picture: solid white, no frame. */
+.ls[data-ground='dark']::after {
+  border-color: transparent;
+}
+
+/* The art panel's variants (preview only; see src/preview/previewState.ts). */
+:root[data-ls-corners='rounded'] .ls {
+  --ls-radius: 4px;
+}
+
+:root[data-ls-look='solid'] .ls[data-ground='light'] {
+  background: var(--haze);
+}
+
+:root[data-ls-look='solid'] .ls[data-ground='light']::after {
+  border-color: transparent;
+}
+
+:root[data-ls-look='framed'] .ls[data-ground='dark'] {
+  background: transparent;
+  color: #fff;
+}
+
+:root[data-ls-look='framed'] .ls[data-ground='dark']::after {
+  border-color: #fff;
+}
+
+/* The code, centred in the half the flag is not in. */
+.ls__code {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  padding-left: 0.06em; /* balances the letter-spacing after the last letter */
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: inherit;
+  opacity: 0;
+  /* Leaving: gone at once. */
+  transition: opacity 100ms ease-out;
+}
+
+.ls__code--vi {
+  left: 2px;
+  right: 39px;
+}
+
+.ls__code--en {
+  left: 39px;
+  right: 2px;
+}
+
+/* Arriving: once the flag has left that half. */
+.ls__code[data-on='true'] {
+  opacity: 1;
+  transition: opacity 160ms ease-out 330ms;
+}
+
+/* The knob: the flag. English sits left, Vietnamese right. */
+.ls__knob {
+  position: absolute;
+  top: 5px;
+  left: 4px;
+  width: 35px;
+  height: 24px;
+  transition: transform var(--ls-slide);
+}
+
+.ls[data-lang='vi'] .ls__knob {
+  transform: translateX(var(--ls-travel));
+}
+
+.ls__squish {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: calc(var(--ls-radius) / 2);
+}
+
+/* Anchored at the trailing edge, so the flag is pushed, then catches up. */
+.ls__squish[data-dir='right'] {
+  transform-origin: left center;
+  animation: ls-squish-right 480ms ease-out;
+}
+
+.ls__squish[data-dir='left'] {
+  transform-origin: right center;
+  animation: ls-squish-left 480ms ease-out;
+}
+
+/* Two names with the same steps, so each press restarts the squish. */
+@keyframes ls-squish-right {
+  0% { transform: scale(1, 1); }
+  12% { transform: scale(0.86, 1.1); }
+  50% { transform: scale(1.14, 0.9); }
+  78% { transform: scale(0.95, 1.05); }
+  100% { transform: scale(1, 1); }
+}
+
+@keyframes ls-squish-left {
+  0% { transform: scale(1, 1); }
+  12% { transform: scale(0.86, 1.1); }
+  50% { transform: scale(1.14, 0.9); }
+  78% { transform: scale(0.95, 1.05); }
+  100% { transform: scale(1, 1); }
+}
+
+/* The two flags crossfade at about 140 ms: the new one fades in on top, the old one goes after it. */
+.ls__flag {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0s linear 200ms;
+}
+
+.ls__flag[data-on='true'] {
+  z-index: 1;
+  opacity: 1;
+  transition: opacity 120ms linear 80ms;
+}
+
+.ls__flag svg {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ls__knob,
+  .ls__code,
+  .ls__code[data-on='true'],
+  .ls__flag,
+  .ls__flag[data-on='true'] {
+    transition: none;
+  }
+  .ls__squish[data-dir] {
+    animation: none;
+  }
+}

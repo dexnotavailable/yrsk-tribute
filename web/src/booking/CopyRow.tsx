@@ -1,14 +1,15 @@
 /*
   One row of the receipt that a person may have to type into their banking
-  app: the label on the left, the value on the right, and a small text button
-  at the far right that copies it ("Chép", then "Đã chép").
+  app: the label on top, the value under it, and a small text button on the
+  panel's right edge that copies it ("Chép", then "Đã chép").
 
   - A value of null shows a dash and no button.
   - After a successful copy the button says "copied" for 1.5 s, and a polite
     live region says so too.
   - If the browser refuses, the button never claims success: the value is
     selected instead, so it can be copied by hand.
-  - Every row keeps the button's column, so all values end on one edge.
+  - Values start on the panel's left edge and buttons end on its right edge,
+    the same edges as the receipt's table above.
 */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useT } from '../i18n';

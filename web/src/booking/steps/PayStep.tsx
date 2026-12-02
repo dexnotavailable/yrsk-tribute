@@ -84,7 +84,7 @@ export function PayStep({ active }: StepProps) {
           <div className="pay-step__expired" role="status">
             <h3 className="pay-step__expired-title">{t('pay.expired.title')}</h3>
             <p className="pay-step__expired-body">{t('pay.expired.body', { email: EVENT.supportEmail })}</p>
-            <Button tone="paper" busy={busy === 'cancel'} onClick={() => void cancelOrder()}>
+            <Button tone="marker" busy={busy === 'cancel'} onClick={() => void cancelOrder()}>
               {t('pay.expired.again')}
             </Button>
           </div>

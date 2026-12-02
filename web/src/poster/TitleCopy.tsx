@@ -1,84 +1,57 @@
 /*
-  One copy of a pair of giant title rows. The poster draws every pair twice in
-  the same place: a back copy (behind the character) and a front copy (in
-  front of it). Each copy hides the letters that belong to the other layer
-  with `visibility: hidden`, so both copies keep identical metrics and the
-  letters line up exactly.
+  The masthead (direction of 2 Dec 2026, type treatment 2): "YORUSHIKA" in
+  heavy Inter capitals, "Tribute" in italic Newsreader tucked under its right
+  end, navy letters, sized in em of the name so it scales as one.
 
-  Every copy is hidden from screen readers; the poster has one real <h1>.
+  The character stands in front of the name, with only its U passing in front
+  of the character, and behind "Tribute". Three layers make that:
+    1. the name (behind),
+    2. the character,
+    3. the same name again in exactly the same place, every letter hidden
+       except the U, and "Tribute".
+  Both copies keep identical metrics (`visibility: hidden`), so the U lines up
+  exactly. Everything here is hidden from screen readers; the poster has one
+  real <h1>.
 
-  Letters of the upright pair carry their music bar. A hidden letter hides its
-  bar too, so a bar is covered by the character, or not, exactly like its letter.
+  The masthead and the character stay perfectly still: nothing follows the
+  mouse or the scroll. The arrival moves them once, from Poster.tsx.
 */
-import { useEffect, useRef } from 'react';
-import { BAR_RISE, registerBar } from './bars';
-import { TUCK, type GlyphTable } from './glyphs';
+import { EVENT } from '../data/event';
+import { Mascot } from './Mascot';
 
-/** Row height, em: the rows nearly touch. Must match --row in Poster.css. */
-export const ROW = 0.86;
+const [NAME, ACCENT] = EVENT.workingTitle;
+/** The one letter that passes in front of the character. */
+const FRONT = NAME.toLowerCase().indexOf('u');
 
-export type TitleRow = {
-  text: string;
-  /** Where the row starts along the diagonal, em. */
-  x: number;
-  /** Letters (index within the row) that pass in front of the character. */
-  front: readonly number[];
-};
-
-type Props = {
-  rows: readonly TitleRow[];
-  layer: 'back' | 'front';
-  glyphs: GlyphTable | null;
-  /** Bar index of the first letter; omit for a copy without bars. */
-  barFrom?: number;
-};
-
-function Bar({ index, char, glyphs }: { index: number; char: string; glyphs: GlyphTable }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const spot = glyphs.glyphs[char.toUpperCase()];
-  const height = TUCK + BAR_RISE;
-
-  useEffect(() => {
-    const element = ref.current;
-    if (!element || !spot) return;
-    return registerBar(index, element, TUCK / height);
-  }, [index, spot, height]);
-
-  if (!spot) return null;
-  // The inline box of the letter starts `ascent` above the baseline.
-  const style = {
-    left: `${spot.x}em`,
-    width: `${spot.w}em`,
-    height: `${height}em`,
-    top: `${glyphs.ascent - spot.base - height}em`,
-  };
-  return <span ref={ref} className="title__bar" style={style} />;
+function Name({ front }: { front: boolean }) {
+  return (
+    <div
+      className={`poster__line poster__name${front ? ' poster__name--front' : ''}`}
+      data-arrive="title"
+      aria-hidden="true"
+    >
+      {[...NAME].map((char, i) => (
+        <span key={i} data-front={i === FRONT ? 'true' : undefined}>
+          {char}
+        </span>
+      ))}
+    </div>
+  );
 }
 
-export function TitleCopy({ rows, layer, glyphs, barFrom }: Props) {
-  let index = barFrom ?? 0;
+export function TitleCopy() {
   return (
-    <div className={`title title--${layer}`} aria-hidden="true">
-      {rows.map((row, rowIndex) => {
-        const letters = [...row.text].map((char, i) => {
-          const barIndex = index;
-          index += 1;
-          const mine = row.front.includes(i) === (layer === 'front');
-          return (
-            <span key={i} className="title__glyph" data-hidden={mine ? undefined : 'true'}>
-              {char}
-              {glyphs && barFrom !== undefined ? <Bar index={barIndex} char={char} glyphs={glyphs} /> : null}
-            </span>
-          );
-        });
-        return (
-          <div key={rowIndex} className="title__row" style={{ left: `${row.x}em`, top: `${rowIndex * ROW}em` }}>
-            <span className="title__ink" data-arrive={layer}>
-              {letters}
-            </span>
-          </div>
-        );
-      })}
+    <div className="poster__comp">
+      <Name front={false} />
+      <div className="poster__mascot">
+        <div className="poster__mascot-arrive" data-arrive="mascot">
+          <Mascot />
+        </div>
+      </div>
+      <Name front />
+      <div className="poster__line poster__accent" data-arrive="title" aria-hidden="true">
+        {ACCENT}
+      </div>
     </div>
   );
 }

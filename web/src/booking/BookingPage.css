@@ -81,7 +81,11 @@
   will-change: transform;
 }
 
-.bk-panel > * {
+/* Each step fills the content width, centred, unless it asks for less (the
+   form, pay and done columns): zero specificity, so a step's own max-width wins.
+   The panel owns the gutters and the top space; steps add none of their own. */
+:where(.bk-panel) > * {
+  width: 100%;
   max-width: var(--content);
   margin-inline: auto;
 }

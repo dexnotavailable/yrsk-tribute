@@ -2,12 +2,13 @@
   1. Programme. A timetable: one straight, thin dotted line from the doors
   opening to the end of the show, with a stop for each set. A host set is a
   solid Ink disc with its number; a guest set is a hollow disc. Under each
-  host set, its songs as rows between hairlines.
+  host set, its songs as rows between hairlines; a song not announced yet is
+  a quiet "?" row.
 
-  Wide screens (1200px and up): the line runs left to right across all
-  twelve columns, the five stops evenly spaced on it.
-  Narrower: the line runs down the left; every stop's label and rows share
-  one left edge to the right of the line.
+  Vertical on every screen (Dex, 2 Dec 2026): the line runs down the left,
+  "doors" at its top and "ends" at its bottom; every stop's label and rows
+  share one left edge to the right of the line. From 900px the timeline sits
+  in columns 5-12 beside the heading, which holds its place as it scrolls by.
 
   Nothing here moves. The layout is all CSS (Programme.css).
 */

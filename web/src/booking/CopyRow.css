@@ -1,63 +1,56 @@
 /*
-  A copy row: label | value | copy button, on one baseline, a hairline above.
-  The button column has a fixed width in every row, so all values end on one edge.
+  A copy row: the label on top, the value under it on the panel's left edge,
+  and the copy button on the panel's right edge, centred on the two lines.
+  So the payment rows share both edges with the table above them: values
+  start where the labels start, and the buttons end where the prices end.
 */
 .copyrow {
   display: grid;
-  /* The label takes what the value leaves; the value breaks only between words. */
-  grid-template-columns: minmax(0, 1fr) auto 4.75em;
-  align-items: baseline;
-  column-gap: var(--s3);
-  min-height: 44px;
-  padding: var(--s1) 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'label action'
+    'value action';
+  align-items: center;
+  column-gap: var(--s4);
+  row-gap: 2px;
+  padding: var(--s3) 0;
   border-top: var(--line) solid var(--rule);
 }
 
 .copyrow__label {
-  align-self: center;
+  grid-area: label;
   font-weight: 500;
   font-size: var(--text-xs);
-  line-height: 1.4;
+  line-height: 20px;
   color: color-mix(in srgb, var(--ink) 65%, transparent);
 }
 
 .copyrow__value {
-  align-self: center;
+  grid-area: value;
   min-width: 0;
   font-weight: 500;
   font-size: var(--text-body);
   line-height: 1.4;
-  text-align: right;
   overflow-wrap: break-word;
   font-variant-numeric: tabular-nums;
 }
 
 .copyrow__action {
-  align-self: center;
+  grid-area: action;
   display: flex;
   justify-content: flex-end;
 }
 
-/* The transfer note: the one emphasised row. */
-.copyrow--important .copyrow__value {
-  font-weight: 650;
-  font-size: var(--text-lg);
-  letter-spacing: 0.01em;
-}
-
-/* Its label is long and the value large: the label takes its own line, the value and button sit under it. */
-.copyrow--important {
-  padding-top: var(--s3);
-}
-
+/* The transfer note: the one emphasised row. Its label in full Ink, the value a step larger. */
 .copyrow--important .copyrow__label {
-  grid-column: 1 / -1;
   color: var(--ink);
   font-weight: 600;
 }
 
 .copyrow--important .copyrow__value {
-  grid-column: 2;
+  font-weight: 600;
+  font-size: var(--text-lg);
+  letter-spacing: 0.01em;
 }
 
 /* "Chép" / "Đã chép": a small text button, 44 px tall to tap. */

@@ -1,11 +1,19 @@
 /*
-  The button: a flat, square block. No shadow, no tilt.
-  'marker' is the one main action on a screen: solid Ink on light grounds,
-  solid Paper on Night. 'paper' is the quiet one: a hairline frame.
-  Pressing it gives a little (a small scale), and it comes back.
+  The button (direction, 2 Dec 2026). Flat, square, no shadow, no tilt.
+
+  - 'marker' and 'ink' are the main action: a bare, heavy black block,
+    white Inter 800. On a dark ground (.on-dark) it inverts: white block, black text.
+  - 'paper' is the secondary action: a confident 2 px navy frame, navy Inter 600.
+    On a dark ground: a white frame and white text.
+
+  Pressing gives a little (scale .97, quick) and comes back. A busy button is
+  dimmed and ignores more presses (Button.tsx). A disabled one is a quiet
+  grey block, still square. A button never shrinks inside a flex row or column.
 */
 .btn {
-  display: inline-block;
+  display: inline-flex;
+  flex-shrink: 0;
+  max-width: 100%;
   text-decoration: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -14,12 +22,13 @@
 
 .btn__face {
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
   justify-content: center;
   gap: 0.5em;
   min-height: 52px;
   padding: 0 1.75em;
-  border: var(--line) solid var(--ink);
+  border: var(--line-strong) solid var(--ink);
   background: transparent;
   color: var(--ink);
   font-family: var(--font-plain);
@@ -27,24 +36,32 @@
   font-size: var(--text-body);
   line-height: 1.2;
   letter-spacing: 0.005em;
+  text-align: center;
   white-space: nowrap;
   transition:
     transform var(--t-release) var(--ease-out),
     background-color var(--t-fade) var(--ease-out),
-    color var(--t-fade) var(--ease-out);
+    border-color var(--t-fade) var(--ease-out),
+    color var(--t-fade) var(--ease-out),
+    opacity var(--t-fade) var(--ease-out);
 }
 
-/* The main action. */
+/* ---- The main action: the bare heavy black block ---- */
 .btn--marker .btn__face,
 .btn--ink .btn__face {
-  background: var(--ink);
-  color: var(--paper);
+  border: 0;
+  background: var(--black);
+  color: var(--cloud);
+  font-weight: 800;
+  letter-spacing: 0.015em;
 }
 
+/* ---- Sizes ---- */
 .btn--lg .btn__face {
-  min-height: 60px;
-  padding: 0 2.4em;
-  font-size: 1.125rem;
+  min-height: 64px;
+  min-width: 260px;
+  padding: 0 2.25em;
+  font-size: 1.3125rem; /* 21px */
 }
 
 .btn--sm .btn__face {
@@ -53,10 +70,11 @@
   font-size: var(--text-sm);
 }
 
+/* ---- Hover (pointer devices only) ---- */
 @media (hover: hover) {
   .btn--marker:hover .btn__face,
   .btn--ink:hover .btn__face {
-    background: color-mix(in srgb, var(--ink) 86%, var(--sky));
+    background: color-mix(in srgb, var(--black) 90%, var(--cloud)); /* #222 */
   }
 
   .btn--paper:hover .btn__face {
@@ -64,8 +82,8 @@
   }
 }
 
-.btn:active .btn__face,
-.btn[aria-busy='true'] .btn__face {
+/* ---- Press, busy, disabled ---- */
+.btn:active .btn__face {
   transform: scale(0.97);
   transition: transform var(--t-press) var(--ease-out);
 }
@@ -75,7 +93,8 @@
 }
 
 .btn[aria-busy='true'] .btn__face {
-  opacity: 0.72;
+  opacity: 0.55;
+  transform: none;
 }
 
 .btn:disabled {
@@ -84,27 +103,44 @@
 
 .btn:disabled .btn__face {
   border-color: transparent;
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
-  color: color-mix(in srgb, var(--ink) 46%, transparent);
+  background: color-mix(in srgb, var(--black) 8%, transparent);
+  color: color-mix(in srgb, var(--black) 40%, transparent);
   transform: none;
 }
 
-/* On the Night screen the main action turns light, and the quiet one gets a light frame. */
-.on-night .btn--marker .btn__face,
-.on-night .btn--ink .btn__face {
-  border-color: var(--paper);
-  background: var(--paper);
-  color: var(--ink);
+/* A disabled secondary keeps its shape as a quiet hairline-grey frame, not a block. */
+.btn--paper:disabled .btn__face {
+  border-color: var(--rule);
+  background: transparent;
+  color: color-mix(in srgb, var(--ink) 45%, transparent);
 }
 
-.on-night .btn--paper .btn__face {
-  border-color: var(--paper);
-  color: var(--paper);
+/* ---- On a dark ground (the end screen; .on-night is the header's and poster bar's name for it) ---- */
+:is(.on-dark, .on-night) .btn--marker .btn__face,
+:is(.on-dark, .on-night) .btn--ink .btn__face {
+  background: var(--cloud);
+  color: var(--black);
+}
+
+:is(.on-dark, .on-night) .btn--paper .btn__face {
+  border-color: var(--cloud);
+  color: var(--cloud);
 }
 
 @media (hover: hover) {
-  .on-night .btn--marker:hover .btn__face,
-  .on-night .btn--ink:hover .btn__face {
-    background: var(--cloud);
+  :is(.on-dark, .on-night) .btn--marker:hover .btn__face,
+  :is(.on-dark, .on-night) .btn--ink:hover .btn__face {
+    background: color-mix(in srgb, var(--cloud) 88%, var(--black));
   }
+
+  :is(.on-dark, .on-night) .btn--paper:hover .btn__face {
+    background: color-mix(in srgb, var(--cloud) 10%, transparent);
+  }
+}
+
+/* After the hovers, so a disabled button on dark stays quiet under the pointer. */
+:is(.on-dark, .on-night) .btn:disabled .btn__face {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--cloud) 14%, transparent);
+  color: color-mix(in srgb, var(--cloud) 45%, transparent);
 }

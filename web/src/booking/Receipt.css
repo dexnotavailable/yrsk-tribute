@@ -5,10 +5,10 @@
   Values: Inter 500/600, tabular figures, right-aligned.
 */
 .receipt {
-  --receipt-pad: var(--s4);
+  --receipt-pad: var(--s5); /* the booking panels' padding: 24 px on phones, 32 px wider */
   width: 100%;
   max-width: 480px;
-  padding: var(--s5) var(--receipt-pad);
+  padding: var(--receipt-pad);
   border: var(--line) solid var(--rule);
   background: var(--cloud);
   color: var(--ink);
@@ -17,7 +17,6 @@
 @media (min-width: 700px) {
   .receipt {
     --receipt-pad: var(--s6);
-    padding-block: var(--s6);
   }
 }
 
@@ -68,7 +67,8 @@
   line-height: 1.4;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word; /* a long name breaks between words, never inside one */
+  text-wrap: balance;
 }
 
 .slip__code-value {
@@ -79,8 +79,9 @@
 /* A ticket: seat and tier on the left, the price (or the holder) on the right. */
 .slip__ticket {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--s3);
+  column-gap: var(--s3);
   min-width: 0;
 }
 

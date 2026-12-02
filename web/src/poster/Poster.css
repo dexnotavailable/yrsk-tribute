@@ -1,182 +1,197 @@
 /*
-  The poster. Sizes are in em of the giant letters wherever they belong to
-  the composition, so the whole picture scales as one. The composition hangs
-  from one point (.poster__comp, the block's centre); everything else is
-  placed from there.
+  The poster (direction of 2 Dec 2026). The numbers come from the mock Dex
+  approved (public/placeholders/mock-poster.html, type 2, "wheat + moon,
+  toned"). Inside the frame everything is sized from the frame itself
+  (container units), so the picture keeps its composition at any shape.
+
+  Two shapes, by orientation, like the letterbox tokens in tokens.css:
+  - landscape (computers, sideways phones): black bars above and below a 2:1 frame;
+  - portrait (upright phones): no bars, the frame is the whole screen.
 */
+
+/* Where the page shows past its edges (the top area, over-scroll), it is black like the bars. */
+html:has(#poster) {
+  background: var(--black);
+}
+
+/* index.html pins the body to one screen; let Paper cover the whole page so only the edges show black. */
+html:has(#poster) body {
+  height: auto;
+}
+
 .poster {
-  --row: 0.86em; /* must match ROW in TitleCopy.tsx */
   position: relative;
-  background: var(--sky);
+  height: 100dvh;
+  background: var(--black);
   color: var(--ink);
   overflow: clip;
 }
 
 /* Hidden from the very first paint until the arrival reaches each piece. */
-.poster[data-stage='waiting'] [data-arrive] {
+.poster[data-stage='waiting'] [data-arrive]:not([data-arrive='sky']) {
   opacity: 0;
 }
 
-/* ---------- The composition (both sizes) ---------- */
-
-.poster__field {
-  position: relative;
+.poster__frame {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--lb-bar);
+  height: var(--lb-frame);
+  overflow: hidden;
+  background: var(--sky); /* what shows if the picture is missing */
+  container-type: size;
 }
 
+/* ---------- The background picture: framed, toned, swaying by itself ---------- */
+
+.poster__sky-arrive {
+  position: absolute;
+  inset: 0;
+}
+
+.poster__sky {
+  position: absolute;
+  inset: -6%;
+  background-repeat: no-repeat;
+  background-size: 114% auto;
+  background-position: 0% 16%;
+  filter: brightness(1.06) contrast(0.9) saturate(0.9);
+  opacity: 0;
+  transition: opacity 0.8s var(--ease-out);
+  animation: poster-sway 34s ease-in-out infinite;
+}
+
+.poster[data-picture='ready'] .poster__sky {
+  opacity: 1;
+}
+
+.poster[data-picture='missing'] .poster__sky {
+  display: none;
+}
+
+.poster[data-sway='paused'] .poster__sky {
+  animation-play-state: paused;
+}
+
+/* The colour layer that tones the picture to the site's sky, and a faint paper layer. */
+.poster__sky::after,
+.poster__sky::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.poster__sky::after {
+  background: #8eafd2; /* = --sky, the mock's exact colour layer */
+  mix-blend-mode: color;
+  opacity: 0.45;
+}
+
+.poster__sky::before {
+  background: var(--paper);
+  opacity: 0.1;
+}
+
+@keyframes poster-sway {
+  0%,
+  100% {
+    transform: scale(1.06) translate(0, 0);
+  }
+  25% {
+    transform: scale(1.07) translate(-1.4%, -0.5%);
+  }
+  50% {
+    transform: scale(1.08) translate(-0.2%, -1%);
+  }
+  75% {
+    transform: scale(1.07) translate(1.3%, -0.4%);
+  }
+}
+
+.poster__ph {
+  z-index: 4;
+}
+
+/* ---------- The column: masthead, logo, room, date line, button ---------- */
+
+.poster__col {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5cqh var(--gutter) 5.5cqh;
+}
+
+.poster__col > * {
+  flex-shrink: 0;
+}
+
+/* The masthead. Its size is the one thing that gives when room runs short. */
 .poster__comp {
-  position: absolute;
-  left: var(--ax);
-  top: var(--ay);
-  width: 0;
-  height: 0;
-}
-
-.poster__layer {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-
-/* The block of rows, turned -45 degrees about its centre (inline transform). */
-.poster__block,
-.poster__turned {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 0;
-  height: 0;
-  transform-origin: 0 0;
-}
-
-.poster__turned {
-  transform: rotate(180deg);
-}
-
-.title {
-  font-family: var(--font-loud);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: -0.03em;
-  color: var(--cloud);
+  position: relative;
+  display: grid;
+  justify-items: center;
+  margin-top: auto;
+  font-size: min(12.5cqw, 17cqh, calc((100cqh - 230px) / 3));
   user-select: none;
 }
 
-.title__row {
-  position: absolute;
-  height: var(--row);
-  line-height: 0.86;
+.poster__line {
+  grid-column: 1;
+  position: relative;
+  color: var(--ink);
   white-space: nowrap;
 }
 
-.title__ink {
-  display: inline-block;
+.poster__name {
+  grid-row: 1;
+  z-index: 1;
+  margin-top: 1.15em; /* room for the character's head above the name */
+  font-family: var(--font-loud);
+  font-weight: 800;
+  text-transform: uppercase;
+  line-height: 0.8;
+  letter-spacing: -0.045em;
 }
 
-.title__glyph {
-  position: relative;
+/* The same name again, in front of the character: only the U shows. */
+.poster__name--front {
+  z-index: 3;
 }
 
-.title__glyph[data-hidden='true'] {
+.poster__name--front span {
   visibility: hidden;
 }
 
-/* A music bar: Cloud white, as wide as the letter's stem, growing out of its flat top. */
-.title__bar {
-  position: absolute;
-  background: var(--cloud);
-  transform: scaleY(0);
-  transform-origin: 50% 100%;
-  will-change: transform;
+.poster__name--front span[data-front] {
+  visibility: visible;
 }
 
-/* The two lines in Ink on the same diagonal: above the block at its start, below it at its end. */
-.poster__kicker,
-.poster__band {
-  position: absolute;
-  width: 0;
-  height: 0;
-}
-
-.poster__kicker {
-  left: var(--kicker-x);
-  top: -0.1em;
-}
-
-.poster__band {
-  left: var(--band-x);
-  top: calc(4 * var(--row) + 0.1em);
-}
-
-.poster__kicker span,
-.poster__band span {
-  position: absolute;
-  left: 0;
-  display: block;
-  width: max-content;
-  max-width: 1px; /* one word per line: "Yorushika / Tribute", "kodomare / band" */
-  font-family: var(--font-loud);
-  font-weight: 600;
-  font-size: 0.4em;
-  line-height: 0.98;
-  letter-spacing: -0.025em;
-  color: var(--ink);
-  white-space: normal;
-  overflow-wrap: normal;
-}
-
-.poster__kicker span {
-  bottom: 0;
-}
-
-.poster__band span {
-  top: 0;
-}
-
-/* Tiny quiet lines, turned the other way (+45 degrees on the page), near the top right.
-   The holder is placed in em of the giant letters; the lines inside have their own size. */
-.poster__notes-at {
-  position: absolute;
-  left: var(--notes-x);
-  top: var(--notes-y);
-  width: 0;
-  height: 0;
-}
-
-.poster__notes {
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: flex;
-  align-items: flex-start;
-  gap: var(--s5);
+.poster__accent {
+  grid-row: 2;
+  z-index: 3;
+  justify-self: end;
+  margin: -0.12em 0.1em 0 0;
   font-family: var(--font-soft);
+  font-style: italic;
   font-weight: 400;
-  font-size: var(--text-sm);
-  line-height: 1.3;
-  color: var(--ink);
-  white-space: nowrap;
-  transform: rotate(90deg) translateY(-100%);
-  transform-origin: 0 0;
+  font-size: 0.74em;
+  line-height: 0.9;
+  letter-spacing: -0.01em;
 }
 
-.poster__note {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-}
-
-/* ---------- The character ---------- */
-
+/* The character, between the two copies of the name. */
 .poster__mascot {
   position: absolute;
-  left: 0;
-  top: 0;
-  height: calc(var(--mrows, 2.5) * var(--row));
-  aspect-ratio: 796.3 / 1024;
-  transform: translate(calc(-50% + var(--mdx)), calc(-50% + var(--mdy)));
+  z-index: 2;
+  left: 50%;
+  bottom: 0.42em;
+  height: 2.15em;
+  aspect-ratio: 796.3 / 1024; /* the drawing's viewBox, so the stand-in keeps the same box */
+  transform: translateX(-45%);
 }
 
 .poster__mascot-arrive,
@@ -191,7 +206,6 @@
 .mascot__drawing svg {
   display: block;
   max-width: none;
-  overflow: visible;
 }
 
 /* No drawing on this machine: a plain outline holds the place. */
@@ -202,171 +216,158 @@
   background: var(--cloud);
 }
 
-/* ---------- Under the composition ---------- */
-
-.poster__actions {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--s2);
+/*
+  The Kodomare logo, original colours. Sized to match the mock's ink: the mock's
+  file has 9.6% empty margin top and bottom, ours is fitted to the ink
+  (8cqh in the mock = 6.5cqh of ink here; its 3.4cqh gap + margin = 4.2cqh).
+*/
+.poster__logo {
+  margin-top: 4.2cqh;
+  line-height: 0;
 }
 
-.poster__buttons {
+.poster__logo-mark {
+  display: block;
+  height: min(6.5cqh, 5.7cqw);
+  width: auto;
+}
+
+.poster__when {
+  margin: auto 0 0;
+  padding-top: 2cqh;
+  font-family: var(--font-plain);
+  font-size: clamp(15px, 2.4cqh, 19px);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.005em;
+  text-align: center;
+  color: var(--ink);
+}
+
+.poster__cta {
+  margin-top: 14px;
+}
+
+/* Quiet text links under the button: "Xem vé" for ticket owners, and "Xem chương trình" on upright phones. */
+.poster__links {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   justify-content: center;
-  gap: var(--s4);
+  column-gap: var(--s4);
+  margin-top: 4px;
 }
 
-.poster__button {
-  display: inline-block;
-}
-
-.poster__programme {
+.poster__link {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
+  min-height: 36px;
   padding: 0 var(--s2);
   font-family: var(--font-plain);
-  font-weight: 500;
   font-size: var(--text-sm);
+  font-weight: 500;
   color: var(--ink);
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.3em;
+  white-space: nowrap;
 }
 
 @media (hover: hover) {
-  .poster__programme:hover {
+  .poster__link:hover {
     text-decoration-thickness: 2px;
   }
 }
 
-/* ---------- Wide screens: cinema ---------- */
-
-.poster--wide {
-  --fh: calc(100svh - 2 * var(--bar));
-  height: 100svh;
-  min-height: 560px;
-  padding: var(--bar) 0;
-}
-
-.poster--wide .poster__frame {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-}
-
-.poster--wide .poster__field {
-  flex: 1;
-  font-size: min(7vw, calc(var(--fh) * 0.132));
-  --ax: 50%;
-  --ay: 49%; /* a little above centre, so the turned "G" stays clear of the booking button */
-  --mrows: 3; /* on a wide frame the character can stand a little taller */
-  --mdx: 0.32em;
-  --mdy: 0.02em;
-  --kicker-x: 0.06em;
-  --band-x: 2.5em;
-  --notes-x: 4.7em;
-  --notes-y: 0.42em;
-}
-
-.poster--wide .poster__actions {
-  padding: 0 var(--gutter) var(--s6);
-}
-
-/* The bottom cinema bar: date and time left, venue right. */
+/* Computers and sideways phones: "Xem chương trình" sits centred in the empty bottom bar, light on black. */
 .poster__bottom {
   position: absolute;
-  z-index: 2;
   left: 0;
   right: 0;
   bottom: 0;
-  height: var(--bar);
-}
-
-.poster__bottom-bar {
-  height: 100%;
+  height: var(--lb-bar);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--s5);
-  padding: 0 var(--gutter);
-  background: var(--night);
-  color: var(--paper);
-  font-family: var(--font-plain);
-  font-size: var(--text-sm);
-  font-weight: 500;
+  justify-content: center;
 }
 
-/* ---------- Phones: the screen is the poster ---------- */
-
-.poster--phone {
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  padding-top: var(--header-h, 56px);
+.poster__programme--bar {
+  color: var(--cloud);
 }
 
-.poster--phone .poster__frame {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
+.poster__programme--column {
+  display: none;
 }
 
-.poster--phone .poster__field {
-  flex: none;
-  font-size: min(21vw, calc((100svh - 56px - 170px) / 6.3));
-  height: 6.3em;
-  --ax: calc(var(--gutter) + 2.72em);
-  --ay: 3.15em;
-  --mdx: 0.32em;
-  --mdy: 0.02em;
-  --kicker-x: 1.1em;
-  --band-x: 0.2em;
-  /* No room at the top right of a phone: the lines go to the lower left, where the
-     reference keeps its other small text. */
-  --notes-x: calc(-0.22em - 68px); /* the lines stack 68 px deep and end clear of the turned G */
-  --notes-y: 1.95em;
-}
-
-.poster--phone .poster__notes {
-  flex-direction: column;
-  gap: var(--s2);
-}
-
-.poster--phone .poster__actions {
-  margin-top: auto;
-  /* The bottom step clears the preview tab in the corner. */
-  padding: var(--s5) var(--gutter) var(--s8);
-  align-items: stretch;
-}
-
-.poster--phone .poster__buttons {
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--s3);
-}
-
-.poster--phone .poster__button,
-.poster--phone .poster__button .btn {
-  display: block;
-}
-
-.poster--phone .poster__programme {
-  align-self: center;
-}
-
-/* Tablets in portrait still get the phone poster, centred, with a button a hand can cover. */
-@media (min-width: 600px) and (max-width: 899.98px) {
-  .poster--phone .poster__field {
-    font-size: min(15vw, calc((100svh - 56px - 170px) / 6.3));
-    --ax: 50%;
+/* Short frames (sideways phones). */
+@media (max-height: 500px) {
+  .poster__logo {
+    margin-top: 2.7cqh;
   }
-  .poster--phone .poster__actions {
+  .poster__logo-mark {
+    height: 5.7cqh;
+  }
+}
+
+/* ---------- Upright phones: the frame is the whole screen ---------- */
+
+@media (orientation: portrait) {
+  .poster__sky {
+    background-size: cover;
+    background-position: 47% center; /* the moon above the title, the figure off to the side */
+  }
+
+  .poster__col {
+    /* Room for the header at the top; at the bottom, clear of the preview tab in the corner. */
+    padding: calc(64px + env(safe-area-inset-top)) var(--gutter) max(40px, env(safe-area-inset-bottom));
+  }
+
+  .poster__comp {
+    font-size: min(15.5cqw, calc((100cqh - 330px) / 4));
+  }
+
+  .poster__name {
+    margin-top: 2.5em;
+  }
+
+  .poster__mascot {
+    height: 3.45em;
+    bottom: 0.36em;
+  }
+
+  /* The mock's 56cqw box is 52cqw of ink. */
+  .poster__logo {
+    margin-top: calc(3.4cqh + 2cqw);
+  }
+
+  .poster__logo-mark {
+    width: 52cqw;
+    height: auto;
+  }
+
+  /* The button spans the column (capped on portrait tablets); its look is Button's own. */
+  .poster__cta {
     align-self: center;
-    width: min(100%, 26rem);
+    width: 100%;
+    max-width: 28rem;
+  }
+
+  .poster__cta .btn {
+    display: block;
+  }
+
+  .poster__bottom {
+    display: none;
+  }
+
+  .poster__programme--column {
+    display: inline-flex;
+  }
+}
+
+/* Less motion: the picture stands still. */
+@media (prefers-reduced-motion: reduce) {
+  .poster__sky {
+    animation: none;
+    transition: none;
   }
 }

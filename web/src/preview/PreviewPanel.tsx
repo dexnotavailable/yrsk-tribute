@@ -1,13 +1,25 @@
 /*
   PREVIEW ONLY. A small tab in the corner for the team: replay the opening,
-  pretend to be logged in, flip the guest cards, fill the seats bar.
+  pretend to be logged in, flip the guest cards, fill the seats bar, and try
+  the art variants (the language switch's corners and look).
   In English, like the staff screens. Removed at go-live.
 */
 import { useState } from 'react';
 import { forgetOpening } from '../state/prefs';
 import { setPreviewSession, useSession } from '../state/session';
-import { setPreview, usePreview } from './previewState';
+import { setPreview, usePreview, type SwitchCorners, type SwitchLook } from './previewState';
 import './PreviewPanel.css';
+
+const CORNERS: [SwitchCorners, string][] = [
+  ['square', 'Square'],
+  ['rounded', 'Rounded (4 px)'],
+];
+
+const LOOKS: [SwitchLook, string][] = [
+  ['auto', 'Framed on white, solid on dark'],
+  ['framed', 'Framed everywhere'],
+  ['solid', 'Solid everywhere'],
+];
 
 export function PreviewPanel() {
   const [open, setOpen] = useState(false);
@@ -66,6 +78,35 @@ export function PreviewPanel() {
               onChange={(event) => setPreview({ hallFillSample: Number(event.target.value) / 100 })}
             />
           </label>
+          <fieldset className="preview__group">
+            <legend>Art: language switch</legend>
+            <div className="preview__choices" role="radiogroup" aria-label="Corners">
+              {CORNERS.map(([value, name]) => (
+                <label key={value} className="preview__check">
+                  <input
+                    type="radio"
+                    name="ls-corners"
+                    checked={preview.switchCorners === value}
+                    onChange={() => setPreview({ switchCorners: value })}
+                  />
+                  {name}
+                </label>
+              ))}
+            </div>
+            <div className="preview__choices preview__choices--stack" role="radiogroup" aria-label="Look">
+              {LOOKS.map(([value, name]) => (
+                <label key={value} className="preview__check">
+                  <input
+                    type="radio"
+                    name="ls-look"
+                    checked={preview.switchLook === value}
+                    onChange={() => setPreview({ switchLook: value })}
+                  />
+                  {name}
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </div>
       ) : null}
     </aside>

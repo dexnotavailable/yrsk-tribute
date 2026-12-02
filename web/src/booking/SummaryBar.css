@@ -142,8 +142,10 @@
   flex: none;
 }
 
+/* Phones: the heavy black block, one size down, so the total keeps its room beside it. */
 .summary .btn--lg .btn__face {
   min-height: 52px;
+  min-width: 0;
   padding: 0 var(--s6);
   font-size: var(--text-body);
 }
@@ -173,14 +175,30 @@
     font-size: 1.75rem;
   }
 
+  /* Wide: the full main action (64 px, 21 px), like everywhere else. */
   .summary .btn--lg .btn__face {
-    min-height: 56px;
-    padding: 0 var(--s7);
+    min-height: 64px;
+    min-width: 240px;
+    padding: 0 2.25em;
+    font-size: 1.3125rem;
+  }
+
+  /* Many seats: the chips wrap onto a second line instead of hiding off the edge. */
+  .summary__chosen {
+    flex-wrap: wrap;
+    overflow: visible;
+    row-gap: var(--s2);
+  }
+
+  /* Seats and tiers flow as one run of chips, so ten seats take two lines, not three. */
+  .summary__row {
+    display: contents;
   }
 }
 
-/* Narrowest phones: "back" moves up beside the chips so the total and the button keep their room. */
-@media (max-width: 379.98px) {
+/* Phones: "back" moves up beside the chips so the total and the button keep their room
+   (with ten tickets the total is "1.750.000đ" and would run into "back" otherwise). */
+@media (max-width: 559.98px) {
   .summary__inner {
     grid-template-areas:
       'chosen back'

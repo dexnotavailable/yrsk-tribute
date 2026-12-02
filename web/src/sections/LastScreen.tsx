@@ -1,7 +1,7 @@
 /*
-  5. The last screen. The page ends at night, on the same grid as the
-  sections above: the date, time and place, the booking button, and the
-  support address. Nothing else.
+  5. The last screen. The page ends in black, like end credits, on the same
+  grid as the sections above: the date, time and place, the booking button
+  (inverted: white), and the support address. Nothing else.
 */
 import { formatShowDate, useLang, useT } from '../i18n';
 import { EVENT, ROUTES } from '../data/event';
@@ -13,7 +13,7 @@ export function LastScreen() {
   const t = useT();
   const lang = useLang();
   return (
-    <section id="cuoi-trang" className="sec last on-night">
+    <section id="cuoi-trang" className="sec last on-dark">
       <div className="sec__inner">
         <div className="last__inner">
           <p className="last__when soft">

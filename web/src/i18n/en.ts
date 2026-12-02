@@ -12,6 +12,7 @@ export const en: Record<MessageKey, string> = {
   'opening.lang': 'Language',
   'opening.lang.en': 'English',
   'opening.lang.vi': 'Tiếng Việt',
+  'lang.switch': 'Ngôn ngữ / Language', // fixed, the same in both languages
   'opening.music': 'Music',
   'opening.music.on': 'Music is on',
   'opening.music.off': 'Music is off',

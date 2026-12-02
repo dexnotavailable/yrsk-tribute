@@ -1,9 +1,7 @@
-/* The pay step: one 480 px column, centred in the content width; everything starts on the panel's left edge. */
+/* The pay step: one 480 px column, centred in the content width (under the path); everything starts on the panel's left edge. */
 .pay-step {
-  width: 100%;
-  max-width: calc(480px + 2 * var(--gutter));
-  margin-inline: auto;
-  padding: var(--s5) var(--gutter) var(--s9);
+  max-width: 480px;
+  padding-bottom: var(--s9);
 }
 
 /* ---- The QR ---- */

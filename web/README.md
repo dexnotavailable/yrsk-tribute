@@ -130,24 +130,27 @@ Kept from the first round: the osu! timing for the bars, the iPhone switch's kno
 
 What makes motion feel cheap, and is avoided here: everything fading in as you scroll, things popping out of nothing, hover effects on everything, the same pulse on every beat, animations you have to sit through.
 
-## The look: theme 3
+## The direction (2 Dec 2026)
 
-Dex looked at the first build on 1 Dec 2026 and turned it down. His words:
+Worked out with Dex screen by screen, after he turned down the first, sticker-style build ("way too AI templated", "too wonky", "not tranquil enough for a tribute"). Every screen follows these. When a choice is unclear, these decide it.
 
-1. "keep it clean and straight, no shadow for buttons, keep stuff aligned and nice looking, right now this is wayyyy too ai templated"
-2. "make the font less playful where it matters, something clean and trustable, especially for the opening, switch it over to the font in the ref, and that creative placement too"
-3. "the theme right now is wayy too wonky, does not make for something that would sell for a premium and definitely does not feel tranquil enough for a tribute"
+**A quiet, cinematic tribute that sells with confidence.**
 
-So the paper-sticker kit of `docs/design.md` version 2 is gone: no hard shadows, no tilted or "hand-cut" pieces, no tags on strings, no thumping stamp, no bounce. What replaced it, all in `src/styles/tokens.css` and `src/motion/springs.ts`:
+1. **Space and focus first.** One thing to look at per screen, with room around it. Layouts change shape between computer, upright phone and sideways phone instead of only shrinking. Nothing is squished or clipped at any size.
+2. **Reading order is the hierarchy.** Title, then band, then date and place, then the action, top to bottom on one centred line. The brand is read, never tucked in a corner. Utility controls (language, sound, log in) live in corners, never the middle.
+3. **Neutral, with colour that means something.** Black, white and navy carry the page. Colour appears where it says something: the flags, the logo's plum and brick, the artwork. Black (`--black`) is the cinema bars, the main button and the dark end screen, like end credits.
+4. **Solid, minimal objects.** Flat, no shadows, no tilts. A control gets a confident outline only when it needs to feel contained (the language switch). The thing itself is the control: the flag is the switch's knob, the speaker is the sound button. Labels sit inside controls, not around them.
+5. **Type.** Inter for everything functional, with real weight where it sells: action buttons at 800. One italic serif accent (Newsreader) where emotion belongs, such as *Tribute* in the title; used rarely. Brand marks always come from the original files, never a font.
+6. **Motion is cute but quiet.** Small squishes and pops on things you touch; arrivals slow enough to be seen. Nothing follows the mouse. Ambient motion is slow and automatic. The title and the main subject stay still.
+7. **Less on screen.** One subtitle, a bare button, no stacked labels, no outline tricks tinted to match a background. Placeholder marks only where the rules require them.
 
-- **Flat and straight.** Square corners, 1 px hairlines, nothing tilted. The one exception is the poster title, which copies the reference.
-- **One grid.** Every section shares a 12-column grid inside a 1120 px frame: headings in columns 1 to 4, content in 5 to 12.
-- **Type: Inter** for everything that must be trusted (title, buttons, prices, forms), **Newsreader** for quiet lines and headings, **Shippori Mincho B1** for Japanese titles. Inter is the free typeface closest to the one on the "One Planet" poster and has full Vietnamese accents. Bricolage Grotesque, Be Vietnam Pro and Shantell Sans are dropped.
-- **Quiet colour.** Sky `#8EAFD2`, Haze `#DBE6F1`, Paper `#F6F5F1`, Ink `#14224A`, Night `#0B1437`. The main button is solid Ink (Paper on Night). Marker is softened to `#F0DC82` and means "yours" only: your seats, your count.
-- **The poster follows the reference's placement:** the title in capitals at 45 degrees, the word pair repeated upside down beside it like a playing card, the character standing in the middle, "Yorushika Tribute" and "kodomare band" along the diagonal, the date and doors time in small serif lines running the other way.
-- **Calm motion.** Fades, short rises and glides; springs that barely overshoot. Still interruptible, and nothing moves for visitors who asked for less motion.
+### What was decided on each screen
 
-My reading, not confirmed by Dex: "the ref" is the One Planet poster (`art/refs/7.jpg`), and "the opening" means the poster top for the creative placement. The white logo screen kept its centred layout, in the new typeface.
+- **Opening.** White screen; the original logo letters pop up one by one with a small bounce, slowly enough to be seen; then the language switch with "Ngôn ngữ / Language" above it; then "Bấm để tiếp tục". The sound button sits top-right from the start and starts on.
+- **The language switch.** One box, 80 × 34, square corners, 2 px navy frame on white (solid white with no frame on dark or colour). The knob is the flag of the chosen language; on a click it slides across with a small squish, turns into the other flag on the way, and the code (VN or EN) appears where it left: Vietnamese reads "VN" then the flag, English reads the flag then "EN". A rounded version and the solid and outlined versions live in the preview's art panel.
+- **The sound button.** The speaker itself, no box, in a 44 px tap area. On: two sound waves that pulse gently with the music. Off: the waves fold away and a small × appears.
+- **Poster.** Computers and sideways phones: a letterbox; the frame keeps a 2:1 shape and black fills the rest top and bottom. Upright phones: full screen, no bars. "Đăng nhập" top-left, language and sound top-right. The masthead: **YORUSHIKA** in heavy Inter capitals with *Tribute* in italic Newsreader tucked under its right end, navy letters; the character stands in front of the name with only its U passing in front of it, and behind *Tribute*. The Kodomare logo, readable, right under the title. "Chủ nhật, 11 tháng 4 — Rạp Đại Nam" right above a bare, heavy black "Đặt vé" that never shrinks. The background sways slowly by itself.
+- **Not now:** the music bars on the title letters (Dex wants to find their place first), anything following the mouse, a white fade over the background. The background pictures tried (wheat and moon toned to the site, flower field, water plane) are references; the toned wheat and moon stands in until the team's own art.
 
 ## Design calls made in this lane
 

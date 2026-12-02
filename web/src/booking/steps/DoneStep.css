@@ -1,9 +1,7 @@
 /* The done step: the same 480 px column as the pay step; everything starts on the panel's left edge. */
 .done-step {
-  width: 100%;
-  max-width: calc(480px + 2 * var(--gutter));
-  margin-inline: auto;
-  padding: var(--s5) var(--gutter) var(--s9);
+  max-width: 480px;
+  padding-bottom: var(--s9);
 }
 
 /* The heading and the paid mark share the first line's baseline. */
@@ -20,6 +18,14 @@
 
 .done-step__lines .slip__value {
   font-size: var(--text-sm);
+}
+
+/* Phones: the seat over its tier, so a long holder name ("Nguyễn Thị Hồng Ánh")
+   keeps to one line and every ticket row is the same height. */
+@media (max-width: 699px) {
+  .done-step__lines .slip__ticket {
+    flex-direction: column;
+  }
 }
 
 /* The main and the quiet action, the same height, on the panel's left edge. */

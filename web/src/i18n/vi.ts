@@ -13,6 +13,7 @@ export const vi = {
   'opening.lang': 'Ngôn ngữ',
   'opening.lang.en': 'English',
   'opening.lang.vi': 'Tiếng Việt',
+  'lang.switch': 'Ngôn ngữ / Language', // fixed, the same in both languages: above the switch and as its spoken name
   'opening.music': 'Nhạc',
   'opening.music.on': 'Nhạc đang bật',
   'opening.music.off': 'Nhạc đang tắt',

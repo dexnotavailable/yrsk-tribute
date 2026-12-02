@@ -3,13 +3,14 @@
   supplied (a placeholder; the team's artist draws the real one).
 
   The drawing is fetched as text and inlined, once, so its parts can be
-  reached: #sticker (the cut-out ground), #body, and line frames #line-a,
-  #line-b, #line-c. Theme 3: the line stands still, so only the first frame
-  is shown. No colour fringe, no shadow.
+  reached: #sticker (the cut-out ground, kept: it is what separates the
+  character from the navy letters), #body, and line frames #line-a, #line-b,
+  #line-c. The line stands still, so only the first frame is shown. No colour
+  fringe, no shadow, no boiling.
 
   The placeholder files are not in git. Without the file, a plain outline
-  stands in the same place. The preview tab at the bottom left already says
-  the art is a placeholder, so nothing on the poster repeats it.
+  stands in the same place, and the box keeps the drawing's shape, so the
+  masthead does not move.
 */
 import { useEffect, useRef, useState } from 'react';
 

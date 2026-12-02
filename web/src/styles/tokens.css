@@ -19,7 +19,8 @@
   --ink: #14224a; /* all text, all lines, the main button */
   --deep-sky: #35598f; /* headings and links on Paper */
   --marker: #f0dc82; /* "yours": chosen seats, your count. Soft afternoon yellow */
-  --night: #0b1437; /* cinema bars, the last screen */
+  --night: #0b1437; /* deep navy, kept for quiet panels on dark */
+  --black: #0a0a0a; /* cinema bars, the main action button, the dark end screen (direction, 2 Dec 2026) */
   --leaf: #2f7d5b; /* the paid stamp only */
   --coral: #c2503a; /* errors and time nearly out only */
   /* Hairlines that divide without shouting. */
@@ -85,8 +86,17 @@
   --cut: 0px;
   --cut-alt: 0px;
 
-  /* Cinema bars on wide screens */
+  /* Cinema bars. The header on ordinary pages is this tall. */
   --bar: clamp(56px, 9vh, 84px);
+  /*
+    The letterbox on the poster (computers and sideways phones): the frame keeps
+    one shape and black fills everything above and below it, on any screen.
+    Upright phones have no bars: the poster is full screen (see the media query below).
+  */
+  --lb-ratio: 2;
+  --lb-minbar: 48px;
+  --lb-frame: min(calc(100dvh - 2 * var(--lb-minbar)), calc(100vw / var(--lb-ratio)));
+  --lb-bar: calc((100dvh - var(--lb-frame)) / 2);
 
   /* Timing for CSS-only movement. Springs live in src/motion/springs.ts. */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -100,4 +110,17 @@
   --z-header: 30;
   --z-opening: 80;
   --z-preview: 70;
+}
+
+@media (orientation: portrait) {
+  :root {
+    --lb-frame: 100dvh;
+    --lb-bar: 0px;
+  }
+}
+
+@media (max-height: 500px) {
+  :root {
+    --lb-minbar: 36px;
+  }
 }

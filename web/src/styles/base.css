@@ -74,8 +74,9 @@ a {
   outline-offset: 3px;
 }
 
-.on-night :focus-visible,
-.on-night:focus-visible {
+/* On a dark ground. .on-dark is the end screen; .on-night is the header's and poster bar's name for the same thing. */
+:is(.on-dark, .on-night) :focus-visible,
+:is(.on-dark, .on-night):focus-visible {
   outline-color: var(--marker);
 }
 
@@ -127,7 +128,7 @@ a {
 /* Text that is still waiting for a person on the team to write it. */
 .copy-needed {
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  font-size: 0.82em;
+  font-size: max(0.82em, var(--text-xs)); /* never under 14px, even inside small text */
   background: var(--marker);
   color: var(--ink);
   padding: 0.1em 0.4em;

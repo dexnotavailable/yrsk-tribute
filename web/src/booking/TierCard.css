@@ -8,7 +8,7 @@
   display: grid;
   grid-template-rows: auto auto auto 1fr auto;
   row-gap: var(--s3);
-  padding: var(--s4);
+  padding: var(--s5); /* the booking panels' padding: 24 px on phones, 32 px on wide screens */
   border: var(--line) solid var(--rule);
   background: var(--cloud);
   color: var(--ink);
@@ -125,7 +125,7 @@
   transition: transform 600ms var(--ease-out);
 }
 
-/* ---- The counter: minus, number, plus, joined in one row ---- */
+/* ---- The counter: minus, number, plus, joined in one row, in a confident 2 px navy frame ---- */
 .tiercard__foot {
   min-height: 44px;
 }
@@ -141,7 +141,7 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border: var(--line) solid var(--ink);
+  border: var(--line-strong) solid var(--ink);
 }
 
 .tiercard__step {
@@ -152,7 +152,7 @@
 
 /* The number shares its frame lines with the buttons beside it. */
 .tiercard__count {
-  margin-inline: calc(-1 * var(--line));
+  margin-inline: calc(-1 * var(--line-strong));
   font-weight: 600;
   font-size: var(--text-body);
   line-height: 1;
@@ -252,7 +252,7 @@
     grid-row: span 5;
     grid-template-rows: subgrid;
     row-gap: var(--s4);
-    padding: var(--s6) var(--s5) var(--s5);
+    padding: var(--s6);
   }
 
   .tiercard__price {

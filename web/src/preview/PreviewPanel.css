@@ -58,6 +58,34 @@
   align-items: center;
 }
 
+.preview__group {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 8px 0 0;
+  border: 0;
+  border-top: var(--line) solid var(--rule);
+}
+
+.preview__group legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.preview__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.preview__choices--stack {
+  flex-direction: column;
+}
+
+.preview__choices input {
+  accent-color: var(--ink);
+}
+
 .preview__range {
   display: grid;
   gap: 4px;

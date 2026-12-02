@@ -1,197 +1,108 @@
 /*
-  The poster at the top of the main page (docs/design.md, "The top of the page").
+  The poster at the top of the main page, as Dex approved it on 2 Dec 2026
+  (web/README.md, "The direction"; the scratch mock is
+  public/placeholders/mock-poster.html, type 2, "wheat + moon, toned").
 
-  It copies the composition of the "One Planet" reference poster:
-  - The working title in giant Inter capitals, the whole block turned -45
-    degrees so it reads upward to the right. The word pair is set once the
-    right way up ("WORKING" over "TITLE") and once more turned 180 degrees
-    beside it, so the block is point-symmetric, like a playing card: four rows,
-    the lower two upside down, stepped sideways against each other.
-  - The character stands upright at the centre, where the two pairs meet.
-    Three layers make it stand inside the word: the back letters, the
-    character, the front letters (the few that cross its limbs).
-  - "Yorushika Tribute" above the block at its start and "kodomare band"
-    below it at its end, in Ink on the same diagonal; tiny quiet lines in the
-    serif turned the other way near the top right.
-  This is the one place on the site where anything is turned (theme 3).
-
-  Wide screens (from 900 px) are a cinema frame: Night bars top and bottom
-  (the top one is the SiteHeader), mostly empty Sky between. Phones have no
-  bars: the screen is the poster.
+  - Computers and sideways phones: a letterbox. The section is one screen
+    tall and black; the picture frame keeps a 2:1 shape in the middle
+    (--lb-frame, --lb-bar, shared with the header) and black fills the rest.
+    The top bar belongs to the header's corners; the bottom bar holds only a
+    quiet "Xem chương trình" link. Scrolling down, the poster simply scrolls away.
+    Upright phones: no bars, the frame is the whole screen.
+  - Everything inside the frame is sized from the frame (container units), so
+    nothing is clipped at any shape. One centred column: masthead, the
+    Kodomare logo, room, the date line, the button. Nothing in it shrinks;
+    when room runs short the masthead gets smaller instead.
+  - The background picture sways slowly by itself. The masthead and the
+    character stay perfectly still.
 
   Arrival timings live in choreography.ts, shared with the header.
 */
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type MouseEvent,
-  type ReactNode,
-} from "react";
-import {
-  m,
-  useAnimate,
-  useReducedMotion,
-  useScroll,
-  useTransform,
-  type AnimationPlaybackControls,
-} from "motion/react";
-import { Button } from "../components/Button";
-import { EVENT, ROUTES } from "../data/event";
-import { formatShowDate, useLang, useT } from "../i18n";
-import { scrollToId } from "../motion/useSmoothScroll";
-import { useSession } from "../state/session";
-import { barModeFromUrl, useMusicBars } from "./bars";
-import { choreography, fadeAt, glideAt, onSkip } from "./choreography";
-import { measureGlyphs, type GlyphTable } from "./glyphs";
-import { useOnScreen, usePageVisible, useWide } from "./hooks";
-import { Mascot } from "./Mascot";
-import { ROW, TitleCopy, type TitleRow } from "./TitleCopy";
-import { useDepth } from "./useDepth";
-import "./Poster.css";
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { Link } from 'wouter';
+import { useAnimate, useReducedMotion, type AnimationPlaybackControls } from 'motion/react';
+import { Button } from '../components/Button';
+import { PlaceholderLabel } from '../components/PlaceholderLabel';
+import { EVENT, ROUTES } from '../data/event';
+import { formatShowDate, useLang, useT } from '../i18n';
+import { scrollToId } from '../motion/useSmoothScroll';
+import { useSession } from '../state/session';
+import { choreography, fadeAt, glideAt, onSkip } from './choreography';
+import { useOnScreen, usePageVisible } from './hooks';
+import { KodomareLogo } from './KodomareLogo';
+import { TitleCopy } from './TitleCopy';
+import './Poster.css';
 
 export type PosterProps = {
   /**
-   * 'full': first visit, the layers assemble one by one.
+   * 'full': first visit, the layers arrive one by one.
    * 'quick': a returning visitor, a short version of the same.
    * 'none': everything is simply there (direct links, less motion).
    */
-  arrival: "full" | "quick" | "none";
+  arrival: 'full' | 'quick' | 'none';
   /** Layers wait, hidden, until this turns true. Ignored when arrival is 'none'. */
   play: boolean;
   /** The last layer (the booking button) has landed. */
   onArrived?: () => void;
 };
 
-const [FIRST, SECOND] = EVENT.workingTitle;
-const LETTERS = `${FIRST}${SECOND}`;
+/** The stand-in picture (git-ignored). Until the team's own art: flat Sky if it is missing. */
+export const SKY_URL = '/placeholders/hd/wheat-moon.webp';
 
-/*
-  The block, in em of the giant letters, before it is turned. The upright pair
-  sits on top; the turned pair is the same two rows rotated 180 degrees about
-  the centre (CX, 2 rows down), so it lands below, stepped right.
-  Widths in Inter 700 capitals: "WORKING" 4.56 em, "TITLE" 2.54 em.
-*/
-/** The pivot of the point symmetry, em along the rows. */
-const CX = 2.2;
-const CY = 2 * ROW;
-/**
-  Which letters pass in front of the character (index within the row). They
-  cross its limbs, never the white torso: a white letter over a white body
-  loses its shape.
-*/
-const UPRIGHT: readonly TitleRow[] = [
-  { text: FIRST, x: 0, front: [] },
-  { text: SECOND, x: 0.46, front: [4] },
-];
-const TURNED: readonly TitleRow[] = [
-  { text: FIRST, x: 0, front: [] },
-  { text: SECOND, x: 0.46, front: [2] },
-];
+type PictureState = 'loading' | 'ready' | 'missing';
 
-/** How far the rows glide along their diagonal as they arrive, em. */
-const GLIDE_EM = 0.22;
+function usePicture(src: string): PictureState {
+  const [state, setState] = useState<PictureState>('loading');
+  useEffect(() => {
+    let live = true;
+    const image = new Image();
+    image.onload = () => live && setState('ready');
+    image.onerror = () => live && setState('missing');
+    image.src = src;
+    return () => {
+      live = false;
+    };
+  }, [src]);
+  return state;
+}
 
 export function Poster({ arrival, play, onArrived }: PosterProps) {
   const t = useT();
   const lang = useLang();
-  const wide = useWide();
   const lessMotion = useReducedMotion() ?? false;
   const session = useSession();
   const [scope, animate] = useAnimate<HTMLElement>();
-  const [stage, setStage] = useState<"waiting" | "done">(
-    arrival === "none" ? "done" : "waiting",
-  );
-  const [glyphs, setGlyphs] = useState<GlyphTable | null>(null);
-  const [barMode] = useState(barModeFromUrl);
+  const still = arrival === 'none' || lessMotion;
+  const [stage, setStage] = useState<'waiting' | 'done'>(still ? 'done' : 'waiting');
+  const picture = usePicture(SKY_URL);
   const onScreen = useOnScreen(scope);
   const pageVisible = usePageVisible();
-  const area = useRef<HTMLDivElement>(null);
-  const depth = useDepth(area, !lessMotion);
   const arrivedRef = useRef(onArrived);
   arrivedRef.current = onArrived;
 
+  // Arrival: tranquil and short, in reading order.
   useEffect(() => {
-    let live = true;
-    void measureGlyphs(LETTERS).then((table) => {
-      if (live) setGlyphs(table);
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
-
-  const moving = onScreen && pageVisible && !lessMotion;
-  useMusicBars(moving, LETTERS.length, barMode, glyphs !== null);
-
-  // Wide screens: the bottom bar slides down out of the frame over the first 20% of a screen of scrolling.
-  const { scrollY } = useScroll();
-  const barSlide = useTransform(scrollY, (value) => {
-    if (lessMotion) return "0%";
-    const reach =
-      (typeof window === "undefined" ? 800 : window.innerHeight) * 0.2;
-    return `${Math.min(1, Math.max(0, value / reach)) * 100}%`;
-  });
-
-  // Arrival: the page comes together in layers, gliding and fading.
-  useEffect(() => {
-    if (arrival === "none") {
-      setStage("done");
+    if (still) {
+      setStage('done');
       return;
     }
-    if (!play || stage === "done") return;
+    if (!play || stage === 'done') return;
     const root = scope.current;
     if (!root) return;
     const c = choreography(arrival);
-    const em =
-      parseFloat(
-        getComputedStyle(root.querySelector(".poster__comp") ?? root).fontSize,
-      ) || 100;
-    const all = (name: string) =>
-      Array.from(root.querySelectorAll<HTMLElement>(`[data-arrive="${name}"]`));
+    const all = (name: string) => Array.from(root.querySelectorAll<HTMLElement>(`[data-arrive="${name}"]`));
     const controls: AnimationPlaybackControls[] = [];
-    const run = (
-      elements: HTMLElement[],
-      keyframes: Record<string, unknown>,
-      transition: Record<string, unknown>,
-    ) => {
-      if (elements.length)
-        controls.push(
-          animate(elements, keyframes as never, transition as never),
-        );
+    const run = (elements: HTMLElement[], keyframes: Record<string, unknown>, transition: Record<string, unknown>) => {
+      if (elements.length) controls.push(animate(elements, keyframes as never, transition as never));
     };
 
-    // Rows glide a short way along their own diagonal (the turned rows glide the other way).
-    run(
-      all("back"),
-      { x: [-GLIDE_EM * em, 0], opacity: [0, 1] },
-      glideAt(c.back, c, 1),
-    );
-    run(
-      all("mascot"),
-      { y: [16, 0], opacity: [0, 1] },
-      glideAt(c.mascot, c, 0.9),
-    );
-    run(
-      all("front"),
-      { x: [-GLIDE_EM * em, 0], opacity: [0, 1] },
-      glideAt(c.front, c, 1),
-    );
-    all("text").forEach((element, i) => {
-      run(
-        [element],
-        { opacity: [0, 1] },
-        fadeAt(c.text + i * c.textStep, c, 0.7),
-      );
-    });
-    run(all("bar"), { opacity: [0, 1] }, fadeAt(c.bars, c, 0.6));
-    run(
-      all("button"),
-      { y: [12, 0], opacity: [0, 1] },
-      glideAt(c.button, c, 0.7),
-    );
-    run(all("link"), { opacity: [0, 1] }, fadeAt(c.link, c, 0.6));
+    // The picture is not faded in: the opening's growing circle is its entrance, so it must already be there.
+    run(all('title'), { y: [8, 0], opacity: [0, 1] }, glideAt(c.title, c, 0.9));
+    run(all('mascot'), { y: [10, 0], opacity: [0, 1] }, glideAt(c.mascot, c, 0.9));
+    run(all('logo'), { opacity: [0, 1] }, fadeAt(c.logo, c, 0.7));
+    run(all('date'), { opacity: [0, 1] }, fadeAt(c.date, c, 0.6));
+    run(all('button'), { y: [8, 0], opacity: [0, 1] }, glideAt(c.button, c, 0.7));
+    run(all('link'), { opacity: [0, 1] }, fadeAt(c.link, c, 0.6));
 
     let live = true;
     const finish = () => controls.forEach((control) => control.complete());
@@ -199,7 +110,7 @@ export function Poster({ arrival, play, onArrived }: PosterProps) {
     void Promise.all(controls.map((control) => control.finished)).then(() => {
       if (!live) return;
       stopSkip();
-      setStage("done");
+      setStage('done');
       arrivedRef.current?.();
     });
     return () => {
@@ -209,125 +120,77 @@ export function Poster({ arrival, play, onArrived }: PosterProps) {
     };
     // Runs once per arrival; `stage` only guards against replaying it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [arrival, play]);
+  }, [arrival, play, still]);
 
-  // The visitor never saw an arrival (arrival 'none'): still tell the page we are there.
+  // The visitor never saw an arrival: still tell the page we are there.
   useEffect(() => {
-    if (arrival === "none") arrivedRef.current?.();
-  }, [arrival]);
+    if (still) arrivedRef.current?.();
+  }, [still]);
 
   const goToProgramme = useCallback((event: MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
-    scrollToId("chuong-trinh");
+    scrollToId('chuong-trinh');
   }, []);
 
   const date = formatShowDate(lang, EVENT.date);
-  const venue: ReactNode = EVENT.venue ?? (
-    <span className="copy-needed">{t("poster.venue.pending")}</span>
-  );
+  const venue: ReactNode = EVENT.venue ?? <span className="copy-needed">{t('poster.venue.pending')}</span>;
   const ownsTickets = session.user !== null && session.ticketCount > 0;
-
-  const block = (layer: "back" | "front") => (
-    <div
-      className="poster__block"
-      style={{ transform: `rotate(-45deg) translate(${-CX}em, ${-CY}em)` }}
-    >
-      <TitleCopy rows={UPRIGHT} layer={layer} glyphs={glyphs} barFrom={0} />
-      <div
-        className="poster__turned"
-        style={{ transformOrigin: `${CX}em ${CY}em` }}
-      >
-        <TitleCopy rows={TURNED} layer={layer} glyphs={glyphs} />
-      </div>
-      {layer === "front" ? (
-        <>
-          <div className="poster__kicker">
-            <span data-arrive="text">{t("poster.kicker")}</span>
-          </div>
-          <div className="poster__band">
-            <span data-arrive="text">{t("poster.band")}</span>
-          </div>
-          <div className="poster__notes-at">
-            <div className="poster__notes">
-              <p className="poster__note" data-arrive="text">
-                <span>{date}</span>
-                <span>{t("programme.doors", { time: EVENT.doors })}</span>
-              </p>
-              <p className="poster__note" data-arrive="text">
-                <span>{venue}</span>
-              </p>
-            </div>
-          </div>
-        </>
-      ) : null}
-    </div>
-  );
 
   return (
     <section
       ref={scope}
       id="poster"
-      className={`poster poster--${wide ? "wide" : "phone"}`}
+      className="poster"
       data-stage={stage}
+      data-picture={picture}
+      data-sway={onScreen && pageVisible ? undefined : 'paused'}
       aria-labelledby="poster-title"
     >
       <h1 id="poster-title" className="sr-only">
-        {EVENT.workingTitle.join(" ")}
+        {EVENT.workingTitle.join(' ')}
       </h1>
 
-      <div ref={area} className="poster__frame">
-        <div className="poster__field">
-          <div className="poster__comp">
-            <m.div className="poster__layer" style={depth.back}>
-              {block("back")}
-            </m.div>
-            <m.div className="poster__layer" style={depth.mascot}>
-              <div className="poster__mascot">
-                <div className="poster__mascot-arrive" data-arrive="mascot">
-                  <Mascot />
-                </div>
-              </div>
-            </m.div>
-            <m.div className="poster__layer" style={depth.front}>
-              {block("front")}
-            </m.div>
-          </div>
+      <div className="poster__frame">
+        <div className="poster__sky-arrive" data-arrive="sky" aria-hidden="true">
+          <div className="poster__sky" style={{ backgroundImage: `url('${SKY_URL}')` }} />
         </div>
+        {picture === 'ready' ? <PlaceholderLabel corner="bottom-right" className="poster__ph" /> : null}
 
-        <div className="poster__actions">
-          <div className="poster__buttons">
-            <span className="poster__button" data-arrive="button">
-              <Button tone="marker" size="lg" href={ROUTES.booking}>
-                {t("poster.book")}
-              </Button>
-            </span>
-            {ownsTickets ? (
-              <span className="poster__button" data-arrive="button">
-                <Button tone="paper" size="lg" href={ROUTES.tickets}>
-                  {t("poster.tickets")}
-                </Button>
-              </span>
-            ) : null}
+        <div className="poster__col">
+          <TitleCopy />
+          <div className="poster__logo" data-arrive="logo">
+            <KodomareLogo className="poster__logo-mark" />
           </div>
-          <a
-            className="poster__programme"
-            href="#chuong-trinh"
-            onClick={goToProgramme}
-            data-arrive="link"
-          >
-            {t("poster.programme")}
-          </a>
+          <p className="poster__when" data-arrive="date">
+            {date}
+            {' — '}
+            {venue}
+          </p>
+          <div className="poster__cta" data-arrive="button">
+            <Button tone="marker" size="lg" href={ROUTES.booking}>
+              {t('poster.book')}
+            </Button>
+          </div>
+          <div className="poster__links">
+            {ownsTickets ? (
+              <Link className="poster__link" href={ROUTES.tickets} data-arrive="link">
+                {t('poster.tickets')}
+              </Link>
+            ) : null}
+            {/* Upright phones: under the button. Landscape shows the copy in the bottom bar instead. */}
+            <a className="poster__link poster__programme--column" href="#chuong-trinh" onClick={goToProgramme} data-arrive="link">
+              {t('poster.programme')}
+            </a>
+          </div>
         </div>
       </div>
 
-      {wide ? (
-        <m.div className="poster__bottom" style={{ y: barSlide }}>
-          <div className="poster__bottom-bar on-night" data-arrive="bar">
-            <span>{t("poster.time", { date, time: EVENT.doors })}</span>
-            <span>{venue}</span>
-          </div>
-        </m.div>
-      ) : null}
+      {/* Computers and sideways phones: centred in the empty bottom bar, light on black. */}
+      <div className="poster__bottom">
+        <a className="poster__link poster__programme--bar" href="#chuong-trinh" onClick={goToProgramme} data-arrive="link">
+          {t('poster.programme')}
+        </a>
+      </div>
     </section>
   );
 }

@@ -1,24 +1,25 @@
 /*
-  A small British flag for the language switch. Simplified so it still reads
-  at 22 px: blue ground, white diagonals, a red cross edged in white.
-  Colours are the language switch's own (tokens.css: --lang-en, --lang-vi).
+  The British flag, simplified so it still reads at the language switch's knob
+  size (35 x 24): blue ground, white diagonals with a thin red line, a white
+  cross with a red cross on it. Colours are tokens.css --lang-en and --lang-vi.
 */
 import { useId } from 'react';
 
-export function FlagUK({ size = 22 }: { size?: number }) {
+export function FlagUK({ width = 35, height = 24 }: { width?: number; height?: number }) {
   const clip = useId();
   return (
-    <svg width={size} height={(size * 2) / 3} viewBox="0 0 30 20" aria-hidden="true" focusable="false">
+    <svg width={width} height={height} viewBox="0 0 35 24" preserveAspectRatio="none" aria-hidden="true" focusable="false">
       <clipPath id={clip}>
-        <rect width="30" height="20" rx="3" />
+        <rect width="35" height="24" />
       </clipPath>
       <g clipPath={`url(#${clip})`}>
-        <rect width="30" height="20" style={{ fill: 'var(--lang-en)' }} />
-        <path d="M0 0L30 20M30 0L0 20" stroke="#fff" strokeWidth="4" />
-        <rect x="0" y="7" width="30" height="6" fill="#fff" />
-        <rect x="12" y="0" width="6" height="20" fill="#fff" />
-        <rect x="0" y="8.4" width="30" height="3.2" style={{ fill: 'var(--lang-vi)' }} />
-        <rect x="13.4" y="0" width="3.2" height="20" style={{ fill: 'var(--lang-vi)' }} />
+        <rect width="35" height="24" style={{ fill: 'var(--lang-en)' }} />
+        <path d="M0 0L35 24M35 0L0 24" stroke="#fff" strokeWidth="4.8" />
+        <path d="M0 0L35 24M35 0L0 24" strokeWidth="1.6" style={{ stroke: 'var(--lang-vi)' }} />
+        <rect x="0" y="8.4" width="35" height="7.2" fill="#fff" />
+        <rect x="13.9" y="0" width="7.2" height="24" fill="#fff" />
+        <rect x="0" y="9.9" width="35" height="4.2" style={{ fill: 'var(--lang-vi)' }} />
+        <rect x="15.4" y="0" width="4.2" height="24" style={{ fill: 'var(--lang-vi)' }} />
       </g>
     </svg>
   );

@@ -1,14 +1,19 @@
-/* The label on things that are not final. Small, straight, quiet. */
+/*
+  The label on things that are not final. Small, straight, quiet: a team
+  note in monospace, so nobody mistakes it for copy. 14px like every other
+  small text on the site, in Ink at 70% so it never competes with the content.
+*/
 .ph-label {
   display: inline-block;
-  padding: 1px 6px;
+  padding: 0 var(--s2);
   border: var(--line) solid var(--rule);
   background: var(--cloud);
-  color: var(--ink);
+  color: color-mix(in srgb, var(--ink) 70%, transparent);
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  font-size: 0.6875rem; /* a label for the team, not copy for visitors */
-  font-weight: 500;
-  line-height: 1.5;
+  font-size: var(--text-xs);
+  font-weight: 400;
+  line-height: 22px;
+  letter-spacing: 0;
   white-space: nowrap;
   pointer-events: none;
 }

@@ -1,18 +1,24 @@
+/*
+  Newsreader 400, large, Ink. The sample label (when the rules require one)
+  sits one step under it, on the same left edge, in every section alike.
+*/
 .section-heading {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--s4);
+  gap: var(--s5);
 }
 
 .section-heading__text {
   color: var(--ink);
   font-size: var(--text-2xl);
+  font-weight: 400;
   line-height: 1.1;
+  text-wrap: balance;
   /* The box starts at the top of the capitals, so the heading lines up with the first rule beside it. */
   text-box: trim-both cap alphabetic;
 }
 
-.on-night .section-heading__text {
-  color: var(--paper);
+.on-dark .section-heading__text {
+  color: var(--cloud);
 }

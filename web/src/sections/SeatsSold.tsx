@@ -6,7 +6,8 @@
   in-browser stand-in is answering they are its made-up numbers, and the bar
   says so. If the request fails the count shows dashes: it never shows a
   number it does not have. The preview knob can draw the bar at any length to
-  look at it; then the bar carries a sample label.
+  look at it; then the section carries a sample label, under the heading
+  like the other sections' labels.
 */
 import { useEffect, useState } from 'react';
 import { api, isStandIn, type Progress } from '../api';
@@ -56,7 +57,17 @@ export function SeatsSold() {
   return (
     <section id="so-ghe" className="sec seats" aria-labelledby="so-ghe-h">
       <div className="sec__inner">
-        <SectionHeading id="so-ghe-h" className="sec__head">
+        <SectionHeading
+          id="so-ghe-h"
+          className="sec__head"
+          aside={
+            sample ? (
+              <PlaceholderLabel kind="sample" />
+            ) : isStandIn && progress ? (
+              <PlaceholderLabel kind="standin" />
+            ) : null
+          }
+        >
           {t('hall.heading')}
         </SectionHeading>
         <div className="sec__body seats__body">
@@ -79,11 +90,6 @@ export function SeatsSold() {
               valueText={t('hall.count', { sold: soldText, capacity: capacityText })}
             />
           </div>
-          {sample ? (
-            <PlaceholderLabel kind="sample" className="seats__sample" />
-          ) : isStandIn && progress ? (
-            <PlaceholderLabel kind="standin" className="seats__sample" />
-          ) : null}
         </div>
       </div>
     </section>

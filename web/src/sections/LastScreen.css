@@ -1,13 +1,16 @@
 /*
-  Night, with a straight top edge. Left-aligned from the first grid column,
-  the same edge the section headings start on. The rest is dark empty space.
+  The end screen: black (--black), like end credits (direction, 2 Dec 2026).
+  A straight cut from the paper above: no rule, no fade, no slant. Left-aligned
+  from the first grid column, the same edge the section headings start on:
+  the date line in Newsreader, the inverted (white) main button, and the
+  support line in light grey. The rest is dark empty space.
 */
 .last {
   min-height: 80svh;
   padding-top: var(--s10);
   padding-bottom: var(--s11);
-  background: var(--night);
-  color: var(--paper);
+  background: var(--black);
+  color: var(--cloud);
 }
 
 .sec + .last {
@@ -22,9 +25,12 @@
 }
 
 .last__when {
-  max-width: 22em;
+  max-width: 20em;
+  color: var(--cloud);
   font-size: var(--text-2xl);
+  font-weight: 400;
   line-height: 1.15;
+  text-wrap: balance;
 }
 
 /* A gap marker stays a small team note, not a headline. */
@@ -39,13 +45,13 @@
 
 .last__support {
   margin-top: var(--s8);
-  color: color-mix(in srgb, var(--paper) 78%, transparent);
+  color: color-mix(in srgb, var(--cloud) 62%, var(--black)); /* light grey */
   font-size: var(--text-body);
   line-height: var(--leading-body);
 }
 
 .last__mail {
-  color: var(--paper);
+  color: var(--cloud);
   text-decoration-thickness: var(--line);
   text-underline-offset: 0.2em;
   overflow-wrap: anywhere;

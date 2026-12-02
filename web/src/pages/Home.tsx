@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { Opening } from '../opening/Opening';
-import { Poster } from '../poster/Poster';
+import { Poster, SKY_URL } from '../poster/Poster';
 import { SiteHeader } from '../poster/SiteHeader';
 import { Sections } from '../sections/Sections';
 import { getPrefs, markOpeningSeen } from '../state/prefs';
@@ -53,8 +53,12 @@ export function Home() {
   useEffect(() => {
     let alive = true;
     const fonts = document.fonts?.ready ?? Promise.resolve();
+    // The poster's picture too, so the reveal after "continue" uncovers the finished poster.
+    const sky = new Image();
+    sky.src = SKY_URL;
+    const picture = sky.decode().catch(() => undefined);
     const music = getPrefs().music ? loadMusic() : Promise.resolve();
-    const everything = Promise.allSettled([fonts, music]);
+    const everything = Promise.allSettled([fonts, music, picture]);
     const timeout = new Promise((resolve) => window.setTimeout(resolve, READY_TIMEOUT_MS));
     void Promise.race([everything, timeout]).then(() => {
       if (alive) setReady(true);
