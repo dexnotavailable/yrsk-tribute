@@ -1,8 +1,11 @@
 // The bot. `npm start` runs it; `npm run check-login` logs in, lists its servers and exits.
 //
 // Safe by default: with POSTING=off (the default) nothing is ever sent to Discord. KPI posts and
-// sale pings are written to bot/outbox/ instead. The KPI timer is off until KPI_TIMER=on.
+// sale pings are written to bot/outbox/ instead. The KPI timer and the sale ping are off until
+// switched on. Even with posting on, the bot only ever sends to the channels in
+// bot/config/channels.json; anything else is refused.
 import { AttachmentBuilder, Client, Events, GatewayIntentBits } from 'discord.js';
+import { assertAllowed, isAllowed, loadChannelRules } from './channels.ts';
 import { WORDS } from './copy.ts';
 import { buildKpiPost } from './kpi/post.ts';
 import { appendSaleToOutbox, writeKpiToOutbox } from './outbox.ts';
@@ -24,15 +27,22 @@ function log(msg: string): void {
   console.log(`${new Date().toISOString()}  ${msg}`);
 }
 
-const canPostKpi = () => s.posting && s.kpiChannelId !== null;
-const canPostSales = () => s.posting && s.salesChannelId !== null;
+const channels = loadChannelRules();
+const canPostKpi = () => s.posting && isAllowed(channels, s.kpiChannelId);
+const canPostSales = () => s.posting && isAllowed(channels, s.salesChannelId);
 
 log(
   `settings: data=${source.label} lang=${s.lang} posting=${s.posting ? 'on' : 'off'} ` +
     `kpiChannel=${s.kpiChannelId ?? 'none'} kpiTimer=${s.kpiTimer ? 'on' : 'off'} every=${s.kpiEveryHours}h ` +
     `quiet=${clock(s.quietStart)}-${clock(s.quietEnd)} salePing=${s.salePing ? 'on' : 'off'}`,
 );
-if (s.posting && !s.kpiChannelId) log('POSTING is on but KPI_CHANNEL_ID is not set: writing to bot/outbox/ instead.');
+log(`may post only in: ${channels.allowed.map((c) => `#${c.name}`).join(', ')} (${channels.guild.name})`);
+if (s.posting && !isAllowed(channels, s.kpiChannelId)) {
+  log(`POSTING is on but KPI_CHANNEL_ID ${s.kpiChannelId ?? '(not set)'} is not an allowed channel: KPI posts go to bot/outbox/.`);
+}
+if (s.posting && !isAllowed(channels, s.salesChannelId)) {
+  log(`POSTING is on but SALES_CHANNEL_ID ${s.salesChannelId ?? '(not set)'} is not an allowed channel: sale pings go to bot/outbox/.`);
+}
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 
@@ -43,6 +53,7 @@ async function deliverKpi(when: Date): Promise<void> {
     log(`KPI written to ${writeKpiToOutbox(when, post.text, post.png)} (posting is off)`);
     return;
   }
+  assertAllowed(channels, s.kpiChannelId, 'KPI post');
   const channel = await client.channels.fetch(s.kpiChannelId!);
   if (!channel?.isSendable()) throw new Error(`KPI_CHANNEL_ID ${s.kpiChannelId} is not a channel the bot can post in`);
   await channel.send({ content: post.text, files: [new AttachmentBuilder(post.png, { name: 'kpi.png' })] });
@@ -54,6 +65,7 @@ async function sendSaleLine(line: string): Promise<void> {
     appendSaleToOutbox(new Date(), line);
     return;
   }
+  assertAllowed(channels, s.salesChannelId, 'Sale ping');
   const channel = await client.channels.fetch(s.salesChannelId!);
   if (!channel?.isSendable()) throw new Error(`SALES_CHANNEL_ID ${s.salesChannelId} is not a channel the bot can post in`);
   await channel.send(line);
@@ -95,8 +107,8 @@ client.once(Events.ClientReady, async (c) => {
 
 client.on(Events.InteractionCreate, async (interaction) => {
   if (!interaction.isChatInputCommand() || interaction.commandName !== 'kpi') return;
-  if (!canPostKpi()) {
-    log(`/kpi from ${interaction.user.tag} ignored: posting is off`);
+  if (!s.posting || !isAllowed(channels, interaction.channelId)) {
+    log(`/kpi from ${interaction.user.tag} ignored: ${s.posting ? 'not an allowed channel' : 'posting is off'}`);
     return;
   }
   try {

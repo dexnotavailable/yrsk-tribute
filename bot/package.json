@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env src/main.ts",
     "check-login": "node --env-file-if-exists=.env src/main.ts --check-login",
+    "list-channels": "node --env-file-if-exists=.env src/tools/list-channels.ts",
     "kpi": "node --env-file-if-exists=.env src/tools/kpi-once.ts",
     "samples": "node src/tools/make-samples.ts",
     "fixtures": "node src/tools/make-fixtures.ts",

@@ -103,3 +103,23 @@ test('sale ping: one line per ticket, quiet-hour tickets rolled into one line', 
   p.flushHeld();
   assert.deepEqual(lines, ['vé #124 — còn 276', 'đêm qua: 3 vé (#125–#127) — còn 273']);
 });
+
+test('the bot may post only in the two channels Dex named', async () => {
+  const { loadChannelRules, isAllowed, assertAllowed } = await import('./channels.ts');
+  const rules = loadChannelRules();
+  assert.deepEqual(rules.allowed.map((c) => c.name).sort(), ['general', 'thông-báo']);
+  assert.equal(isAllowed(rules, '1576959648534106182'), true); // #general
+  assert.equal(isAllowed(rules, '1576939624599658617'), true); // #thông-báo
+  assert.equal(isAllowed(rules, '1576939846365085838'), false); // #bot
+  assert.equal(isAllowed(rules, null), false);
+  assert.throws(() => assertAllowed(rules, '1577195668127227904', 'KPI post'), /not one the bot may post in/); // #finance
+});
+
+test('nothing runs on its own by default: posting, timer and sale ping are off', async () => {
+  const { loadSettings } = await import('./settings.ts');
+  for (const k of ['POSTING', 'KPI_TIMER', 'SALE_PING']) delete process.env[k];
+  const s = loadSettings();
+  assert.equal(s.posting, false);
+  assert.equal(s.kpiTimer, false);
+  assert.equal(s.salePing, false);
+});

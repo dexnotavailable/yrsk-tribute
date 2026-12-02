@@ -68,7 +68,7 @@ export function loadSettings(): Settings {
     kpiEveryHours: num('KPI_EVERY_HOURS', 5),
     quietStart: parseClock(qs ?? '00:00'),
     quietEnd: parseClock(qe ?? '07:00'),
-    salePing: flag('SALE_PING', true),
+    salePing: flag('SALE_PING', false),
     salePollSeconds: num('SALE_POLL_SECONDS', 60),
     dataSource,
     fixture: text('FIXTURE', 'behind'),

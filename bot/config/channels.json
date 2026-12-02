@@ -1,0 +1,8 @@
+{
+  "_read_me": "The only channels the bot may ever post in. Anything else is refused in code, whatever the settings say. Set by Dex on 2 Dec 2026. Channel ids are not secrets. `npm run list-channels` shows every channel and its id.",
+  "guild": { "name": "TRIBUTE YRSK", "id": "1576604008196342004" },
+  "allowed": [
+    { "name": "general", "id": "1576959648534106182" },
+    { "name": "thông-báo", "id": "1576939624599658617", "_note": "Dex said #announcements; the server has no channel by that name, and thông báo means announcements" }
+  ]
+}

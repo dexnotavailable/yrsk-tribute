@@ -2,7 +2,11 @@
 
 The Discord bot. Owned by the Bot lane. What it does is in [docs/spec.md](../docs/spec.md) section 8.
 
-**What works (1 Dec 2026):** the ticket KPI post (picture and text), the one-line sale ping, the 5-hour timer with quiet hours, the `/kpi` command, and reading the server's `GET /stats`. **Nothing is sent to Discord yet:** posting is off until Dex names a channel, and posts are written to `bot/outbox/` instead.
+**What works (2 Dec 2026):** the ticket KPI post (picture and text), the one-line sale ping, the 5-hour timer with quiet hours, the `/kpi` command, and reading the server's `GET /stats`. The bot logs in and is in the TRIBUTE YRSK server.
+
+**Where it may speak:** only #general and #thông-báo (the server's announcements channel), set by Dex on 2 Dec 2026 in [config/channels.json](config/channels.json). Every send is checked against that list in code; anything else is refused, whatever the settings say.
+
+**Nothing runs on its own.** Posting, the timer and the sale ping are all off, and stay off until Dex says exactly what runs on the clock and when. No test posts either, unless Dex asks for one.
 
 ## Look at it
 
@@ -48,6 +52,7 @@ That logs in and runs the bot. With the defaults it posts nothing and the timer 
 |---|---|
 | `npm start` | Runs the bot |
 | `npm run check-login` | Logs in, lists the servers the bot is in, and exits |
+| `npm run list-channels` | Logs in, lists every text channel with its id and whether the bot may send there, and exits |
 | `npm run kpi` | Writes one KPI post from the current data to `bot/outbox/`. Never posts |
 | `npm run samples` | Redraws `bot/samples/` from the three made-up files (`npm run samples -- en` for English) |
 | `npm run fixtures` | Remakes the three made-up files in `bot/fixtures/` |
@@ -69,12 +74,12 @@ DATA_SOURCE=fixture
 | Setting | Default | What it does |
 |---|---|---|
 | `POSTING` | `off` | **The master switch.** Off: nothing is ever sent to Discord, and posts go to `bot/outbox/`. On: posts go to the channels below |
-| `KPI_CHANNEL_ID` | not set | The channel for the KPI post. Posting stays off until it is set |
+| `KPI_CHANNEL_ID` | not set | The channel for the KPI post. Must be one of the channels in `config/channels.json`, or nothing is posted |
 | `SALES_CHANNEL_ID` | the KPI channel | The channel for sale pings |
 | `KPI_TIMER` | `off` | Posts the KPI on the timer |
 | `KPI_EVERY_HOURS` | `5` | Hours between posts, counted from the end of quiet hours. 5 gives 07:00, 12:00, 17:00, 22:00 |
 | `QUIET_HOURS` | `00:00-07:00` | No posts and no pings in this window, Vietnam time. Sale pings that come in then are rolled into one line when it ends |
-| `SALE_PING` | `on` | The one-line ping on every sale ("vé #124 — còn 276"). `off` switches it off |
+| `SALE_PING` | `off` | The one-line ping on every sale ("vé #124 — còn 276"). `on` switches it on |
 | `SALE_POLL_SECONDS` | `60` | How often it checks for new sales |
 | `BOT_LANG` | `vi` | `vi` or `en`, for the picture and the text |
 | `DATA_SOURCE` | `fixture` | `fixture`: the made-up files. `api`: the server |
@@ -85,7 +90,9 @@ DATA_SOURCE=fixture
 | `DISCORD_APP_ID` | `1577141918461198467` | The bot's public ID |
 | `DISCORD_GUILD_ID` | not set | The team's server. Set it to register `/kpi` there only, which shows up at once |
 
-To start posting once Dex names a channel: set `KPI_CHANNEL_ID`, `POSTING=on` and `KPI_TIMER=on`, then `npm run register -- --yes`.
+When Dex says what should run: set `POSTING=on` and the channel for each kind of post (`KPI_CHANNEL_ID`, `SALES_CHANNEL_ID`, each one of #general or #thông-báo), then switch on only what he named (`KPI_TIMER`, `SALE_PING`). `npm run register -- --yes` makes `/kpi` appear in the server; it answers only in the allowed channels.
+
+The channel ids: #general `1576959648534106182`, #thông-báo `1576939624599658617`.
 
 ### The plan the chart measures against
 

@@ -16,9 +16,9 @@ Who is doing what right now. Each lane keeps its own three lines up to date. Las
 
 ## Bot
 
-- **Done:** Jobs 1 to 3. `npm start` in `bot/` runs it. The KPI post is dark and built to stress the team, as Dex asked: "VÉ CÒN PHẢI BÁN HÔM NAY" (tickets still to sell today) huge and red, today's quota as ticket boxes, then the chart of sold against the plan with break-even and profit or loss. A one-line ping on each sale (`SALE_PING=off` switches it off). Timer every 5 hours, quiet 00:00–07:00, switched off. Reads the server's `GET /stats`; until there are sales it draws from three made-up cases. Look at `bot/samples/`. Logs in and is in the TRIBUTE YRSK server. Nothing has been sent to Discord. The empty token at 13:26 on 1 Dec was the Bot lane's doing: the keyring library it read with wrote a blank while reading. It now reads through a read-only script; details in `bot/README.md` under Token.
-- **Next:** Post for real once a channel is named. Then job 4, the money heads-up.
-- **Blocked:** Dex: name the channel to post in. Server: the bot's key for `GET /stats` is not made yet (`npm run make-bot-key` in `server/`).
+- **Done:** Jobs 1 to 3. `npm start` in `bot/` runs it. The KPI post is dark and built to stress the team, as Dex asked: "VÉ CÒN PHẢI BÁN HÔM NAY" (tickets still to sell today) huge and red, today's quota as ticket boxes, then the chart of sold against the plan with break-even and profit or loss. A one-line ping on each sale. Timer every 5 hours, quiet 00:00–07:00. Reads the server's `GET /stats`; until there are sales it draws from three made-up cases. Look at `bot/samples/`. Logs in and is in the TRIBUTE YRSK server. Since 2 Dec it may post only in #general and #thông-báo (`bot/config/channels.json`, checked in code on every send). Posting, the timer and the sale ping are all off, so it sends nothing on its own. Nothing has been sent to Discord. The empty token at 13:26 on 1 Dec was the Bot lane's doing: the keyring library it read with wrote a blank while reading. It now reads through a read-only script; details in `bot/README.md` under Token.
+- **Next:** Wait for Dex to say what runs on the clock and when, then switch on exactly that. Job 4, the money heads-up, meanwhile.
+- **Blocked:** Server: the bot's key for `GET /stats` is not made yet (`npm run make-bot-key` in `server/`).
 
 ## Server
 
