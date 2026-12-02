@@ -8,6 +8,7 @@ The team's tools for the show: the public website, seat booking and payment, sta
 
 | Read | To find out |
 |---|---|
+| [docs/handoff.md](docs/handoff.md) | The whole picture in one page, for someone new or their assistant |
 | [docs/spec.md](docs/spec.md) | What we are building |
 | [docs/design.md](docs/design.md) | How the site looks, and what the artists need to deliver |
 | [docs/selling.md](docs/selling.md) | Prices, when tickets drop, VIP, merch, invite-a-friend and codes |
