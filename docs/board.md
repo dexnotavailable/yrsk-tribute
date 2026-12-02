@@ -65,6 +65,9 @@ Grouped by what it unblocks, soonest first. Sales open Sat 9 Jan 2027; the annou
 - Quotes for the unpriced lines: lighting, in-ears, backdrop, merch and VIP packs, printing, transport, practice rooms, photo and video, food, emergency money.
 - A real total to replace the bot's 50M assumption.
 
+**Later: early March**
+- Project the merch table's print run from sales so far and checkout orders. Cheap undated items on projections, dear and dated ones made to order only. Ask the printers' lead time first. Method in `docs/selling.md`, "What is sold where".
+
 **Planning**
 - Owners and deadlines in the Tasklist.
 - Survey results into the Drive folder.
