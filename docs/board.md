@@ -23,8 +23,8 @@ Who is doing what right now. Each lane keeps its own three lines up to date. Las
 ## Server
 
 - **Done:** The Supabase port is live on the project: six migrations (tables, the one-live-ticket-per-seat index, row-level security on every table, every rule as a database function, the stand-in hall and tiers, live seat map, schedules, the pull secret) and the two SePay hosted functions, in `server/supabase/`. 42 tests pass on a local Postgres 17; staff calls refusing a buyer and test-pay refusing with preview off are also checked on the hosted project. `docs/api.md` is the Supabase contract. The Node reference server is removed (history `f118896`).
-- **Next:** Job 9: codes, invites, "sit next to me". A live read of SePay's list through `sepay-pull` once the token is in the project's secrets.
-- **Blocked:** Dex: the SePay token into the project's Edge Function secrets (doing it now), "Confirm email" off (doing it now), the bot's account. Real payments still need a paid SePay plan; the webhook needs Dex's yes to register it in SePay.
+- **Next:** With Dex's yes, one real 2.000đ test transfer to prove a coded payment matches an order automatically. Then job 9: codes, invites, "sit next to me".
+- **Blocked:** Live pull proven 2 Dec (schedule every 5 minutes, a real transfer read and queued, strangers refused). The automatic match of a real coded transfer waits for Dex's yes to a test transfer. Still Dex's: the bot's account, a paid SePay plan, and registering the webhook in SePay.
 
 ## Logistics
 

@@ -41,6 +41,16 @@ Result on 1 Dec 2026: 1 transaction, newest `2026-12-01 09:58:00`, 2,000đ in. A
 
 Nothing else in the account was changed. No webhook was registered.
 
+## Live check through Supabase, 2 Dec 2026
+
+After Dex stored the token in the project's Edge Function secrets, the hosted `sepay-pull` was checked against the real account. Read-only throughout; no money moved and nothing in SePay was changed.
+
+- **The schedule runs by itself.** Every 5 minutes the database calls `sepay-pull` with its own secret; every run in the 40 minutes looked at answered 200 with no error. A pull started by hand through the same route did too.
+- **A real transfer went all the way into the database.** One incoming transfer of 858.000đ (1 Dec, 18:42 Vietnam time) was read from SePay's list, saved once under its SePay id, and, having no order code in its note, put in the staff queue as `no_code` without issuing anything. That is the treasurer's own money: as expected with a personal account, personal transfers reach the staff queue, where admins can read the note.
+- **Strangers are refused.** A call without the database's secret, or with a wrong one, gets 401 and does not reach SePay or use up the 5-second slot.
+- **Pulling does not use up the plan.** The plan counts bank transactions on the account; pulls are API calls.
+- **Not yet proven live:** a real transfer carrying an order code being matched to an order automatically. That needs a real test transfer, which waits for Dex's yes. The matching itself is proven by the tests with SePay-shaped data, and on the project by `test_pay`, which goes through the same matching.
+
 ## What Dex has to do, in order
 
 1. **Done 1 Dec 2026: Dex confirmed VPBank …2003 (the treasurer's) as the ticket account.** Its number and holder name go into the database's `public.settings` (`bank_account`, `bank_account_name`) so the pay page can show the QR. Two things stay true while it is a personal account: every transaction on it uses up the SePay plan, and every incoming transfer, personal ones included, reaches the server and waits in the staff queue as "no code", where admins can see the sender's note.
