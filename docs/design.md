@@ -320,4 +320,5 @@ English, plain, no art, tighter spacing. Same colours and controls. The check-in
 - The show's real name, and the drawn title from the artist.
 - The mascot, from the artist.
 - Where the music bars go, if anywhere.
-- The opening's loading line: "Đang lên dây đàn…" or "Chờ xíu, mây đang bay tới…".
+
+The opening's loading line is "Chờ xíu…" / "Loading…" for now (Dex, 2 Dec 2026).

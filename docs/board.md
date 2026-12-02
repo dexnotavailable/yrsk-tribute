@@ -5,7 +5,7 @@ Who is doing what right now. Each lane keeps its own three lines up to date. Las
 ## Coordinator
 
 - **Done:** Spec, selling plan and design brief written; all four build lanes started. Date and venue locked in the docs. Đại Nam prices corrected (hall 15M, screen 10M); Ngôi Sao's 60M quote recorded. Handoff for maanx in `docs/handoff.md`. Repo made public. Design brief updated to version 3.1 from the Web lane's review with Dex.
-- **Next:** Tell the Server lane to run the live payment test once the SePay token is in. Start the Logistics lane when Dex wants the sheets worked.
+- **Next:** Check the Server lane's live payment test and the Bot lane's channel setup when they report. Start the Logistics lane when Dex wants the sheets worked.
 - **Blocked:** Nothing.
 
 ## Web
@@ -37,10 +37,9 @@ Who is doing what right now. Each lane keeps its own three lines up to date. Las
 Grouped by what it unblocks, soonest first. Sales open Sat 9 Jan 2027; the announcement is planned for late December.
 
 **Now: unblocks the build**
-- Supabase: switch "Confirm email" off, and put the SePay token in the Edge Function secrets. Then the Server lane runs the live payment test.
-- Name the Discord channel the bot posts in, and make the bot's Supabase login.
-- Pick the loading line: "Đang lên dây đàn…" (in use) or "Chờ xíu, mây đang bay tới…".
-- Review the rest of the site with the Web lane: guest bands down, then booking.
+- Say what the bot posts on the clock, and when. It may speak in #general and #announcements (Dex, 2 Dec); nothing runs on a timer until then.
+- Make the bot's Supabase login.
+- Review the rest of the site with the Web lane when Dex is ready: guest bands down, then booking.
 - Read the Vietnamese copy in `web/src/i18n/vi.ts`, booking errors included, and fill the `[copy needed]` gaps: the parking line and the three seats-bar rewards.
 
 **Venue, Rạp Đại Nam**
