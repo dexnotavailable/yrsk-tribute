@@ -10,9 +10,9 @@ Who is doing what right now. Each lane keeps its own three lines up to date. Las
 
 ## Web
 
-- **Done:** The opening, the poster top, the lower page and all five booking steps, in the calm "theme 3" Dex asked for, checked at phone and wide sizes. The Kodomare logo traced with each letter separate (`art/brand/*.svg`); the mascot traced and a 3-minute music cut with its list of note hits (both kept out of git). Booking talks to an in-browser stand-in by default; the Supabase back is built, `?backend=supabase` switches to it. To look: `npm --prefix web run dev`, then http://localhost:5173. Everything else in `web/README.md`.
-- **Next:** "My tickets" (QR from the code, the no-QR picture, rename). Switch booking to Supabase once Dex says yes to test accounts. Then the art panel, then staff screens.
-- **Blocked:** Supabase test accounts wait for Dex: "Confirm email" off, and a yes to making preview accounts on the hosted project. Dex to approve the loading line and read the Vietnamese copy.
+- **Done:** Dex's direction from the 2 Dec review is built and written in `web/README.md` ("The direction"): the opening (logo pop, flag switch, speaker button), the letterboxed poster with the masthead and the bare black "Đặt vé", a vertical programme, a black end screen, and booking polished to match. Booking talks to an in-browser stand-in by default; `?backend=supabase` uses the real project. To look: `npm --prefix web run dev`, then http://localhost:5173.
+- **Next:** Review with Dex section by section from the guest bands down, then booking. Then "My tickets" and the art panel.
+- **Blocked:** Supabase test accounts wait for Dex ("Confirm email" off, and a yes to preview accounts). Dex to approve the loading line and read the Vietnamese copy. The poster needs the team's own sky art (a wide band with no people in it).
 
 ## Bot
 
