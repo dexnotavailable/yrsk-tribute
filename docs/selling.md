@@ -131,6 +131,13 @@ Ticketing people say sales come in a U: a spike when tickets open, a long quiet 
 
 **400k, 40 packs.** You sit anywhere, as with any ticket.
 
+**Coordinator's proposal, 2 Dec 2026, not yet agreed by Dex:**
+
+- **Sell VIP as "+200k on any ticket", numbered 01 to 40.** A new buyer still pays 200k + 200k = 400k. An Early Bird buyer upgrades at Tết and keeps the seat they picked in January (350k in all). Without this, the keenest early buyers need a second ticket to go VIP, and VIP buyers at Tết get the leftover seats.
+- **Hold about 20 good centre seats that only VIP can pick until 29 March.** The seat map says so openly. What is left goes on sale at 250k on 29 March.
+- **Lead with access:** the last song or two of soundcheck (needs the band's and Đại Nam's OK), the group photo, the nickname in the end credits on the big screen, and the numbered pass on its lanyard.
+- **If the 40 go in a day,** open a second batch of 20 and say so, rather than raising the price.
+
 Costs are printers' listed prices for an order of about 50.
 
 | In the pack | Cost each |
@@ -177,6 +184,25 @@ Prices are from Vietnamese printers' own pages or search results, before tax and
 | Enamel pin | 90–100k | not found | Too dear, needs a mould |
 
 **Take merch orders at checkout.** A buyer adds a keychain or a shirt while paying for the ticket and collects it at the show. We print only what is paid for, the money arrives before the print bill, and nothing is posted. This is the only safe way to do shirts.
+
+### Proposed: what is sold where
+
+Coordinator's proposal, 2 Dec 2026, not yet agreed by Dex. Everyone inside the venue already has a ticket, so the real split is not "ticket holders or not". It is **ordered ahead** against **on the table on the night**.
+
+| Shelf | Who can get it | What goes on it | Why |
+|---|---|---|---|
+| **Free with every ticket** | Everyone | The printed card in 3–4 random designs. A setlist card at the exit, hidden songs included (postcard price, about 0.8–2M for 400) | Makes the ticket feel like more than a seat. The cards get traded in the lobby |
+| **Order ahead, ticket holders only** | Added at checkout or from "My tickets", until a cut-off date | The dear and risky things, made only to order: standee, tote, T-shirt. Plus one keychain design that is never on the table. Anything printed with the date | The real "exclusive". Only ticket buyers can order, so it sells tickets. Paid before the print bill, so nothing is left over. The cut-off is a real deadline |
+| **On the table at the show** | Anyone at the show | Cheap things people grab on the spot: keychains (the main poses), badges, sticker sheets, art cards. Also orderable ahead, to collect without queueing | Impulse buys. Nothing on this shelf carries the date, so leftovers keep selling at the band's later shows |
+| **VIP only** | The 40 VIPs | The numbered pass, the signed art card, a keychain pose nobody else can get | Never sold, so VIP keeps its worth |
+
+How to run it:
+
+- **Size the table's print run from the orders taken ahead.** By March the checkout numbers show which poses people want.
+- **Pay for the table stock from ticket money, in March,** not from the 5–10M on hand. Keep it to the cheap items.
+- **The order-ahead cut-off comes from the printers' lead time.** Ask them. If it fits, close orders on 28 March, the day before the price step, so there is one deadline to announce.
+- **Paying at the table:** cash and the QR. Every QR payment goes through the ticket account and counts against the SePay plan, so allow for show day when choosing the plan for April.
+- **Invite rewards** (sticker sheets, keychains) come out of the same print run.
 
 ## The website tricks
 
