@@ -198,7 +198,7 @@ Coordinator's proposal, 2 Dec 2026, not yet agreed by Dex. Everyone inside the v
 
 How to run it:
 
-- **Size the table's print run from the orders taken ahead.** By March the checkout numbers show which poses people want.
+- **Size the table's print run from projections:** tickets sold by early March, the share of buyers who added merch at checkout, and the expected hall. Projections are fine for the cheap, undated items, because a wrong guess costs little: 100 each of keychains, badges and sticker sheets is about 2M, and leftovers keep selling at later shows. Shirts, standees and anything with the date stay made to order: 50 shirts is about 5.5M plus setup fees, in sizes that may not sell.
 - **Pay for the table stock from ticket money, in March,** not from the 5–10M on hand. Keep it to the cheap items.
 - **The order-ahead cut-off comes from the printers' lead time.** Ask them. If it fits, close orders on 28 March, the day before the price step, so there is one deadline to announce.
 - **Paying at the table:** cash and the QR. Every QR payment goes through the ticket account and counts against the SePay plan, so allow for show day when choosing the plan for April.
