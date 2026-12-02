@@ -70,6 +70,6 @@ Each lane has its own worktree. Commit as you go, rebase on `origin/main`, and p
 - The main planning sheet is now titled "TỔNG" (it was "TRIBUTE: YRSK").
 - Reading the Drive files works through the Google Drive connector. The Google Sheets connector is still refused on them, so cell edits go through the Claude browser extension, which lives in **Brave**, not Chrome. Step by step: `docs/logistics/reading-the-drive.md`.
 - Dex's project ledger: slug `yrsk-tribute`, ID `bc79c3ab-7119-43f6-be88-5ae8e1223a77`.
-- GitHub: `dexnotavailable/yrsk-tribute`, private.
+- GitHub: `dexnotavailable/yrsk-tribute`, **public** since 2 Dec 2026. Anyone can read every file and the whole history, so nothing secret, personal or borrowed goes in.
 - Discord bot token: `wincred://yrsk-tribute-discord-bot`.
 - Dex's machine-wide agent rules still apply: `D:\Dex\Automation\Instructions\SHARED.md`.

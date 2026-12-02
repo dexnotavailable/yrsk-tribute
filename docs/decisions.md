@@ -2,6 +2,13 @@
 
 What we decided and why, newest first. One line each where possible. Add to the top.
 
+## 2 Dec 2026 — repo made public
+
+- **The GitHub repo is public.** Dex asked for it so maanx's assistant can read it. The coordinator first listed what would become readable — the budget and cash on hand, the sales playbook, the treasurer's bank account ending and initials in `deploy/sepay.md`, team nicknames, Dex's Windows username in paths — and recommended a collaborator invite instead. Dex chose public.
+- **Checked before flipping:** no passwords, keys or tokens anywhere in the history; the only pictures ever committed are the Kodomare logo and the bot's sample charts.
+- **From now on:** anything committed is readable by anyone, history included. Secrets, personal data and other people's art stay out, as before, and that now matters more.
+- **A one-page handoff** for maanx and her assistant is in [handoff.md](handoff.md).
+
 ## 2 Dec 2026 — date and venue locked
 
 - **The show is on Sunday 11 April 2027 at Rạp Đại Nam.** Dex, reviewing the site with the Web lane: "lock in the following: sunday 4/11 - Rap Dai Nam". Until now the venue was down to two halls.
@@ -115,7 +122,7 @@ What we decided and why, newest first. One line each where possible. Add to the 
 - **No tier menu for Early Bird / Standard.** The site applies the current price by itself.
 - **Name and phone go on the ticket, not the account.** One account can hold tickets for several people.
 - **Login: Google, Facebook, email + password.** Vietnam uses Facebook. Zalo left out.
-- **Repo is private** on GitHub (`dexnotavailable/yrsk-tribute`). It exists so any agent or person can take over.
+- **Repo is private** on GitHub (`dexnotavailable/yrsk-tribute`). It exists so any agent or person can take over. (Made public on 2 Dec 2026, see above.)
 - **Lanes push to `main` without asking** during development. Live but not in service until Dex says so.
 - **Logistics fixes stale and mismatched sheet content without asking.** Important things (money, roles, deadlines, deletions, sponsor-facing text) get asked first.
 - **Project lives on the A: drive** (`A:\Dex\Projects\yrsk-tribute`). C: and D: get wiped; A: is the safe bulk drive.

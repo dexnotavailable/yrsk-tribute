@@ -8,4 +8,4 @@ This is a live project, not scratch space and not an archive.
 
 If you are an agent doing drive clean-up, relocation or archiving: leave this folder exactly where it is and ask Dex.
 
-Remote copy of the code: `github.com/dexnotavailable/yrsk-tribute` (private).
+Remote copy of the code: `github.com/dexnotavailable/yrsk-tribute` (public since 2 Dec 2026).
