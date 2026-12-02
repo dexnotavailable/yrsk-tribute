@@ -2,6 +2,11 @@
 
 What we decided and why, newest first. One line each where possible. Add to the top.
 
+## 2 Dec 2026 — Ngôi Sao quoted; all art is the artist's
+
+- **Nhà hát Ngôi Sao quoted 60M** (Dex). Đại Nam's hall and screen together are 25M, so Đại Nam stays the venue.
+- **Every visual on the site is a placeholder** (Dex): the title lettering, the mascot, the poster background and the rest. The team's artist designs all of them.
+
 ## 2 Dec 2026 — design version 3.1, from the screen-by-screen review
 
 - **Seven rules for every screen,** set by Dex with the Web lane: space and focus; reading order is the hierarchy; neutral with colour that means something; solid minimal objects; Inter with one rare italic serif accent, action buttons at weight 800; cute but quiet motion with nothing following the mouse; less on screen. Written into [design.md](design.md).

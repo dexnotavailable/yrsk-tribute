@@ -9,7 +9,7 @@ What the show is likely to cost, how many tickets pay for it, and where the cash
 | Rạp Đại Nam, hall | 15M per 3 hours | Dex, corrected 2 Dec 2026 (was 10M) |
 | Rạp Đại Nam, screen | 10M | Dex. Confirmed on 1 Dec 2026: we are hiring it. Corrected from 15M on 2 Dec |
 | Rạp Đại Nam, lighting and the rest | not known | Not included in the hall price |
-| Nhà hát Ngôi Sao, hall | 30–35M | Dex's guess for a weekend; nothing confirmed |
+| Nhà hát Ngôi Sao, hall | 60M | The venue's quote, via Dex, 2 Dec 2026. Not chosen |
 | Rehearsal in the venue, 3 hours with sound | 5M | What Đại Nam charged Dex last time |
 | Drum kit hire | about 4M | Dex's estimate. Includes the drum mics and help setting up |
 | In-ear monitors, 2 or 4 sets | not known | Needed at Đại Nam. Kylain decides how many |

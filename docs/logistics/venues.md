@@ -26,7 +26,7 @@ Neither venue publishes a price. Nothing online confirms or contradicts Dex's fi
 
 | | Rạp Đại Nam | Nhà hát Ngôi Sao |
 |---|---|---|
-| Dex's figure | 15M for 3 hours of the hall. 10M for the screen (corrected 2 Dec 2026). Lighting and the rest are extra. A 3-hour rehearsal with sound was 5M last time | 30–35M if they mark up for a weekend (a guess, nothing confirmed) |
+| Dex's figure | 15M for 3 hours of the hall. 10M for the screen (corrected 2 Dec 2026). Lighting and the rest are extra. A 3-hour rehearsal with sound was 5M last time | **Quoted 60M** (Dex, 2 Dec 2026). What that includes is not recorded. Dex's earlier guess was 30–35M |
 | Found online | A broker listing: 11–16M per half day, no date, no word on what is included [7] | Roundup sites: "about 20M for a 300-person room", no date [22]; "from 10M" for the whole complex, Jan 2024 [23] |
 | Deposit and payment terms | Not found. Dex: likely 2–5M or half up front; the balance was paid after the show last time | Not found |
 

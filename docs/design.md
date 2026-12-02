@@ -283,6 +283,8 @@ The preview gets a small art panel, visible only in preview mode, to flip the pi
 
 ## What the artists deliver
 
+**Every visual on the preview today is a stand-in** (Dex, 2 Dec 2026): the "YORUSHIKA *Tribute*" lettering, the character, the background, the pictures. The team's artist designs all of it. The Kodomare logo is the only finished piece. The layout and rules on this page are what the art is drawn to fit.
+
 | Piece | Form | Notes |
 |---|---|---|
 | Show title | Drawn lettering. The coordinator traces it into a vector file | The character stands between parts of it, so letters must not touch each other |

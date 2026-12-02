@@ -4,7 +4,7 @@ Who is doing what right now. Each lane keeps its own three lines up to date. Las
 
 ## Coordinator
 
-- **Done:** Spec, selling plan and design brief written; all four build lanes started. Date and venue locked in the docs. Đại Nam prices corrected (hall 15M, screen 10M). Handoff for maanx in `docs/handoff.md`. Repo made public. Design brief updated to version 3.1 from the Web lane's review with Dex.
+- **Done:** Spec, selling plan and design brief written; all four build lanes started. Date and venue locked in the docs. Đại Nam prices corrected (hall 15M, screen 10M); Ngôi Sao's 60M quote recorded. Handoff for maanx in `docs/handoff.md`. Repo made public. Design brief updated to version 3.1 from the Web lane's review with Dex.
 - **Next:** Tell the Server lane to run the live payment test once the SePay token is in. Start the Logistics lane when Dex wants the sheets worked.
 - **Blocked:** Nothing.
 
@@ -34,11 +34,38 @@ Who is doing what right now. Each lane keeps its own three lines up to date. Las
 
 ## Waiting on Dex or the team
 
-- Confirm Sunday 11 April with Rạp Đại Nam, settle the deposit, and get the real seating chart row by row (locked 2 Dec 2026).
-- Pick the opening's loading line: "Đang lên dây đàn…" (in use) or "Chờ xíu, mây đang bay tới…".
-- Buy `kodomare.com` (chosen 1 Dec 2026; it was unregistered when checked).
-- SePay paid plan before sales open. The account is on Free: 50 transactions a month.
-- The mascot, the drawn title and the poster's sky background, from the artist.
-- Which songs are named up front, VIP price and contents, how many Early Bird tickets.
-- Google and Facebook login apps.
-- Owners and deadlines for the tasks.
+Grouped by what it unblocks, soonest first. Sales open Sat 9 Jan 2027; the announcement is planned for late December.
+
+**Now: unblocks the build**
+- Supabase: switch "Confirm email" off, and put the SePay token in the Edge Function secrets. Then the Server lane runs the live payment test.
+- Name the Discord channel the bot posts in, and make the bot's Supabase login.
+- Pick the loading line: "Đang lên dây đàn…" (in use) or "Chờ xíu, mây đang bay tới…".
+- Review the rest of the site with the Web lane: guest bands down, then booking.
+- Read the Vietnamese copy in `web/src/i18n/vi.ts`, booking errors included, and fill the `[copy needed]` gaps: the parking line and the three seats-bar rewards.
+
+**Venue, Rạp Đại Nam**
+- Confirm Sunday 11 April in writing. Deposit amount, and when the hall (15M) and screen (10M) are due.
+- The real seating chart, row by row. Booking uses a stand-in hall until it arrives, and it is needed before sales open.
+- Lighting price. Load-in time and the hour the hall must be empty. Sound gear list, outside engineer allowed, dressing rooms, merch and filming allowed.
+- Book the 5M rehearsal for after 9 Jan, so ticket money pays for it.
+- In-ear monitors: 2 sets or 4 (Kylain).
+
+**Before sales open, 9 Jan**
+- SePay paid plan. Free is 50 transactions a month.
+- Buy `kodomare.com`. Google and Facebook login apps come after it.
+- How many Early Bird tickets (60–100 proposed).
+- VIP price, pack contents and count (400k and 40 proposed).
+- Which songs are named up front and which stay hidden.
+- Guest bands, and their reveal dates.
+
+**Art: everything visual is a placeholder**
+- From the artist: the show's real name as drawn lettering, the mascot in about five poses, the poster background (a wide sky, no people), the link-preview picture, ticket strip, site icon, guest band cards. List and sizes in `docs/design.md`.
+- The photo backdrop at the venue.
+
+**Money**
+- Quotes for the unpriced lines: lighting, in-ears, backdrop, merch and VIP packs, printing, transport, practice rooms, photo and video, food, emergency money.
+- A real total to replace the bot's 50M assumption.
+
+**Planning**
+- Owners and deadlines in the Tasklist.
+- Survey results into the Drive folder.
