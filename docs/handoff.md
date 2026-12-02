@@ -17,7 +17,7 @@ From `docs/logistics/budget-draft.md` and `docs/selling.md`.
 
 | | |
 |---|---|
-| Known cost at Đại Nam | 34M: hall 10M (one 3-hour block), screen 15M, venue rehearsal 5M, drum hire 4M |
+| Known cost at Đại Nam | 34M: hall 15M (one 3-hour block), screen 10M, venue rehearsal 5M, drum hire 4M |
 | Not priced yet | Lighting, in-ear monitors, backdrop, merch, printing, transport, food, emergency money |
 | Total | 40M is the floor; 50–60M is likelier |
 | Cash on hand | About 10M, 5M at worst |

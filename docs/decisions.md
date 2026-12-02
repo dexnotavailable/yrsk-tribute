@@ -2,6 +2,10 @@
 
 What we decided and why, newest first. One line each where possible. Add to the top.
 
+## 2 Dec 2026 — Đại Nam prices corrected
+
+- **Hall 15M for 3 hours, screen 10M** (Dex). The first figures had them the other way round. The known total at Đại Nam stays 34M: hall 15M, screen 10M, rehearsal 5M, drums 4M.
+
 ## 2 Dec 2026 — repo made public
 
 - **The GitHub repo is public.** Dex asked for it so maanx's assistant can read it. The coordinator first listed what would become readable — the budget and cash on hand, the sales playbook, the treasurer's bank account ending and initials in `deploy/sepay.md`, team nicknames, Dex's Windows username in paths — and recommended a collaborator invite instead. Dex chose public.
@@ -109,8 +113,8 @@ What we decided and why, newest first. One line each where possible. Add to the 
 - **Every ticket gets a second version with no QR, for posting.** A posted QR is a ticket someone else can walk in with.
 - **Models by kind of work.** Fable decides and designs, Opus builds, Sonnet runs the mechanical work. Dex's rule.
 - **Venue search widened.** Dex welcomes more options. Five more halls are listed in [logistics/venues.md](logistics/venues.md); Nhà hát Tuổi Trẻ is the strongest lead.
-- **We are hiring the screen.** 15M at Đại Nam. Dex: "definitely".
-- **Rạp Đại Nam pricing, from Dex:** 10M per 3 hours, 15M for the screen, lighting extra. One 3-hour block covers the show. Drums about 4M. Monitors are the weak point; plan is to hire in-ears.
+- **We are hiring the screen.** 10M at Đại Nam (corrected 2 Dec; first given as 15M). Dex: "definitely".
+- **Rạp Đại Nam pricing, from Dex:** 15M per 3 hours, 10M for the screen (corrected 2 Dec), lighting extra. One 3-hour block covers the show. Drums about 4M. Monitors are the weak point; plan is to hire in-ears.
 - **Discord bot invite link made** with the fewest permissions that still let it post graphs and ping teams. In `bot/README.md`.
 
 ## 1 Dec 2026 — spec agreed with Dex

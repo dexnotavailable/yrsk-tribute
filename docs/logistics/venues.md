@@ -24,7 +24,7 @@ Neither venue publishes a price. Nothing online confirms or contradicts Dex's fi
 
 | | Rạp Đại Nam | Nhà hát Ngôi Sao |
 |---|---|---|
-| Dex's figure | 10M for 3 hours of the hall. 15M for the screen. Lighting and the rest are extra. A 3-hour rehearsal with sound was 5M last time | 30–35M if they mark up for a weekend (a guess, nothing confirmed) |
+| Dex's figure | 15M for 3 hours of the hall. 10M for the screen (corrected 2 Dec 2026). Lighting and the rest are extra. A 3-hour rehearsal with sound was 5M last time | 30–35M if they mark up for a weekend (a guess, nothing confirmed) |
 | Found online | A broker listing: 11–16M per half day, no date, no word on what is included [7] | Roundup sites: "about 20M for a 300-person room", no date [22]; "from 10M" for the whole complex, Jan 2024 [23] |
 | Deposit and payment terms | Not found. Dex: likely 2–5M or half up front; the balance was paid after the show last time | Not found |
 
@@ -35,7 +35,7 @@ Neither venue publishes a price. Nothing online confirms or contradicts Dex's fi
 - The ground floor is large: room for a photo backdrop and a ticket desk.
 - One 3-hour block covers the show. Three hours is the official slot, running over is allowed, the venue's crew sets up, and soundcheck is done beforehand. This is how it worked last time; other halls may differ.
 - Drum kit hire: about 4M, including the drum mics and help setting up (Dex's estimate).
-- The screen is confirmed (Dex, 1 Dec 2026): 15M. That is more than the cash on hand, so ask when it has to be paid.
+- The screen is confirmed (Dex, 1 Dec 2026): 10M. Ask when it has to be paid; it is most of the cash on hand.
 
 **Nhà hát Ngôi Sao** — looks cleaner, newer and better equipped. Worth the higher price mainly if the monitors are good. The layout is attractive. Nothing confirmed yet.
 
