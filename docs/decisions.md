@@ -2,6 +2,16 @@
 
 What we decided and why, newest first. One line each where possible. Add to the top.
 
+## 2 Dec 2026 — design version 3.1, from the screen-by-screen review
+
+- **Seven rules for every screen,** set by Dex with the Web lane: space and focus; reading order is the hierarchy; neutral with colour that means something; solid minimal objects; Inter with one rare italic serif accent, action buttons at weight 800; cute but quiet motion with nothing following the mouse; less on screen. Written into [design.md](design.md).
+- **Black `#0A0A0A`** for the cinema bars, the main button and the end screen, which is now black like end credits instead of Night navy.
+- **Upright phones get no bars** (full screen); computers and sideways phones get the letterbox.
+- **The poster:** "YORUSHIKA" with *Tribute* in italic Newsreader (working name), navy letters; the Kodomare logo under it, out of the header; one date line "Chủ nhật, 11 tháng 4 — Rạp Đại Nam"; a bare "Đặt vé" with no price beside it.
+- **Motion:** mouse and tilt depth are out; only the background sways by itself. The music bars on the title are off until Dex places them.
+- **The programme is a vertical timeline.**
+- **The poster background art is required,** not optional: a wide band of sky with no people in it.
+
 ## 2 Dec 2026 — Đại Nam prices corrected
 
 - **Hall 15M for 3 hours, screen 10M** (Dex). The first figures had them the other way round. The known total at Đại Nam stays 34M: hall 15M, screen 10M, rehearsal 5M, drums 4M.

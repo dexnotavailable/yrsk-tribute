@@ -1,11 +1,11 @@
 # Board
 
-Who is doing what right now. Each lane keeps its own three lines up to date. Last updated 1 Dec 2026.
+Who is doing what right now. Each lane keeps its own three lines up to date. Last updated 2 Dec 2026.
 
 ## Coordinator
 
-- **Done:** Read the Drive. Spec agreed. Repo created. Bot token stored. Project registered. Site look proposed in `docs/design.md`. Bot invite link in `bot/README.md`.
-- **Next:** Settle the site look with Dex and the artists. Start the lanes when Dex says go.
+- **Done:** Spec, selling plan and design brief written; all four build lanes started. Date and venue locked in the docs. Đại Nam prices corrected (hall 15M, screen 10M). Handoff for maanx in `docs/handoff.md`. Repo made public. Design brief updated to version 3.1 from the Web lane's review with Dex.
+- **Next:** Tell the Server lane to run the live payment test once the SePay token is in. Start the Logistics lane when Dex wants the sheets worked.
 - **Blocked:** Nothing.
 
 ## Web
@@ -38,8 +38,7 @@ Who is doing what right now. Each lane keeps its own three lines up to date. Las
 - Pick the opening's loading line: "Đang lên dây đàn…" (in use) or "Chờ xíu, mây đang bay tới…".
 - Buy `kodomare.com` (chosen 1 Dec 2026; it was unregistered when checked).
 - SePay paid plan before sales open. The account is on Free: 50 transactions a month.
-- Reference sites for the look of buttons and edges.
-- The mascot, from the artist.
+- The mascot, the drawn title and the poster's sky background, from the artist.
 - Which songs are named up front, VIP price and contents, how many Early Bird tickets.
 - Google and Facebook login apps.
 - Owners and deadlines for the tasks.

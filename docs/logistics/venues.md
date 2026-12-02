@@ -1,6 +1,8 @@
 # Venues
 
-What we know about the two halls still in the running. Updated 1 Dec 2026.
+**Chosen 2 Dec 2026: Rạp Đại Nam, for Sunday 11 April 2027** (Dex). Ngôi Sao and the other halls on this page are not chosen; their notes stay for reference. What to settle with Đại Nam next — deposit, the seating chart row by row, load-in, sound — is in [To ask the venue](#to-ask-each-venue) below.
+
+What we know about the halls. Researched 1 Dec 2026.
 
 Three kinds of fact are kept apart here: what Dex knows from experience, what the venue itself publishes, and what other people say online. Numbers in square brackets point to the source list at the bottom.
 

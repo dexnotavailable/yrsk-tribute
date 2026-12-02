@@ -1,35 +1,34 @@
 # How the site looks
 
-The look and feel of the public site: mood, colours, type, layout, motion, and what the artists deliver. The Web lane builds from this page.
+The look and feel of the public site: mood, colours, type, layout, motion, and what the artists deliver. The Web lane builds from this page. Its build notes, screen by screen and with every small design call, are in `web/README.md`.
 
-**Version 3, 1 Dec 2026.** Dex saw the first build and called it far too templated and too wonky to sell at a premium or to feel right for a tribute. His direction, given to the Web lane in his own words:
+**Version 3.1, 2 Dec 2026.** Dex went through the built site screen by screen with the Web lane and set seven rules (below). Changes from version 3 that he approved there: black instead of navy for the cinema bars, the main button and the end screen; no bars on upright phones; the title is "YORUSHIKA *Tribute*" with the Kodomare logo under it; a bare booking button; a vertical programme; no motion that follows the mouse; the music bars are off until he places them.
+
+**Version 3, 1 Dec 2026.** Dex saw the first build and called it far too templated and too wonky to sell at a premium or to feel right for a tribute. His words:
 
 1. "keep it clean and straight, no shadow for buttons, keep stuff aligned and nice looking, right now this is wayyyy too ai templated"
 2. "make the font less playful where it matters, something clean and trustable, especially for the opening, switch it over to the font in the ref, and that creative placement too"
 3. "again the theme right now is wayy too wonky, does not make for something that would sell for a premium and definitely does not feel tranquil enough for a tribute"
 
-So version 2's paper objects with hard shadows, hand-cut edges, small tilts, swinging tags, thumping stamps, bounces and the "cute" mood are gone. What stays from version 2: the summer-sky palette family, the layered poster top, the cinema bars, the opening sequence, the music bars, the mascot, and the rule of deliberate empty space.
+So version 2's paper objects with hard shadows, hand-cut edges, tilts, swinging tags, thumping stamps and bounces are gone.
 
 ## The look in one line
 
-**A quiet summer-sky poster: flat, straight and calm.**
+**A quiet, cinematic tribute that sells with confidence.**
 
-Pale sky and paper, very large type set like the "One Planet" poster, everything else on one strict grid. Controls are flat shapes with square corners and thin lines. Nothing tilts, nothing casts a shadow, nothing bounces. It should feel tranquil, careful and worth paying for.
+## The seven rules
 
-## What Dex asked for
+Set by Dex on 2 Dec 2026. Every screen follows them. When a choice is unclear, they decide it.
 
-- Clean, straight and aligned. Not machine-made looking.
-- Tranquil, as a tribute should be. Premium enough to sell.
-- Fluid motion, calm rather than playful.
-- A clean, trustworthy typeface where it matters, especially in the opening.
-- The creative type placement of the "One Planet" poster at the top.
-- Illustrated pictures and a mascot. A wide-screen version with cinema bars.
+1. **Space and focus first.** One thing to look at per screen, with room around it. Layouts change shape between computer, upright phone and sideways phone instead of only shrinking. Nothing is squished or clipped at any size.
+2. **Reading order is the hierarchy.** Title, then band, then date and place, then the action, top to bottom on one centred line. The brand is read, never tucked in a corner. Utility controls (language, sound, log in) live in the corners, never the middle.
+3. **Neutral, with colour that means something.** Black, white and navy carry the page. Colour appears where it says something: the flags, the logo's plum and brick, the artwork. Black is the cinema bars, the main button and the dark end screen, like end credits.
+4. **Solid, minimal objects.** Flat, no shadows, no tilts. A control gets a confident outline only when it needs to feel contained (the language switch). The thing itself is the control: the flag is the switch's knob, the speaker is the sound button. Labels sit inside controls, not around them.
+5. **Type.** Inter for everything functional, with real weight where it sells: action buttons at weight 800. One italic serif accent (Newsreader) where emotion belongs, such as *Tribute* in the title, used rarely. Brand marks always come from the original files, never a font.
+6. **Motion is cute but quiet.** Small squishes and pops on things you touch; arrivals slow enough to be seen. Nothing follows the mouse. Background motion is slow and runs by itself. The title and the main subject stay still.
+7. **Less on screen.** One subtitle, a bare button, no stacked labels, no outline tricks tinted to match a background. Placeholder marks only where the rules require them.
 
-## The rule above the others
-
-**Deliberate empty space.** The page is not short of detail; the detail is placed, and the emptiness around it is what makes the eye go where it should. Every screen has one thing to look at. If a screen feels busy, take something away before making anything smaller.
-
-**One grid.** Every edge lines up with something. If an element sits off the grid, it needs a reason.
+Under all seven sits the rule from the start: **deliberate empty space.** The page is not short of detail; the detail is placed, and the emptiness around it sends the eye where it should go. If a screen feels busy, take something away before making anything smaller. And **one grid**: every edge lines up with something.
 
 ## The references and what each one gives us
 
@@ -37,214 +36,188 @@ Copies are in `art/refs/` on this PC (not in git; they are other people's work).
 
 | Reference | What we take from it |
 |---|---|
-| "One Planet" concert poster | The top of our page, and the typeface direction. Huge capitals set at 45 degrees, woven through the picture, the word pair repeated upside down, small lines of text running both ways |
+| "One Planet" concert poster | The layering at the top of the page: a huge word, the picture standing inside it, small lines of text |
 | "LOVE" tulip poster | The same layering, done softly: one big word sitting behind the picture. Cream and pale blue |
 | "Mặt trời" banner | Proof the calm mood works in Vietnamese: pale sky, a graceful serif with accents, tiny wide-spaced sans beside it |
-| Japanese summer page ("六畳半の夏") | Thin line frames and corner marks, a band of sky, vertical Japanese |
+| Japanese summer page ("六畳半の夏") | Thin line frames, a band of sky, vertical Japanese |
 | Grid of page layouts | How the lower sections are composed: big blocks and plenty of empty space |
 | The guitar mascot drawing | The character's line style |
 
-Version 2 also leaned on a game interface kit and a cat brand for cute, hand-cut controls. Those two no longer apply.
-
 ## Mood: tranquil, with a little ache
 
-Yorushika's songs are summer skies, walks home and missing someone. The site should feel like that: quiet, light and careful, never loud, never wonky. The mascot keeps a little warmth, but the page around it is calm.
+Yorushika's songs are summer skies, walks home and missing someone. The site should feel like that: quiet, light and careful, never loud, never wonky. The mascot and the small touches keep a little warmth; the page around them is calm.
 
 ## Colours
 
-Working values, set by the Web lane inside Dex's direction.
+Working values, set by the Web lane inside Dex's direction (`web/src/styles/tokens.css`).
 
 | Name | Hex | Used for |
 |---|---|---|
-| Sky | `#8EAFD2` | The poster's ground at the top of the page |
-| Haze | `#DBE6F1` | Soft bands and quiet panels |
+| Black | `#0A0A0A` | The cinema bars, the main button, the dark end screen |
+| Ink (navy) | `#14224A` | All text, thin lines, the poster title |
 | Paper | `#F6F5F1` | The page below the poster. Cards and tickets |
-| Cloud | `#FFFFFF` | The giant letters on Sky. The mascot's fill |
-| Ink | `#14224A` | All text, thin lines, and the main button |
+| Cloud | `#FFFFFF` | Panels on Paper. Text and the language switch on dark |
+| Sky | `#8EAFD2` | The poster's ground where there is no picture |
+| Haze | `#DBE6F1` | Soft bands, quiet panels, things not yet available |
 | Marker | `#F0DC82` | Only for what is yours: chosen seats, your tier, your tickets |
-| Black | `#000000` | The cinema bars on wide screens |
-| Night | `#0B1437` | The last section of the page |
+| Night | `#0B1437` | Kept for quiet panels on dark. No longer the end screen |
 
-Used rarely: **Leaf** `#1F8F4E` for "paid", **Coral** `#E5533F` for errors, **Alarm red** `#D8342B` for the staff money graph only.
+Used rarely: **Leaf** `#1F8F4E` for "paid", **Coral** `#E5533F` for errors, **Alarm red** `#D8342B` for the staff money graph only. The Kodomare logo keeps its own plum `#483650` and brick `#A14A51`.
 
 Contrast, checked by calculation. 4.5 passes for normal text, 3 for very large text.
 
 | Pair | Ratio |
 |---|---|
+| Paper on Black (the main button) | 18.3 |
+| Cloud on Black (text in the bars) | 19.8 |
 | Ink on Paper | 14.2 |
 | Ink on Haze | 12.2 |
 | Ink on Marker | 11.2 |
 | Ink on Sky | 6.8 |
-| Paper on Ink (the main button) | 14.2 |
-| Paper on Night | 16.5 |
-| Paper on Black | 19.2 |
-| Cloud on Sky | 2.3, under the 3.0 mark even for huge text |
 
-The giant white letters on Sky are too faint to count as readable text. The show's name and date must also appear as real Ink text on the first screen, and the giant letters are treated as decoration. Small text on Sky is always Ink.
+The title is now navy, so the version-3 problem of white letters on Sky (2.3, unreadable) is gone. Where a picture sits behind the title, the picture has to stay light there; check it each time the art changes.
 
 ## Type
 
 | Typeface | Used for |
 |---|---|
-| **Inter** | Everything: the giant poster letters until the drawn title exists, buttons, forms, numbers, small print. The closest free match to the "One Planet" lettering, with full Vietnamese |
-| **Newsreader** | Quiet lines only: song titles, a line on the ticket |
+| **Inter** | Everything functional: the title capitals, buttons (action buttons at 800), forms, numbers, small print. Full Vietnamese |
+| **Newsreader** | The one italic accent, such as *Tribute* in the title. Song titles, a line on the ticket. Rarely |
 | **Shippori Mincho B1** | Japanese song titles, set vertically where there is room. It has no Vietnamese and never sets Vietnamese |
-
-Dropped in version 3: Bricolage Grotesque, Be Vietnam Pro and Shantell Sans.
 
 Rules:
 
-- No all-capitals in Vietnamese. Accents stack on capital letters and collide with the line above. The giant poster letters are English and may be capitals.
+- No all-capitals in Vietnamese. Accents stack on capital letters and collide with the line above. "YORUSHIKA" is a name and may be capitals.
 - Line spacing of at least 1.6 for Vietnamese body text.
 - Weights stay few and steady. Size and space make hierarchy, not decoration.
 - Body text 17px on a phone, nothing below 14px.
+- Brand marks are the original artwork, never typed in a font.
 
 ## The band's mark
 
-The Kodomare logo is hand-cut letters in plum `#483650` with two brick-red Os `#A14A51`. Copies are in `art/brand/`: a wide version and a stacked one.
-
-It gets traced into a vector file with **each letter as its own piece**, so the letters can pop in one at a time.
-
-Plum and brick belong to the logo and the opening screen. The rest of the site keeps Ink for text, because plum is too weak on Sky blue.
+The Kodomare logo is hand-cut letters in plum with two brick-red Os. Copies are in `art/brand/`: a wide version and a stacked one, each traced into a vector file with every letter as its own piece, so the letters can arrive one at a time. It appears on the opening screen and under the poster title, always in its own colours and always readable. It is no longer in the header.
 
 ## The opening
 
-What a first-time visitor sees, in order. Dex's sequence, 1 Dec 2026.
+What a first-time visitor sees, in order.
 
-1. **A white screen** with one small loading line.
-2. **The Kodomare logo arrives,** letter by letter, each easing gently into place. Dex first asked for the letters to pop in cutely; after his version-3 note on the opening, the motion stays gentle and the logo carries the warmth by itself.
-3. **Two controls appear under it:**
-   - **Language.** A boxed switch whose knob is the flag: the British flag for English, the red flag with the yellow star for Vietnamese. Flipping it changes the words on this screen at once. (Dex, 2 Dec 2026; it replaces the first iPhone-style switch.)
-   - **Sound.** A plain speaker button: sound lines when on, an X when off.
-4. **"Click to continue."** A click or tap anywhere carries on.
-5. **The logo fades out of frame.**
-6. **The main page comes together in layers:** the Sky, the back letters, the mascot, the front letters, the small lines of text, the bars on a wide screen, and the booking button last.
+1. **A white screen** with one small loading line. The sound button sits top-right from the start, and starts on.
+2. **The Kodomare logo arrives,** the original letters popping up one by one with a small bounce, slowly enough to be seen.
+3. **The language switch,** with "Ngôn ngữ / Language" above it.
+4. **"Bấm để tiếp tục"** ("Click to continue"). A click or tap anywhere carries on.
+5. **The logo leaves and the main page comes together:** the sky, the title, the character, the logo, the date line, and the booking button last.
+
+The controls:
+
+- **Language switch.** One box, 80 × 34, square corners, a 2px navy frame on white (solid white with no frame on dark or colour). The knob is the flag of the chosen language. On a click it slides across with a small squish, turns into the other flag on the way, and the code appears where it left: "VN" then the flag for Vietnamese, the flag then "EN" for English.
+- **Sound button.** The speaker itself, no box, in a 44px tap area. On: two sound waves that pulse gently with the music. Off: the waves fold away and a small × appears.
 
 Rules:
 
-- The white screen is almost weightless, so it shows instantly. The heavy things (fonts, pictures, the music) load behind it. "Click to continue" becomes active when the page is ready.
+- The white screen is almost weightless, so it shows instantly. Fonts, pictures and the music load behind it. "Continue" becomes active when the page is ready.
 - The click is also what lets the browser play sound. Browsers refuse to start music before a person has touched the page.
 - Both choices are remembered. A returning visitor gets a short flash of the logo and goes straight in.
 - A link straight to booking or to "my tickets" skips the opening.
-- Small versions of both switches stay at the top of the page afterwards.
-- Colours here are nearly none: white, the logo's plum and brick, the blue and red of the language switch.
+- Colours here are nearly none: white, the logo's plum and brick, the flags.
 
 ```
 ┌──────────────────────────────┐
-│                              │
+│                          🔈  │
 │                              │
 │          K O D O             │
 │          M A R E             │
 │                              │
-│     EN  (  ●)  VN ★          │
-│     🔈  (●  )                │
+│      Ngôn ngữ / Language     │
+│        ┌──────────────┐      │
+│        │ VN      [★]  │      │
+│        └──────────────┘      │
 │                              │
-│      click to continue       │
+│       Bấm để tiếp tục        │
 │                              │
 └──────────────────────────────┘
 ```
 
 ## The top of the page
 
-This is the poster. It is built in three layers: letters behind, the picture, letters in front. The same giant word is split between the back and front layers so the character stands inside it.
+This is the poster. Everything sits on one centred line, read top to bottom: title, band, date and place, the button.
 
-What goes where, following Dex's reading of the "One Planet" poster:
+- **The title:** **YORUSHIKA** in heavy Inter capitals, with *Tribute* in italic Newsreader tucked under its right end. Navy letters. This is the working name; the drawn title from the artist replaces it.
+- **The character** stands in front of the name, with only its U passing in front of the character, and behind *Tribute*.
+- **The Kodomare logo,** readable, right under the title.
+- **One date line,** the only subtitle: "Chủ nhật, 11 tháng 4 — Rạp Đại Nam" (in English "Sunday 11 April — Rạp Đại Nam").
+- **"Đặt vé",** right under it: bare (no price beside it), heavy, black, and it never shrinks. Dex wants it to be "the button that sells".
+- **Corners:** "Đăng nhập" top-left; language and sound top-right.
+- **The background** is a picture that sways slowly by itself. Until the team's own art exists, a toned wheat-field-and-moon picture stands in.
 
-| On the reference | On our page |
-|---|---|
-| The giant white letters | The show's title. For now the words "Working title", marked as a placeholder |
-| The dark green words top left | "Yorushika Tribute" |
-| The dark green words bottom right | The Kodomare logo, moved here from the header (Dex, 2 Dec 2026) |
-| The small white lines at angles | Small lines of text running both ways |
-| The flowers | The mascot. For now the guitar drawing; later the team's own art |
-
-Under the poster title sits one subtitle and nothing else: "Chủ nhật, 11 tháng 4 · Rạp Đại Nam", in English "Sunday 11 April · Rạp Đại Nam".
-
-Under the poster, in this order:
-
-1. The booking button. Dex wants it to be "the button that sells": the one thing on the screen the eye goes to.
-2. A small text link, "Xem chương trình". Tapping it scrolls down to the programme.
-3. A "Xem vé" button, only when you are logged in and own tickets.
-
-### Wide screens: cinema
+### Computers and sideways phones: a letterbox
 
 ```
 ████████████████████████████████████████████████████████████████
-█  [mark]                                    VI / EN   Đăng nhập █
+█  Đăng nhập                                   [VN ★]    🔈    █
 ████████████████████████████████████████████████████████████████
 │                                                                │
-│   Yorushika            W O R K I N G                           │
-│   Tribute         T I T L E   (giant, on a diagonal,           │
-│   (turned)          the mascot standing inside the word)       │
-│                                              [Kodomare logo]   │
-│                                              (turned)          │
-│                       [ Đặt vé ]                               │
-│                    Xem chương trình                            │
+│                   Y O R U S H I K A                            │
+│               (character in front)   Tribute                   │
+│                                                                │
+│                       [Kodomare logo]                          │
+│                                                                │
+│              Chủ nhật, 11 tháng 4 — Rạp Đại Nam                │
+│                      ████ Đặt vé ████                          │
 │                                                                │
 ████████████████████████████████████████████████████████████████
-█  Chủ nhật, 11 tháng 4, 18:00                    Rạp Đại Nam   █
 ████████████████████████████████████████████████████████████████
 ```
 
-- Pure black bars across the top and bottom, like a wide film frame. Not navy: Dex, 2 Dec 2026, "switch to black, again its supposed to be cinematic".
-- The top bar holds the mark, the language switch and login. The bottom bar holds the date on the left and the venue on the right.
-- The frame between them is mostly empty Sky. The poster sits in the middle with room around it.
-- Scrolling slides the bottom bar away and the page continues on Paper.
+- The picture keeps a 2:1 frame; black bars fill the rest of the screen above and below, like a wide film. Dex: "switch to black, again its supposed to be cinematic".
+- The top bar holds the corner controls in white.
+- Once you scroll, the header becomes a solid black bar and the page continues on Paper.
 
-### Phones: closer
+### Upright phones: full screen
 
 ```
 ┌──────────────────────┐
-│ [mark]     VI/EN  ☰  │
+│ Đăng nhập  [VN★]  🔈 │
 │                      │
-│  Yorushika Tribute   │
-│   W O R K            │
-│     I N G    (mascot │
-│   T I T L E   large) │
+│   Y O R U S H I K A  │
+│  (character) Tribute │
 │                      │
-│  [Kodomare logo]     │
+│   [Kodomare logo]    │
 │                      │
-│  Chủ nhật, 11/4      │
-│  Rạp Đại Nam         │
+│ Chủ nhật, 11 tháng 4 │
+│    — Rạp Đại Nam     │
 │ ┌──────────────────┐ │
 │ │      Đặt vé      │ │
 │ └──────────────────┘ │
-│   Xem chương trình   │
 └──────────────────────┘
 ```
 
-- No bars. The Sky fills the screen.
-- The mascot is bigger, standing straight.
-- The diagonal is gentler so the letters stay readable on a narrow screen.
+- No bars. The picture fills the screen; the corner controls sit on it.
 - The button sits where a thumb reaches.
 
 ## Down the page
 
 Below the poster the page turns to Paper, with wide margins and one idea per screen.
 
-- **Programme.** A dotted path with a stop for each set, taken from the game kit's map. Each stop lists its songs as small tags. A hidden song is a tag with a question mark. Japanese titles can run vertically beside the path.
-- **Guest bands.** One card each. Until its reveal date a card is face down with "sắp công bố". On the day it flips.
+- **Programme.** A vertical timeline with a stop for each set. Each stop lists its songs; a hidden song shows as a question mark until it unlocks. Japanese titles can run vertically beside it.
+- **Guest bands.** One card each. Until its reveal date a card is face down with "sắp công bố". On the day it turns over.
 - **Good to know.** Three plain facts: all ages, parking, no refunds.
-- **The last screen** turns to Night, with the booking button in Marker yellow and the support address.
+- **The end screen is black,** like end credits, with the booking button and the support address.
 
-The page starts in daylight and ends at night. The show itself runs from 18:00, around sunset in April, to 21:00. This is the one idea kept from version 1. If it feels forced once built, the last screen can simply stay Paper.
+## Controls: flat and solid
 
-## Controls: flat and straight
-
-- **Flat fills, thin lines.** One-pixel Ink lines where a line is needed. No shadows anywhere.
+- **Flat fills.** No shadows, no glass, no glow, no gradients, no hand-cut edges.
 - **Square corners.**
-- **Everything aligned** to the grid. Nothing tilted, nothing placed at an angle except the poster type.
-- **The main button is solid Ink** with Paper text. Other buttons are outlined.
-- **Pressing is shown calmly:** a change of fill, not movement.
-- **No glass, no glow, no gradients, no hand-cut edges.**
+- **Everything aligned** to the grid. Nothing tilted.
+- **The main button is solid black** with white text at weight 800. Other buttons are outlined.
+- **Touch gets a small squish or pop.** Nothing moves on its own when you hover.
 
 | Piece | Looks like | Used for |
 |---|---|---|
-| Button | A flat rectangle | Every action. The main one is solid Ink |
+| Button | A flat rectangle | Every action. The main one is solid black |
 | Tier card | A flat card with a thin line, perks in rows | The tier step. The one you pick fills with Marker |
-| Tag | A small outlined label | Song names, seat labels, discount codes |
+| Tag | A small outlined label | Seat labels, discount codes |
 | Path | A thin line with stops | The programme. The five booking steps |
-| Bar | A thin fill bar | Time left on a seat hold. Early Bird tickets remaining |
+| Bar | A thin fill bar | Time left on a seat hold. Early Bird tickets remaining. Seats sold |
 
 ## The booking steps
 
@@ -264,7 +237,7 @@ Every ticket has a second version with no QR, for posting. A "Khoe vé" button s
 
 ## The mascot
 
-A line-drawn character. For now the guitar drawing Dex supplied stands in. The team's artist draws the real one. It is the one place warmth and a little playfulness are allowed.
+A line-drawn character. For now the guitar drawing Dex supplied stands in; the team's artist draws the real one. It is where warmth and a little playfulness are allowed.
 
 Where it appears: inside the poster, beside empty states ("no tickets yet"), waiting with you during payment, on the "paid" screen, and on the staff check-in screen when a ticket is good.
 
@@ -272,60 +245,50 @@ It needs a handful of poses: standing, waiting, cheering, pointing, sleeping.
 
 ## Motion
 
-Fluid and calm. Nothing snaps, nothing bounces, nothing wobbles.
+Cute but quiet. Nothing snaps hard, nothing wobbles, nothing follows the mouse.
 
-- **The poster has depth.** Tilt the phone or move the mouse and the layers shift slightly by different amounts.
-- **Arrival.** When the page opens, the layers come together with slow, even easing. Once.
+- **Only the background moves by itself,** slowly. The title and the character stay still. Mouse and phone-tilt depth are out (Dex, 2 Dec 2026).
+- **Things you touch answer** with a small squish or pop.
+- **Arrival.** When the page opens, the pieces come together slowly enough to be seen. Once.
 - **Booking is one strip.** Each step slides into the next. What you chose travels with you: the tier shrinks into the header, picked seats settle into the total bar.
 - **The seat chart moves like a map.** It glides to a stop and zooms under your fingers.
-- **Easing is soft and slow at the end.** No overshoot, no spring.
 - **Smooth on a cheap phone.** Only position, size and fade are animated.
-- **For people who asked their phone for less motion,** everything is instant and the layers stay still.
-Not doing: every section fading in as you scroll, things floating about for no reason, hover effects on everything.
+- **For people who asked their phone for less motion,** everything is instant and the background stays still.
+
+Not doing: every section fading in as you scroll, things floating about for no reason, hover effects on everything, animations you have to sit through.
 
 ## Music and the bars
 
-Music plays on the site when the visitor leaves it on. For now it is a piano cover used as a placeholder (`art/placeholders/audio/`); the band's own recording replaces it.
+Music plays on the site and starts on; the visitor can turn it off. For now it is a piano cover used as a placeholder (`art/placeholders/audio/`); the band's own recording replaces it. The site uses a short cut of it, looped.
 
-The giant title letters react to the music. **Solid white bars grow out of the letters.**
+**The music bars are off for now.** Dex wants to find their place before they come back. When they do, they follow what was worked out in version 3:
 
-- **At rest they are invisible.** The bars are the same white as the letters and sit flush inside them.
-- **They are few, thick and solid.** No thin spikes, no gradients, no glow.
-- **They only move when a note lands.** A bar jumps on a real hit, such as a struck note or a kick, and settles back. Between hits nothing twitches.
-- **Up fast, down slow.** A quick jump and a soft fall.
-- **They follow the letters' angle,** growing straight out from the top edge of each letter.
-
-How to keep it light:
-
-- Work out where the notes land **ahead of time**, from the audio file, and save that as a small list of moments. The page then only plays the list back in step with the music. That costs almost nothing while the page runs, and the tuning can be done by ear before anything ships.
-- Listening to the sound live is the fallback, for a track that has no list yet.
+- Few, thick, solid bars that only move when a note lands: up fast, down slow, never the same size twice.
+- Where the notes land is worked out ahead of time from the audio file and saved as a small list, so the page only plays the list back. It costs almost nothing while the page runs.
 - Nothing runs when the music is off, the tab is hidden, or the visitor has asked for less motion.
-
-The placeholder track is nearly three hours long and 107 MB. The site uses a short cut of it, a few minutes, looped.
 
 ## Placeholder art
 
 Dex collected 34 stand-in pictures and the guitar mascot so we can see what suits each spot before the team's own art exists. They live in `art/placeholders/`. The rules are in that folder's README: never committed, always labelled, private preview only, all replaced before go-live.
 
-| Spot | First tries |
+| Spot | Stand-in now |
 |---|---|
-| The character inside the poster | `D_mascot_sprites/mascot_guitar_cutout`, then the four chibis |
-| A band of sky behind the poster, as in the Japanese summer reference | `B_scenery_4k/blue_sky_clouds_meadow`, `A_yorushika/yorushika_wheatfield_moon` |
-| Guest band cards, song tags | The square covers in `A_yorushika/` |
+| The poster background | `A_yorushika/yorushika_wheatfield_moon`, toned to the site's colours. Also tried: a flower field, a water plane |
+| The character inside the poster | `D_mascot_sprites/mascot_guitar_cutout` |
+| Guest band cards | The square covers in `A_yorushika/` |
 | Ticket strip and link preview | `B_scenery_4k/mountain_lake_sunset`, `B_scenery_4k/turquoise_bay_pier` |
-| The Night screen at the end | `C_portrait_phone/cozy_room_night`, `B_scenery_4k/petal_alley_dusk` |
 | Mascot moments | The chibis in `D_mascot_sprites/` |
 
-The preview gets a small art panel, visible only in preview mode, to flip the picture in each spot and to try a few button treatments on the real page. It is removed at go-live.
+The preview gets a small art panel, visible only in preview mode, to flip the picture in each spot and to try control variants on the real page. It is removed at go-live.
 
 ## What the artists deliver
 
 | Piece | Form | Notes |
 |---|---|---|
-| Show title | Drawn lettering. The coordinator traces it into a vector file | It gets split into a front and a back layer, so letters must not touch each other |
-| Mascot | Line art on a see-through background, about five poses | Thin line, white fill. A sticker border is added by us |
-| Poster picture, if not the mascot alone | See-through background | It stands between two layers of letters, so it needs a clear outline |
-| Sky or cloud band | Wide picture, 2560 × 1000 | Optional. Flat Sky colour works without it |
+| Show title | Drawn lettering. The coordinator traces it into a vector file | The character stands between parts of it, so letters must not touch each other |
+| Mascot | Line art on a see-through background, about five poses | Thin line, white fill |
+| Poster picture, if not the mascot alone | See-through background | It stands between layers of the title, so it needs a clear outline |
+| Poster background | Wide picture, 2560 × 1280 (the 2:1 frame on computers), a wide band of sky with no people in it | **Required.** The title and button sit on it, so it must stay calm and light behind the middle. Upright phones crop to a narrow middle slice, so the middle must hold up on its own |
 | Link preview picture | 1200 × 630 | Title, date and venue readable when small. This is what people see on Facebook first |
 | Ticket strip | 1200 × 400 | A crop or a companion piece |
 | Site icon | 512 × 512 | The mascot's face reads well at 32px |
@@ -352,7 +315,7 @@ English, plain, no art, tighter spacing. Same colours and controls. The check-in
 
 ## Still to settle
 
-- More reference sites from Dex, especially for buttons.
-- The mascot and the drawn title, from the artist.
-- The show's real name.
-- Whether the page ends at Night or stays light.
+- The show's real name, and the drawn title from the artist.
+- The mascot, from the artist.
+- Where the music bars go, if anywhere.
+- The opening's loading line: "Đang lên dây đàn…" or "Chờ xíu, mây đang bay tới…".

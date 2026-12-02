@@ -2,7 +2,7 @@
 
 The team's tools for the show: the public website, seat booking and payment, staff check-in and control panel, and the Discord bot.
 
-**Status (1 Dec 2026):** planning is done, building has not started. Nothing here is in service yet.
+**Status (2 Dec 2026):** the show is locked for Sunday 11 April 2027 at Rạp Đại Nam. The website, the Supabase backend and the Discord bot are being built and run as a private preview. Nothing here is in service yet: no tickets are sold until Dex says "go live".
 
 ## Start here
 
