@@ -152,6 +152,7 @@ export function TeaserPage(props?: TeaserPageProps) {
                 <button type="button" className="teaser__cta" onClick={handleStart}>
                   {t('teaser.cta')}
                 </button>
+                <p className="teaser__cta-sub">{t('teaser.cta_sub')}</p>
               </div>
             </m.div>
           ) : view === 'gate' ? (
