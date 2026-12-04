@@ -509,11 +509,11 @@ export function SurveyDone({ responseId, initialCoupon, onExit }: SurveyDoneProp
               onExit();
             }}
           >
-            {t('survey.done.home')}
+            {t(activeCoupon === null ? 'survey.done.keep_anon' : 'survey.done.home')}
           </button>
         ) : (
           <Link href={ROUTES.home} className="sdone__home" onClick={() => clearPendingSurveyRescue()}>
-            {t('survey.done.home')}
+            {t(activeCoupon === null ? 'survey.done.keep_anon' : 'survey.done.home')}
           </Link>
         )}
       </footer>

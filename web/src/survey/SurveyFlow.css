@@ -200,6 +200,41 @@
   gap: 10px;
 }
 
+.sflow__option-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.sflow__other-wrap {
+  border: 1px solid var(--marker);
+  border-top: 0;
+  background: color-mix(in srgb, var(--marker) 7%, var(--black));
+  padding: 12px 16px 14px;
+}
+
+.sflow__other-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--cloud) 26%, transparent);
+  background: var(--black);
+  color: var(--cloud);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
+  line-height: 1.5;
+  border-radius: 0;
+  transition: border-color 140ms var(--ease-out);
+}
+
+.sflow__other-input::placeholder {
+  color: color-mix(in srgb, var(--cloud) 44%, var(--black));
+}
+
+.sflow__other-input:focus {
+  outline: none;
+  border-color: var(--marker);
+}
+
 .sflow__option {
   width: 100%;
   min-height: 56px;

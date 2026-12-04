@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { api, isApiError, type StaffSurveySummary, type SurveyRecentItem } from '../api';
-import { SURVEY_QUESTIONS, type SurveyQuestion } from '../survey/questions';
+import { SURVEY_QUESTIONS, otherAnswerKey, type SurveyQuestion } from '../survey/questions';
 
 function csvEscape(value: unknown): string {
   const raw =
@@ -18,7 +18,13 @@ function csvEscape(value: unknown): string {
 }
 
 function buildSurveyCsv(summary: StaffSurveySummary): string {
-  const qIds = SURVEY_QUESTIONS.map((q) => q.id);
+  const qIds: string[] = [];
+  for (const q of SURVEY_QUESTIONS) {
+    qIds.push(q.id);
+    if (q.options?.some((o) => o.otherText)) {
+      qIds.push(otherAnswerKey(q.id));
+    }
+  }
   const headers = ['id', 'createdAt', 'authenticated', 'userEmail', 'linkCode', 'couponCode', ...qIds];
   const lines = [headers.map(csvEscape).join(',')];
 
@@ -582,6 +588,11 @@ export function SurveyTab() {
                               {SURVEY_QUESTIONS.map((q) => {
                                 const val = row.answers[q.id];
                                 if (val === undefined || val === null || val === '') return null;
+                                const otherRaw = q.options?.some((o) => o.otherText)
+                                  ? row.answers[otherAnswerKey(q.id)]
+                                  : undefined;
+                                const otherText =
+                                  typeof otherRaw === 'string' && otherRaw.trim() ? otherRaw.trim() : null;
                                 return (
                                   <div
                                     key={q.id}
@@ -596,6 +607,7 @@ export function SurveyTab() {
                                     </div>
                                     <div style={{ marginTop: '4px', color: 'var(--px-text)' }}>
                                       {formatAnswerHuman(q.id, val)}
+                                      {otherText ? ` — ${otherText}` : ''}
                                     </div>
                                   </div>
                                 );
