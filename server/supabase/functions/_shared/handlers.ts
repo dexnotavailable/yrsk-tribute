@@ -28,21 +28,21 @@ export function webhookHandler(deps: Deps) {
     if (!ok) return json(401, { success: false, error: 'bad_signature' });
     let body: unknown;
     try { body = JSON.parse(new TextDecoder().decode(raw)); } catch { return json(400, { success: false, error: 'bad_request' }); }
-    const args = fromWebhook(body);
-    if (args) {
-      try {
-        await deps.rpc('record_payment', { ...args });
-      } catch (err) {
-        deps.log?.(`record_payment failed: ${String(err).slice(0, 300)}`);
-        return json(500, { success: false });
-      }
-    }
     const txArgs = bankTxFromWebhook(body);
     if (txArgs) {
       try {
         await deps.rpc('record_bank_tx', { ...txArgs });
       } catch (err) {
         deps.log?.(`record_bank_tx failed: ${String(err).slice(0, 300)}`);
+        return json(500, { success: false });
+      }
+    }
+    const args = fromWebhook(body);
+    if (args) {
+      try {
+        await deps.rpc('record_payment', { ...args });
+      } catch (err) {
+        deps.log?.(`record_payment failed: ${String(err).slice(0, 300)}`);
         return json(500, { success: false });
       }
     }
@@ -85,15 +85,15 @@ export function pullHandler(deps: Deps) {
         const data = await res.json() as { transactions?: any[] };
         const list = (data.transactions ?? []).slice().sort((a, b) => Number(a.id) - Number(b.id));
         for (const t of list) {
-          const args = fromListItem(t);
-          if (args) {
-            const r = await deps.rpc<{ duplicate: boolean }>('record_payment', { ...args });
-            if (!r.duplicate) fresh++;
-          }
           const txArgs = bankTxFromListItem(t);
           if (txArgs) {
             const r = await deps.rpc<{ duplicate: boolean }>('record_bank_tx', { ...txArgs });
             if (!r.duplicate) freshBankTx++;
+          }
+          const args = fromListItem(t);
+          if (args) {
+            const r = await deps.rpc<{ duplicate: boolean }>('record_payment', { ...args });
+            if (!r.duplicate) fresh++;
           }
         }
         cursor = maxId(list, cursor);

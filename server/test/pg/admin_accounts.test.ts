@@ -294,4 +294,24 @@ describe('admin account ledger, roles, live-tier tickets, coupons, and emergency
     const logs = await db.sql(`select action from public.staff_log where action = 'set_banner'`);
     assert.equal(logs.length, 3);
   });
+
+  test('pg-safeupdate guard: every public/private runtime function uses WHERE on every UPDATE/DELETE', async () => {
+    const fns = await db.sql<{ schema: string; name: string; src: string }>(`
+      select n.nspname schema, p.proname name, p.prosrc src
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname in ('public', 'private')
+    `);
+    const bad: string[] = [];
+    for (const f of fns) {
+      const clean = f.src.replace(/--[^\n]*/g, '').replace(/'(?:''|[^'])*'/g, "''");
+      const re = /\b(update|delete\s+from)\s+([a-z0-9_.]+)\b([\s\S]*?);/gi;
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(clean))) {
+        const before = clean.slice(Math.max(0, m.index - 24), m.index).toLowerCase();
+        if (/(do\s+|of\s+|after\s+|before\s+|or\s+)$/.test(before)) continue;
+        if (!/\bwhere\b/i.test(m[0])) bad.push(`${f.schema}.${f.name}: ${m[0].trim().slice(0, 80)}`);
+      }
+    }
+    assert.deepEqual(bad, [], 'hosted Supabase pg-safeupdate requires WHERE on every runtime UPDATE/DELETE');
+  });
 });

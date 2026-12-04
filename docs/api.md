@@ -289,7 +289,7 @@ Payment = { "id": 5, "sepayId": "92704", "source": "poll", "amountVnd": 500000, 
 
 | `reason` | Meaning |
 |---|---|
-| `no_code` | No order code in the transfer note |
+| `no_code` | No order code in the transfer note. On a dedicated project account (`settings.fund_dedicated_account = true`), if no ticket hold is currently `held` or expired within the last 2 hours, `no_code` transfers are auto-resolved (`status = 'dismissed'`, `resolutionNote = 'Auto-filed to project fund (no open ticket hold)'`) and recorded straight into the BTC fund ledger instead of nagging the payment queue |
 | `unknown_code` | A code that is not an order |
 | `wrong_amount` | Not the order's total. No ticket is issued |
 | `already_paid` | A second payment for a paid order: give it back |
@@ -329,7 +329,7 @@ A pretend incoming transfer for testing the queue, through the same matching as 
 
 ### `fund_status(p_limit)` — planned / drafted locally (not yet deployed) — admin, or the bot's account
 
-Live SePay fund ("sao kê") ledger snapshot for the team's `#finance` Discord widget. Optional `p_limit` (`1` to `50`, default `10`) controls how many items appear in `recent`. Migrations (`20261204100000_fund_ledger.sql` + `20261204130000_coupon_pct_and_dedicated_fund.sql`) and local PG17 tests are written; **not deployed to hosted Supabase** yet.
+Live SePay fund ("sao kê") ledger snapshot for the team's `#finance` Discord widget. Optional `p_limit` (`1` to `50`, default `10`) controls how many items appear in `recent`. Migrations (`20261204100000_fund_ledger.sql`, `20261204130000_coupon_pct_and_dedicated_fund.sql`, `20261204160000_auto_fund_and_backfill.sql`) and local PG17 tests are written. Real SePay inflows arriving through `record_payment` also sync directly into `public.bank_transactions` (belt-and-suspenders, never including preview `source = 'test'` rows), and `no_code` inflows auto-file to the fund when no ticket hold is open or expired within the last 2 hours.
 
 ```json
 {

@@ -347,4 +347,31 @@ describe('hosted functions feed the fund ledger cleanly', () => {
     assert.equal(afterHide.balanceVnd, 2500000);
     assert.equal(afterHide.txCount, 3);
   });
+
+  test('record_bank_tx backfills null accumulated_vnd on duplicate without overwriting manual category', async () => {
+    // record_payment first (simulating legacy Edge Function) creates bank_transactions with accumulated_vnd = null
+    await db.call('service', 'record_payment', {
+      p_sepay_id: '96001', p_source: 'poll', p_amount_vnd: 858000,
+      p_content: 'Chuyen khoan cu', p_bank_time: '2026-12-01T18:42:00+07:00',
+    });
+    const beforeRow = (await db.call(admin, 'staff_bank_transactions')).transactions.find((x: any) => x.sepayId === '96001');
+    assert.equal(beforeRow.category, 'fund');
+    assert.equal(beforeRow.accumulatedVnd, null);
+
+    // Admin reclassifies to 'other' with a clean displayNote
+    await db.call(admin, 'classify_bank_tx', {
+      p_tx_id: beforeRow.id, p_category: 'other', p_note: 'keep as other', p_display_note: 'Góp quỹ ban đầu',
+    });
+
+    // Later record_bank_tx supplies accumulated_vnd -> fills it in while returning duplicate: true and keeping admin classification
+    const dup = await db.call('service', 'record_bank_tx', {
+      p_sepay_id: '96001', p_source: 'poll', p_direction: 'in', p_amount_vnd: 858000,
+      p_accumulated_vnd: 9999000, p_content: 'Chuyen khoan cu', p_bank_time: '2026-12-01T18:42:00+07:00',
+    });
+    assert.deepEqual([dup.duplicate, dup.category], [true, 'other']);
+    const afterRow = (await db.call(admin, 'staff_bank_transactions')).transactions.find((x: any) => x.sepayId === '96001');
+    assert.equal(afterRow.accumulatedVnd, 9999000);
+    assert.equal(afterRow.category, 'other');
+    assert.equal(afterRow.displayNote, 'Góp quỹ ban đầu');
+  });
 });
