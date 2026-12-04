@@ -10,6 +10,7 @@ import { api, isApiError } from '../api';
 import { useT, type MessageKey, type Translate } from '../i18n';
 import { spring } from '../motion/springs';
 import { refreshSession } from '../state/session';
+import { isInAppBrowser } from './inAppBrowser';
 import { OAuthButtons } from './OAuthButtons';
 import './SplitGate.css';
 
@@ -147,6 +148,11 @@ export function SplitGate({ onAuthenticated, onAnonymous, onBack, redirectPath }
           <p className="split-gate__body">{t('gate.login.body')}</p>
 
           <div className="split-gate__oauth">
+            {isInAppBrowser() ? (
+              <p className="split-gate__inapp" role="note">
+                {t('gate.inapp.notice')}
+              </p>
+            ) : null}
             <OAuthButtons
               theme="dark"
               redirectPath={redirectPath}

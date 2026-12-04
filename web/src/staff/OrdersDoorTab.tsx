@@ -421,7 +421,7 @@ function DoorView() {
         {/* Dev Stand-In Quick-Test Chips */}
         {isStandIn && (
           <div className="px-sample-chips">
-            <span className="px-pixel px-amber" style={{ fontSize: '10px' }}>
+            <span className="px-pixel px-amber" style={{ fontSize: '11px' }}>
               DEV QUICK TEST:
             </span>
             {STANDIN_SAMPLE_CODES.map((sample) => (
@@ -699,7 +699,7 @@ export function OrdersDoorTab({ mode, role, onNavigate }: OrdersDoorTabProps) {
             )}
           </div>
 
-          <span className="px-muted px-pixel" style={{ fontSize: '10px' }}>
+          <span className="px-muted px-mono" style={{ fontSize: '11px' }}>
             ROUTE: {effectiveMode === 'orders' ? '/staff/orders' : '/staff/door'}
           </span>
         </div>

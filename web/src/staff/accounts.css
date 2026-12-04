@@ -113,7 +113,7 @@
 }
 
 .px-root .px-acc-email {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--px-text-dim);
   word-break: break-all;
 }
@@ -134,13 +134,13 @@
   align-items: center;
   justify-content: center;
   gap: 3px;
-  padding: 2px 5px;
-  font-family: var(--px-font-pixel);
-  font-size: 9px;
+  padding: 2px 6px;
+  font-family: var(--px-font-sans);
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  line-height: 1.2;
+  line-height: 1.25;
   color: var(--px-text-dim);
   background: var(--px-well);
   border: 1px solid var(--px-border);
@@ -193,9 +193,10 @@
 .px-root .px-acc-provider {
   display: inline-flex;
   align-items: center;
-  padding: 1px 6px;
-  font-family: var(--px-font-pixel);
-  font-size: 9px;
+  padding: 2px 7px;
+  font-family: var(--px-font-sans);
+  font-size: 10.5px;
+  font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   border: 1px solid var(--px-border);
@@ -316,8 +317,9 @@
 }
 
 .px-root .px-acc-drawer__eyebrow {
-  font-family: var(--px-font-pixel);
-  font-size: 10px;
+  font-family: var(--px-font-sans);
+  font-size: 11px;
+  font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--px-sky);
@@ -399,10 +401,10 @@
 }
 
 .px-root .px-acc-section__title {
-  font-family: var(--px-font-pixel);
-  font-size: 12px;
+  font-family: var(--px-font-sans);
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--px-text);
   display: flex;
@@ -471,9 +473,10 @@
 }
 
 .px-root .px-acc-subform__title {
-  font-family: var(--px-font-pixel);
-  font-size: 10px;
-  letter-spacing: 0.05em;
+  font-family: var(--px-font-sans);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--px-amber);
   display: flex;
@@ -491,11 +494,11 @@
 }
 
 .px-root .px-acc-seg__btn {
-  padding: 6px 10px;
-  font-family: var(--px-font-pixel);
-  font-size: 10px;
+  padding: 6px 11px;
+  font-family: var(--px-font-sans);
+  font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   background: var(--px-surface);
   color: var(--px-text-dim);
@@ -712,9 +715,10 @@
 }
 
 .px-root .px-acc-survey-qa__q {
-  font-family: var(--px-font-pixel);
-  font-size: 9px;
-  letter-spacing: 0.04em;
+  font-family: var(--px-font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   color: var(--px-text-muted);
 }

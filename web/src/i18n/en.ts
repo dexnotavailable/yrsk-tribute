@@ -205,10 +205,12 @@ export const en: Record<MessageKey, string> = {
   'teaser.cta': 'Take the survey',
   'teaser.cta_sub': 'Get a ticket discount when sales open',
   'teaser.privacy': 'Privacy',
+  'teaser.discord_copied': 'Copied',
   'teaser.signed_in_as': 'Signed in as {email}',
   'teaser.back': 'Back',
 
   'gate.kicker': 'Audience survey',
+  'gate.inapp.notice': 'Opened inside Facebook/Zalo — use Email below, or tap ⋯ → Open in Safari/Chrome for smooth Google sign-in.',
   'gate.login.title': 'LOGIN FOR COUPONS ONCE TICKETS OPEN',
   'gate.login.body': 'Your discount coupon will be saved straight to your account for launch day.',
   'gate.login.email_toggle': 'Use email',
@@ -241,6 +243,7 @@ export const en: Record<MessageKey, string> = {
   'survey.done.rescue.body': 'Your answers are saved. Sign in now to attach a launch-day coupon to your account.',
   'survey.done.rescue.claiming': 'Claiming your coupon…',
   'survey.done.rescue.error': 'Could not claim your coupon right now. Try again.',
+  'survey.done.keep_anon': 'Stay anonymous · Back to teaser',
   'survey.done.home': 'Back to teaser',
 
   // ---- Privacy & Data Deletion ----

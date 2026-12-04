@@ -347,7 +347,7 @@ export function StaffApp() {
               <Link href="/" className="px-dim" style={{ textDecoration: 'underline' }}>
                 ← Return to public site
               </Link>
-              <span className="px-muted px-pixel" style={{ fontSize: '9px' }}>
+              <span className="px-muted px-pixel" style={{ fontSize: '10.5px' }}>
                 YRSK · HANOI 2027
               </span>
             </div>
@@ -383,7 +383,7 @@ export function StaffApp() {
                 gap: '4px',
               }}
             >
-              <div className="px-muted px-pixel" style={{ fontSize: '9px' }}>
+              <div className="px-muted px-pixel" style={{ fontSize: '10.5px' }}>
                 SIGNED IN ACCOUNT
               </div>
               <div style={{ fontWeight: 700 }}>{session.user.email}</div>

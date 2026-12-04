@@ -23,7 +23,7 @@ import {
   type Seat,
   type Tier,
 } from '../api';
-import { SURVEY_QUESTIONS } from '../survey/questions';
+import { SURVEY_QUESTIONS, otherAnswerKey } from '../survey/questions';
 
 export type AccountsTabProps = {
   currentUserId: string;
@@ -1802,7 +1802,16 @@ function AccountInspector({
     await onAfterCouponMutation(msg);
   };
 
-  const surveyKnownKeys = useMemo(() => new Set(SURVEY_QUESTIONS.map((q) => q.id)), []);
+  const surveyKnownKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const q of SURVEY_QUESTIONS) {
+      keys.add(q.id);
+      if (q.options?.some((o) => o.otherText)) {
+        keys.add(otherAnswerKey(q.id));
+      }
+    }
+    return keys;
+  }, []);
   const extraSurveyEntries = useMemo(() => {
     if (!detail?.survey) return [];
     return Object.entries(detail.survey.answers).filter(
@@ -2182,11 +2191,19 @@ function AccountInspector({
                         {SURVEY_QUESTIONS.map((q) => {
                           const val = detail.survey?.answers[q.id];
                           if (val === undefined || val === null || val === '') return null;
+                          const otherRaw = q.options?.some((o) => o.otherText)
+                            ? detail.survey?.answers[otherAnswerKey(q.id)]
+                            : undefined;
+                          const otherText =
+                            typeof otherRaw === 'string' && otherRaw.trim() ? otherRaw.trim() : null;
                           return (
                             <div key={q.id} className="px-acc-survey-qa">
                               <div className="px-acc-survey-qa__q">{q.id}</div>
                               <div className="px-acc-survey-qa__prompt">{q.prompt.en}</div>
-                              <div className="px-acc-survey-qa__a">{formatSurveyAnswer(q.id, val)}</div>
+                              <div className="px-acc-survey-qa__a">
+                                {formatSurveyAnswer(q.id, val)}
+                                {otherText ? ` — ${otherText}` : ''}
+                              </div>
                             </div>
                           );
                         })}

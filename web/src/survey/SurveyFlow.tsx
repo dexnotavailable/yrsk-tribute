@@ -23,6 +23,7 @@ import { useSession } from '../state/session';
 import {
   SURVEY_VERSION,
   cleanVisibleAnswers,
+  otherAnswerKey,
   visibleQuestions,
   type SurveyAnswers,
   type SurveyOption,
@@ -45,8 +46,24 @@ const AUTO_ADVANCE_MS = 220;
 
 function isQuestionAnswered(question: SurveyQuestion, answers: SurveyAnswers): boolean {
   const val = answers[question.id];
-  if (question.kind === 'single') return typeof val === 'string' && val.length > 0;
-  if (question.kind === 'multi') return Array.isArray(val) && val.length > 0;
+  if (question.kind === 'single') {
+    if (typeof val !== 'string' || val.length === 0) return false;
+    const picked = question.options?.find((o) => o.value === val);
+    if (picked?.otherText) {
+      const otherVal = answers[otherAnswerKey(question.id)];
+      return typeof otherVal === 'string' && otherVal.trim().length > 0;
+    }
+    return true;
+  }
+  if (question.kind === 'multi') {
+    if (!Array.isArray(val) || val.length === 0) return false;
+    const needsOther = (question.options ?? []).some((o) => o.otherText && val.includes(o.value));
+    if (needsOther) {
+      const otherVal = answers[otherAnswerKey(question.id)];
+      return typeof otherVal === 'string' && otherVal.trim().length > 0;
+    }
+    return true;
+  }
   return typeof val === 'string' && val.trim().length > 0;
 }
 
@@ -91,6 +108,7 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
   const lastStepAdvanceAtRef = useRef<number>(0);
   const startedTrackedRef = useRef(false);
   const submitInFlightRef = useRef(false);
+  const otherInputRef = useRef<HTMLInputElement>(null);
 
   const clearAutoAdvance = useCallback(() => {
     if (autoAdvanceRef.current !== null) {
@@ -172,6 +190,12 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
       const nextAnswers: SurveyAnswers = { ...answers, [question.id]: optionValue };
       setAnswers(nextAnswers);
 
+      const pickedOpt = question.options?.find((o) => o.value === optionValue);
+      if (pickedOpt?.otherText) {
+        window.requestAnimationFrame(() => otherInputRef.current?.focus());
+        return;
+      }
+
       const nextVisible = visibleQuestions(nextAnswers);
       const nextIsLast = safeStep >= nextVisible.length - 1;
       const isEditingBack = visitedIdsRef.current.has(question.id);
@@ -193,6 +217,7 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
   const toggleMulti = useCallback((question: SurveyQuestion, opt: SurveyOption) => {
     setSubmitError('');
     const exclusiveValues = new Set((question.options ?? []).filter((o) => o.exclusive).map((o) => o.value));
+    let turningOtherOn = false;
     setAnswers((prev) => {
       const raw = prev[question.id];
       const list = Array.isArray(raw) ? raw : [];
@@ -201,16 +226,26 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
         next = list.includes(opt.value) ? [] : [opt.value];
       } else {
         const cleaned = list.filter((v) => !exclusiveValues.has(v));
-        next = cleaned.includes(opt.value) ? cleaned.filter((v) => v !== opt.value) : [...cleaned, opt.value];
+        const alreadyOn = cleaned.includes(opt.value);
+        turningOtherOn = !alreadyOn && Boolean(opt.otherText);
+        next = alreadyOn ? cleaned.filter((v) => v !== opt.value) : [...cleaned, opt.value];
       }
       return { ...prev, [question.id]: next };
     });
+    if (turningOtherOn) {
+      window.requestAnimationFrame(() => otherInputRef.current?.focus());
+    }
   }, []);
 
   const updateText = useCallback((question: SurveyQuestion, rawValue: string) => {
     setSubmitError('');
     const nextValue = question.maxLength ? rawValue.slice(0, question.maxLength) : rawValue;
     setAnswers((prev) => ({ ...prev, [question.id]: nextValue }));
+  }, []);
+
+  const updateOtherText = useCallback((question: SurveyQuestion, rawValue: string) => {
+    setSubmitError('');
+    setAnswers((prev) => ({ ...prev, [otherAnswerKey(question.id)]: rawValue.slice(0, 120) }));
   }, []);
 
   // Keyboard navigation outside text fields: 1-9 select/toggle, Enter next/submit, Backspace/ArrowLeft back
@@ -274,6 +309,8 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
   const currentSingle = typeof answers[current.id] === 'string' ? (answers[current.id] as string) : '';
   const currentMulti = Array.isArray(answers[current.id]) ? (answers[current.id] as string[]) : [];
   const currentText = typeof answers[current.id] === 'string' ? (answers[current.id] as string) : '';
+  const currentOtherRaw = answers[otherAnswerKey(current.id)];
+  const currentOtherText = typeof currentOtherRaw === 'string' ? currentOtherRaw : '';
   const maxLen = current.maxLength ?? 300;
 
   const onTextareaKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -285,7 +322,8 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
     }
   };
 
-  const showSkipStyle = !isLast && !current.required && !answered;
+  const hasSelection = current.kind === 'multi' ? currentMulti.length > 0 : answered;
+  const showSkipStyle = !isLast && !current.required && !hasSelection;
 
   return (
     <section className="sflow on-dark" aria-label={t('gate.kicker')}>
@@ -345,26 +383,49 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
                   {current.options.map((opt, idx) => {
                     const selected = currentSingle === opt.value;
                     return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        data-selected={selected || undefined}
-                        className="sflow__option"
-                        onClick={() => selectSingle(current, opt.value)}
-                      >
-                        <span className="sflow__key" aria-hidden="true">
-                          {idx + 1}
-                        </span>
-                        <span className="sflow__opt-body">
-                          <span className="sflow__opt-label">{pick(opt.label, lang)}</span>
-                          {opt.sub ? <span className="sflow__opt-sub">{pick(opt.sub, lang)}</span> : null}
-                        </span>
-                        <svg className="sflow__single-mark" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-                          <path d="M3.5 9.5L7.2 13.2L14.5 5.2" stroke="currentColor" strokeWidth="1.9" strokeLinecap="square" />
-                        </svg>
-                      </button>
+                      <div key={opt.value} className="sflow__option-item">
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          data-selected={selected || undefined}
+                          className="sflow__option"
+                          onClick={() => selectSingle(current, opt.value)}
+                        >
+                          <span className="sflow__key" aria-hidden="true">
+                            {idx + 1}
+                          </span>
+                          <span className="sflow__opt-body">
+                            <span className="sflow__opt-label">{pick(opt.label, lang)}</span>
+                            {opt.sub ? <span className="sflow__opt-sub">{pick(opt.sub, lang)}</span> : null}
+                          </span>
+                          <svg className="sflow__single-mark" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                            <path d="M3.5 9.5L7.2 13.2L14.5 5.2" stroke="currentColor" strokeWidth="1.9" strokeLinecap="square" />
+                          </svg>
+                        </button>
+                        {selected && opt.otherText ? (
+                          <div className="sflow__other-wrap">
+                            <input
+                              ref={otherInputRef}
+                              type="text"
+                              className="sflow__other-input"
+                              maxLength={120}
+                              value={currentOtherText}
+                              aria-label={pick(opt.label, lang)}
+                              placeholder={opt.otherPlaceholder ? pick(opt.otherPlaceholder, lang) : undefined}
+                              onChange={(e) => updateOtherText(current, e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  if (!canAdvance || submitting) return;
+                                  if (isLast) void handleSubmit();
+                                  else goNext();
+                                }
+                              }}
+                            />
+                          </div>
+                        ) : null}
+                      </div>
                     );
                   })}
                 </div>
@@ -378,30 +439,53 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
                   {current.options.map((opt, idx) => {
                     const selected = currentMulti.includes(opt.value);
                     return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        role="checkbox"
-                        aria-checked={selected}
-                        data-selected={selected || undefined}
-                        className="sflow__option"
-                        onClick={() => toggleMulti(current, opt)}
-                      >
-                        <span className="sflow__key" aria-hidden="true">
-                          {idx + 1}
-                        </span>
-                        <span className="sflow__opt-body">
-                          <span className="sflow__opt-label">{pick(opt.label, lang)}</span>
-                          {opt.sub ? <span className="sflow__opt-sub">{pick(opt.sub, lang)}</span> : null}
-                        </span>
-                        <span className="sflow__check" aria-hidden="true">
-                          {selected ? (
-                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                              <path d="M2.5 7.4L5.5 10.4L11.5 3.8" stroke="currentColor" strokeWidth="1.9" strokeLinecap="square" />
-                            </svg>
-                          ) : null}
-                        </span>
-                      </button>
+                      <div key={opt.value} className="sflow__option-item">
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={selected}
+                          data-selected={selected || undefined}
+                          className="sflow__option"
+                          onClick={() => toggleMulti(current, opt)}
+                        >
+                          <span className="sflow__key" aria-hidden="true">
+                            {idx + 1}
+                          </span>
+                          <span className="sflow__opt-body">
+                            <span className="sflow__opt-label">{pick(opt.label, lang)}</span>
+                            {opt.sub ? <span className="sflow__opt-sub">{pick(opt.sub, lang)}</span> : null}
+                          </span>
+                          <span className="sflow__check" aria-hidden="true">
+                            {selected ? (
+                              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                                <path d="M2.5 7.4L5.5 10.4L11.5 3.8" stroke="currentColor" strokeWidth="1.9" strokeLinecap="square" />
+                              </svg>
+                            ) : null}
+                          </span>
+                        </button>
+                        {selected && opt.otherText ? (
+                          <div className="sflow__other-wrap">
+                            <input
+                              ref={otherInputRef}
+                              type="text"
+                              className="sflow__other-input"
+                              maxLength={120}
+                              value={currentOtherText}
+                              aria-label={pick(opt.label, lang)}
+                              placeholder={opt.otherPlaceholder ? pick(opt.otherPlaceholder, lang) : undefined}
+                              onChange={(e) => updateOtherText(current, e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  if (!canAdvance || submitting) return;
+                                  if (isLast) void handleSubmit();
+                                  else goNext();
+                                }
+                              }}
+                            />
+                          </div>
+                        ) : null}
+                      </div>
                     );
                   })}
                 </div>

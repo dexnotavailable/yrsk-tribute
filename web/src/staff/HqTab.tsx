@@ -839,7 +839,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
           <div className="px-kpi px-kpi--lavender">
             <div className="px-kpi__label">
               <span>COUPONS ISSUED</span>
-              <span className="px-badge px-badge--lavender px-badge--num">20K VND</span>
+              <span className="px-badge px-badge--lavender px-badge--num">10% OFF</span>
             </div>
             <div className="px-kpi__val">
               {survey.loading && !survey.data ? '…' : couponsIssued.toLocaleString('en-US')}

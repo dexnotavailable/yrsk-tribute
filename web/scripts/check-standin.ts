@@ -350,12 +350,23 @@ await check('opaque link attribution records visit, survey_start, and signup eve
   assert.equal(unknown.recorded, false);
 });
 
-await check('anonymous survey submit returns null coupon; logging in rescues & claims W2 coupon', async () => {
+await check('anonymous survey submit returns null coupon; logging in rescues & claims W2 10% shareable coupon', async () => {
   await api.logout();
   const vid = 'vid-anon-rescue-1';
   const submitted = shapes.submitSurvey(
     await api.submitSurvey({
-      answers: { location: 'hanoi', venue_vibe: 'seated_theater', group_size: 'pair', price_comfort: '200k_300k' },
+      answers: {
+        location: 'hanoi',
+        hanoi_area: 'central',
+        venue_vibe: 'seated_theater',
+        date_fit: ['2027-04-11'],
+        group_size: 'pair',
+        price_comfort: '250k_300k',
+        vip_interest: 'vip',
+        other_acts: ['j_pop_rock', 'other'],
+        other_acts_other: 'ZUTOMAYO',
+        staff_note: 'Looking forward to the show!',
+      },
       visitorId: vid,
       linkCode: 'k7m9x2',
       surveyVersion: 'wave2',
@@ -367,17 +378,25 @@ await check('anonymous survey submit returns null coupon; logging in rescues & c
   await asDex();
   const claimed = shapes.claimCoupon(await api.claimSurveyCoupon(submitted.responseId, vid), 'claimSurveyCoupon');
   assert.match(claimed.coupon.code, /^W2-[0-9A-HJKMNP-TV-Z]{6}$/);
-  assert.equal(claimed.coupon.discountVnd, 20000);
+  assert.equal(claimed.coupon.discountPct, 10);
+  assert.equal(claimed.coupon.discountVnd, null);
+  assert.equal(claimed.coupon.shareable, true);
+  assert.equal(claimed.coupon.maxUses, 2);
   const mine = await api.myCoupons();
   shapes.coupons({ coupons: mine }, 'myCoupons');
   assert.ok(mine.some((c) => c.code === claimed.coupon.code));
 });
 
-await check('authenticated survey submit issues coupon immediately and counts toward link funnel', async () => {
+await check('authenticated survey submit issues 10% coupon immediately and counts toward link funnel', async () => {
   await asLan();
   const res = shapes.submitSurvey(
     await api.submitSurvey({
-      answers: { location: 'remote', remote_note: 'online_merch' },
+      answers: {
+        location: 'remote',
+        remote_note: 'online_merch',
+        other_acts: ['other_genres'],
+        staff_note: 'Hope for a livestream!',
+      },
       visitorId: 'vid-auth-lan',
       linkCode: 'k7m9x2',
       surveyVersion: 'wave2',
@@ -386,6 +405,10 @@ await check('authenticated survey submit issues coupon immediately and counts to
   );
   assert.ok(res.coupon !== null);
   assert.match(res.coupon.code, /^W2-[0-9A-HJKMNP-TV-Z]{6}$/);
+  assert.equal(res.coupon.discountPct, 10);
+  assert.equal(res.coupon.discountVnd, null);
+  assert.equal(res.coupon.shareable, true);
+  assert.equal(res.coupon.maxUses, 2);
 });
 
 await check('buyer role is refused on staff RPCs', async () => {

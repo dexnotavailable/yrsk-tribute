@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { api, isApiError, type StaffSurveySummary, type SurveyRecentItem } from '../api';
-import { SURVEY_QUESTIONS, type SurveyQuestion } from '../survey/questions';
+import { SURVEY_QUESTIONS, otherAnswerKey, type SurveyQuestion } from '../survey/questions';
 
 function csvEscape(value: unknown): string {
   const raw =
@@ -18,7 +18,13 @@ function csvEscape(value: unknown): string {
 }
 
 function buildSurveyCsv(summary: StaffSurveySummary): string {
-  const qIds = SURVEY_QUESTIONS.map((q) => q.id);
+  const qIds: string[] = [];
+  for (const q of SURVEY_QUESTIONS) {
+    qIds.push(q.id);
+    if (q.options?.some((o) => o.otherText)) {
+      qIds.push(otherAnswerKey(q.id));
+    }
+  }
   const headers = ['id', 'createdAt', 'authenticated', 'userEmail', 'linkCode', 'couponCode', ...qIds];
   const lines = [headers.map(csvEscape).join(',')];
 
@@ -172,11 +178,11 @@ export function SurveyTab() {
     [summary],
   );
 
-  const songNotes = useMemo(() => {
+  const fanNotes = useMemo(() => {
     if (!summary) return [];
     return summary.recent
       .map((item) => {
-        const raw = item.answers.song_note;
+        const raw = item.answers.staff_note ?? item.answers.song_note ?? item.answers.song_wish;
         const text = typeof raw === 'string' ? raw.trim() : '';
         return text ? { item, text } : null;
       })
@@ -433,10 +439,10 @@ export function SurveyTab() {
                     }}
                   >
                     <div>
-                      <div className="px-pixel" style={{ fontSize: '11px', color: 'var(--px-text)' }}>
+                      <div style={{ fontSize: '13.5px', fontWeight: 700, lineHeight: 1.35, color: 'var(--px-text)' }}>
                         {b.question.prompt.en}
                       </div>
-                      <div className="px-muted" style={{ fontSize: '10px', marginTop: '3px' }}>
+                      <div className="px-muted" style={{ fontSize: '11px', marginTop: '3px', fontWeight: 600 }}>
                         {b.question.kind === 'multi' ? 'MULTI-SELECT (% OF RESPONDENTS)' : 'SINGLE CHOICE'}
                       </div>
                     </div>
@@ -465,23 +471,23 @@ export function SurveyTab() {
         )}
       </div>
 
-      {/* Free-Text Song Requests & Notes Highlight */}
+      {/* Free-Text Staff Notes & Fan Suggestions Highlight */}
       <div className="px-panel px-panel--accent-amber">
         <div className="px-section-head">
           <div>
             <div className="px-section-title">
-              <span>SONG REQUESTS & FAN NOTES</span>
-              <span className="px-count">({songNotes.length})</span>
+              <span>FAN NOTES &amp; SUGGESTIONS</span>
+              <span className="px-count">({fanNotes.length})</span>
             </div>
-            <div className="px-section-sub">Free-text responses from the song_note field</div>
+            <div className="px-section-sub">Free-text notes from staff_note (and any legacy song_note responses)</div>
           </div>
         </div>
 
-        {songNotes.length === 0 ? (
-          <div className="px-empty">No song requests or notes submitted yet.</div>
+        {fanNotes.length === 0 ? (
+          <div className="px-empty">No fan notes or suggestions submitted yet.</div>
         ) : (
           <div className="px-quotes-grid">
-            {songNotes.map(({ item, text }) => (
+            {fanNotes.map(({ item, text }) => (
               <div key={item.id} className="px-quote">
                 <div className="px-quote__text">“{text}”</div>
                 <div className="px-quote__meta">
@@ -588,6 +594,11 @@ export function SurveyTab() {
                               {SURVEY_QUESTIONS.map((q) => {
                                 const val = row.answers[q.id];
                                 if (val === undefined || val === null || val === '') return null;
+                                const otherRaw = q.options?.some((o) => o.otherText)
+                                  ? row.answers[otherAnswerKey(q.id)]
+                                  : undefined;
+                                const otherText =
+                                  typeof otherRaw === 'string' && otherRaw.trim() ? otherRaw.trim() : null;
                                 return (
                                   <div
                                     key={q.id}
@@ -597,12 +608,32 @@ export function SurveyTab() {
                                       padding: '8px 10px',
                                     }}
                                   >
-                                    <div className="px-muted px-pixel" style={{ fontSize: '9px' }}>
+                                    <div className="px-muted px-mono" style={{ fontSize: '10.5px' }}>
                                       {q.id}
                                     </div>
                                     <div style={{ marginTop: '4px', color: 'var(--px-text)' }}>
                                       {formatAnswerHuman(q.id, val)}
+                                      {otherText ? ` — ${otherText}` : ''}
                                     </div>
+                                  </div>
+                                );
+                              })}
+                              {(['song_note', 'song_wish'] as const).map((legacyKey) => {
+                                const val = row.answers[legacyKey];
+                                if (typeof val !== 'string' || !val.trim()) return null;
+                                return (
+                                  <div
+                                    key={legacyKey}
+                                    style={{
+                                      border: '1px solid var(--px-divider)',
+                                      background: 'var(--px-surface)',
+                                      padding: '8px 10px',
+                                    }}
+                                  >
+                                    <div className="px-muted px-mono" style={{ fontSize: '10.5px' }}>
+                                      {legacyKey} (legacy)
+                                    </div>
+                                    <div style={{ marginTop: '4px', color: 'var(--px-text)' }}>{val.trim()}</div>
                                   </div>
                                 );
                               })}

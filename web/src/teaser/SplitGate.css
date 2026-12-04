@@ -96,6 +96,20 @@
   margin-top: var(--s6);
 }
 
+.split-gate__inapp {
+  width: 100%;
+  max-width: 400px;
+  margin-bottom: var(--s4);
+  padding: var(--s3) var(--s4);
+  border: 1px solid color-mix(in srgb, var(--marker) 46%, transparent);
+  border-left: var(--line-strong) solid var(--marker);
+  background: color-mix(in srgb, var(--marker) 9%, var(--black));
+  color: color-mix(in srgb, var(--cloud) 90%, transparent);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.5;
+}
+
 /* Accessible coral-tinted alert on #0A0A0A */
 .split-gate__alert {
   width: 100%;

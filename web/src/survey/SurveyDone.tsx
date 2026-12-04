@@ -14,6 +14,7 @@ import { useT } from '../i18n';
 import { dur, ease, spring } from '../motion/springs';
 import { clearPendingSurveyRescue, getVisitorId, savePendingSurveyRescue } from '../state/attribution';
 import { refreshSession, useSession } from '../state/session';
+import { isInAppBrowser } from '../teaser/inAppBrowser';
 import { OAuthButtons } from '../teaser/OAuthButtons';
 import './SurveyDone.css';
 
@@ -342,6 +343,12 @@ export function SurveyDone({ responseId, initialCoupon, onExit }: SurveyDoneProp
 
             {!session.user ? (
               <>
+                {isInAppBrowser() ? (
+                  <p className="sdone__inapp" role="note">
+                    {t('gate.inapp.notice')}
+                  </p>
+                ) : null}
+
                 <OAuthButtons
                   theme="dark"
                   redirectPath={redirectPath}
@@ -509,11 +516,11 @@ export function SurveyDone({ responseId, initialCoupon, onExit }: SurveyDoneProp
               onExit();
             }}
           >
-            {t('survey.done.home')}
+            {t(activeCoupon === null ? 'survey.done.keep_anon' : 'survey.done.home')}
           </button>
         ) : (
           <Link href={ROUTES.home} className="sdone__home" onClick={() => clearPendingSurveyRescue()}>
-            {t('survey.done.home')}
+            {t(activeCoupon === null ? 'survey.done.keep_anon' : 'survey.done.home')}
           </Link>
         )}
       </footer>
