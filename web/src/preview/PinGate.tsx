@@ -122,7 +122,7 @@ export function PinGate({ children }: { children: ReactNode }) {
   return (
     <main className="pin-gate on-dark" aria-label="Preview access">
       <form className="pin-gate__card" onSubmit={onSubmit} noValidate>
-        <KodomareLogo className="pin-gate__logo" />
+        <KodomareLogo className="pin-gate__logo" onDark />
         <p className="pin-gate__eyebrow">PREVIEW BUILD</p>
         <h1 className="pin-gate__title">Enter preview PIN</h1>
         <div className="pin-gate__boxes" data-error={error || undefined}>

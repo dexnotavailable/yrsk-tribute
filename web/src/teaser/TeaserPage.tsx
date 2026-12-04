@@ -137,9 +137,7 @@ export function TeaserPage(props?: TeaserPageProps) {
               </h1>
 
               <div className="teaser__brand">
-                <span className="teaser__brand-plate">
-                  <KodomareLogo className="teaser__logo" />
-                </span>
+                <KodomareLogo className="teaser__logo" onDark />
               </div>
 
               <span className="teaser__rule" aria-hidden="true" />
