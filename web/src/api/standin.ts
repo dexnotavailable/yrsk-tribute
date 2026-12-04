@@ -44,6 +44,7 @@ import type {
   StaffPayment,
   StaffStats,
   StaffSurveySummary,
+  SurveyReward,
   Ticket,
   TicketStatus,
   Tier,
@@ -59,9 +60,13 @@ const DEFAULT_CLOCK = '2027-02-08T13:05:00.000Z';
 const DEFAULT_HOLD_SECONDS = 15 * 60;
 const MAX_SEATS_PER_ORDER = 10;
 const ORDER_PREFIX = 'YT';
-const STATE_KEY = 'yrsk.standin.v4';
+const STATE_KEY = 'yrsk.standin.v5';
 const PAYMENT_CHECK_GAP_MS = 5000;
 const SEEDED_HOLD_UNTIL = '2028-02-08T13:05:00.000Z';
+const SURVEY_BASE_PCT = 10;
+const REFERRAL_BONUS_PCT = 5;
+const REFERRAL_MAX_COUNT = 3;
+const REFERRAL_MAX_PCT = 25;
 
 const BANK = { bankName: 'VPBank', bankCode: 'VPB', accountNumber: null, accountName: null } as const;
 const COPY_NEEDED = { vi: ['[copy needed]'], en: ['[copy needed]'] };
@@ -215,6 +220,7 @@ type StoredUser = User & {
   firstSource?: string | null;
   lastSource?: string | null;
   lastSignInAt?: string | null;
+  referralCode?: string | null;
 };
 
 type StoredTicket = {
@@ -253,9 +259,17 @@ type StoredSurveyResponse = {
   userId: string | null;
   userEmail: string | null;
   linkCode: string | null;
+  referrerCode?: string | null;
   surveyVersion: string;
   answers: Record<string, unknown>;
   couponCode: string | null;
+  createdAt: string;
+};
+
+type StoredReferral = {
+  referrerUserId: string;
+  referredUserId: string;
+  responseId: string;
   createdAt: string;
 };
 
@@ -304,7 +318,7 @@ type DemoDoorTicket = {
 };
 
 type State = {
-  v: 4;
+  v: 5;
   clockOffsetMs: number;
   holdSeconds: number;
   nextTicketId: number;
@@ -315,6 +329,7 @@ type State = {
   orders: StoredOrder[];
   coupons: StoredCoupon[];
   surveyResponses: StoredSurveyResponse[];
+  referrals: StoredReferral[];
   links: StoredLink[];
   linkEvents: StoredLinkEvent[];
   staffPayments: StaffPayment[];
@@ -749,6 +764,7 @@ function makeSeededUsers(): StoredUser[] {
       firstSource: 'n4v8q3',
       lastSource: 'n4v8q3',
       lastSignInAt: '2026-12-04T06:22:00.000Z',
+      referralCode: 'minh27',
     },
     {
       id: 'u-seed-2',
@@ -837,7 +853,7 @@ function makeSeededCoupons(): StoredCoupon[] {
       code: 'W2-7K4M9Q',
       source: 'survey_wave2',
       discountVnd: null,
-      discountPct: 10,
+      discountPct: 15,
       shareable: true,
       maxUses: 2,
       usesCount: 0,
@@ -903,7 +919,7 @@ function makeSeededCoupons(): StoredCoupon[] {
 
 function freshState(): State {
   return {
-    v: 4,
+    v: 5,
     clockOffsetMs: Date.parse(DEFAULT_CLOCK) - Date.now(),
     holdSeconds: DEFAULT_HOLD_SECONDS,
     nextTicketId: 1,
@@ -919,6 +935,14 @@ function freshState(): State {
     orders: [],
     coupons: makeSeededCoupons(),
     surveyResponses: makeSeededSurveyResponses(),
+    referrals: [
+      {
+        referrerUserId: 'u-seed-1',
+        referredUserId: 'u-seed-2',
+        responseId: 'resp-seed-2',
+        createdAt: '2026-12-04T03:45:00.000Z',
+      },
+    ],
     links: makeSeededLinks(),
     linkEvents: [],
     staffPayments: makeSeededPayments(),
@@ -940,7 +964,7 @@ function load(): State {
     const raw = session()?.getItem(STATE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as State;
-      if (saved && saved.v === 4 && Array.isArray(saved.users) && Array.isArray(saved.orders) && saved.banner) return saved;
+      if (saved && saved.v === 5 && Array.isArray(saved.users) && Array.isArray(saved.orders) && Array.isArray(saved.referrals) && saved.banner) return saved;
     }
   } catch {
     // Unreadable or refused: start fresh.
@@ -1043,6 +1067,96 @@ function newShortCode(): string {
     if (!state.links.some((l) => l.code === out)) return out;
   }
   throw new Error('Could not generate unique link code');
+}
+
+function newReferralCode(): string {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    let out = '';
+    for (let i = 0; i < 6; i++) out += SHORT_LINK_ALPHABET[randomInt(SHORT_LINK_ALPHABET.length)];
+    if (!state.users.some((u) => u.referralCode === out)) return out;
+  }
+  throw new Error('Could not generate unique referral code');
+}
+
+function ensureUserReferralCode(user: StoredUser): string {
+  if (user.referralCode && /^[a-z0-9]{4,16}$/i.test(user.referralCode)) {
+    return user.referralCode.toLowerCase();
+  }
+  const code = newReferralCode();
+  user.referralCode = code;
+  return code;
+}
+
+function findWave2SurveyCoupon(userId: string): StoredCoupon | undefined {
+  return state.coupons.find(
+    (c) =>
+      c.userId === userId &&
+      (c.source === 'survey:wave2' || c.source === 'survey_wave2' || c.source.startsWith('survey:')),
+  );
+}
+
+function countUserReferrals(userId: string): number {
+  const unique = new Set(state.referrals.filter((r) => r.referrerUserId === userId).map((r) => r.referredUserId));
+  return unique.size;
+}
+
+function buildSurveyReward(user: StoredUser): SurveyReward {
+  const emailLower = user.email.toLowerCase();
+  const coupon = findWave2SurveyCoupon(user.id);
+  const completed =
+    Boolean(coupon) ||
+    state.surveyResponses.some(
+      (r) => r.userId === user.id || (r.userEmail !== null && r.userEmail.toLowerCase() === emailLower),
+    );
+  const referralCount = countUserReferrals(user.id);
+  const computedPct = completed
+    ? Math.min(REFERRAL_MAX_PCT, SURVEY_BASE_PCT + Math.min(REFERRAL_MAX_COUNT, referralCount) * REFERRAL_BONUS_PCT)
+    : 0;
+  const discountPct = completed ? Math.max(computedPct, coupon?.discountPct ?? 0) : 0;
+  const referralCode = completed ? ensureUserReferralCode(user) : (user.referralCode ?? null);
+
+  return {
+    completed,
+    discountPct,
+    basePct: SURVEY_BASE_PCT,
+    bonusPerReferralPct: REFERRAL_BONUS_PCT,
+    maxPct: REFERRAL_MAX_PCT,
+    referralCount,
+    maxReferrals: REFERRAL_MAX_COUNT,
+    referralCode,
+    couponStatus: coupon?.status ?? null,
+  };
+}
+
+function creditReferrerIfEligible(referredUserId: string, rawReferrerCode: string | null | undefined, responseId: string): void {
+  if (!rawReferrerCode) return;
+  const cleanCode = rawReferrerCode.trim().toLowerCase();
+  if (!/^[a-z0-9]{4,16}$/.test(cleanCode)) return;
+  const referrer = state.users.find((u) => u.referralCode?.toLowerCase() === cleanCode);
+  if (!referrer) return;
+  // Block self-referral
+  if (referrer.id === referredUserId) return;
+  // Block duplicate credit for the same referred friend
+  if (state.referrals.some((r) => r.referredUserId === referredUserId)) return;
+  // Referrer must have completed survey / hold a Wave 2 coupon
+  const referrerCoupon = findWave2SurveyCoupon(referrer.id);
+  if (!referrerCoupon) return;
+
+  const existingCount = countUserReferrals(referrer.id);
+  if (existingCount >= REFERRAL_MAX_COUNT) return;
+
+  state.referrals.push({
+    referrerUserId: referrer.id,
+    referredUserId,
+    responseId,
+    createdAt: new Date().toISOString(),
+  });
+  const nextCount = Math.min(REFERRAL_MAX_COUNT, existingCount + 1);
+  const nextPct = Math.min(REFERRAL_MAX_PCT, SURVEY_BASE_PCT + nextCount * REFERRAL_BONUS_PCT);
+  if (referrerCoupon.status === 'active') {
+    referrerCoupon.discountPct = Math.max(referrerCoupon.discountPct ?? SURVEY_BASE_PCT, nextPct);
+    referrerCoupon.discountVnd = null;
+  }
 }
 
 function newOrderCode(): string {
@@ -1225,6 +1339,8 @@ function accountSummaryOf(u: StoredUser): AccountSummary {
     ticketsValid,
     ticketsHeld,
     totalPaidVnd: paidOrdersVnd + demoPaidVnd,
+    referralCode: u.referralCode ?? null,
+    referralCount: countUserReferrals(u.id),
   };
 }
 
@@ -1857,11 +1973,15 @@ export const standIn: ApiClient = {
       const responseId = newUserId();
       const createdAt = new Date().toISOString();
       const linkCode = input.linkCode ? input.linkCode.trim().toLowerCase() : null;
+      const referrerCode =
+        input.referrerCode && /^[a-z0-9]{4,16}$/i.test(input.referrerCode.trim())
+          ? input.referrerCode.trim().toLowerCase()
+          : null;
       const version = input.surveyVersion ?? 'wave2';
 
       let coupon: Coupon | null = null;
       if (user) {
-        const existing = state.coupons.find((c) => c.userId === user.id && c.source === `survey:${version}`);
+        const existing = findWave2SurveyCoupon(user.id);
         if (existing) {
           const { userId: _u, responseId: _r, ...pub } = existing;
           coupon = pub;
@@ -1870,7 +1990,7 @@ export const standIn: ApiClient = {
             code: newCouponCode(),
             source: `survey:${version}`,
             discountVnd: null,
-            discountPct: 10,
+            discountPct: SURVEY_BASE_PCT,
             shareable: true,
             maxUses: 2,
             usesCount: 0,
@@ -1883,6 +2003,7 @@ export const standIn: ApiClient = {
           const { userId: _u, responseId: _r, ...pub } = created;
           coupon = pub;
         }
+        ensureUserReferralCode(user);
       }
 
       state.surveyResponses.unshift({
@@ -1891,11 +2012,16 @@ export const standIn: ApiClient = {
         userId: user?.id ?? null,
         userEmail: user?.email ?? null,
         linkCode,
+        referrerCode,
         surveyVersion: version,
         answers: input.answers,
         couponCode: coupon?.code ?? null,
         createdAt,
       });
+
+      if (user && referrerCode) {
+        creditReferrerIfEligible(user.id, referrerCode, responseId);
+      }
 
       if (linkCode) {
         state.linkEvents.push({
@@ -1906,7 +2032,8 @@ export const standIn: ApiClient = {
         });
       }
 
-      return { responseId, coupon };
+      const reward = user ? buildSurveyReward(user) : null;
+      return { responseId, coupon, reward };
     }),
 
   claimSurveyCoupon: (responseId, visitorId) =>
@@ -1920,30 +2047,44 @@ export const standIn: ApiClient = {
       resp.userId = user.id;
       resp.userEmail = user.email;
 
-      const existing = state.coupons.find((c) => c.userId === user.id && c.source === `survey:${resp.surveyVersion}`);
+      let couponOut: Coupon;
+      const existing = findWave2SurveyCoupon(user.id);
       if (existing) {
         resp.couponCode = existing.code;
         const { userId: _u, responseId: _r, ...pub } = existing;
-        return { coupon: pub };
+        couponOut = pub;
+      } else {
+        const created: StoredCoupon = {
+          code: newCouponCode(),
+          source: `survey:${resp.surveyVersion}`,
+          discountVnd: null,
+          discountPct: SURVEY_BASE_PCT,
+          shareable: true,
+          maxUses: 2,
+          usesCount: 0,
+          status: 'active',
+          createdAt: new Date().toISOString(),
+          userId: user.id,
+          responseId: resp.id,
+        };
+        state.coupons.push(created);
+        resp.couponCode = created.code;
+        const { userId: _u, responseId: _r, ...pub } = created;
+        couponOut = pub;
       }
 
-      const created: StoredCoupon = {
-        code: newCouponCode(),
-        source: `survey:${resp.surveyVersion}`,
-        discountVnd: null,
-        discountPct: 10,
-        shareable: true,
-        maxUses: 2,
-        usesCount: 0,
-        status: 'active',
-        createdAt: new Date().toISOString(),
-        userId: user.id,
-        responseId: resp.id,
-      };
-      state.coupons.push(created);
-      resp.couponCode = created.code;
-      const { userId: _u, responseId: _r, ...pub } = created;
-      return { coupon: pub };
+      ensureUserReferralCode(user);
+      if (resp.referrerCode) {
+        creditReferrerIfEligible(user.id, resp.referrerCode, resp.id);
+      }
+
+      return { responseId: resp.id, coupon: couponOut, reward: buildSurveyReward(user) };
+    }),
+
+  mySurveyReward: () =>
+    run('mySurveyReward', () => {
+      const user = requireUser();
+      return buildSurveyReward(user);
     }),
 
   myCoupons: () =>

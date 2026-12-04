@@ -388,12 +388,12 @@ Records a unique visitor event for `/p/<code>`.
 - Unknown `p_code` returns `{ "recorded": false }` quietly (no error or link enumeration).
 - Known `p_code` returns `{ "recorded": true, "targetPath": "/" }`. If logged in, also records `profiles.first_source` (once) and `profiles.last_source` (latest).
 
-### `submit_survey(p_answers, p_visitor_id, p_link_code, p_survey_version)` — drafted — everyone (`anon`, `authenticated`)
+### `submit_survey(p_answers, p_visitor_id, p_link_code, p_survey_version, p_referrer_code)` — drafted — everyone (`anon`, `authenticated`)
 
-Submits Survey Wave 2 (`p_survey_version` defaults to `'wave2'`). `p_answers` must be a non-empty JSON object; `p_link_code` is optional (unknown link codes are ignored quietly so submission never fails).
+Submits Survey Wave 2 (`p_survey_version` defaults to `'wave2'`). `p_answers` must be a non-empty JSON object; `p_link_code` and `p_referrer_code` (from `/r/<code>`) are optional (unknown codes are ignored quietly so submission never fails).
 
-- **Logged in:** upserts the account's response for `(survey_version, user_id)`, records `survey_complete` + `signup` link events when `p_link_code` is valid, and issues (or returns) the account's single coupon (`W2-` + 6 uppercase safe chars — bound directly to the account AND leniently shareable with a friend via code). Answers `{ "responseId": 12, "coupon": Coupon }`.
-- **Anonymous (`anon`):** inserts response with `user_id = null`, records `survey_complete` when `p_link_code` is valid, and answers `{ "responseId": 12, "coupon": null }`.
+- **Logged in:** upserts the account's response for `(survey_version, user_id)`, records `survey_complete` + `signup` link events when `p_link_code` is valid, issues (or returns) the account's strictly **account-bound** Wave 2 discount (`10%` base, `shareable = false`, `maxUses = 1`), ensures their 7-char `referralCode`, credits a valid referrer (`+5%`, capped at `25%`, anti-self/anti-duplicate), and answers `{ "responseId": 12, "coupon": Coupon, "reward": SurveyReward }`.
+- **Anonymous (`anon`):** inserts response with `user_id = null` (storing `referrer_code` for post-signup rescue), records `survey_complete` when `p_link_code` is valid, and answers `{ "responseId": 12, "coupon": null, "reward": null }`.
 
 ```json
 Coupon = {
@@ -401,19 +401,37 @@ Coupon = {
   "source": "wave2_survey",
   "discountVnd": null,
   "discountPct": 10,
-  "shareable": true,
-  "maxUses": 2,
+  "shareable": false,
+  "maxUses": 1,
   "usesCount": 0,
   "status": "active",
   "createdAt": "2026-12-04T10:00:00+00:00"
 }
 ```
 
-Wave 2 survey coupons (`source = "wave2_survey"`) mint at **`discountPct = 10`** (`discountVnd = null`, `shareable = true`, `maxUses = 2`, `usesCount = 0`) for lenient dual account-bound + share-with-a-friend redemption (migration `20261205000000_wave2_coupon_10pct.sql`).
+```json
+SurveyReward = {
+  "completed": true,
+  "discountPct": 15,
+  "basePct": 10,
+  "bonusPerReferralPct": 5,
+  "maxPct": 25,
+  "referralCount": 1,
+  "maxReferrals": 3,
+  "referralCode": "k8m4x9a",
+  "couponStatus": "active"
+}
+```
+
+Wave 2 survey discounts (`source = "wave2_survey"`) are strictly **account-bound** (`shareable = false`, `maxUses = 1`, `discountPct` starting at `10%`) and climb automatically via viral referrals (`+5%` per unique referred account who completes Wave 2, up to `25%` max — migration `20261205010000_survey_referrals_and_account_discount.sql`).
 
 ### `claim_survey_coupon(p_response_id, p_visitor_id)` — drafted — logged in
 
-Post-signup coupon rescue: attaches an anonymous survey response matching `(id, visitor_id, user_id is null)` to the caller's account, upgrades matching `tracking_events` + records `signup` + updates `profiles` attribution, and issues the account's single coupon (`unique (user_id, source)`). If the account already submitted/claimed a response for that `survey_version`, returns their existing coupon cleanly. Answers `{ "coupon": Coupon }`. Errors: `not_found` (404), `not_allowed` (403 if owned by another account).
+Post-signup reward rescue: attaches an anonymous survey response matching `(id, visitor_id, user_id is null)` to the caller's account, upgrades matching `tracking_events` + records `signup` + updates `profiles` attribution, ensures their `referralCode`, credits any stored `referrer_code`, and issues the account's Wave 2 discount (`unique (user_id, source)`). Answers `{ "responseId": 12, "coupon": Coupon, "reward": SurveyReward }`. Errors: `not_found` (404), `not_allowed` (403 if owned by another account).
+
+### `my_survey_reward()` — drafted — logged in
+
+Returns the caller's live `SurveyReward` snapshot (when not yet completed: `completed: false, discountPct: 0, referralCount: 0, referralCode: null, couponStatus: null`).
 
 ### `my_coupons()` — drafted — logged in
 
@@ -501,6 +519,8 @@ Searches and filters all accounts (`auth.users` + `profiles` + `staff` + orders/
       "providers": ["google"],
       "firstSource": "k7m9x2",
       "lastSource": "k7m9x2",
+      "referralCode": "k8m4x9a",
+      "referralCount": 1,
       "createdAt": "...",
       "lastSignInAt": "...",
       "surveyCompleted": true,

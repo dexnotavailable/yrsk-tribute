@@ -1,14 +1,21 @@
 /*
-  SurveyDone — calm editorial confirmation after completing the Wave 2 survey.
-  Shows either the issued launch-day coupon card (with 1-click copy) or a
-  1-click account rescue panel (OAuth + collapsible email/password) that
-  auto-claims the coupon upon OAuth return.
+  SurveyDone — Direction B ("Gallery Poster") account-bound reward & viral referral card.
+  - NO coupon code box for fans — discount is bound automatically to their account!
+  - Authenticated state:
+      Headline: "Tài khoản bạn đã được đính kèm một coupon {pct}%" /
+                "A {pct}% discount has been attached to your account"
+      Below: Gallery Poster Viral Referral Boost Card (+5%/friend, up to 25% max)
+             with 4-step tier progress (10% -> 15% -> 20% -> 25% MAX), live refresh,
+             kodomare.com/r/<code> display, inverted bone-white COPY LINK + native share.
+  - Anonymous state:
+      Clean 1-click sign-in rescue (OAuth + in-app guard + collapsible email/password)
+      that calls claimSurveyCoupon, binds 10% (and credits referrer), and transitions
+      smoothly into the referral boost card.
 */
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type JSX, type KeyboardEvent } from 'react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { Link } from 'wouter';
-import { api, isApiError, type Coupon } from '../api';
-import { formatVnd } from '../booking/format';
+import { api, isApiError, type Coupon, type SurveyReward } from '../api';
 import { ROUTES } from '../data/event';
 import { useT } from '../i18n';
 import { dur, ease, spring } from '../motion/springs';
@@ -16,11 +23,20 @@ import { clearPendingSurveyRescue, getVisitorId, savePendingSurveyRescue } from 
 import { refreshSession, useSession } from '../state/session';
 import { isInAppBrowser } from '../teaser/inAppBrowser';
 import { OAuthButtons } from '../teaser/OAuthButtons';
+import {
+  buildReferralUrl,
+  canNativeShare,
+  clearReferrerCode,
+  copyTextToClipboard,
+  formatReferralDisplay,
+  notifyRewardUpdated,
+} from '../teaser/referral';
 import './SurveyDone.css';
 
 export type SurveyDoneProps = {
   responseId: string;
   initialCoupon: Coupon | null;
+  initialReward?: SurveyReward | null;
   onExit?: () => void;
 };
 
@@ -29,42 +45,49 @@ type AuthMode = 'login' | 'register';
 const AUTH_MODES: readonly AuthMode[] = ['login', 'register'];
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
+const REWARD_POLL_MS = 60_000;
 
-async function writeClipboard(text: string): Promise<boolean> {
-  try {
-    if (!navigator.clipboard?.writeText) return false;
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    return false;
+function fallbackRewardFromCoupon(coupon: Coupon | null): SurveyReward | null {
+  if (!coupon) return null;
+  const pct = typeof coupon.discountPct === 'number' && coupon.discountPct > 0 ? coupon.discountPct : 10;
+  return {
+    completed: true,
+    discountPct: pct,
+    basePct: 10,
+    bonusPerReferralPct: 5,
+    maxPct: 25,
+    referralCount: Math.max(0, Math.min(3, Math.floor((pct - 10) / 5))),
+    maxReferrals: 3,
+    referralCode: null,
+    couponStatus: coupon.status,
+  };
+}
+
+function buildRewardTiers(reward: SurveyReward): number[] {
+  const tiers: number[] = [];
+  for (let i = 0; i <= reward.maxReferrals; i++) {
+    tiers.push(Math.min(reward.maxPct, reward.basePct + i * reward.bonusPerReferralPct));
   }
+  return tiers;
 }
 
-function selectElementText(el: HTMLElement | null): void {
-  if (!el) return;
-  const selection = window.getSelection();
-  if (!selection) return;
-  const range = document.createRange();
-  range.selectNodeContents(el);
-  selection.removeAllRanges();
-  selection.addRange(range);
-}
-
-export function SurveyDone({ responseId, initialCoupon, onExit }: SurveyDoneProps): JSX.Element {
+export function SurveyDone({ responseId, initialCoupon, initialReward = null, onExit }: SurveyDoneProps): JSX.Element {
   const t = useT();
   const session = useSession();
   const reduced = useReducedMotion() ?? false;
   const formId = useId();
 
   const [claimedCoupon, setClaimedCoupon] = useState<Coupon | null>(initialCoupon);
+  const [reward, setReward] = useState<SurveyReward | null>(initialReward ?? fallbackRewardFromCoupon(initialCoupon));
   const activeCoupon = claimedCoupon ?? initialCoupon;
+  const activeReward = reward ?? fallbackRewardFromCoupon(activeCoupon);
+  const hasBoundReward = Boolean(activeReward?.completed || activeCoupon !== null);
 
   const [claiming, setClaiming] = useState(false);
   const [rescueError, setRescueError] = useState('');
 
-  // Clipboard state for coupon card
+  // Clipboard state for referral link
   const [copied, setCopied] = useState(false);
-  const codeRef = useRef<HTMLElement>(null);
   const copyTimerRef = useRef<number | null>(null);
 
   // Collapsible email/password auth inside rescue card
@@ -89,15 +112,66 @@ export function SurveyDone({ responseId, initialCoupon, onExit }: SurveyDoneProp
     };
   }, []);
 
+  const refreshReward = useCallback(async () => {
+    if (!session.user) return;
+    try {
+      const next = await api.mySurveyReward();
+      if (next.completed || next.referralCode) {
+        setReward(next);
+      }
+    } catch {
+      // Ignore transient refresh failure silently
+    }
+  }, [session.user]);
+
+  // Live auto-refresh of discount % & referral count on mount / focus / visibility / 60s poll
+  useEffect(() => {
+    if (!session.user || !hasBoundReward) return;
+    void refreshReward();
+
+    const onFocus = () => void refreshReward();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshReward();
+      }
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void refreshReward();
+      }
+    }, REWARD_POLL_MS);
+
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.clearInterval(intervalId);
+    };
+  }, [session.user, hasBoundReward, refreshReward]);
+
   const claimNow = useCallback(async () => {
-    if (claimInFlightRef.current || activeCoupon !== null || !responseId) return;
+    if (claimInFlightRef.current || hasBoundReward || !responseId) return;
     claimInFlightRef.current = true;
     setClaiming(true);
     setRescueError('');
     try {
       const res = await api.claimSurveyCoupon(responseId, getVisitorId());
       clearPendingSurveyRescue();
+      clearReferrerCode();
+      notifyRewardUpdated();
       setClaimedCoupon(res.coupon);
+      if (res.reward) {
+        setReward(res.reward);
+      } else {
+        setReward(fallbackRewardFromCoupon(res.coupon));
+        try {
+          const fresh = await api.mySurveyReward();
+          if (fresh.completed || fresh.referralCode) setReward(fresh);
+        } catch {
+          // fallback already shown
+        }
+      }
       setShowEmail(false);
     } catch (err) {
       if (isApiError(err, 'not_found') || isApiError(err, 'not_allowed')) {
@@ -113,27 +187,38 @@ export function SurveyDone({ responseId, initialCoupon, onExit }: SurveyDoneProp
       claimInFlightRef.current = false;
       setClaiming(false);
     }
-  }, [activeCoupon, responseId, t]);
+  }, [hasBoundReward, responseId, t]);
 
   // Auto-claim when returning from OAuth redirect (or signing in from another tab)
   useEffect(() => {
-    if (!session.ready || !session.user || activeCoupon !== null) return;
+    if (!session.ready || !session.user || hasBoundReward) return;
     if (autoAttemptedUserRef.current === session.user.id) return;
     autoAttemptedUserRef.current = session.user.id;
     void claimNow();
-  }, [session.ready, session.user, activeCoupon, claimNow]);
+  }, [session.ready, session.user, hasBoundReward, claimNow]);
 
-  const handleCopy = async () => {
-    if (!activeCoupon) return;
-    const ok = await writeClipboard(activeCoupon.code);
-    if (!ok) {
-      setCopied(false);
-      selectElementText(codeRef.current);
-      return;
-    }
+  const handleCopyLink = async () => {
+    const code = activeReward?.referralCode;
+    if (!code) return;
+    const url = buildReferralUrl(code);
+    await copyTextToClipboard(url);
     setCopied(true);
     if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
-    copyTimerRef.current = window.setTimeout(() => setCopied(false), 1800);
+    copyTimerRef.current = window.setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleNativeShare = async () => {
+    const code = activeReward?.referralCode;
+    if (!code || !canNativeShare()) return;
+    try {
+      await navigator.share({
+        title: t('teaser.ref.share_title'),
+        text: t('teaser.ref.share_text'),
+        url: buildReferralUrl(code),
+      });
+    } catch {
+      // user cancelled native share
+    }
   };
 
   const handleEmailSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -224,6 +309,14 @@ export function SurveyDone({ responseId, initialCoupon, onExit }: SurveyDoneProp
   const cardInitial = reduced ? { opacity: 0 } : { opacity: 0, y: 12 };
   const cardExit = reduced ? { opacity: 0 } : { opacity: 0, y: -8 };
 
+  const discountPct = activeReward?.discountPct ?? 10;
+  const rewardTiers = activeReward ? buildRewardTiers(activeReward) : [10, 15, 20, 25];
+  const isMaxed = Boolean(
+    activeReward &&
+      (activeReward.discountPct >= activeReward.maxPct || activeReward.referralCount >= activeReward.maxReferrals),
+  );
+  const nativeShareAvailable = canNativeShare();
+
   return (
     <m.section
       className="sdone on-dark"
@@ -238,75 +331,125 @@ export function SurveyDone({ responseId, initialCoupon, onExit }: SurveyDoneProp
             <path
               d="M3 8.5L6.4 11.8L13 4.5"
               stroke="currentColor"
-              strokeWidth="1.8"
+              strokeWidth="1.9"
               strokeLinecap="square"
             />
           </svg>
           <span>{t('survey.done.badge')}</span>
         </span>
+
         <h1 id={`${formId}-title`} className="sdone__title">
-          {t('survey.done.title')}
+          {hasBoundReward
+            ? t('survey.done.attached', { pct: discountPct })
+            : t('survey.done.title')}
         </h1>
+
+        {hasBoundReward ? (
+          <div className="sdone__sub-stack">
+            <p className="sdone__attached-note">{t('survey.done.attached_note')}</p>
+            {session.user ? (
+              <p className="sdone__account">{t('teaser.signed_in_as', { email: session.user.email })}</p>
+            ) : null}
+          </div>
+        ) : null}
       </header>
 
       <AnimatePresence mode="wait">
-        {activeCoupon !== null ? (
+        {hasBoundReward && activeReward ? (
           <m.div
-            key="coupon"
-            className="sdone__coupon"
+            key="referral"
+            className="sdone__ref"
             initial={cardInitial}
             animate={cardEnter}
             exit={cardExit}
             transition={reduced ? { duration: dur.fade } : spring.land}
           >
-            <div className="sdone__coupon-top">
-              <span className="sdone__coupon-label">{t('survey.done.coupon.label')}</span>
+            <div className="sdone__ref-head">
+              <span className="sdone__ref-kicker">{t('survey.done.ref.kicker')}</span>
+              <span className="sdone__ref-counter">
+                {t('teaser.ref.friends', { count: activeReward.referralCount, max: activeReward.maxReferrals })}
+              </span>
+            </div>
 
-              <div className="sdone__coupon-row">
-                <code ref={codeRef} className="sdone__code">
-                  {activeCoupon.code}
-                </code>
-                <button
-                  type="button"
-                  className="sdone__copy"
-                  data-copied={copied || undefined}
-                  onClick={() => void handleCopy()}
-                >
-                  {copied ? (
-                    <svg className="sdone__copy-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                      <path d="M3 8.5L6.4 11.8L13 4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" />
-                    </svg>
-                  ) : (
-                    <svg className="sdone__copy-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                      <rect x="5.5" y="5.5" width="8" height="8" stroke="currentColor" strokeWidth="1.4" />
-                      <path d="M10.5 5.5V2.5H2.5V10.5H5.5" stroke="currentColor" strokeWidth="1.4" />
-                    </svg>
-                  )}
-                  <span>{t(copied ? 'survey.done.copied' : 'survey.done.copy')}</span>
-                </button>
-              </div>
+            <p className="sdone__ref-desc">{t('survey.done.ref.desc')}</p>
 
-              <p className="sdone__discount">
-                {typeof activeCoupon.discountPct === 'number' && activeCoupon.discountPct > 0
-                  ? t('survey.done.coupon.discount_pct', { pct: activeCoupon.discountPct })
-                  : typeof activeCoupon.discountVnd === 'number' && activeCoupon.discountVnd > 0
-                    ? t('survey.done.coupon.discount', { amount: formatVnd(activeCoupon.discountVnd) })
-                    : t('survey.done.coupon.discount_tbd')}
+            {/* 4-step architectural discount tier progress (10% -> 15% -> 20% -> 25% MAX) */}
+            <div className="sdone__tiers" role="list" aria-label={t('survey.done.ref.kicker')}>
+              {rewardTiers.map((pct, idx) => {
+                const reached = activeReward.discountPct >= pct;
+                const current =
+                  reached &&
+                  (idx === rewardTiers.length - 1 || activeReward.discountPct < (rewardTiers[idx + 1] ?? 100));
+                const isTop = idx === rewardTiers.length - 1;
+                return (
+                  <div
+                    key={pct}
+                    role="listitem"
+                    className="sdone__tier"
+                    data-reached={reached || undefined}
+                    data-current={current || undefined}
+                  >
+                    <span className="sdone__tier-pct">{pct}%</span>
+                    <span className="sdone__tier-tag">
+                      {idx === 0 ? 'BASE' : isTop ? 'MAX' : `+${idx * activeReward.bonusPerReferralPct}%`}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {isMaxed ? (
+              <p className="sdone__ref-maxed">
+                {t('survey.done.ref.maxed', { max: activeReward.maxPct, maxRef: activeReward.maxReferrals })}
               </p>
-            </div>
+            ) : null}
 
-            <div className="sdone__coupon-foot">
-              <p className="sdone__note">{t('survey.done.coupon.note')}</p>
-              {activeCoupon.shareable !== false ? (
-                <p className="sdone__note">{t('survey.done.coupon.share_note')}</p>
-              ) : null}
-              {session.user ? (
-                <p className="sdone__account">{t('teaser.signed_in_as', { email: session.user.email })}</p>
-              ) : null}
-            </div>
+            {activeReward.referralCode ? (
+              <div className="sdone__link-row">
+                <span className="sdone__link-display" title={buildReferralUrl(activeReward.referralCode)}>
+                  {formatReferralDisplay(activeReward.referralCode)}
+                </span>
+
+                <div className="sdone__link-actions">
+                  <button
+                    type="button"
+                    className="sdone__copy"
+                    data-copied={copied || undefined}
+                    onClick={() => void handleCopyLink()}
+                  >
+                    {copied ? (
+                      <svg className="sdone__copy-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        <path d="M3 8.5L6.4 11.8L13 4.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="square" />
+                      </svg>
+                    ) : (
+                      <svg className="sdone__copy-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        <rect x="5.5" y="5.5" width="8" height="8" stroke="currentColor" strokeWidth="1.4" />
+                        <path d="M10.5 5.5V2.5H2.5V10.5H5.5" stroke="currentColor" strokeWidth="1.4" />
+                      </svg>
+                    )}
+                    <span>{t(copied ? 'survey.done.ref.copied' : 'survey.done.ref.copy')}</span>
+                  </button>
+
+                  {nativeShareAvailable ? (
+                    <button
+                      type="button"
+                      className="sdone__share"
+                      aria-label={t('teaser.ref.share')}
+                      title={t('teaser.ref.share')}
+                      onClick={() => void handleNativeShare()}
+                    >
+                      <svg className="sdone__copy-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        <path d="M8 2.5V10M8 2.5L5 5.5M8 2.5L11 5.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" />
+                        <path d="M3 9.5V13.5H13V9.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" />
+                      </svg>
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
 
             <span className="sr-only" aria-live="polite">
-              {copied ? `${activeCoupon.code}: ${t('survey.done.copied')}` : ''}
+              {copied ? t('survey.done.ref.copied') : ''}
             </span>
           </m.div>
         ) : (
@@ -516,11 +659,11 @@ export function SurveyDone({ responseId, initialCoupon, onExit }: SurveyDoneProp
               onExit();
             }}
           >
-            {t(activeCoupon === null ? 'survey.done.keep_anon' : 'survey.done.home')}
+            {t(!hasBoundReward ? 'survey.done.keep_anon' : 'survey.done.home')}
           </button>
         ) : (
           <Link href={ROUTES.home} className="sdone__home" onClick={() => clearPendingSurveyRescue()}>
-            {t(activeCoupon === null ? 'survey.done.keep_anon' : 'survey.done.home')}
+            {t(!hasBoundReward ? 'survey.done.keep_anon' : 'survey.done.home')}
           </Link>
         )}
       </footer>

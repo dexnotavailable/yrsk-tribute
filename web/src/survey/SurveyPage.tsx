@@ -10,10 +10,10 @@ import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { Link, useLocation } from 'wouter';
 import { api } from '../api';
 import { LangSwitch } from '../components/LangSwitch';
-import { LogoMark } from '../components/LogoMark';
 import { ROUTES } from '../data/event';
 import { useT } from '../i18n';
 import { dur, spring } from '../motion/springs';
+import { KodomareLogo } from '../poster/KodomareLogo';
 import { getPendingSurveyRescue } from '../state/attribution';
 import { useSession } from '../state/session';
 import { SplitGate } from '../teaser/SplitGate';
@@ -56,12 +56,13 @@ export function SurveyPage(): JSX.Element {
 
   return (
     <div className="spage on-dark">
+      <div className="spage__frame" aria-hidden="true" />
       <header className="spage__bar">
         <Link href={ROUTES.home} className="spage__brand" aria-label={t('header.home')}>
           <svg className="spage__back-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M10.5 3.5L5.5 8L10.5 12.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" />
           </svg>
-          <LogoMark tone="paper" className="spage__logo" />
+          <KodomareLogo className="spage__logo" onDark />
         </Link>
 
         <LangSwitch ground="dark" />

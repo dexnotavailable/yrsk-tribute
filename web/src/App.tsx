@@ -5,6 +5,7 @@ import { Home } from './pages/Home';
 import { NotBuilt } from './pages/NotBuilt';
 import { LoginPage } from './pages/LoginPage';
 import { LinkRedirectPage } from './pages/LinkRedirectPage';
+import { ReferralRedirectPage } from './pages/ReferralRedirectPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { TeaserPage } from './teaser/TeaserPage';
 import { SurveyPage } from './survey/SurveyPage';
@@ -49,6 +50,7 @@ export function App() {
     location === ROUTES.teaser ||
     location === ROUTES.survey ||
     location.startsWith('/p/') ||
+    location.startsWith('/r/') ||
     siteMode === 'teaser';
 
   return (
@@ -67,6 +69,7 @@ export function App() {
             </Route>
             <Route path={ROUTES.survey} component={SurveyPage} />
             <Route path="/p/:code" component={LinkRedirectPage} />
+            <Route path="/r/:code" component={ReferralRedirectPage} />
             <Route path={ROUTES.privacy} component={PrivacyPage} />
             <Route path={ROUTES.staff}>
               <Suspense fallback={<StaffFallback />}>

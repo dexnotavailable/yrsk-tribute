@@ -171,7 +171,7 @@ describe('teaser link tracking, survey wave 2, and coupons', () => {
     await db.call(null, 'record_link_event', { p_code: link.code, p_visitor_id: 'vis-f1-00001', p_event_type: 'survey_start' });
     await db.call(null, 'record_link_event', { p_code: link.code, p_visitor_id: 'vis-f2-00002', p_event_type: 'survey_start' });
 
-    // 1. Logged-in submission auto-issues 1 W2- coupon; resubmitting updates answers & returns the SAME coupon
+    // 1. Logged-in submission auto-issues 1 account-bound W2- coupon; resubmitting updates answers & returns the SAME coupon
     const sub1 = await db.call(fan1, 'submit_survey', {
       p_answers: { budget: '200k', songs: ['Say It'] }, p_visitor_id: 'vis-f1-00001', p_link_code: link.code,
     });
@@ -180,10 +180,13 @@ describe('teaser link tracking, survey wave 2, and coupons', () => {
     assert.equal(sub1.coupon.source, 'wave2_survey');
     assert.equal(sub1.coupon.discountVnd, null);
     assert.equal(sub1.coupon.discountPct, 10);
-    assert.equal(sub1.coupon.shareable, true);
-    assert.equal(sub1.coupon.maxUses, 2);
+    assert.equal(sub1.coupon.shareable, false);
+    assert.equal(sub1.coupon.maxUses, 1);
     assert.equal(sub1.coupon.usesCount, 0);
     assert.equal(sub1.coupon.status, 'active');
+    assert.equal(sub1.reward.completed, true);
+    assert.equal(sub1.reward.discountPct, 10);
+    assert.match(sub1.reward.referralCode, /^[abcdefghjkmnpqrstuvwxyz23456789]{7}$/);
 
     // Percentage bounds check on coupons.discount_pct (1..100) and idempotent 10% backfill
     await assert.rejects(
@@ -194,11 +197,12 @@ describe('teaser link tracking, survey wave 2, and coupons', () => {
       () => db.sql(`update public.coupons set discount_pct = 101 where code = $1`, [sub1.coupon.code]),
       /discount_pct/,
     );
-    await db.sql(`update public.coupons set discount_pct = null where code = $1`, [sub1.coupon.code]);
-    const pctSql = readFileSync(new URL('../../supabase/migrations/20261205000000_wave2_coupon_10pct.sql', import.meta.url), 'utf8');
-    await db.sql(pctSql);
-    await db.sql(pctSql);
-    assert.equal((await db.call(fan1, 'my_coupons')).coupons[0].discountPct, 10, 'backfill restores 10% idempotently');
+    await db.sql(`update public.coupons set discount_pct = null, shareable = true, max_uses = 2 where code = $1`, [sub1.coupon.code]);
+    const refSql = readFileSync(new URL('../../supabase/migrations/20261205010000_survey_referrals_and_account_discount.sql', import.meta.url), 'utf8');
+    await db.sql(refSql);
+    await db.sql(refSql);
+    const afterNorm = (await db.call(fan1, 'my_coupons')).coupons[0];
+    assert.deepEqual([afterNorm.discountPct, afterNorm.shareable, afterNorm.maxUses], [10, false, 1], 'migration normalizes existing Wave 2 coupons idempotently');
 
     // Non-wave2 survey versions keep discountPct null until explicitly configured
     const w3 = await db.call(fan3, 'submit_survey', {
@@ -216,11 +220,12 @@ describe('teaser link tracking, survey wave 2, and coupons', () => {
     assert.equal(sub1Again.responseId, sub1.responseId);
     assert.equal(sub1Again.coupon.code, sub1.coupon.code);
 
-    // 2. Anonymous submission returns coupon: null, then gets rescued via claim_survey_coupon after signup
+    // 2. Anonymous submission returns coupon: null and reward: null, then gets rescued via claim_survey_coupon after signup
     const anon1 = await db.call(null, 'submit_survey', {
       p_answers: { budget: '150k' }, p_visitor_id: 'vis-f2-00002', p_link_code: link.code,
     });
     assert.equal(anon1.coupon, null);
+    assert.equal(anon1.reward, null);
 
     // Wrong visitorId is 404
     assert.equal((await refused(db.call(fan2, 'claim_survey_coupon', { p_response_id: anon1.responseId, p_visitor_id: 'wrong-visitor' }), 'not_found')).status, 404);
@@ -230,13 +235,16 @@ describe('teaser link tracking, survey wave 2, and coupons', () => {
       db.call(fan2, 'claim_survey_coupon', { p_response_id: anon1.responseId, p_visitor_id: 'vis-f2-00002' }),
       db.call(fan2, 'claim_survey_coupon', { p_response_id: anon1.responseId, p_visitor_id: 'vis-f2-00002' }),
     ]);
+    assert.equal(claimA.responseId, anon1.responseId);
     assert.equal(claimA.coupon.code, claimB.coupon.code);
     assert.match(claimA.coupon.code, /^W2-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/);
     assert.equal(claimA.coupon.discountVnd, null);
     assert.equal(claimA.coupon.discountPct, 10);
-    assert.equal(claimA.coupon.shareable, true);
-    assert.equal(claimA.coupon.maxUses, 2);
+    assert.equal(claimA.coupon.shareable, false);
+    assert.equal(claimA.coupon.maxUses, 1);
     assert.equal(claimA.coupon.usesCount, 0);
+    assert.equal(claimA.reward.completed, true);
+    assert.equal(claimA.reward.discountPct, 10);
     assert.notEqual(claimA.coupon.code, sub1.coupon.code);
 
     // Another account trying to claim fan2's already-attached response gets 403 not_allowed
@@ -301,5 +309,90 @@ describe('teaser link tracking, survey wave 2, and coupons', () => {
     assert.equal('userId' in summary.recent[0], false, 'no userId leaked in summary');
     assert.equal('visitorId' in summary.recent[0], false, 'no visitorId leaked in summary');
     assert.equal('email' in summary.recent[0], false, 'no email leaked in summary');
+  });
+
+  test('viral survey referral boost: 10 -> 15 -> 20 -> 25 -> 25 cap, anon rescue credit, anti-self & anti-duplicate', async () => {
+    const clean = await freshDb();
+    try {
+      const host = await clean.user('host@example.test');
+      const f1 = await clean.user('ref1@example.test');
+      const f2 = await clean.user('ref2@example.test');
+      const f3 = await clean.user('ref3@example.test');
+      const f4 = await clean.user('ref4@example.test');
+      const a = await clean.user('admin-ref@example.test', 'admin');
+
+      // Before completing survey, my_survey_reward reports uncompleted 0%
+      assert.deepEqual(await clean.call(host, 'my_survey_reward'), {
+        completed: false, discountPct: 0, basePct: 10, bonusPerReferralPct: 5,
+        maxPct: 25, referralCount: 0, maxReferrals: 3, referralCode: null, couponStatus: null,
+      });
+      await refused(clean.call(null, 'my_survey_reward'), '42501');
+
+      // Host completes survey (even with an unknown/invalid referral code -> never blocks!)
+      const hostSub = await clean.call(host, 'submit_survey', {
+        p_answers: { hype: 'max' }, p_visitor_id: 'vis-host-0001', p_referrer_code: 'nope999',
+      });
+      const hostCode = hostSub.reward.referralCode as string;
+      assert.match(hostCode, /^[abcdefghjkmnpqrstuvwxyz23456789]{7}$/);
+      assert.deepEqual(hostSub.reward, {
+        completed: true, discountPct: 10, basePct: 10, bonusPerReferralPct: 5,
+        maxPct: 25, referralCount: 0, maxReferrals: 3, referralCode: hostCode, couponStatus: 'active',
+      });
+
+      // Self-referral attempt gives ZERO bonus
+      await clean.call(host, 'submit_survey', {
+        p_answers: { hype: 'still max' }, p_visitor_id: 'vis-host-0002', p_referrer_code: hostCode,
+      });
+      assert.equal((await clean.call(host, 'my_survey_reward')).discountPct, 10);
+      assert.equal((await clean.call(host, 'my_survey_reward')).referralCount, 0);
+
+      // Friend #1 completes directly logged in with host's code -> host climbs 10% -> 15%
+      const s1 = await clean.call(f1, 'submit_survey', {
+        p_answers: { hype: 'yes' }, p_visitor_id: 'vis-ref1-0001', p_referrer_code: hostCode.toUpperCase(),
+      });
+      assert.equal(s1.reward.discountPct, 10);
+      assert.notEqual(s1.reward.referralCode, hostCode);
+      let hr = await clean.call(host, 'my_survey_reward');
+      assert.deepEqual([hr.discountPct, hr.referralCount], [15, 1]);
+
+      // Duplicate submission from Friend #1 does NOT credit again
+      await clean.call(f1, 'submit_survey', {
+        p_answers: { hype: 'updated' }, p_visitor_id: 'vis-ref1-0002', p_referrer_code: hostCode,
+      });
+      hr = await clean.call(host, 'my_survey_reward');
+      assert.deepEqual([hr.discountPct, hr.referralCount], [15, 1]);
+
+      // Friend #2 submits anonymously with p_referrer_code -> no credit yet, then rescues via claim_survey_coupon -> 15% -> 20%!
+      const anon2 = await clean.call(null, 'submit_survey', {
+        p_answers: { hype: 'anon first' }, p_visitor_id: 'vis-ref2-0001', p_referrer_code: hostCode,
+      });
+      assert.equal(anon2.reward, null);
+      assert.equal((await clean.call(host, 'my_survey_reward')).discountPct, 15, 'anon response does not credit until signed up');
+      const rescue2 = await clean.call(f2, 'claim_survey_coupon', { p_response_id: anon2.responseId, p_visitor_id: 'vis-ref2-0001' });
+      assert.equal(rescue2.reward.discountPct, 10);
+      assert.match(rescue2.reward.referralCode, /^[abcdefghjkmnpqrstuvwxyz23456789]{7}$/);
+      hr = await clean.call(host, 'my_survey_reward');
+      assert.deepEqual([hr.discountPct, hr.referralCount], [20, 2]);
+
+      // Friend #3 -> 20% -> 25% (MAX)
+      await clean.call(f3, 'submit_survey', {
+        p_answers: { hype: '3' }, p_visitor_id: 'vis-ref3-0001', p_referrer_code: hostCode,
+      });
+      hr = await clean.call(host, 'my_survey_reward');
+      assert.deepEqual([hr.discountPct, hr.referralCount], [25, 3]);
+
+      // Friend #4 -> referralCount reaches 4, discountPct stays HARD CAPPED at 25%
+      await clean.call(f4, 'submit_survey', {
+        p_answers: { hype: '4' }, p_visitor_id: 'vis-ref4-0001', p_referrer_code: hostCode,
+      });
+      hr = await clean.call(host, 'my_survey_reward');
+      assert.deepEqual([hr.discountPct, hr.referralCount], [25, 4]);
+      assert.equal((await clean.call(host, 'my_coupons')).coupons[0].discountPct, 25);
+
+      // Admin /staff/accounts exposes referralCode and referralCount cleanly
+      const acct = (await clean.call(a, 'staff_list_accounts', { p_q: 'host@example.test' })).accounts[0];
+      assert.equal(acct.referralCode, hostCode);
+      assert.equal(acct.referralCount, 4);
+    } finally { await clean.close(); }
   });
 });

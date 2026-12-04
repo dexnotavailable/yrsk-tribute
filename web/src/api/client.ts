@@ -48,6 +48,7 @@ import type {
   StaffUpdateTicketInput,
   SubmitSurveyInput,
   SubmitSurveyResult,
+  SurveyReward,
   Ticket,
   Tier,
   UpdateMeInput,
@@ -114,10 +115,12 @@ export interface ApiClient {
   // --- Survey, Coupons & Opaque Link Attribution ---
   /** `record_link_event(p_code, p_visitor_id, p_event_type)` */
   recordLinkEvent(code: string, visitorId: string, eventType: LinkEventType): Promise<RecordLinkEventResult>;
-  /** `submit_survey(p_answers, p_visitor_id, p_link_code?, p_survey_version?)` */
+  /** `submit_survey(p_answers, p_visitor_id, p_link_code?, p_survey_version?, p_referrer_code?)` */
   submitSurvey(input: SubmitSurveyInput): Promise<SubmitSurveyResult>;
   /** `claim_survey_coupon(p_response_id, p_visitor_id)` */
   claimSurveyCoupon(responseId: string, visitorId: string): Promise<ClaimCouponResult>;
+  /** `my_survey_reward()` — current user's account-bound Wave 2 discount & viral referral status */
+  mySurveyReward(): Promise<SurveyReward>;
   /** `my_coupons()` */
   myCoupons(): Promise<Coupon[]>;
 

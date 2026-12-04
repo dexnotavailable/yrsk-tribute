@@ -1,12 +1,16 @@
 /*
-  Dark Teaser landing page (`/` when siteMode === 'teaser', or `/teaser`, `/survey`).
-  Pure #0A0A0A editorial stillness: one focal column (YORUSHIKA Tribute masthead,
-  Kodomare brand mark, HA NOI, VIETNAM · COMING SOON, and the survey/coupon CTA),
-  transitioning cleanly into the Split Gate and the Audience Survey flow.
+  Direction B — "Gallery Poster" dark teaser landing page (`/` when siteMode === 'teaser',
+  or `/teaser`, `/r/:code`).
+  Pure #0A0A0A obsidian stillness with a crisp 1px inset editorial gallery margin frame,
+  native Vietnamese typography (Be Vietnam Pro), centered transparent Kodomare mark,
+  wide-tracked uppercase YORUSHIKA TRIBUTE headline, HÀ NỘI · 2027, and either:
+    - Before survey: a single inverted bone-white CTA (`Làm khảo sát →`), zero extra subtitles
+    - After survey (logged in): live auto-updating checkmark + account discount (`X%`) + referral bar
 */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, m } from 'motion/react';
 import { Link } from 'wouter';
+import { api, type SurveyReward } from '../api';
 import { LangSwitch } from '../components/LangSwitch';
 import { EVENT, ROUTES } from '../data/event';
 import { useT } from '../i18n';
@@ -16,6 +20,12 @@ import { getPendingSurveyRescue } from '../state/attribution';
 import { logOut, useSession } from '../state/session';
 import { SurveyFlow } from '../survey/SurveyFlow';
 import { SplitGate } from './SplitGate';
+import {
+  REWARD_UPDATED_EVENT,
+  buildReferralUrl,
+  canNativeShare,
+  copyTextToClipboard,
+} from './referral';
 import './TeaserPage.css';
 
 export type TeaserView = 'landing' | 'gate' | 'survey';
@@ -23,6 +33,8 @@ export type TeaserView = 'landing' | 'gate' | 'survey';
 export type TeaserPageProps = {
   initialView?: TeaserView;
 };
+
+const REWARD_POLL_MS = 60_000;
 
 function resolveInitialView(initialView?: TeaserView): TeaserView {
   if (getPendingSurveyRescue()) return 'survey';
@@ -59,45 +71,108 @@ function clearViewQueryParam(): void {
   }
 }
 
+function buildRewardTiers(reward: SurveyReward): number[] {
+  const tiers: number[] = [];
+  for (let i = 0; i <= reward.maxReferrals; i++) {
+    tiers.push(Math.min(reward.maxPct, reward.basePct + i * reward.bonusPerReferralPct));
+  }
+  return tiers;
+}
+
 export function TeaserPage(props?: TeaserPageProps) {
   const initialView = props?.initialView;
   const t = useT();
   const session = useSession();
   const [view, setView] = useState<TeaserView>(() => resolveInitialView(initialView));
+  const [reward, setReward] = useState<SurveyReward | null>(null);
+  const [refCopied, setRefCopied] = useState(false);
   const [discordCopied, setDiscordCopied] = useState(false);
+
+  const refTimerRef = useRef<number | null>(null);
   const discordTimerRef = useRef<number | null>(null);
   const prevInitialRef = useRef(initialView);
 
   useEffect(() => {
     document.getElementById('boot')?.remove();
     return () => {
+      if (refTimerRef.current !== null) window.clearTimeout(refTimerRef.current);
       if (discordTimerRef.current !== null) window.clearTimeout(discordTimerRef.current);
     };
   }, []);
 
-  const handleCopyDiscord = async () => {
-    const handle = 'dexnotavailable';
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(handle);
-      } else {
-        const area = document.createElement('textarea');
-        area.value = handle;
-        area.setAttribute('readonly', '');
-        area.style.position = 'fixed';
-        area.style.top = '-9999px';
-        area.style.opacity = '0';
-        document.body.appendChild(area);
-        area.select();
-        document.execCommand('copy');
-        document.body.removeChild(area);
-      }
-    } catch {
-      // ignore clipboard restriction; still show feedback
+  const fetchReward = useCallback(async () => {
+    if (!session.user) {
+      setReward(null);
+      return;
     }
+    try {
+      const next = await api.mySurveyReward();
+      setReward(next);
+    } catch {
+      // Keep prior reward silently if transient network/rpc error occurs
+    }
+  }, [session.user]);
+
+  // Fetch on sign-in, silent refresh on focus / visibilitychange / reward event / 60s visible-tab poll
+  useEffect(() => {
+    if (!session.user) {
+      setReward(null);
+      return;
+    }
+    void fetchReward();
+
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void fetchReward();
+      }
+    };
+    const onFocus = () => void fetchReward();
+    const onRewardEvent = () => void fetchReward();
+
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener(REWARD_UPDATED_EVENT, onRewardEvent);
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void fetchReward();
+      }
+    }, REWARD_POLL_MS);
+
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener(REWARD_UPDATED_EVENT, onRewardEvent);
+      window.clearInterval(intervalId);
+    };
+  }, [session.user, fetchReward]);
+
+  const handleCopyDiscord = async () => {
+    await copyTextToClipboard('dexnotavailable');
     setDiscordCopied(true);
     if (discordTimerRef.current !== null) window.clearTimeout(discordTimerRef.current);
     discordTimerRef.current = window.setTimeout(() => setDiscordCopied(false), 1800);
+  };
+
+  const handleCopyReferral = async () => {
+    if (!reward?.referralCode) return;
+    const url = buildReferralUrl(reward.referralCode);
+    await copyTextToClipboard(url);
+    setRefCopied(true);
+    if (refTimerRef.current !== null) window.clearTimeout(refTimerRef.current);
+    refTimerRef.current = window.setTimeout(() => setRefCopied(false), 2000);
+  };
+
+  const handleNativeShare = async () => {
+    if (!reward?.referralCode || !canNativeShare()) return;
+    try {
+      await navigator.share({
+        title: t('teaser.ref.share_title'),
+        text: t('teaser.ref.share_text'),
+        url: buildReferralUrl(reward.referralCode),
+      });
+    } catch {
+      // User dismissed share sheet; ignore cleanly
+    }
   };
 
   useEffect(() => {
@@ -110,7 +185,10 @@ export function TeaserPage(props?: TeaserPageProps) {
   const goToLanding = useCallback(() => {
     clearViewQueryParam();
     setView('landing');
-  }, []);
+    if (session.user) {
+      void fetchReward();
+    }
+  }, [fetchReward, session.user]);
 
   const handleStart = () => {
     if (session.user) {
@@ -120,8 +198,15 @@ export function TeaserPage(props?: TeaserPageProps) {
     }
   };
 
+  const showCompletedHome = Boolean(session.user && reward?.completed);
+  const rewardTiers = reward ? buildRewardTiers(reward) : [];
+  const isMaxed = Boolean(reward && (reward.discountPct >= reward.maxPct || reward.referralCount >= reward.maxReferrals));
+  const nativeShareAvailable = canNativeShare();
+
   return (
     <div className="teaser on-dark" data-view={view}>
+      <div className="teaser__frame" aria-hidden="true" />
+
       <header className="teaser__bar">
         <div className="teaser__bar-left">
           {view !== 'landing' ? (
@@ -161,28 +246,108 @@ export function TeaserPage(props?: TeaserPageProps) {
               exit={{ opacity: 0, y: -8 }}
               transition={spring.land}
             >
-              <h1 className="teaser__masthead">
-                <span className="teaser__title-main">{t('teaser.title.main')}</span>
-                <span className="teaser__title-sub">{t('teaser.title.sub')}</span>
-              </h1>
-
               <div className="teaser__brand">
                 <KodomareLogo className="teaser__logo" onDark />
               </div>
 
               <span className="teaser__rule" aria-hidden="true" />
 
-              <p className="teaser__meta">
-                <span>{t('teaser.location')}</span>
-                <span className="teaser__dot" aria-hidden="true">·</span>
-                <span>{t('teaser.coming_soon')}</span>
-              </p>
+              <h1 className="teaser__masthead">{t('teaser.title.full')}</h1>
+
+              <p className="teaser__meta">{t('teaser.location')}</p>
 
               <div className="teaser__action">
-                <button type="button" className="teaser__cta" onClick={handleStart}>
-                  {t('teaser.cta')}
-                </button>
-                <p className="teaser__cta-sub">{t('teaser.cta_sub')}</p>
+                {showCompletedHome && reward ? (
+                  <div className="teaser__completed">
+                    <div className="teaser__done-badge">
+                      <svg className="teaser__done-check" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        <path
+                          d="M3 8.5L6.4 11.8L13 4.5"
+                          stroke="currentColor"
+                          strokeWidth="1.9"
+                          strokeLinecap="square"
+                        />
+                      </svg>
+                      <span>{t('teaser.done.badge')}</span>
+                    </div>
+
+                    <p className="teaser__done-sub">
+                      {t('teaser.done.thank_you', { pct: reward.discountPct })}
+                    </p>
+
+                    <div className="teaser__ref">
+                      <div className="teaser__ref-tiers" aria-label={t('teaser.ref.friends', { count: reward.referralCount, max: reward.maxReferrals })}>
+                        <div className="teaser__ref-steps">
+                          {rewardTiers.map((pct, idx) => {
+                            const reached = reward.discountPct >= pct;
+                            const current =
+                              reached &&
+                              (idx === rewardTiers.length - 1 || reward.discountPct < (rewardTiers[idx + 1] ?? 100));
+                            return (
+                              <span
+                                key={pct}
+                                className="teaser__ref-step"
+                                data-reached={reached || undefined}
+                                data-current={current || undefined}
+                              >
+                                {pct}%
+                              </span>
+                            );
+                          })}
+                        </div>
+                        <span className="teaser__ref-count">
+                          {t('teaser.ref.friends', { count: reward.referralCount, max: reward.maxReferrals })}
+                        </span>
+                      </div>
+
+                      {isMaxed ? (
+                        <p className="teaser__ref-maxed">
+                          {t('teaser.ref.maxed', { max: reward.maxPct, maxRef: reward.maxReferrals })}
+                        </p>
+                      ) : reward.referralCode ? (
+                        <div className="teaser__ref-actions">
+                          <button
+                            type="button"
+                            className="teaser__ref-copy"
+                            data-copied={refCopied || undefined}
+                            onClick={() => void handleCopyReferral()}
+                          >
+                            {refCopied ? (
+                              <>
+                                <svg className="teaser__ref-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                  <path d="M3 8.5L6.4 11.8L13 4.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="square" />
+                                </svg>
+                                <span>{t('teaser.ref.copied')}</span>
+                              </>
+                            ) : (
+                              <span>{t('teaser.ref.copy_cta')}</span>
+                            )}
+                          </button>
+
+                          {nativeShareAvailable ? (
+                            <button
+                              type="button"
+                              className="teaser__ref-share"
+                              aria-label={t('teaser.ref.share')}
+                              title={t('teaser.ref.share')}
+                              onClick={() => void handleNativeShare()}
+                            >
+                              <svg className="teaser__ref-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                <path d="M8 2.5V10M8 2.5L5 5.5M8 2.5L11 5.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" />
+                                <path d="M3 9.5V13.5H13V9.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" />
+                              </svg>
+                            </button>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : (
+                  <button type="button" className="teaser__cta" onClick={handleStart}>
+                    <span>{t('teaser.cta')}</span>
+                    <span className="teaser__cta-arrow" aria-hidden="true">→</span>
+                  </button>
+                )}
               </div>
             </m.div>
           ) : view === 'gate' ? (
@@ -194,7 +359,6 @@ export function TeaserPage(props?: TeaserPageProps) {
               exit={{ opacity: 0, y: -8 }}
               transition={spring.calm}
             >
-              {/* Top corner bar carries the back control so we avoid duplicating it inside the center. */}
               <SplitGate
                 onAuthenticated={() => setView('survey')}
                 onAnonymous={() => setView('survey')}

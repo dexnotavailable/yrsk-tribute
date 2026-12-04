@@ -9,7 +9,7 @@ const ACCESS: Record<string, 'everyone' | 'user' | 'door' | 'marketing' | 'admin
   record_link_event: 'everyone', submit_survey: 'everyone', site_banner: 'everyone',
   me: 'user', update_me: 'user', place_order: 'user', get_order: 'user', cancel_order: 'user', test_pay: 'user',
   my_orders: 'user', my_tickets: 'user', rename_ticket: 'user', request_payment_check: 'user',
-  claim_survey_coupon: 'user', my_coupons: 'user',
+  claim_survey_coupon: 'user', my_coupons: 'user', my_survey_reward: 'user',
   check_in: 'door', search_tickets: 'door',
   staff_list_links: 'marketing', staff_create_link: 'marketing', staff_claim_link: 'marketing',
   staff_update_link: 'marketing', staff_survey_summary: 'marketing',
@@ -116,7 +116,7 @@ describe('who may do what', () => {
     const tickets = await db.asRole(buyer, 'select seat_id from public.tickets');
     assert.deepEqual(tickets.map((t) => t.seat_id), ['A1']);
     assert.deepEqual((await db.asRole(other, 'select seat_id from public.tickets')).map((t) => t.seat_id), ['A2']);
-    for (const t of ['payments', 'bank_transactions', 'tracking_links', 'tracking_events', 'survey_responses', 'coupons']) {
+    for (const t of ['payments', 'bank_transactions', 'tracking_links', 'tracking_events', 'survey_responses', 'survey_referrals', 'coupons']) {
       await refused(db.asRole(buyer, `select * from public.${t}`), '42501');
       await refused(db.asRole(marketing, `select * from public.${t}`), '42501');
       await refused(db.asRole(admin, `select * from public.${t}`), '42501');
@@ -130,7 +130,7 @@ describe('who may do what', () => {
     const seats = await db.asRole(null, `select id, state from public.seats where id in ('A1', 'A2', 'A3') order by id`);
     assert.deepEqual(seats.map((s) => s.state), ['sold', 'held', 'free']);
     await refused(db.asRole(null, 'select blocked_reason from public.seats'), '42501');
-    for (const t of ['orders', 'tickets', 'payments', 'bank_transactions', 'tracking_links', 'tracking_events', 'survey_responses', 'coupons', 'profiles', 'staff', 'scans', 'staff_log', 'settings']) {
+    for (const t of ['orders', 'tickets', 'payments', 'bank_transactions', 'tracking_links', 'tracking_events', 'survey_responses', 'survey_referrals', 'coupons', 'profiles', 'staff', 'scans', 'staff_log', 'settings']) {
       await refused(db.asRole(null, `select * from public.${t}`), '42501');
     }
     assert.equal((await db.asRole(null, 'select * from public.tiers')).length, 3);
@@ -149,6 +149,7 @@ describe('who may do what', () => {
       `insert into public.tracking_links (code) values ('abc123')`,
       `insert into public.tracking_events (link_code, visitor_id, event_type) values ('abc123', 'visitor-12345678', 'visit')`,
       `insert into public.survey_responses (visitor_id, answers) values ('visitor-12345678', '{"a":1}')`,
+      `insert into public.survey_referrals (referrer_user_id, referred_user_id) values ('${buyer.id}', '${other.id}')`,
       `insert into public.coupons (code, user_id) values ('W2-ABCDEF', '${buyer.id}')`,
     ];
     for (const sql of writes) {
