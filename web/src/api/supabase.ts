@@ -25,7 +25,7 @@ import type {
 const CONTRACT_CODES: ReadonlySet<string> = new Set<ApiErrorCode>([
   'bad_request', 'login_needed', 'not_allowed', 'not_found', 'seat_taken', 'seat_blocked',
   'tier_not_on_sale', 'tier_sold_out', 'too_many_seats', 'order_not_held', 'checked_in', 'not_queued',
-  'code_taken', 'already_claimed',
+  'code_taken', 'already_claimed', 'cannot_demote_self', 'already_cancelled',
 ]);
 
 function normalizeLink(raw: StaffLink): StaffLink {
@@ -458,5 +458,70 @@ export function createSupabaseClient(url: string, publishableKey: string): ApiCl
       }),
 
     searchTickets: async (q) => (await rpc('search_tickets', shapes.searchTickets, { p_q: q })).tickets,
+
+    // --- Emergency Site Banner ---
+    siteBanner: () => rpc('site_banner', shapes.siteBanner),
+
+    staffSetBanner: (input) =>
+      rpc('staff_set_banner', shapes.siteBanner, {
+        p_enabled: input.enabled,
+        p_level: input.level ?? 'warning',
+        p_message_vi: input.messageVi ?? null,
+        p_message_en: input.messageEn ?? null,
+      }),
+
+    // --- Admin Account Ledger, Ticket & Coupon Ops ---
+    staffListAccounts: (q = null, role = null, limit = 200) =>
+      rpc('staff_list_accounts', shapes.accountList, {
+        p_q: q,
+        p_role: role,
+        p_limit: limit,
+      }),
+
+    staffAccountDetail: (userId) =>
+      rpc('staff_account_detail', shapes.accountDetail, { p_user_id: userId }),
+
+    staffUpdateAccount: (input) =>
+      rpc('staff_update_account', shapes.staffUpdateAccount, {
+        p_user_id: input.userId,
+        p_name: input.name ?? null,
+        p_phone: input.phone ?? null,
+        p_role: input.role ?? null,
+      }),
+
+    staffGrantTicket: (input) =>
+      rpc('staff_grant_ticket', shapes.staffGrantTicket, {
+        p_user_id: input.userId,
+        p_tier_id: input.tierId,
+        p_seat_id: input.seatId,
+        p_holder_name: input.holderName ?? null,
+        p_price_vnd: input.priceVnd ?? null,
+        p_reason: input.reason ?? 'manual',
+      }),
+
+    staffUpdateTicket: (input) =>
+      rpc('staff_update_ticket', shapes.staffUpdateTicket, {
+        p_ticket_id: input.ticketId,
+        p_holder_name: input.holderName ?? null,
+        p_seat_id: input.seatId ?? null,
+        p_tier_id: input.tierId ?? null,
+      }),
+
+    staffRevokeTicket: (ticketId, reason) =>
+      rpc('staff_revoke_ticket', shapes.staffRevokeTicket, {
+        p_ticket_id: ticketId,
+        p_reason: reason,
+      }),
+
+    staffManageCoupon: (input) =>
+      rpc('staff_manage_coupon', shapes.staffManageCoupon, {
+        p_action: input.action,
+        p_user_id: input.userId ?? null,
+        p_coupon_code: input.couponCode ?? null,
+        p_discount_pct: input.discountPct ?? null,
+        p_discount_vnd: input.discountVnd ?? null,
+        p_max_uses: input.maxUses ?? null,
+        p_reason: input.reason ?? null,
+      }),
   };
 }

@@ -1,14 +1,17 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   api,
   isApiError,
   type FundStatus,
   type Progress,
   type Role,
+  type SiteBanner,
+  type SiteBannerLevel,
   type StaffLink,
   type StaffStats,
   type StaffSurveySummary,
 } from '../api';
+import './bannerControl.css';
 
 export type HqTabProps = {
   role: Role;
@@ -48,6 +51,58 @@ function errLabel(err: unknown): string {
   return err instanceof Error ? err.message : 'unavailable';
 }
 
+function bannerErrText(err: unknown): string {
+  if (isApiError(err)) {
+    return err.message ? `${err.code}: ${err.message}` : err.code;
+  }
+  return err instanceof Error ? err.message : 'Failed to update banner.';
+}
+
+function BannerPreviewIcon({ level }: { level: SiteBannerLevel }) {
+  if (level === 'critical') {
+    return (
+      <svg
+        className="px-banner-preview-icon"
+        width="16"
+        height="16"
+        viewBox="0 0 16 16"
+        fill="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          d="M5.24 1.75h5.52l3.49 3.49v5.52l-3.49 3.49H5.24l-3.49-3.49V5.24l3.49-3.49Z"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        />
+        <path d="M8 4.8v3.7" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" />
+        <circle cx="8" cy="11.15" r="0.9" fill="currentColor" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      className="px-banner-preview-icon"
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d="M7.13 2.5a1 1 0 0 1 1.74 0l5.4 9.5A1 1 0 0 1 13.4 13.5H2.6a1 1 0 0 1-.87-1.5l5.4-9.5Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path d="M8 6v3.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx="8" cy="11.3" r="0.85" fill="currentColor" />
+    </svg>
+  );
+}
+
 export function HqTab({ role, onNavigate }: HqTabProps) {
   const canMarketing = role === 'marketing' || role === 'admin';
   const isAdmin = role === 'admin';
@@ -78,8 +133,40 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
     error: null,
     loading: role === 'door',
   });
+  const [bannerFeed, setBannerFeed] = useState<FeedState<SiteBanner>>({
+    data: null,
+    error: null,
+    loading: isAdmin,
+  });
+  const [bannerLevel, setBannerLevel] = useState<SiteBannerLevel>('warning');
+  const [bannerVi, setBannerVi] = useState('');
+  const [bannerEn, setBannerEn] = useState('');
+  const [bannerPreviewLang, setBannerPreviewLang] = useState<'vi' | 'en'>('vi');
+  const [bannerBusy, setBannerBusy] = useState<'publish' | 'disable' | null>(null);
+  const [bannerActionError, setBannerActionError] = useState<string | null>(null);
+  const [bannerFlash, setBannerFlash] = useState<string | null>(null);
+  const bannerFlashTimerRef = useRef<number | null>(null);
   const [lastSynced, setLastSynced] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (bannerFlashTimerRef.current !== null) {
+        window.clearTimeout(bannerFlashTimerRef.current);
+      }
+    };
+  }, []);
+
+  const flashBannerStatus = useCallback((label: string) => {
+    if (bannerFlashTimerRef.current !== null) {
+      window.clearTimeout(bannerFlashTimerRef.current);
+    }
+    setBannerFlash(label);
+    bannerFlashTimerRef.current = window.setTimeout(() => {
+      setBannerFlash(null);
+      bannerFlashTimerRef.current = null;
+    }, 2600);
+  }, []);
 
   const loadAll = useCallback(async () => {
     setRefreshing(true);
@@ -119,6 +206,21 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
           .fundStatus(6)
           .then((data) => setFund({ data, error: null, loading: false }))
           .catch((err: unknown) => setFund((prev) => ({ data: prev.data, error: errLabel(err), loading: false }))),
+      );
+
+      setBannerFeed((prev) => ({ ...prev, loading: true, error: null }));
+      tasks.push(
+        api
+          .siteBanner()
+          .then((data) => {
+            setBannerFeed({ data, error: null, loading: false });
+            setBannerLevel(data.level);
+            setBannerVi(data.message.vi);
+            setBannerEn(data.message.en);
+          })
+          .catch((err: unknown) =>
+            setBannerFeed((prev) => ({ data: prev.data, error: errLabel(err), loading: false })),
+          ),
       );
     }
 
@@ -184,8 +286,91 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
     survey.error ? `SURVEY: ${survey.error}` : null,
     stats.error ? `STATS: ${stats.error}` : null,
     fund.error ? `FUND: ${fund.error}` : null,
+    bannerFeed.error ? `BANNER: ${bannerFeed.error}` : null,
     doorProgress.error ? `HALL: ${doorProgress.error}` : null,
   ].filter((v): v is string => v !== null);
+
+  // Derived emergency banner control state
+  const bannerData = bannerFeed.data;
+  const isBannerLive = Boolean(bannerData?.enabled);
+  const liveBannerLevel: SiteBannerLevel = bannerData?.level ?? 'warning';
+  const trimmedVi = bannerVi.trim();
+  const trimmedEn = bannerEn.trim();
+  const hasDraftMessage = trimmedVi.length > 0 || trimmedEn.length > 0;
+  const previewMessage = bannerPreviewLang === 'en' ? trimmedEn || trimmedVi : trimmedVi || trimmedEn;
+
+  const broadcastBannerChange = (updated: SiteBanner) => {
+    window.dispatchEvent(new CustomEvent('yrsk:banner-changed', { detail: updated }));
+    if (typeof BroadcastChannel !== 'undefined') {
+      try {
+        const ch = new BroadcastChannel('yrsk:banner');
+        ch.postMessage(updated);
+        ch.close();
+      } catch {
+        // ignore BroadcastChannel restrictions
+      }
+    }
+    try {
+      localStorage.setItem('yrsk.banner.ping', JSON.stringify({ ts: Date.now(), banner: updated }));
+    } catch {
+      // ignore private-mode storage refusal
+    }
+  };
+
+  const handlePublishBanner = async (e: FormEvent) => {
+    e.preventDefault();
+    if (bannerBusy) return;
+    if (!trimmedVi && !trimmedEn) {
+      setBannerActionError('Enter at least a primary (VI) or English message before publishing.');
+      return;
+    }
+
+    const wasLive = isBannerLive;
+    setBannerBusy('publish');
+    setBannerActionError(null);
+    try {
+      const updated = await api.staffSetBanner({
+        enabled: true,
+        level: bannerLevel,
+        messageVi: trimmedVi,
+        messageEn: trimmedEn,
+      });
+      setBannerFeed({ data: updated, error: null, loading: false });
+      setBannerLevel(updated.level);
+      setBannerVi(updated.message.vi);
+      setBannerEn(updated.message.en);
+      broadcastBannerChange(updated);
+      flashBannerStatus(wasLive ? 'UPDATED' : 'LIVE!');
+    } catch (err) {
+      setBannerActionError(bannerErrText(err));
+    } finally {
+      setBannerBusy(null);
+    }
+  };
+
+  const handleDisableBanner = async () => {
+    if (bannerBusy) return;
+    setBannerBusy('disable');
+    setBannerActionError(null);
+    try {
+      const updated = await api.staffSetBanner({
+        enabled: false,
+        level: bannerLevel,
+        messageVi: trimmedVi,
+        messageEn: trimmedEn,
+      });
+      setBannerFeed({ data: updated, error: null, loading: false });
+      setBannerLevel(updated.level);
+      setBannerVi(updated.message.vi);
+      setBannerEn(updated.message.en);
+      broadcastBannerChange(updated);
+      flashBannerStatus('DISABLED');
+    } catch (err) {
+      setBannerActionError(bannerErrText(err));
+    } finally {
+      setBannerBusy(null);
+    }
+  };
 
   return (
     <>
@@ -258,6 +443,224 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
             RETRY
           </button>
         </div>
+      )}
+
+      {/* Admin-Only Emergency Banner Control Card */}
+      {isAdmin && (
+        <section
+          aria-label="Emergency Banner Broadcast Control"
+          className={`px-panel px-panel--tight px-banner-card ${
+            !isBannerLive
+              ? 'px-banner-card--off'
+              : liveBannerLevel === 'critical'
+                ? 'px-panel--accent-crimson'
+                : 'px-panel--accent-amber'
+          }`}
+        >
+          <div className="px-banner-head">
+            <div className="px-banner-head__left">
+              <div className="px-section-title">EMERGENCY BANNER // LIVE SITE BROADCAST</div>
+              <div className="px-section-sub">
+                Sticky top notice across all public pages (Teaser, Survey, Home, Booking)
+              </div>
+            </div>
+
+            <div className="px-banner-head__right">
+              {bannerData?.updatedAt && (
+                <span className="px-banner-updated">Updated {formatTimeShort(bannerData.updatedAt)}</span>
+              )}
+              {!isBannerLive ? (
+                <span className="px-badge px-badge--muted">
+                  <span className="px-led px-banner-led--muted" />
+                  OFF
+                </span>
+              ) : liveBannerLevel === 'critical' ? (
+                <span className="px-badge px-badge--crimson">
+                  <span className="px-led px-led--crimson" />
+                  RED ALERT LIVE
+                </span>
+              ) : (
+                <span className="px-badge px-badge--amber">
+                  <span className="px-led px-led--amber" />
+                  YELLOW LIVE
+                </span>
+              )}
+            </div>
+          </div>
+
+          {bannerActionError && (
+            <div className="px-alert px-alert--crimson" role="alert">
+              <span>{bannerActionError}</span>
+              <button
+                type="button"
+                className="px-btn px-btn--sm px-btn--ghost"
+                onClick={() => setBannerActionError(null)}
+              >
+                DISMISS
+              </button>
+            </div>
+          )}
+
+          <form className="px-banner-form" onSubmit={(e) => void handlePublishBanner(e)}>
+            <div className="px-banner-controls-row">
+              <div className="px-banner-severity" role="group" aria-label="Banner severity">
+                <button
+                  type="button"
+                  aria-pressed={bannerLevel === 'warning'}
+                  disabled={bannerBusy !== null}
+                  className={`px-banner-sev-btn px-banner-sev-btn--warning ${
+                    bannerLevel === 'warning' ? 'px-banner-sev-btn--active' : ''
+                  }`}
+                  onClick={() => {
+                    setBannerLevel('warning');
+                    setBannerActionError(null);
+                  }}
+                >
+                  <span className="px-banner-swatch px-banner-swatch--warning" aria-hidden="true" />
+                  YELLOW · WARNING
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={bannerLevel === 'critical'}
+                  disabled={bannerBusy !== null}
+                  className={`px-banner-sev-btn px-banner-sev-btn--critical ${
+                    bannerLevel === 'critical' ? 'px-banner-sev-btn--active' : ''
+                  }`}
+                  onClick={() => {
+                    setBannerLevel('critical');
+                    setBannerActionError(null);
+                  }}
+                >
+                  <span className="px-banner-swatch px-banner-swatch--critical" aria-hidden="true" />
+                  RED · CRITICAL
+                </button>
+              </div>
+
+              {bannerFlash && (
+                <span className="px-saved-flash" role="status" aria-live="polite">
+                  {bannerFlash}
+                </span>
+              )}
+            </div>
+
+            <div className="px-banner-inputs">
+              <div className="px-field">
+                <label className="px-field__label" htmlFor="px-banner-msg-vi">
+                  PRIMARY MESSAGE (VIETNAMESE / DEFAULT)
+                </label>
+                <input
+                  id="px-banner-msg-vi"
+                  type="text"
+                  className="px-input"
+                  placeholder="Thông báo: Giờ mở cửa sự kiện thay đổi sang 18:30…"
+                  value={bannerVi}
+                  disabled={bannerBusy !== null}
+                  onChange={(e) => {
+                    setBannerVi(e.target.value);
+                    if (bannerActionError) setBannerActionError(null);
+                  }}
+                />
+              </div>
+
+              <div className="px-field">
+                <div className="px-banner-field-head">
+                  <label className="px-field__label" htmlFor="px-banner-msg-en">
+                    ENGLISH MESSAGE
+                  </label>
+                  <span className="px-banner-helper">Optional — falls back to primary message if blank</span>
+                </div>
+                <input
+                  id="px-banner-msg-en"
+                  type="text"
+                  className="px-input"
+                  placeholder="Notice: Event doors now open at 18:30…"
+                  value={bannerEn}
+                  disabled={bannerBusy !== null}
+                  onChange={(e) => {
+                    setBannerEn(e.target.value);
+                    if (bannerActionError) setBannerActionError(null);
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="px-banner-preview-box">
+              <div className="px-banner-preview-head">
+                <span className="px-field__label">LIVE PREVIEW</span>
+                {hasDraftMessage && (
+                  <div className="px-banner-preview-lang" role="group" aria-label="Preview language">
+                    <button
+                      type="button"
+                      aria-pressed={bannerPreviewLang === 'vi'}
+                      className={`px-banner-lang-btn ${
+                        bannerPreviewLang === 'vi' ? 'px-banner-lang-btn--active' : ''
+                      }`}
+                      onClick={() => setBannerPreviewLang('vi')}
+                    >
+                      VI
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={bannerPreviewLang === 'en'}
+                      className={`px-banner-lang-btn ${
+                        bannerPreviewLang === 'en' ? 'px-banner-lang-btn--active' : ''
+                      }`}
+                      onClick={() => setBannerPreviewLang('en')}
+                    >
+                      EN
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {hasDraftMessage ? (
+                <div
+                  className={`px-banner-preview-strip ${
+                    bannerLevel === 'critical'
+                      ? 'px-banner-preview-strip--critical'
+                      : 'px-banner-preview-strip--warning'
+                  }`}
+                >
+                  <BannerPreviewIcon level={bannerLevel} />
+                  <span className="px-banner-preview-text">{previewMessage}</span>
+                </div>
+              ) : (
+                <div className="px-banner-preview-strip px-banner-preview-strip--empty">
+                  Preview appears here once you type a message…
+                </div>
+              )}
+            </div>
+
+            <div className="px-banner-actions">
+              <div className="px-banner-actions__btns">
+                <button
+                  type="submit"
+                  className={`px-btn ${bannerLevel === 'critical' ? 'px-banner-btn--red' : 'px-btn--amber'}`}
+                  disabled={bannerBusy !== null || bannerFeed.loading}
+                >
+                  {bannerBusy === 'publish'
+                    ? isBannerLive
+                      ? 'UPDATING…'
+                      : 'PUBLISHING…'
+                    : isBannerLive
+                      ? 'UPDATE LIVE'
+                      : 'PUBLISH BANNER'}
+                </button>
+
+                {isBannerLive && (
+                  <button
+                    type="button"
+                    className="px-btn px-btn--ghost"
+                    disabled={bannerBusy !== null}
+                    onClick={() => void handleDisableBanner()}
+                  >
+                    {bannerBusy === 'disable' ? 'DISABLING…' : 'DISABLE BANNER'}
+                  </button>
+                )}
+              </div>
+            </div>
+          </form>
+        </section>
       )}
 
       {/* Door-Only Focused Readiness View */}

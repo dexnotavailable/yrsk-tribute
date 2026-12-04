@@ -7,6 +7,7 @@ import { Link, useLocation } from 'wouter';
 import { api, isApiError, isStandIn, setStandInRole, type Role } from '../api';
 import { logOut, refreshSession, setPreviewSession, useSession } from '../state/session';
 import { OAuthButtons } from '../teaser/OAuthButtons';
+import { AccountsTab } from './AccountsTab';
 import { HqTab } from './HqTab';
 import { LinksTab } from './LinksTab';
 import { OrdersDoorTab } from './OrdersDoorTab';
@@ -156,6 +157,14 @@ const NAV_TABS: readonly NavTabDef[] = [
     href: (role) => (role === 'admin' ? '/staff/orders' : '/staff/door'),
     match: (path) => path === '/staff/orders' || path === '/staff/door',
     allowed: ['admin', 'door'],
+  },
+  {
+    id: 'accounts',
+    index: '06',
+    label: 'ACCOUNTS',
+    href: () => '/staff/accounts',
+    match: (path) => path === '/staff/accounts',
+    allowed: ['admin'],
   },
 ];
 
@@ -431,6 +440,7 @@ export function StaffApp() {
 
   // 4. Authenticated Staff Console
   const role: StaffRole = session.user.role;
+  const currentUserId = session.user.id;
   const normalizedPath = location.replace(/\/+$/, '') || '/staff';
   const visibleTabs = NAV_TABS.filter((tab) => tab.allowed.includes(role));
 
@@ -493,6 +503,19 @@ export function StaffApp() {
           route="/staff/door"
           currentRole={role}
           allowedRoles={['door', 'admin']}
+          onGoHome={() => setLocation('/staff')}
+        />
+      );
+    }
+    if (normalizedPath === '/staff/accounts') {
+      if (role === 'admin') {
+        return <AccountsTab currentUserId={currentUserId} />;
+      }
+      return (
+        <RoleLockCard
+          route="/staff/accounts"
+          currentRole={role}
+          allowedRoles={['admin']}
           onGoHome={() => setLocation('/staff')}
         />
       );
