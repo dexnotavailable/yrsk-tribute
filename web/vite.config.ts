@@ -1,11 +1,38 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// The site talks to the server through one address, set in an env file later.
-// Nothing here knows the domain.
-export default defineConfig({
-  plugins: [react()],
-  server: { port: 5173, strictPort: false },
-  preview: { port: 4173 },
-  build: { target: 'es2022', sourcemap: true },
+function htmlMetaPlugin(isTeaser: boolean, hasPin: boolean): Plugin {
+  const allowIndexing = isTeaser && !hasPin;
+  const themeColor = isTeaser ? '#0A0A0A' : '#ffffff';
+  const bootBg = isTeaser ? '#0A0A0A' : '#ffffff';
+  const bootColor = isTeaser ? '#F6F5F1' : '#14224a';
+  const robotsMeta = allowIndexing
+    ? ''
+    : '\n    <meta name="robots" content="noindex, nofollow" />';
+
+  return {
+    name: 'kodomare-html-meta',
+    transformIndexHtml(html) {
+      return html
+        .replaceAll('%ROBOTS_META%', robotsMeta)
+        .replaceAll('%THEME_COLOR%', themeColor)
+        .replaceAll('%BOOT_BG%', bootBg)
+        .replaceAll('%BOOT_COLOR%', bootColor);
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, '.', 'VITE_');
+  const isTeaser = (env.VITE_SITE_MODE ?? '').trim().toLowerCase() === 'teaser';
+  const hasPin = Boolean(
+    (env.VITE_PREVIEW_PIN ?? '').trim() || (env.VITE_PREVIEW_PIN_HASH ?? '').trim(),
+  );
+
+  return {
+    plugins: [react(), htmlMetaPlugin(isTeaser, hasPin)],
+    server: { port: 5173, strictPort: false },
+    preview: { port: 4173 },
+    build: { target: 'es2022', sourcemap: !isTeaser },
+  };
 });
