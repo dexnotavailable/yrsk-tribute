@@ -199,38 +199,52 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
     ],
   },
   {
-    id: 'vip_interest',
+    id: 'gift_bundle_budget',
     kind: 'single',
     required: true,
     prompt: {
-      vi: 'Nếu show có hạng VIP / TRIBUTE kèm quà độc quyền, bạn có muốn nâng cấp không?',
-      en: 'If VIP / TRIBUTE tiers include exclusive gifts & perks, would you upgrade?',
+      vi: 'Nếu chúng mình có các gói quà kỷ niệm giới hạn đi kèm vé, bạn sẵn sàng dành ngân sách ở mức nào?',
+      en: 'If we offer limited-edition keepsake gift bundles with tickets, what budget feels comfortable for you?',
     },
     hint: {
-      vi: 'Các hạng cao hơn đi kèm bộ quà lưu niệm thiết kế riêng và quyền lợi ưu tiên.',
-      en: 'Higher tiers include custom keepsake packs and priority perks.',
+      vi: 'Quà do chính team tự vẽ và chăm chút tỉ mỉ riêng cho đêm nhạc, không bán lẻ bên ngoài — xứng đáng để giữ làm kỷ niệm lâu dài.',
+      en: 'Every keepsake is hand-drawn and crafted by our team just for the show, never sold separately — made to be worth keeping.',
     },
     options: [
       {
-        value: 'vip',
-        label: { vi: 'Có — hạng VIP (~400.000đ)', en: 'Yes — VIP tier (~400k VND)' },
-        sub: { vi: 'Bộ quà VIP độc quyền & quyền lợi ưu tiên', en: 'Exclusive VIP gift pack & priority perks' },
+        value: 'standard_only',
+        label: {
+          vi: 'Mình chỉ cần vé xem diễn cơ bản thôi',
+          en: 'A standard show ticket is enough for me',
+        },
       },
       {
-        value: 'tribute',
-        label: { vi: 'Có — hạng TRIBUTE (1.000.000đ – 1.500.000đ)', en: 'Yes — TRIBUTE tier (1M – 1.5M VND)' },
-        sub: {
-          vi: 'Số lượng cực giới hạn (~30 suất), quà thủ công sưu tầm',
-          en: 'Ultra-limited (~30 slots) with handcrafted collector gifts',
+        value: '350k_500k',
+        label: {
+          vi: 'Khoảng 350.000đ – 500.000đ',
+          en: 'Around 350,000 – 500,000 VND',
+        },
+      },
+      {
+        value: '800k_1000k',
+        label: {
+          vi: 'Khoảng 800.000đ – 1.000.000đ',
+          en: 'Around 800,000 – 1,000,000 VND',
+        },
+      },
+      {
+        value: '1000k_1500k',
+        label: {
+          vi: 'Khoảng 1.000.000đ – 1.500.000đ',
+          en: 'Around 1,000,000 – 1,500,000 VND',
         },
       },
       {
         value: 'depends',
-        label: { vi: 'Có thể, còn tuỳ bộ quà cụ thể', en: 'Maybe — depends on the exact gift pack' },
-      },
-      {
-        value: 'standard_only',
-        label: { vi: 'Không, mình chỉ cần vé tiêu chuẩn thôi', en: 'No, a standard ticket is enough for me' },
+        label: {
+          vi: 'Tuỳ mẫu thiết kế và ngân sách lúc công bố',
+          en: 'Depends on the designs & my budget at launch',
+        },
       },
     ],
   },
