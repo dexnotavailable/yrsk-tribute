@@ -1,25 +1,42 @@
 /*
-  What the site can ask the backend, one method per call in docs/api.md.
+  What the site can ask the backend, one method per call in docs/api.md
+  plus the Wave 2 survey, link attribution, OAuth, and staff backend RPCs.
 
   Two backs answer this interface: supabase.ts (the real Supabase project) and
   standin.ts (a pretend backend in the browser, for building and checking
-  screens without touching the hosted project). index.ts picks one. Every
-  method gives back the useful thing already unwrapped (a Tier list, an
-  Order...) or rejects with an ApiError.
-
-  Logging in is the back's own business (Supabase keeps its session in the
-  browser); the site only asks `isLoggedIn()` and listens with `subscribeAuth`.
+  screens without touching the hosted project). index.ts picks one.
 */
 import type {
+  AuthProviders,
+  CheckInResult,
+  ClaimCouponResult,
+  ClassifyBankTxInput,
+  Coupon,
   CreateOrderInput,
+  FundStatus,
   Hall,
+  LinkEventType,
   LoginInput,
+  OAuthProvider,
   Order,
   PaymentCheck,
   Progress,
+  RecordLinkEventResult,
   RegisterInput,
+  ResolvePaymentInput,
+  ResolvePaymentResult,
+  SearchTicketResult,
   SeatState,
   ServerTime,
+  StaffBankTx,
+  StaffCreateLinkInput,
+  StaffLink,
+  StaffPayment,
+  StaffStats,
+  StaffSurveySummary,
+  StaffUpdateLinkPatch,
+  SubmitSurveyInput,
+  SubmitSurveyResult,
   Ticket,
   Tier,
   UpdateMeInput,
@@ -45,6 +62,10 @@ export interface ApiClient {
    */
   watchSeats(onChange: SeatChange): () => void;
 
+  /** Live Supabase `/auth/v1/settings` external provider flags (all enabled in stand-in). */
+  getEnabledAuthProviders(): Promise<AuthProviders>;
+  /** OAuth sign-in via Supabase (`google`, `discord`, `facebook`). In stand-in, signs in immediately. */
+  signInWithOAuth(provider: OAuthProvider, redirectPath?: string): Promise<User | void>;
   /** "Logging in", Register. Logged in at once, or `confirm_email` while Supabase wants the email confirmed. */
   register(input: RegisterInput): Promise<User>;
   /** "Logging in", Log in. */
@@ -76,6 +97,46 @@ export interface ApiClient {
   myTickets(): Promise<Ticket[]>;
   /** `rename_ticket(p_ticket_id, p_holder_name)` */
   renameTicket(id: number, holderName: string): Promise<Ticket>;
+
+  // --- Survey, Coupons & Opaque Link Attribution ---
+  /** `record_link_event(p_code, p_visitor_id, p_event_type)` */
+  recordLinkEvent(code: string, visitorId: string, eventType: LinkEventType): Promise<RecordLinkEventResult>;
+  /** `submit_survey(p_answers, p_visitor_id, p_link_code?, p_survey_version?)` */
+  submitSurvey(input: SubmitSurveyInput): Promise<SubmitSurveyResult>;
+  /** `claim_survey_coupon(p_response_id, p_visitor_id)` */
+  claimSurveyCoupon(responseId: string, visitorId: string): Promise<ClaimCouponResult>;
+  /** `my_coupons()` */
+  myCoupons(): Promise<Coupon[]>;
+
+  // --- Staff Backend (/staff/*) ---
+  /** `staff_list_links(p_include_archived?)` — marketing, admin */
+  staffListLinks(includeArchived?: boolean): Promise<StaffLink[]>;
+  /** `staff_create_link(p_custom_code?, p_label?, p_target_path?)` — marketing, admin */
+  staffCreateLink(input?: StaffCreateLinkInput): Promise<StaffLink>;
+  /** `staff_claim_link(p_code)` — marketing, admin */
+  staffClaimLink(code: string): Promise<StaffLink>;
+  /** `staff_update_link(p_code, p_post_url?, p_label?, p_platform?, p_archived?)` — marketing, admin */
+  staffUpdateLink(code: string, patch: StaffUpdateLinkPatch): Promise<StaffLink>;
+  /** `staff_survey_summary(p_survey_version?)` — marketing, admin */
+  staffSurveySummary(surveyVersion?: string): Promise<StaffSurveySummary>;
+  /** `stats()` — admin, stats */
+  stats(): Promise<StaffStats>;
+  /** `fund_status(p_limit?)` — admin, stats */
+  fundStatus(limit?: number): Promise<FundStatus>;
+  /** `staff_orders(p_status?, p_q?)` — admin */
+  staffOrders(status?: string | null, q?: string | null): Promise<Order[]>;
+  /** `staff_payments(p_status?)` — admin */
+  staffPayments(status?: string): Promise<StaffPayment[]>;
+  /** `resolve_payment(p_payment_id, p_action, p_order_code?, p_note?)` — admin */
+  resolvePayment(input: ResolvePaymentInput): Promise<ResolvePaymentResult>;
+  /** `staff_bank_transactions(p_category?, p_only_unreviewed?)` — admin */
+  staffBankTransactions(category?: string | null, onlyUnreviewed?: boolean): Promise<StaffBankTx[]>;
+  /** `classify_bank_tx(p_tx_id, p_category, p_note?, p_display_note?)` — admin */
+  classifyBankTx(input: ClassifyBankTxInput): Promise<StaffBankTx>;
+  /** `check_in(p_code?, p_ticket_id?)` — door, admin */
+  checkIn(input: { code?: string; ticketId?: number }): Promise<CheckInResult>;
+  /** `search_tickets(p_q)` — door, admin */
+  searchTickets(q: string): Promise<SearchTicketResult[]>;
 }
 
 /** A logged-in flag with listeners, for a back to keep its auth state in. */

@@ -2,16 +2,27 @@
   Checks that an answer from the backend has the shape types.ts says, before
   any screen sees it. Used by supabase.ts on every answer (a wrong shape
   becomes 'bad_response') and by web/scripts/check-supabase.ts. Extra fields
-  are allowed; missing or wrongly typed ones are not.
-
-  Keep it in step with types.ts: each checker names the type it checks.
+  are allowed; missing or wrongly typed required ones are not.
 */
 import type {
+  CheckInResult,
+  ClaimCouponResult,
+  Coupon,
+  FundStatus,
   Hall,
   Order,
   PaymentCheck,
   Progress,
+  RecordLinkEventResult,
+  ResolvePaymentResult,
+  SearchTicketResult,
   ServerTime,
+  StaffBankTx,
+  StaffLink,
+  StaffPayment,
+  StaffStats,
+  StaffSurveySummary,
+  SubmitSurveyResult,
   Ticket,
   Tier,
   User,
@@ -37,6 +48,9 @@ const bad = (at: string, want: string, value: unknown): never => {
   throw new ShapeError(`${at}: expected ${want}, got ${describe(value)}`);
 };
 
+const anyObj: Check = (v, at) => {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) bad(at, 'an object', v);
+};
 const str: Check = (v, at) => void (typeof v === 'string' || bad(at, 'text', v));
 const num: Check = (v, at) => void ((typeof v === 'number' && Number.isFinite(v)) || bad(at, 'a number', v));
 const int: Check = (v, at) => void (Number.isInteger(v) || bad(at, 'a whole number', v));
@@ -47,16 +61,22 @@ const oneOf = (...allowed: readonly unknown[]): Check => (v, at) =>
 const nullable = (inner: Check): Check => (v, at) => {
   if (v !== null) inner(v, at);
 };
+const optional = (inner: Check): Check => (v, at) => {
+  if (v !== undefined) inner(v, at);
+};
 const list = (inner: Check): Check => (v, at) => {
   if (!Array.isArray(v)) bad(at, 'a list', v);
   (v as unknown[]).forEach((item, i) => inner(item, `${at}[${i}]`));
 };
-const obj = (fields: Record<string, Check>): Check => (v, at) => {
+const obj = (fields: Record<string, Check>, optFields: Record<string, Check> = {}): Check => (v, at) => {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) bad(at, 'an object', v);
   const record = v as Record<string, unknown>;
   for (const [key, check] of Object.entries(fields)) {
     if (!(key in record)) throw new ShapeError(`${at}.${key}: missing`);
     check(record[key], `${at}.${key}`);
+  }
+  for (const [key, check] of Object.entries(optFields)) {
+    if (key in record && record[key] !== undefined) check(record[key], `${at}.${key}`);
   }
 };
 
@@ -115,7 +135,7 @@ const progress = obj({ seatsTotal: int, ticketsSold: int, preview: bool });
 const user = obj({
   id: str,
   email: str,
-  role: oneOf('buyer', 'door', 'admin', 'stats'),
+  role: oneOf('buyer', 'marketing', 'door', 'admin', 'stats'),
   name: nullable(str),
   phone: nullable(str),
   createdAt: time,
@@ -165,6 +185,196 @@ const paymentCheck: Check = (v, at) => {
   if ((v as { requested: boolean }).requested === false) obj({ reason: oneOf('no_waiting_order', 'too_soon') })(v, at);
 };
 
+// --- Survey, Coupons & Links ---
+
+const coupon = obj(
+  {
+    code: str,
+    source: str,
+    discountVnd: nullable(int),
+    status: str,
+    createdAt: time,
+  },
+  {
+    discountPct: nullable(num),
+    shareable: bool,
+    maxUses: int,
+    usesCount: int,
+  },
+);
+
+const strOrInt: Check = (v, at) => {
+  if (typeof v !== 'string' && !Number.isInteger(v)) bad(at, 'text or whole number', v);
+};
+
+const claimedByCheck: Check = (v, at) => {
+  if (v === null || typeof v === 'string') return;
+  obj({ id: str, name: str })(v, at);
+};
+
+const recordLinkEvent = obj({ recorded: bool }, { targetPath: nullable(str) });
+
+const submitSurvey = obj({
+  responseId: strOrInt,
+  coupon: nullable(coupon),
+});
+
+const claimCoupon = obj({ coupon });
+
+const staffLinkMetrics = obj({
+  visits: num,
+  surveyStarts: num,
+  surveyCompletedAuth: num,
+  surveyCompletedAnon: num,
+  signups: num,
+  conversionPct: num,
+  ticketsSold: num,
+  revenueVnd: num,
+});
+
+const staffLink = obj({
+  code: str,
+  seq: int,
+  postUrl: nullable(str),
+  platform: nullable(str),
+  label: nullable(str),
+  targetPath: str,
+  claimedBy: claimedByCheck,
+  claimedAt: nullable(time),
+  archived: bool,
+  createdAt: time,
+  metrics: staffLinkMetrics,
+});
+
+const surveyRecent = obj(
+  {
+    id: strOrInt,
+    createdAt: time,
+    answers: anyObj,
+  },
+  {
+    signedUp: bool,
+    authenticated: bool,
+    isAuthenticated: bool,
+    userEmail: nullable(str),
+    linkCode: nullable(str),
+    couponCode: nullable(str),
+  },
+);
+
+const staffSurveySummary = obj({
+  version: str,
+  totalResponses: int,
+  signedUpResponses: int,
+  anonymousResponses: int,
+  couponsIssued: int,
+  byDay: list(obj({ date: str, auth: int, anon: int }, { total: int })),
+  recent: list(surveyRecent),
+});
+
+const staffStats = obj({
+  preview: bool,
+  showDate: str,
+  salesOpen: str,
+  seatsTotal: int,
+  targetTickets: int,
+  ticketsSold: int,
+  ticketsHeld: int,
+  moneyInVnd: int,
+  byTier: list(obj({ id: str, sold: int, valueVnd: int })),
+  byDay: list(obj({ date: str, sold: int, valueVnd: int })),
+  bySource: list(obj({ source: nullable(str), sold: int })),
+  queuedPayments: int,
+});
+
+const fundTx = obj({
+  id: str,
+  direction: oneOf('in', 'out'),
+  amountVnd: int,
+  note: str,
+  category: str,
+  bankTime: time,
+});
+
+const fundStatus = obj({
+  preview: bool,
+  accountLabel: str,
+  currency: str,
+  balanceVnd: int,
+  totalInVnd: int,
+  totalOutVnd: int,
+  targetVnd: int,
+  txCount: int,
+  lastSyncedAt: nullable(time),
+  latestTx: nullable(fundTx),
+  recent: list(fundTx),
+});
+
+const staffPayment = obj({
+  id: int,
+  sepayId: str,
+  source: oneOf('poll', 'webhook', 'test'),
+  amountVnd: int,
+  note: str,
+  code: nullable(str),
+  bankTime: time,
+  receivedAt: time,
+  status: oneOf('queued', 'matched', 'dismissed'),
+  reason: nullable(str),
+  orderCode: nullable(str),
+  resolvedAt: nullable(time),
+  resolvedBy: nullable(str),
+  resolutionNote: nullable(str),
+});
+
+const staffBankTx = obj({
+  id: int,
+  sepayId: str,
+  direction: oneOf('in', 'out'),
+  amountVnd: int,
+  accumulatedVnd: nullable(int),
+  rawNote: str,
+  displayNote: nullable(str),
+  category: oneOf('fund', 'ticket', 'expense', 'other', 'personal_ignored'),
+  orderCode: nullable(str),
+  bankTime: time,
+  receivedAt: time,
+  reviewedAt: nullable(time),
+  reviewedBy: nullable(str),
+  reviewNote: nullable(str),
+});
+
+const doorTicket = obj({
+  id: int,
+  orderCode: str,
+  holderName: str,
+  seat: obj({ id: str, level: str, row: str, number: int }),
+  tier: obj({ id: str, name: localText, vip: bool }),
+});
+
+const checkInResult: Check = (v, at) => {
+  obj({ result: oneOf('ok', 'already_used', 'invalid') })(v, at);
+  const res = (v as { result: string }).result;
+  if (res === 'ok' || res === 'already_used') {
+    obj({
+      ticket: doorTicket,
+      checkedInAt: time,
+      checkedInBy: obj({ id: str, name: str }),
+    })(v, at);
+  }
+};
+
+const searchTicketResult = obj({
+  id: int,
+  orderCode: str,
+  holderName: str,
+  seat: obj({ id: str, level: str, row: str, number: int }),
+  tier: obj({ id: str, name: localText, vip: bool }),
+  status: oneOf('held', 'valid', 'released', 'cancelled'),
+  checkedInAt: nullable(time),
+  buyerPhone: str,
+});
+
 function checker<T>(check: Check): (value: unknown, at: string) => T {
   return (value, at) => {
     check(value, at);
@@ -184,4 +394,20 @@ export const shapes = {
   tickets: checker<{ tickets: Ticket[] }>(obj({ tickets: list(ticket) })),
   ticket: checker<{ ticket: Ticket }>(obj({ ticket })),
   paymentCheck: checker<PaymentCheck>(paymentCheck),
+  recordLinkEvent: checker<RecordLinkEventResult>(recordLinkEvent),
+  submitSurvey: checker<SubmitSurveyResult>(submitSurvey),
+  claimCoupon: checker<ClaimCouponResult>(claimCoupon),
+  coupons: checker<{ coupons: Coupon[] }>(obj({ coupons: list(coupon) })),
+  staffLinks: checker<{ links: StaffLink[] }>(obj({ links: list(staffLink) })),
+  staffLink: checker<{ link: StaffLink }>(obj({ link: staffLink })),
+  staffSurveySummary: checker<StaffSurveySummary>(staffSurveySummary),
+  staffStats: checker<StaffStats>(staffStats),
+  fundStatus: checker<FundStatus>(fundStatus),
+  staffPayments: checker<{ payments: StaffPayment[] }>(obj({ payments: list(staffPayment) })),
+  resolvePayment: checker<ResolvePaymentResult>(obj({ payment: staffPayment, order: nullable(order) })),
+  staffBankTransactions: checker<{ transactions: StaffBankTx[] }>(obj({ transactions: list(staffBankTx) })),
+  staffBankTx: checker<{ transaction: StaffBankTx }>(obj({ transaction: staffBankTx })),
+  checkInResult: checker<CheckInResult>(checkInResult),
+  searchTickets: checker<{ tickets: SearchTicketResult[] }>(obj({ tickets: list(searchTicketResult) })),
+  optional,
 };

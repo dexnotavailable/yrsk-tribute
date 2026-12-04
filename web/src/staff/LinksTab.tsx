@@ -1,0 +1,704 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react';
+import { api, isApiError, qrPngDataUrl, type StaffLink, type StaffUpdateLinkPatch } from '../api';
+
+const SHARE_ORIGIN = 'https://kodomare.com';
+
+const PLATFORMS = [
+  { value: '', label: '—' },
+  { value: 'facebook', label: 'FB' },
+  { value: 'tiktok', label: 'TT' },
+  { value: 'instagram', label: 'IG' },
+  { value: 'threads', label: 'TH' },
+  { value: 'youtube', label: 'YT' },
+  { value: 'discord', label: 'DC' },
+  { value: 'flyer', label: 'FLYER' },
+  { value: 'other', label: 'OTHER' },
+] as const;
+
+function normalizePlatform(raw: string | null | undefined): string {
+  switch ((raw ?? '').toLowerCase()) {
+    case 'fb':
+    case 'facebook':
+      return 'facebook';
+    case 'tt':
+    case 'tiktok':
+      return 'tiktok';
+    case 'ig':
+    case 'instagram':
+      return 'instagram';
+    case 'th':
+    case 'threads':
+      return 'threads';
+    case 'yt':
+    case 'youtube':
+      return 'youtube';
+    case 'dc':
+    case 'discord':
+      return 'discord';
+    case 'flyer':
+      return 'flyer';
+    case 'other':
+      return 'other';
+    default:
+      return '';
+  }
+}
+
+function shareUrl(code: string): string {
+  return `${SHARE_ORIGIN}/p/${code}`;
+}
+
+function formatVnd(amount: number): string {
+  if (amount <= 0) return '0đ';
+  return `${Math.round(amount).toLocaleString('en-US')}đ`;
+}
+
+function detectPlatformFromUrl(url: string): string | null {
+  const lower = url.toLowerCase();
+  if (lower.includes('facebook.com') || lower.includes('fb.com') || lower.includes('fb.watch')) return 'facebook';
+  if (lower.includes('tiktok.com')) return 'tiktok';
+  if (lower.includes('instagram.com') || lower.includes('instagr.am')) return 'instagram';
+  if (lower.includes('threads.net') || lower.includes('threads.com')) return 'threads';
+  if (lower.includes('youtube.com') || lower.includes('youtu.be')) return 'youtube';
+  if (lower.includes('discord.gg') || lower.includes('discord.com')) return 'discord';
+  return null;
+}
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // fall through to textarea fallback
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.top = '-9999px';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(area);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+function platformClass(platform: string | null): string {
+  switch (normalizePlatform(platform)) {
+    case 'facebook':
+      return 'px-plat--fb';
+    case 'tiktok':
+      return 'px-plat--tt';
+    case 'instagram':
+      return 'px-plat--ig';
+    case 'threads':
+      return 'px-plat--th';
+    case 'youtube':
+      return 'px-plat--yt';
+    case 'discord':
+      return 'px-plat--dc';
+    case 'flyer':
+      return 'px-plat--flyer';
+    default:
+      return '';
+  }
+}
+
+type LinkRowProps = {
+  link: StaffLink;
+  registerPostUrlRef: (code: string, el: HTMLInputElement | null) => void;
+  onUpdated: (updated: StaffLink) => void;
+  onError: (msg: string) => void;
+};
+
+function LinkRow({ link, registerPostUrlRef, onUpdated, onError }: LinkRowProps) {
+  const [postUrl, setPostUrl] = useState(link.postUrl ?? '');
+  const [label, setLabel] = useState(link.label ?? '');
+  const [savingField, setSavingField] = useState<string | null>(null);
+  const [savedField, setSavedField] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [qrBusy, setQrBusy] = useState(false);
+  const flashTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    setPostUrl(link.postUrl ?? '');
+  }, [link.postUrl]);
+
+  useEffect(() => {
+    setLabel(link.label ?? '');
+  }, [link.label]);
+
+  useEffect(() => {
+    return () => {
+      if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
+    };
+  }, []);
+
+  const flashSaved = (field: string) => {
+    setSavedField(field);
+    if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
+    flashTimer.current = window.setTimeout(() => setSavedField(null), 1600);
+  };
+
+  const commitPatch = async (field: string, patch: StaffUpdateLinkPatch) => {
+    setSavingField(field);
+    try {
+      const updated = await api.staffUpdateLink(link.code, patch);
+      onUpdated(updated);
+      flashSaved(field);
+    } catch (err) {
+      const msg = isApiError(err) ? `${err.code}: ${err.message}` : 'Could not save link update';
+      onError(msg);
+    } finally {
+      setSavingField(null);
+    }
+  };
+
+  const handlePostUrlCommit = () => {
+    const trimmed = postUrl.trim();
+    const prev = (link.postUrl ?? '').trim();
+    if (trimmed === prev) return;
+    const patch: StaffUpdateLinkPatch = { postUrl: trimmed };
+    if (!link.platform && trimmed) {
+      const detected = detectPlatformFromUrl(trimmed);
+      if (detected) patch.platform = detected;
+    }
+    void commitPatch('postUrl', patch);
+  };
+
+  const handleLabelCommit = () => {
+    const trimmed = label.trim();
+    const prev = (link.label ?? '').trim();
+    if (trimmed === prev) return;
+    void commitPatch('label', { label: trimmed });
+  };
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>, onRevert: () => void) => {
+    if (e.key === 'Enter') {
+      e.currentTarget.blur();
+    } else if (e.key === 'Escape') {
+      onRevert();
+      e.currentTarget.blur();
+    }
+  };
+
+  const handleCopy = async () => {
+    await copyText(shareUrl(link.code));
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1400);
+  };
+
+  const handleQrDownload = async () => {
+    if (qrBusy) return;
+    setQrBusy(true);
+    try {
+      const dataUrl = await qrPngDataUrl(shareUrl(link.code), 720);
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `kodomare-p-${link.code}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Failed to generate QR PNG');
+    } finally {
+      setQrBusy(false);
+    }
+  };
+
+  const isReady = !link.claimedBy && !link.archived;
+  const doneTotal = link.metrics.surveyCompletedAuth + link.metrics.surveyCompletedAnon;
+
+  return (
+    <tr className={link.archived ? 'px-row--archived' : isReady ? 'px-row--ready' : undefined}>
+      <td className="px-num px-muted">#{link.seq}</td>
+
+      <td>
+        <div className="px-link-cell">
+          <span className="px-link-code">/p/{link.code}</span>
+          <button
+            type="button"
+            className={`px-btn px-btn--sm ${copied ? 'px-btn--emerald' : 'px-btn--ghost'}`}
+            title={`Copy ${shareUrl(link.code)}`}
+            onClick={() => void handleCopy()}
+          >
+            {copied ? 'COPIED' : 'COPY'}
+          </button>
+          <button
+            type="button"
+            className="px-btn px-btn--sm px-btn--ghost"
+            title="Download printable QR PNG"
+            disabled={qrBusy}
+            onClick={() => void handleQrDownload()}
+          >
+            {qrBusy ? '…' : 'QR'}
+          </button>
+        </div>
+      </td>
+
+      <td>
+        <select
+          aria-label={`Platform for ${link.code}`}
+          className={`px-select px-plat-select ${platformClass(link.platform)}`}
+          value={normalizePlatform(link.platform)}
+          disabled={savingField !== null}
+          onChange={(e) => void commitPatch('platform', { platform: e.target.value })}
+        >
+          {PLATFORMS.map((p) => (
+            <option key={p.value || 'none'} value={p.value}>
+              {p.label}
+            </option>
+          ))}
+        </select>
+      </td>
+
+      <td style={{ minWidth: '210px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+          <input
+            ref={(el) => registerPostUrlRef(link.code, el)}
+            type="url"
+            className="px-input px-input--inline"
+            value={postUrl}
+            placeholder="Paste FB/TikTok/IG post URL…"
+            aria-label={`Post URL for ${link.code}`}
+            onChange={(e) => setPostUrl(e.target.value)}
+            onBlur={handlePostUrlCommit}
+            onKeyDown={(e) => handleKeyDown(e, () => setPostUrl(link.postUrl ?? ''))}
+          />
+          {savedField === 'postUrl' && <span className="px-saved-flash">SAVED</span>}
+          {link.postUrl && (
+            <a
+              href={link.postUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="px-btn px-btn--sm px-btn--ghost"
+              title="Open post URL in new tab"
+            >
+              ↗
+            </a>
+          )}
+        </div>
+      </td>
+
+      <td style={{ minWidth: '175px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <input
+            type="text"
+            className="px-input px-input--inline"
+            value={label}
+            placeholder="Campaign / post note…"
+            aria-label={`Label for ${link.code}`}
+            onChange={(e) => setLabel(e.target.value)}
+            onBlur={handleLabelCommit}
+            onKeyDown={(e) => handleKeyDown(e, () => setLabel(link.label ?? ''))}
+          />
+          {(savedField === 'label' || savedField === 'platform') && <span className="px-saved-flash">SAVED</span>}
+        </div>
+      </td>
+
+      <td className="px-num" style={{ fontWeight: 700 }}>
+        {link.metrics.visits.toLocaleString('en-US')}
+      </td>
+
+      <td className="px-num px-dim">{link.metrics.surveyStarts.toLocaleString('en-US')}</td>
+
+      <td className="px-num">
+        <div>{doneTotal.toLocaleString('en-US')}</div>
+        <div style={{ fontSize: '10px' }} className="px-muted">
+          <span className="px-sky">{link.metrics.surveyCompletedAuth}A</span> /{' '}
+          <span>{link.metrics.surveyCompletedAnon}U</span>
+        </div>
+      </td>
+
+      <td className={`px-num ${link.metrics.conversionPct >= 20 ? 'px-emerald' : 'px-dim'}`}>
+        {link.metrics.conversionPct.toFixed(1)}%
+      </td>
+
+      <td className="px-num">
+        <div>{link.metrics.ticketsSold}</div>
+        <div style={{ fontSize: '10px' }} className="px-emerald">
+          {formatVnd(link.metrics.revenueVnd)}
+        </div>
+      </td>
+
+      <td>
+        {isReady ? (
+          <span className="px-badge px-badge--ready">
+            <span className="px-led px-led--emerald" />
+            READY
+          </span>
+        ) : link.archived ? (
+          <span className="px-badge px-badge--crimson">ARCHIVED</span>
+        ) : (
+          <span className="px-dim">{link.claimedBy ?? '—'}</span>
+        )}
+      </td>
+
+      <td>
+        <button
+          type="button"
+          className={`px-btn px-btn--sm ${link.archived ? 'px-btn--sky' : 'px-btn--crimson'}`}
+          disabled={savingField !== null}
+          onClick={() => void commitPatch('archived', { archived: !link.archived })}
+        >
+          {link.archived ? 'RESTORE' : 'ARCHIVE'}
+        </button>
+      </td>
+    </tr>
+  );
+}
+
+export function LinksTab() {
+  const [links, setLinks] = useState<StaffLink[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showArchived, setShowArchived] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [claiming, setClaiming] = useState(false);
+  const [claimFlash, setClaimFlash] = useState<string | null>(null);
+  const [spawning, setSpawning] = useState(false);
+
+  const [showCustom, setShowCustom] = useState(false);
+  const [customSlug, setCustomSlug] = useState('');
+  const [customLabel, setCustomLabel] = useState('');
+  const [creatingCustom, setCreatingCustom] = useState(false);
+
+  const postUrlRefs = useRef<Map<string, HTMLInputElement>>(new Map());
+  const pendingFocusCode = useRef<string | null>(null);
+
+  const registerPostUrlRef = useCallback((code: string, el: HTMLInputElement | null) => {
+    if (el) postUrlRefs.current.set(code, el);
+    else postUrlRefs.current.delete(code);
+  }, []);
+
+  const loadLinks = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await api.staffListLinks(showArchived);
+      setLinks(data);
+    } catch (err) {
+      setError(isApiError(err) ? `${err.code}: ${err.message}` : 'Failed to load links');
+    } finally {
+      setLoading(false);
+    }
+  }, [showArchived]);
+
+  useEffect(() => {
+    void loadLinks();
+  }, [loadLinks]);
+
+  // Auto-focus newly claimed link's Post URL input once table updates
+  useEffect(() => {
+    const code = pendingFocusCode.current;
+    if (!code) return;
+    const input = postUrlRefs.current.get(code);
+    if (input) {
+      pendingFocusCode.current = null;
+      input.focus();
+      input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [links]);
+
+  const sortedLinks = useMemo(() => [...links].sort((a, b) => b.seq - a.seq), [links]);
+
+  const readyLink = useMemo(
+    () => sortedLinks.find((l) => !l.claimedBy && !l.archived) ?? null,
+    [sortedLinks],
+  );
+
+  const localPreviewOrigin =
+    typeof window !== 'undefined' && window.location.hostname !== 'kodomare.com'
+      ? window.location.origin
+      : null;
+
+  const handleCopyAndClaim = async () => {
+    if (!readyLink || claiming) return;
+    const targetCode = readyLink.code;
+    const fullUrl = shareUrl(targetCode);
+
+    // Copy immediately within click gesture so browsers allow clipboard write
+    const copied = await copyText(fullUrl);
+    setClaiming(true);
+    setError(null);
+    setClaimFlash(copied ? `COPIED + CLAIMED /p/${targetCode}!` : `CLAIMED /p/${targetCode} (COPY BLOCKED)`);
+
+    try {
+      await api.staffClaimLink(targetCode);
+      // Immediately spawn a fresh unclaimed link so the grab bar stays loaded
+      try {
+        await api.staffCreateLink();
+      } catch {
+        // Non-fatal: marketer can still click Spawn Ready Link
+      }
+      pendingFocusCode.current = targetCode;
+      await loadLinks();
+    } catch (err) {
+      setError(isApiError(err) ? `${err.code}: ${err.message}` : 'Failed to claim link');
+    } finally {
+      setClaiming(false);
+      window.setTimeout(() => setClaimFlash(null), 2600);
+    }
+  };
+
+  const handleSpawnReady = async () => {
+    if (spawning) return;
+    setSpawning(true);
+    setError(null);
+    try {
+      await api.staffCreateLink();
+      await loadLinks();
+    } catch (err) {
+      setError(isApiError(err) ? `${err.code}: ${err.message}` : 'Could not spawn link');
+    } finally {
+      setSpawning(false);
+    }
+  };
+
+  const handleCreateCustom = async (e: FormEvent) => {
+    e.preventDefault();
+    const cleaned = customSlug.trim().toLowerCase();
+    if (!cleaned) {
+      setError('Enter a custom slug (2–32 chars, a–z, 0–9, -, _).');
+      return;
+    }
+    setCreatingCustom(true);
+    setError(null);
+    try {
+      const created = await api.staffCreateLink({
+        customCode: cleaned,
+        label: customLabel.trim() || null,
+      });
+      setCustomSlug('');
+      setCustomLabel('');
+      setShowCustom(false);
+      pendingFocusCode.current = created.code;
+      await loadLinks();
+    } catch (err) {
+      setError(isApiError(err) ? err.message : 'Failed to create custom slug');
+    } finally {
+      setCreatingCustom(false);
+    }
+  };
+
+  const handleRowUpdated = useCallback((updated: StaffLink) => {
+    setLinks((prev) =>
+      prev
+        .map((row) => (row.code === updated.code ? updated : row))
+        .filter((row) => showArchived || !row.archived),
+    );
+  }, [showArchived]);
+
+  const totalVisits = sortedLinks.reduce((s, l) => s + l.metrics.visits, 0);
+  const totalTickets = sortedLinks.reduce((s, l) => s + l.metrics.ticketsSold, 0);
+
+  return (
+    <>
+      {/* NEXT READY LINK Grab Bar */}
+      <div className="px-grab-bar">
+        <div className="px-grab-bar__main">
+          <div className="px-grab-bar__left">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <span className="px-badge px-badge--ready">
+                <span className="px-led px-led--emerald" />
+                NEXT READY LINK
+              </span>
+              {readyLink && <span className="px-muted px-pixel" style={{ fontSize: '10px' }}>#{readyLink.seq}</span>}
+              {claimFlash && <span className="px-badge px-badge--emerald">{claimFlash}</span>}
+            </div>
+
+            {readyLink ? (
+              <>
+                <div className="px-grab-bar__url">{shareUrl(readyLink.code)}</div>
+                <div className="px-dim" style={{ fontSize: '11px' }}>
+                  1-click grabs this link, copies it, spawns the next fresh code, and focuses the Post URL cell below.
+                  {localPreviewOrigin && (
+                    <>
+                      {' '}
+                      · Local test:{' '}
+                      <a
+                        href={`${localPreviewOrigin}/p/${readyLink.code}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="px-sky"
+                        style={{ textDecoration: 'underline' }}
+                      >
+                        {localPreviewOrigin}/p/{readyLink.code}
+                      </a>
+                    </>
+                  )}
+                </div>
+              </>
+            ) : (
+              <div className="px-dim" style={{ fontSize: '13px', marginTop: '4px' }}>
+                All active short links have been claimed. Spawn a fresh code to keep the grab bar armed.
+              </div>
+            )}
+          </div>
+
+          <div className="px-grab-bar__actions">
+            {readyLink ? (
+              <button
+                type="button"
+                className="px-btn px-btn--amber px-btn--lg"
+                disabled={claiming}
+                onClick={() => void handleCopyAndClaim()}
+              >
+                {claiming ? 'CLAIMING…' : claimFlash ? 'COPIED + CLAIMED!' : 'COPY & CLAIM'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="px-btn px-btn--amber px-btn--lg"
+                disabled={spawning}
+                onClick={() => void handleSpawnReady()}
+              >
+                {spawning ? 'SPAWNING…' : 'SPAWN READY LINK'}
+              </button>
+            )}
+
+            <button
+              type="button"
+              className={`px-btn ${showCustom ? 'px-btn--sky' : 'px-btn--ghost'}`}
+              onClick={() => setShowCustom((v) => !v)}
+            >
+              {showCustom ? 'CLOSE SLUG' : '+ CUSTOM SLUG'}
+            </button>
+
+            <label className="px-check">
+              <input
+                type="checkbox"
+                checked={showArchived}
+                onChange={(e) => setShowArchived(e.target.checked)}
+              />
+              SHOW ARCHIVED
+            </label>
+          </div>
+        </div>
+
+        {/* Inline Custom Slug Form */}
+        {showCustom && (
+          <form className="px-custom-form" onSubmit={(e) => void handleCreateCustom(e)}>
+            <div className="px-field" style={{ flex: '1 1 180px' }}>
+              <label className="px-field__label" htmlFor="px-custom-slug">
+                CUSTOM SLUG (kodomare.com/p/…)
+              </label>
+              <input
+                id="px-custom-slug"
+                type="text"
+                className="px-input"
+                placeholder="e.g. hanoi-flyer-01"
+                value={customSlug}
+                onChange={(e) => setCustomSlug(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="px-field" style={{ flex: '2 1 240px' }}>
+              <label className="px-field__label" htmlFor="px-custom-label">
+                OPTIONAL LABEL
+              </label>
+              <input
+                id="px-custom-label"
+                type="text"
+                className="px-input"
+                placeholder="e.g. Cafe QR standee batch 2"
+                value={customLabel}
+                onChange={(e) => setCustomLabel(e.target.value)}
+              />
+            </div>
+
+            <button type="submit" className="px-btn px-btn--sky" disabled={creatingCustom}>
+              {creatingCustom ? 'CREATING…' : 'CREATE'}
+            </button>
+          </form>
+        )}
+      </div>
+
+      {error && (
+        <div className="px-alert px-alert--crimson" role="alert">
+          <span>{error}</span>
+          <button type="button" className="px-btn px-btn--sm px-btn--ghost" onClick={() => setError(null)}>
+            DISMISS
+          </button>
+        </div>
+      )}
+
+      {/* Spreadsheet Table Panel */}
+      <div className="px-panel">
+        <div className="px-section-head">
+          <div>
+            <div className="px-section-title">ATTRIBUTION LINKS LEDGER ({sortedLinks.length})</div>
+            <div className="px-section-sub">
+              Inline edit Post URL or Label (saves on blur or Enter) · {totalVisits.toLocaleString('en-US')} total visits ·{' '}
+              {totalTickets} tickets attributed
+            </div>
+          </div>
+          <div className="px-toolbar">
+            <button
+              type="button"
+              className="px-btn px-btn--sm px-btn--ghost"
+              disabled={loading}
+              onClick={() => void loadLinks()}
+            >
+              {loading ? 'LOADING…' : 'REFRESH'}
+            </button>
+          </div>
+        </div>
+
+        {loading && sortedLinks.length === 0 ? (
+          <div className="px-empty">Loading attribution links…</div>
+        ) : sortedLinks.length === 0 ? (
+          <div className="px-empty">No links yet. Spawn a ready link above to begin tracking posts.</div>
+        ) : (
+          <div className="px-table-wrap">
+            <table className="px-table">
+              <thead>
+                <tr>
+                  <th className="px-num">#</th>
+                  <th>Short Link</th>
+                  <th>Plat</th>
+                  <th>Post URL</th>
+                  <th>Label</th>
+                  <th className="px-num">Visits</th>
+                  <th className="px-num">Starts</th>
+                  <th className="px-num">Done (A/U)</th>
+                  <th className="px-num">Conv %</th>
+                  <th className="px-num">Tickets / VND</th>
+                  <th>Claimed By</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sortedLinks.map((link) => (
+                  <LinkRow
+                    key={link.code}
+                    link={link}
+                    registerPostUrlRef={registerPostUrlRef}
+                    onUpdated={handleRowUpdated}
+                    onError={setError}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

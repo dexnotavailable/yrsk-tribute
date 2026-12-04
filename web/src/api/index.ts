@@ -8,17 +8,21 @@
 
   To look at either without editing the file, add `?backend=supabase` or
   `?backend=standin` to the address; the choice is remembered for this tab.
-  Screens should show that the stand-in is answering when `isStandIn` is true.
 */
 import config from '../../site.config.json';
 import type { ApiClient } from './client';
-import { standIn } from './standin';
+import { standIn, setStandInRole } from './standin';
 import { createSupabaseClient } from './supabase';
 
 type Backend = 'standin' | 'supabase';
 const CHOICE_KEY = 'yrsk.backend';
 
 const isBackend = (value: unknown): value is Backend => value === 'standin' || value === 'supabase';
+
+function envBackend(): Backend | null {
+  const raw = (import.meta.env.VITE_BACKEND as string | undefined)?.trim().toLowerCase();
+  return isBackend(raw) ? raw : null;
+}
 
 function chooseBackend(): Backend {
   try {
@@ -30,8 +34,10 @@ function chooseBackend(): Backend {
     const remembered = sessionStorage.getItem(CHOICE_KEY);
     if (isBackend(remembered)) return remembered;
   } catch {
-    // no window or storage refused: the config decides
+    // no window or storage refused: env / config decides
   }
+  const fromEnv = envBackend();
+  if (fromEnv) return fromEnv;
   return isBackend(config.backend) ? config.backend : 'standin';
 }
 
@@ -46,7 +52,8 @@ export const isStandIn: boolean = backend === 'standin';
 
 export const api: ApiClient = isStandIn ? standIn : createSupabaseClient(url, key);
 
+export { setStandInRole };
 export type { ApiClient, SeatChange } from './client';
 export { ApiError, isApiError } from './errors';
-export { ticketQrSvg } from './qr';
+export { ticketQrSvg, qrPngDataUrl } from './qr';
 export type * from './types';

@@ -1,7 +1,6 @@
 /*
   The log-in panel: one panel for logging in and for making an account, with
-  two text tabs under the heading. Email and password work today; Google and
-  Facebook are shown disabled, waiting for the domain.
+  two text tabs under the heading, plus live OAuth providers below.
 
   `LoginSlip` stands on its own, so the /dang-nhap page uses the same slip
   outside the booking strip. The store does the logging in and the skipping.
@@ -9,6 +8,7 @@
 import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Button } from '../../components/Button';
 import { useT } from '../../i18n';
+import { OAuthButtons } from '../../teaser/OAuthButtons';
 import { FailureNote } from '../FailureNote';
 import { Field } from '../Field';
 import { dismissFailure, logIn, signUp, useBooking } from '../store';
@@ -39,6 +39,7 @@ export function LoginSlip({ onDone, level = 2 }: Props) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [oauthError, setOauthError] = useState('');
   const tabs = useRef<Record<Mode, HTMLButtonElement | null>>({ login: null, register: null });
   const emailInput = useRef<HTMLInputElement>(null);
   const passwordInput = useRef<HTMLInputElement>(null);
@@ -49,6 +50,7 @@ export function LoginSlip({ onDone, level = 2 }: Props) {
     if (next !== mode) {
       setMode(next);
       setErrors({});
+      setOauthError('');
       dismissFailure();
     }
     if (focus) tabs.current[next]?.focus();
@@ -155,13 +157,17 @@ export function LoginSlip({ onDone, level = 2 }: Props) {
         </form>
 
         <div className="login__social">
-          <Button tone="paper" disabled>
-            {t('login.google')}
-          </Button>
-          <Button tone="paper" disabled>
-            {t('login.facebook')}
-          </Button>
-          <p className="login__wait">{t('login.social.wait')}</p>
+          <OAuthButtons
+            theme="light"
+            redirectPath={typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : undefined}
+            onSuccess={onDone}
+            onError={setOauthError}
+          />
+          {oauthError ? (
+            <p className="field__error" role="alert">
+              {oauthError}
+            </p>
+          ) : null}
         </div>
       </div>
     </div>

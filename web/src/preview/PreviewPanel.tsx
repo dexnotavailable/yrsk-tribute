@@ -49,6 +49,12 @@ export function PreviewPanel() {
             <button type="button" className="preview__action" onClick={() => location.assign('/?opening=returning')}>
               Returning visitor
             </button>
+            <button type="button" className="preview__action" onClick={() => location.assign('/teaser')}>
+              Dark teaser
+            </button>
+            <button type="button" className="preview__action" onClick={() => location.assign('/staff')}>
+              Staff console
+            </button>
           </div>
           <label className="preview__check">
             <input

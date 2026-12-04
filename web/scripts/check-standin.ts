@@ -22,7 +22,7 @@ registerHooks({
   },
 });
 
-const { standIn: api, resetStandIn, setStandInDelay, setStandInHoldSeconds, setStandInFailure } = await import('../src/api/standin.ts');
+const { standIn: api, resetStandIn, setStandInDelay, setStandInHoldSeconds, setStandInFailure, setStandInRole } = await import('../src/api/standin.ts');
 const { isApiError } = await import('../src/api/errors.ts');
 const { ticketQrSvg } = await import('../src/api/qr.ts');
 const { shapes } = await import('../src/api/shapes.ts');
@@ -323,6 +323,156 @@ await check('a failure asked for on purpose arrives once, then calls work again'
   await asDex();
   const taken = await rejects(() => api.createOrder({ buyer, items: [{ tierId: 'vip', seatId: freeSeats[40]! }] }), 'seat_taken');
   assert.ok(Array.isArray(taken.details.seats));
+});
+
+await check('OAuth providers & signInWithOAuth work in stand-in', async () => {
+  const providers = await api.getEnabledAuthProviders();
+  assert.deepEqual(providers, { google: true, discord: true, facebook: true, email: true });
+  const oauthUser = await api.signInWithOAuth('google');
+  assert.ok(oauthUser && oauthUser.email === 'google.fan@kodomare.preview');
+  assert.equal(oauthUser.role, 'buyer');
+});
+
+await check('opaque link attribution records visit, survey_start, and signup events', async () => {
+  const vid = 'vid-test-visitor-1';
+  const r1 = shapes.recordLinkEvent(await api.recordLinkEvent('k7m9x2', vid, 'visit'), 'recordLinkEvent');
+  assert.equal(r1.recorded, true);
+  assert.equal(r1.targetPath, '/');
+  const r2 = await api.recordLinkEvent('k7m9x2', vid, 'survey_start');
+  assert.equal(r2.recorded, true);
+  const r3 = await api.recordLinkEvent('k7m9x2', vid, 'signup');
+  assert.equal(r3.recorded, true);
+  const unknown = await api.recordLinkEvent('nope99', vid, 'visit');
+  assert.equal(unknown.recorded, false);
+});
+
+await check('anonymous survey submit returns null coupon; logging in rescues & claims W2 coupon', async () => {
+  await api.logout();
+  const vid = 'vid-anon-rescue-1';
+  const submitted = shapes.submitSurvey(
+    await api.submitSurvey({
+      answers: { location: 'hanoi', venue_vibe: 'seated_theater', group_size: 'pair', price_comfort: '200k_300k' },
+      visitorId: vid,
+      linkCode: 'k7m9x2',
+      surveyVersion: 'wave2',
+    }),
+    'submitSurvey(anon)',
+  );
+  assert.equal(submitted.coupon, null);
+  await rejects(() => api.claimSurveyCoupon(submitted.responseId, vid), 'login_needed');
+  await asDex();
+  const claimed = shapes.claimCoupon(await api.claimSurveyCoupon(submitted.responseId, vid), 'claimSurveyCoupon');
+  assert.match(claimed.coupon.code, /^W2-[0-9A-HJKMNP-TV-Z]{6}$/);
+  assert.equal(claimed.coupon.discountVnd, 20000);
+  const mine = await api.myCoupons();
+  shapes.coupons({ coupons: mine }, 'myCoupons');
+  assert.ok(mine.some((c) => c.code === claimed.coupon.code));
+});
+
+await check('authenticated survey submit issues coupon immediately and counts toward link funnel', async () => {
+  await asLan();
+  const res = shapes.submitSurvey(
+    await api.submitSurvey({
+      answers: { location: 'remote', remote_note: 'online_merch' },
+      visitorId: 'vid-auth-lan',
+      linkCode: 'k7m9x2',
+      surveyVersion: 'wave2',
+    }),
+    'submitSurvey(auth)',
+  );
+  assert.ok(res.coupon !== null);
+  assert.match(res.coupon.code, /^W2-[0-9A-HJKMNP-TV-Z]{6}$/);
+});
+
+await check('buyer role is refused on staff RPCs', async () => {
+  await asDex();
+  await rejects(() => api.staffListLinks(), 'not_allowed');
+  await rejects(() => api.staffSurveySummary(), 'not_allowed');
+  await rejects(() => api.stats(), 'not_allowed');
+  await rejects(() => api.fundStatus(), 'not_allowed');
+  await rejects(() => api.staffPayments(), 'not_allowed');
+  await rejects(() => api.checkIn({ code: 'YRSK2027VIP00001' }), 'not_allowed');
+});
+
+await check('marketing role manages links, auto-detects platform, reads survey summary, refused on finance', async () => {
+  setStandInRole('marketing');
+  const before = await api.staffListLinks();
+  shapes.staffLinks({ links: before }, 'staffListLinks');
+  const claimed = await api.staffClaimLink('k7m9x2');
+  shapes.staffLink({ link: claimed }, 'staffClaimLink');
+  assert.ok(claimed.claimedBy);
+  assert.ok(claimed.metrics.visits >= 1);
+  assert.ok(claimed.metrics.surveyCompletedAuth >= 1);
+
+  const updated = await api.staffUpdateLink('k7m9x2', {
+    postUrl: 'https://www.facebook.com/kodomare/posts/12345',
+    label: 'Launch teaser post',
+  });
+  assert.equal(updated.platform, 'facebook');
+  assert.equal(updated.label, 'Launch teaser post');
+
+  const created = await api.staffCreateLink({ customCode: 'flyer-hn-1', label: 'Hanoi Flyer' });
+  assert.equal(created.code, 'flyer-hn-1');
+
+  const summary = shapes.staffSurveySummary(await api.staffSurveySummary(), 'staffSurveySummary');
+  assert.ok(summary.totalResponses >= 9);
+  assert.ok(summary.couponsIssued >= 7);
+
+  await rejects(() => api.staffPayments(), 'not_allowed');
+  await rejects(() => api.stats(), 'not_allowed');
+});
+
+await check('admin role reads stats, fund ledger, payments queue, resolves & classifies bank tx', async () => {
+  setStandInRole('admin');
+  const st = shapes.staffStats(await api.stats(), 'stats');
+  assert.equal(st.ticketsSold, 74);
+
+  const fundBefore = shapes.fundStatus(await api.fundStatus(), 'fundStatus');
+  assert.equal(fundBefore.currency, 'VND');
+
+  const orders = await api.staffOrders();
+  shapes.orders({ orders }, 'staffOrders');
+  assert.ok(orders.length >= 3);
+
+  const queued = await api.staffPayments('queued');
+  shapes.staffPayments({ payments: queued }, 'staffPayments');
+  assert.ok(queued.length >= 1);
+  await rejects(() => api.resolvePayment({ paymentId: queued[0]!.id, action: 'dismiss' }), 'bad_request');
+  const resolved = shapes.resolvePayment(
+    await api.resolvePayment({ paymentId: queued[0]!.id, action: 'dismiss', note: 'Duplicate check' }),
+    'resolvePayment',
+  );
+  assert.equal(resolved.payment.status, 'dismissed');
+
+  const txs = await api.staffBankTransactions();
+  shapes.staffBankTransactions({ transactions: txs }, 'staffBankTransactions');
+  const personal = txs.find((t) => t.category === 'personal_ignored');
+  assert.ok(personal);
+  const promoted = await api.classifyBankTx({
+    txId: personal.id,
+    category: 'fund',
+    displayNote: 'Promoted BTC transfer',
+  });
+  assert.equal(promoted.category, 'fund');
+  const fundAfter = await api.fundStatus();
+  assert.equal(fundAfter.balanceVnd, fundBefore.balanceVnd + personal.amountVnd);
+});
+
+await check('door role searches tickets and checks in valid, already_used, and invalid codes', async () => {
+  setStandInRole('door');
+  const found = await api.searchTickets('YRSK2027');
+  shapes.searchTickets({ tickets: found }, 'searchTickets');
+  assert.equal(found.length, 3);
+
+  const okScan = shapes.checkInResult(await api.checkIn({ code: 'YRSK2027VIP00001' }), 'checkIn(ok)');
+  assert.equal(okScan.result, 'ok');
+  if (okScan.result === 'ok') assert.equal(okScan.ticket.tier.vip, true);
+
+  const repeatScan = shapes.checkInResult(await api.checkIn({ code: 'YRSK2027VIP00001' }), 'checkIn(already_used)');
+  assert.equal(repeatScan.result, 'already_used');
+
+  const badScan = shapes.checkInResult(await api.checkIn({ code: 'NOTAREALCODE1234' }), 'checkIn(invalid)');
+  assert.equal(badScan.result, 'invalid');
 });
 
 console.log(`All ${step} checks passed.`);

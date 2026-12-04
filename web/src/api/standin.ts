@@ -1,20 +1,10 @@
 /*
   The stand-in back: a pretend server that runs entirely in the browser.
 
-  It answers the same calls in exactly the same shapes as the Supabase
-  backend (docs/api.md), so the booking screens can be built and checked
-  without touching the hosted project. It follows the backend's rules in the
-  cases the screens depend on: accounts and logins, honest tier status and
-  counts, a 15-minute seat hold, one waiting order per account, prices fixed
-  when the order is made, holds running out, test payments, the payment-check
-  nudge, a live seat feed, and every error those calls can send.
-
-  Nothing here is real: no money, no real venue, no real sales. Everything
-  made is kept in memory and copied to this tab's sessionStorage, so a reload
-  keeps your pretend account and tickets and closing the tab forgets them.
-
-  Preview tools can steer it: setStandInClock, setStandInDelay,
-  setStandInFailure, setStandInHoldSeconds, resetStandIn.
+  It answers every call in ApiClient in the exact shapes of docs/api.md and the
+  Wave 2 / staff RPC contract, so every screen (booking, teaser, survey,
+  /p/:code links, and pixel /staff/*) works out of the box without touching
+  the hosted Supabase project.
 
   This file must run under plain Node too (web/scripts/check-standin.ts), so it
   imports no CSS and never reads import.meta.env.
@@ -23,16 +13,31 @@ import { createAuthFlag, type ApiClient, type SeatChange } from './client';
 import { ApiError } from './errors';
 import type {
   ApiErrorCode,
+  AuthProviders,
+  BankTxCategory,
   Buyer,
+  CheckInResult,
+  Coupon,
+  DoorTicket,
+  FundStatus,
+  FundTx,
   Hall,
   HallLayout,
+  LinkEventType,
   Order,
   OrderStatus,
   OrderTicket,
   Payment,
   PaymentCheck,
+  Role,
+  SearchTicketResult,
   Seat,
   SeatState,
+  StaffBankTx,
+  StaffLink,
+  StaffPayment,
+  StaffStats,
+  StaffSurveySummary,
   Ticket,
   TicketStatus,
   Tier,
@@ -44,28 +49,15 @@ import type {
 // Fixed facts
 // ---------------------------------------------------------------------------
 
-/**
- * The pretend "now" the stand-in starts at: Monday 8 Feb 2027, 20:05 Vietnam
- * time, five minutes after the VIP drop opens. Early Bird (open since 9 Jan) is
- * still on sale with some left, Standard waits for it, VIP has just opened.
- * Sales are not open in real life; this is the same pretend moment the
- * server's preview uses (PREVIEW_CLOCK in server/settings.json). The pretend
- * clock runs on in real time from here.
- */
 const DEFAULT_CLOCK = '2027-02-08T13:05:00.000Z';
-
-const DEFAULT_HOLD_SECONDS = 15 * 60; // docs/api.md, POST /orders: "Holds the seats for 15 minutes"
-const MAX_SEATS_PER_ORDER = 10; // docs/api.md, POST /orders: "maxSeatsPerOrder (10 today)"
-const ORDER_PREFIX = 'YT'; // docs/api.md: "The transfer note is the order code alone: YT and 6 digits"
-const STATE_KEY = 'yrsk.standin.v2';
-/** "request_payment_check()": at most one real check every 5 seconds across everyone. */
+const DEFAULT_HOLD_SECONDS = 15 * 60;
+const MAX_SEATS_PER_ORDER = 10;
+const ORDER_PREFIX = 'YT';
+const STATE_KEY = 'yrsk.standin.v3';
 const PAYMENT_CHECK_GAP_MS = 5000;
-/** Other people's pretend unpaid orders stay held; their holds end far in the future, so they never come free. */
 const SEEDED_HOLD_UNTIL = '2028-02-08T13:05:00.000Z';
 
-/** Payment details exactly as the real server sends them today: the ticket account is not filled in yet. */
 const BANK = { bankName: 'VPBank', bankCode: 'VPB', accountNumber: null, accountName: null } as const;
-
 const COPY_NEEDED = { vi: ['[copy needed]'], en: ['[copy needed]'] };
 
 type TierDef = {
@@ -79,18 +71,6 @@ type TierDef = {
   priceSteps: { from: string; priceVnd: number }[];
 };
 
-/*
-  Tiers, prices and counts from docs/selling.md on main (1 Dec 2026), "Proposed:
-  the price ladder":
-  - line 33: Early Bird 150k, opens Saturday 9 Jan, 20:00; line 43 and 47: 100 tickets.
-  - line 34: Standard 200k, from the moment Early Bird runs out.
-  - line 36: Standard 250k from Monday 29 March (taken as 00:00 Vietnam time,
-    as docs/api.md's nextPrice example and server/config/tiers.json do).
-  - line 35 and 132: VIP 400k, opens Monday 8 Feb, 20:00, 40 packs.
-  - line 37: the door price is sold at the door only, so it is not a tier here.
-  Vietnam is UTC+7, so 20:00 there is 13:00Z.
-  Perks are not written by anyone yet: "[copy needed]".
-*/
 const EARLY_BIRD_OPENS = '2027-01-09T13:00:00.000Z';
 const TIER_DEFS: TierDef[] = [
   {
@@ -129,16 +109,9 @@ const TIER_DEFS: TierDef[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// The hall: same kind and size as venue/stand-in-hall.csv on main
+// The hall
 // ---------------------------------------------------------------------------
 
-/*
-  Downstairs rows A to O: 22 seats each, numbers 1-11 in the left block
-  (x 5..105) and 12-22 in the right block (x 135..235), rows 12 units apart
-  from y = 5. Upstairs P has 8 + 8 seats (x 35..105, 135..205), Q, R and S have
-  9 + 9 (x 25..105, 135..215), from y = 215. 400 seats. One seat is 10 units
-  wide; the stage is above y = 0.
-*/
 type BaseSeat = Omit<Seat, 'state' | 'holdExpiresAt'>;
 
 const LAYOUT: HallLayout = {
@@ -179,11 +152,6 @@ const SEATS: BaseSeat[] = buildSeats();
 const SEAT_BY_ID = new Map(SEATS.map((s) => [s.id, s]));
 const SEAT_SORT = new Map(SEATS.map((s, i) => [s.id, i]));
 
-// ---------------------------------------------------------------------------
-// The lived-in look: the same pretend sales on every load
-// ---------------------------------------------------------------------------
-
-/** A small seeded random number maker (mulberry32), so the pretend sales are the same every load. */
 function seeded(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
@@ -196,19 +164,11 @@ function seeded(seed: number): () => number {
 }
 
 type Seeded = {
-  /** seat id -> tier id, for pretend paid tickets. */
   sold: Map<string, string>;
-  /** seat id -> tier id, for pretend unpaid orders by other people. They stay held. */
   held: Map<string, string>;
   blocked: Set<string>;
 };
 
-/*
-  About 18% sold (72 of 400), weighted toward the front rows and the middle,
-  as real sales go; 5 held by other people; 4 blocked by "staff". The sold
-  seats are 64 Early Bird and 8 VIP: at the pretend clock, Early Bird has been
-  on sale a month and VIP for five minutes. None of these numbers are real.
-*/
 function seedSales(): Seeded {
   const random = seeded(2704);
   const weight = (s: BaseSeat) => {
@@ -216,7 +176,6 @@ function seedSales(): Seeded {
     const offCentre = Math.abs(s.x - 120) / 120;
     return Math.exp(-back / 5) * Math.exp(-2.2 * offCentre * offCentre) + 0.02;
   };
-  // Weighted picking without putting back: each seat gets random^(1/weight), the biggest win.
   const keyed = SEATS.map((s) => ({ id: s.id, key: Math.pow(random(), 1 / weight(s)) }));
   keyed.sort((a, b) => b.key - a.key);
   const order = keyed.map((k) => k.id);
@@ -241,7 +200,7 @@ function seedSales(): Seeded {
 const SEEDED = seedSales();
 
 // ---------------------------------------------------------------------------
-// What the stand-in remembers
+// Seeded staff / survey / link data (for rich stand-in console previews)
 // ---------------------------------------------------------------------------
 
 type StoredUser = User & { passwordHash: string };
@@ -254,6 +213,8 @@ type StoredTicket = {
   holderName: string;
   status: TicketStatus;
   code: string | null;
+  checkedInAt?: string | null;
+  checkedInBy?: { id: string; name: string } | null;
 };
 
 type StoredOrder = {
@@ -269,28 +230,486 @@ type StoredOrder = {
   tickets: StoredTicket[];
 };
 
+type StoredCoupon = Coupon & {
+  userId: string;
+  responseId: string | null;
+};
+
+type StoredSurveyResponse = {
+  id: string;
+  visitorId: string;
+  userId: string | null;
+  userEmail: string | null;
+  linkCode: string | null;
+  surveyVersion: string;
+  answers: Record<string, unknown>;
+  couponCode: string | null;
+  createdAt: string;
+};
+
+type StoredLink = {
+  code: string;
+  seq: number;
+  postUrl: string | null;
+  platform: string | null;
+  label: string | null;
+  targetPath: string;
+  claimedBy: string | null;
+  claimedAt: string | null;
+  archived: boolean;
+  createdAt: string;
+  baseMetrics: {
+    visits: number;
+    surveyStarts: number;
+    surveyCompletedAuth: number;
+    surveyCompletedAnon: number;
+    signups: number;
+    ticketsSold: number;
+    revenueVnd: number;
+  };
+};
+
+type StoredLinkEvent = {
+  code: string;
+  visitorId: string;
+  eventType: LinkEventType;
+  createdAt: string;
+};
+
+type DemoDoorTicket = {
+  id: number;
+  orderCode: string;
+  code: string;
+  holderName: string;
+  buyerPhone: string;
+  buyerEmail: string;
+  seat: { id: string; level: string; row: string; number: number };
+  tier: { id: string; name: { vi: string; en: string }; vip: boolean };
+  priceVnd: number;
+  status: TicketStatus;
+  checkedInAt: string | null;
+  checkedInBy: { id: string; name: string } | null;
+};
+
 type State = {
-  v: 2;
-  /** Pretend now = real now + this. */
+  v: 3;
   clockOffsetMs: number;
   holdSeconds: number;
   nextTicketId: number;
+  nextLinkSeq: number;
   users: StoredUser[];
-  /** Who is logged in in this tab, like Supabase's saved session. */
   currentUserId: string | null;
-  /** Oldest first. */
   orders: StoredOrder[];
+  coupons: StoredCoupon[];
+  surveyResponses: StoredSurveyResponse[];
+  links: StoredLink[];
+  linkEvents: StoredLinkEvent[];
+  staffPayments: StaffPayment[];
+  bankTransactions: StaffBankTx[];
+  demoDoorTickets: DemoDoorTicket[];
 };
+
+function makeSeededLinks(): StoredLink[] {
+  return [
+    {
+      code: 'k7m9x2',
+      seq: 5,
+      postUrl: null,
+      platform: null,
+      label: null,
+      targetPath: '/',
+      claimedBy: null,
+      claimedAt: null,
+      archived: false,
+      createdAt: '2026-12-04T09:00:00.000Z',
+      baseMetrics: { visits: 0, surveyStarts: 0, surveyCompletedAuth: 0, surveyCompletedAnon: 0, signups: 0, ticketsSold: 0, revenueVnd: 0 },
+    },
+    {
+      code: 'n4v8q3',
+      seq: 4,
+      postUrl: 'https://www.facebook.com/groups/yorushikavn/posts/991827361',
+      platform: 'facebook',
+      label: 'Yorushika VN Group teaser post',
+      targetPath: '/',
+      claimedBy: 'maanx',
+      claimedAt: '2026-12-03T12:10:00.000Z',
+      archived: false,
+      createdAt: '2026-12-03T12:00:00.000Z',
+      baseMetrics: { visits: 342, surveyStarts: 184, surveyCompletedAuth: 96, surveyCompletedAnon: 41, signups: 102, ticketsSold: 18, revenueVnd: 3900000 },
+    },
+    {
+      code: 'r2p6w9',
+      seq: 3,
+      postUrl: 'https://www.tiktok.com/@kodomare.band/video/744102938',
+      platform: 'tiktok',
+      label: 'Guitar teaser reel #1',
+      targetPath: '/',
+      claimedBy: 'Dex',
+      claimedAt: '2026-12-03T15:30:00.000Z',
+      archived: false,
+      createdAt: '2026-12-03T15:00:00.000Z',
+      baseMetrics: { visits: 518, surveyStarts: 149, surveyCompletedAuth: 64, surveyCompletedAnon: 52, signups: 68, ticketsSold: 11, revenueVnd: 2250000 },
+    },
+    {
+      code: 't8h3c5',
+      seq: 2,
+      postUrl: 'https://www.instagram.com/p/DKodoTeaser01/',
+      platform: 'instagram',
+      label: 'IG bio link',
+      targetPath: '/',
+      claimedBy: 'Kylain',
+      claimedAt: '2026-12-02T10:15:00.000Z',
+      archived: false,
+      createdAt: '2026-12-02T10:00:00.000Z',
+      baseMetrics: { visits: 129, surveyStarts: 74, surveyCompletedAuth: 45, surveyCompletedAnon: 16, signups: 49, ticketsSold: 7, revenueVnd: 1650000 },
+    },
+    {
+      code: 'm5d2z7',
+      seq: 1,
+      postUrl: null,
+      platform: 'flyer',
+      label: 'Hanoi indie cafe QR standees',
+      targetPath: '/',
+      claimedBy: 'maanx',
+      claimedAt: '2026-12-01T14:00:00.000Z',
+      archived: false,
+      createdAt: '2026-12-01T13:30:00.000Z',
+      baseMetrics: { visits: 64, surveyStarts: 39, surveyCompletedAuth: 24, surveyCompletedAnon: 9, signups: 26, ticketsSold: 4, revenueVnd: 800000 },
+    },
+  ];
+}
+
+function makeSeededSurveyResponses(): StoredSurveyResponse[] {
+  return [
+    {
+      id: 'resp-seed-1',
+      visitorId: 'vid-seed-1',
+      userId: 'u-seed-1',
+      userEmail: 'minh.anh@example.vn',
+      linkCode: 'n4v8q3',
+      surveyVersion: 'wave2',
+      answers: {
+        location: 'hanoi',
+        venue_vibe: 'seated_theater',
+        group_size: 'pair',
+        price_comfort: '200k_300k',
+        merch_interest: ['lightstick', 'postcard', 'charm'],
+        song_note: 'Hana ni Bourei & Haru Dorobou please!!',
+      },
+      couponCode: 'W2-7K4M9Q',
+      createdAt: '2026-12-04T06:20:00.000Z',
+    },
+    {
+      id: 'resp-seed-2',
+      visitorId: 'vid-seed-2',
+      userId: 'u-seed-2',
+      userEmail: 'khanh.linh@example.vn',
+      linkCode: 'r2p6w9',
+      surveyVersion: 'wave2',
+      answers: {
+        location: 'hanoi',
+        venue_vibe: 'standing_livehouse',
+        group_size: 'small_group',
+        price_comfort: '300k_450k',
+        merch_interest: ['tshirt', 'lightstick'],
+        song_note: 'Dakara Boku wa Ongaku wo Yameta',
+      },
+      couponCode: 'W2-3P8V2N',
+      createdAt: '2026-12-04T03:45:00.000Z',
+    },
+    {
+      id: 'resp-seed-3',
+      visitorId: 'vid-seed-3',
+      userId: null,
+      userEmail: null,
+      linkCode: 'r2p6w9',
+      surveyVersion: 'wave2',
+      answers: {
+        location: 'travel',
+        venue_vibe: 'seated_theater',
+        group_size: 'solo',
+        price_comfort: '150k_200k',
+        merch_interest: ['postcard'],
+        song_note: 'Tada Kimi ni Hare',
+      },
+      couponCode: null,
+      createdAt: '2026-12-03T16:10:00.000Z',
+    },
+    {
+      id: 'resp-seed-4',
+      visitorId: 'vid-seed-4',
+      userId: 'u-seed-4',
+      userEmail: 'tuan.kiet@example.vn',
+      linkCode: 't8h3c5',
+      surveyVersion: 'wave2',
+      answers: {
+        location: 'hanoi',
+        venue_vibe: 'either',
+        group_size: 'pair',
+        price_comfort: '300k_450k',
+        merch_interest: ['tshirt', 'tote', 'charm'],
+        song_note: 'Itte.',
+      },
+      couponCode: 'W2-9X2H5C',
+      createdAt: '2026-12-03T11:30:00.000Z',
+    },
+    {
+      id: 'resp-seed-5',
+      visitorId: 'vid-seed-5',
+      userId: null,
+      userEmail: null,
+      linkCode: 'n4v8q3',
+      surveyVersion: 'wave2',
+      answers: {
+        location: 'remote',
+        remote_note: 'online_merch',
+        merch_interest: ['postcard', 'charm'],
+        song_note: 'Mong sau nay co show Sai Gon!',
+      },
+      couponCode: null,
+      createdAt: '2026-12-02T19:05:00.000Z',
+    },
+    {
+      id: 'resp-seed-6',
+      visitorId: 'vid-seed-6',
+      userId: 'u-seed-6',
+      userEmail: 'ngoc.mai@example.vn',
+      linkCode: 'm5d2z7',
+      surveyVersion: 'wave2',
+      answers: {
+        location: 'hanoi',
+        venue_vibe: 'seated_theater',
+        group_size: 'small_group',
+        price_comfort: '200k_300k',
+        merch_interest: ['lightstick', 'tote'],
+        song_note: 'Nautilus & Elma',
+      },
+      couponCode: 'W2-5R6D8M',
+      createdAt: '2026-12-02T14:50:00.000Z',
+    },
+    {
+      id: 'resp-seed-7',
+      visitorId: 'vid-seed-7',
+      userId: 'u-seed-7',
+      userEmail: 'hoang.nam@example.vn',
+      linkCode: 'n4v8q3',
+      surveyVersion: 'wave2',
+      answers: {
+        location: 'unsure',
+        venue_vibe: 'either',
+        group_size: 'solo',
+        price_comfort: '450k_plus',
+        merch_interest: ['tshirt', 'lightstick', 'charm', 'postcard'],
+        song_note: 'Ame to Cappuccino',
+      },
+      couponCode: 'W2-4B9T7K',
+      createdAt: '2026-12-02T09:15:00.000Z',
+    },
+  ];
+}
+
+function makeSeededPayments(): StaffPayment[] {
+  return [
+    {
+      id: 101,
+      sepayId: '92741',
+      source: 'poll',
+      amountVnd: 300000,
+      note: 'CK ve Yorushika YT104209 Minh',
+      code: 'YT104209',
+      bankTime: '2026-12-04T07:12:00.000Z',
+      receivedAt: '2026-12-04T07:15:00.000Z',
+      status: 'queued',
+      reason: 'unknown_code',
+      orderCode: null,
+      resolvedAt: null,
+      resolvedBy: null,
+      resolutionNote: null,
+    },
+    {
+      id: 102,
+      sepayId: '92738',
+      source: 'poll',
+      amountVnd: 380000,
+      note: 'YT104202 chuyen thieu 20k',
+      code: 'YT104202',
+      bankTime: '2026-12-04T05:30:00.000Z',
+      receivedAt: '2026-12-04T05:35:00.000Z',
+      status: 'queued',
+      reason: 'wrong_amount',
+      orderCode: 'YT104202',
+      resolvedAt: null,
+      resolvedBy: null,
+      resolutionNote: null,
+    },
+    {
+      id: 103,
+      sepayId: '92710',
+      source: 'poll',
+      amountVnd: 858000,
+      note: 'Chuyen tien an trua',
+      code: null,
+      bankTime: '2026-12-02T05:10:00.000Z',
+      receivedAt: '2026-12-02T05:15:00.000Z',
+      status: 'dismissed',
+      reason: 'no_code',
+      orderCode: null,
+      resolvedAt: '2026-12-02T06:00:00.000Z',
+      resolvedBy: 'maanx',
+      resolutionNote: 'Personal transfer on shared account',
+    },
+  ];
+}
+
+function makeSeededBankTx(): StaffBankTx[] {
+  return [
+    {
+      id: 201,
+      sepayId: '92745',
+      direction: 'in',
+      amountVnd: 2500000,
+      accumulatedVnd: 18450000,
+      rawNote: 'GOP QUY BTC YRSK DOT 1 DEX',
+      displayNote: 'BTC fund contribution #1 (Dex)',
+      category: 'fund',
+      orderCode: null,
+      bankTime: '2026-12-04T08:10:00.000Z',
+      receivedAt: '2026-12-04T08:15:00.000Z',
+      reviewedAt: '2026-12-04T08:20:00.000Z',
+      reviewedBy: 'maanx',
+      reviewNote: 'Confirmed',
+    },
+    {
+      id: 202,
+      sepayId: '92742',
+      direction: 'in',
+      amountVnd: 2000000,
+      accumulatedVnd: 15950000,
+      rawNote: 'QUY BTC KODOMARE KYLAIN',
+      displayNote: 'BTC fund contribution #1 (Kylain)',
+      category: 'fund',
+      orderCode: null,
+      bankTime: '2026-12-03T13:20:00.000Z',
+      receivedAt: '2026-12-03T13:25:00.000Z',
+      reviewedAt: '2026-12-03T13:40:00.000Z',
+      reviewedBy: 'maanx',
+      reviewNote: null,
+    },
+    {
+      id: 203,
+      sepayId: '92739',
+      direction: 'out',
+      amountVnd: 320000,
+      accumulatedVnd: 13950000,
+      rawNote: 'CHI BTC KODOMARE DOMAIN COM',
+      displayNote: 'Domain registration kodomare.com',
+      category: 'expense',
+      orderCode: null,
+      bankTime: '2026-12-04T09:05:00.000Z',
+      receivedAt: '2026-12-04T09:10:00.000Z',
+      reviewedAt: null,
+      reviewedBy: null,
+      reviewNote: null,
+    },
+    {
+      id: 204,
+      sepayId: '92710',
+      direction: 'in',
+      amountVnd: 858000,
+      accumulatedVnd: 14270000,
+      rawNote: 'NGUYEN VAN A CHUYEN TIEN',
+      displayNote: null,
+      category: 'personal_ignored',
+      orderCode: null,
+      bankTime: '2026-12-02T05:10:00.000Z',
+      receivedAt: '2026-12-02T05:15:00.000Z',
+      reviewedAt: null,
+      reviewedBy: null,
+      reviewNote: null,
+    },
+    {
+      id: 205,
+      sepayId: '92705',
+      direction: 'in',
+      amountVnd: 400000,
+      accumulatedVnd: 13412000,
+      rawNote: 'YT104201',
+      displayNote: 'Ticket YT104201',
+      category: 'ticket',
+      orderCode: 'YT104201',
+      bankTime: '2026-12-01T14:22:00.000Z',
+      receivedAt: '2026-12-01T14:25:00.000Z',
+      reviewedAt: '2026-12-01T14:30:00.000Z',
+      reviewedBy: 'system',
+      reviewNote: null,
+    },
+  ];
+}
+
+function makeSeededDoorTickets(): DemoDoorTicket[] {
+  return [
+    {
+      id: 9001,
+      orderCode: 'YT104201',
+      code: 'YRSK2027VIP00001',
+      holderName: 'Nguyễn Minh Anh',
+      buyerPhone: '0912345001',
+      buyerEmail: 'minh.anh@example.vn',
+      seat: { id: 'B8', level: 'downstairs', row: 'B', number: 8 },
+      tier: { id: 'vip', name: { vi: 'VIP', en: 'VIP' }, vip: true },
+      priceVnd: 400000,
+      status: 'valid',
+      checkedInAt: null,
+      checkedInBy: null,
+    },
+    {
+      id: 9002,
+      orderCode: 'YT104202',
+      code: 'YRSK2027STD00002',
+      holderName: 'Trần Khánh Linh',
+      buyerPhone: '0987654002',
+      buyerEmail: 'khanh.linh@example.vn',
+      seat: { id: 'E12', level: 'downstairs', row: 'E', number: 12 },
+      tier: { id: 'early-bird', name: { vi: 'Early Bird', en: 'Early Bird' }, vip: false },
+      priceVnd: 150000,
+      status: 'valid',
+      checkedInAt: null,
+      checkedInBy: null,
+    },
+    {
+      id: 9003,
+      orderCode: 'YT104203',
+      code: 'YRSK2027VIP00003',
+      holderName: 'Lê Tuấn Kiệt',
+      buyerPhone: '0901122003',
+      buyerEmail: 'tuan.kiet@example.vn',
+      seat: { id: 'C10', level: 'downstairs', row: 'C', number: 10 },
+      tier: { id: 'vip', name: { vi: 'VIP', en: 'VIP' }, vip: true },
+      priceVnd: 400000,
+      status: 'valid',
+      checkedInAt: '2027-04-11T11:18:00.000Z',
+      checkedInBy: { id: 'staff-kylain', name: 'Kylain' },
+    },
+  ];
+}
 
 function freshState(): State {
   return {
-    v: 2,
+    v: 3,
     clockOffsetMs: Date.parse(DEFAULT_CLOCK) - Date.now(),
     holdSeconds: DEFAULT_HOLD_SECONDS,
     nextTicketId: 1,
+    nextLinkSeq: 6,
     users: [],
     currentUserId: null,
     orders: [],
+    coupons: [],
+    surveyResponses: makeSeededSurveyResponses(),
+    links: makeSeededLinks(),
+    linkEvents: [],
+    staffPayments: makeSeededPayments(),
+    bankTransactions: makeSeededBankTx(),
+    demoDoorTickets: makeSeededDoorTickets(),
   };
 }
 
@@ -307,7 +726,7 @@ function load(): State {
     const raw = session()?.getItem(STATE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as State;
-      if (saved && saved.v === 2 && Array.isArray(saved.users) && Array.isArray(saved.orders)) return saved;
+      if (saved && saved.v === 3 && Array.isArray(saved.users) && Array.isArray(saved.orders)) return saved;
     }
   } catch {
     // Unreadable or refused: start fresh.
@@ -322,11 +741,10 @@ function save(): void {
   try {
     session()?.setItem(STATE_KEY, JSON.stringify(state));
   } catch {
-    // No sessionStorage (Node, private mode): it lives in memory until the page goes.
+    // No sessionStorage (Node, private mode): lives in memory.
   }
 }
 
-// Preview controls that are not worth keeping across a reload.
 let delayMs: number | null = null;
 const failures = new Map<keyof ApiClient, { code: ApiErrorCode; details?: Record<string, unknown> }>();
 const failedLogins = new Map<string, number[]>();
@@ -339,7 +757,6 @@ let lastPaymentCheckAt = -Infinity;
 const nowMs = () => Date.now() + state.clockOffsetMs;
 const nowIso = () => new Date(nowMs()).toISOString();
 
-/** "Errors" statuses; the login codes use the statuses Supabase's auth answers with. */
 const STATUS_OF: Record<ApiErrorCode, number> = {
   bad_request: 400,
   login_needed: 401,
@@ -353,6 +770,8 @@ const STATUS_OF: Record<ApiErrorCode, number> = {
   order_not_held: 409,
   checked_in: 409,
   not_queued: 409,
+  code_taken: 409,
+  already_claimed: 409,
   wrong_login: 400,
   email_taken: 422,
   too_many_attempts: 429,
@@ -366,7 +785,6 @@ const fail = (code: ApiErrorCode, message: string, details: Record<string, unkno
 
 const badRequest = (message: string, field: string) => fail('bad_request', message, { field });
 
-/** Not cryptography: only so a typed password is not kept as plain text in the tab's storage. */
 function hashPassword(email: string, password: string): string {
   let h = 0x811c9dc5;
   const text = `${email}\u0000${password}`;
@@ -387,12 +805,28 @@ function randomInt(below: number): number {
   return Math.floor(Math.random() * below);
 }
 
-// Crockford base32, as the server uses: no I, L, O or U.
 const CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const SHORT_LINK_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyz';
+
 function newTicketCode(): string {
   let out = '';
-  for (let i = 0; i < 16; i++) out += CODE_ALPHABET[randomInt(32)];
+  for (let i = 0; i < 16; i++) out += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
   return out;
+}
+
+function newCouponCode(): string {
+  let out = 'W2-';
+  for (let i = 0; i < 6; i++) out += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
+  return out;
+}
+
+function newShortCode(): string {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    let out = '';
+    for (let i = 0; i < 6; i++) out += SHORT_LINK_ALPHABET[randomInt(SHORT_LINK_ALPHABET.length)];
+    if (!state.links.some((l) => l.code === out)) return out;
+  }
+  throw new Error('Could not generate unique link code');
 }
 
 function newOrderCode(): string {
@@ -403,7 +837,6 @@ function newOrderCode(): string {
   throw new Error('Could not find a free order code');
 }
 
-/** A uuid, as Supabase gives every account. */
 function newUserId(): string {
   const c = (globalThis as { crypto?: Crypto }).crypto;
   if (c?.randomUUID) return c.randomUUID();
@@ -417,7 +850,6 @@ function logInAs(user: StoredUser | null): void {
   auth.set(user !== null);
 }
 
-// What people type, checked the way server/src/accounts.ts checks it.
 function cleanEmail(v: unknown, field = 'email'): string {
   if (typeof v !== 'string') throw badRequest('Email is required', field);
   const email = v.trim().toLowerCase();
@@ -445,13 +877,24 @@ function cleanSource(v: unknown): string | null {
   return s || null;
 }
 
+function detectPlatform(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const u = url.toLowerCase();
+  if (u.includes('facebook.com') || u.includes('fb.com') || u.includes('fb.watch')) return 'facebook';
+  if (u.includes('tiktok.com')) return 'tiktok';
+  if (u.includes('instagram.com') || u.includes('instagr.am')) return 'instagram';
+  if (u.includes('threads.net') || u.includes('threads.com')) return 'threads';
+  if (u.includes('youtube.com') || u.includes('youtu.be')) return 'youtube';
+  if (u.includes('discord.gg') || u.includes('discord.com')) return 'discord';
+  return null;
+}
+
 const publicUser = ({ passwordHash: _hidden, ...user }: StoredUser): User => user;
 
 // ---------------------------------------------------------------------------
 // The rules
 // ---------------------------------------------------------------------------
 
-/** Holds whose time is up become expired, and their seats come free. */
 function sweepExpired(): void {
   const now = nowMs();
   for (const order of state.orders) {
@@ -470,12 +913,16 @@ function currentUser(): StoredUser | null {
 function requireUser(): StoredUser {
   const user = currentUser();
   if (user) return user;
-  // A session this stand-in does not know (after a reset) is a logged-out visitor.
   if (state.currentUserId !== null) logInAs(null);
   throw fail('login_needed', 'Log in first');
 }
 
-/** Live tickets (held or paid) by seat, with their order's owner. Optionally leaving some orders out. */
+function requireRole(...allowed: Role[]): StoredUser {
+  const user = requireUser();
+  if (!allowed.includes(user.role)) throw fail('not_allowed', `Role ${user.role} may not perform this action`);
+  return user;
+}
+
 function liveTickets(skipOrder?: (o: StoredOrder) => boolean) {
   const bySeat = new Map<string, { tierId: string; userId: string | null; paid: boolean; holdExpiresAt: string | null }>();
   for (const [seatId, tierId] of SEEDED.sold) bySeat.set(seatId, { tierId, userId: null, paid: true, holdExpiresAt: null });
@@ -494,7 +941,6 @@ function liveTickets(skipOrder?: (o: StoredOrder) => boolean) {
 
 type TierState = { status: TierStatus; priceVnd: number; nextPrice: Tier['nextPrice']; left: number | null };
 
-/** Status, price today, next price and tickets left, worked out as server/src/tiers.ts does. */
 function tierStates(live = liveTickets()): Map<string, TierState> {
   const counts = new Map<string, number>();
   for (const t of live.values()) counts.set(t.tierId, (counts.get(t.tierId) ?? 0) + 1);
@@ -543,7 +989,7 @@ function ticketView(order: StoredOrder, t: StoredTicket): OrderTicket {
     holderName: t.holderName,
     status: t.status,
     code: t.status === 'valid' ? t.code : null,
-    checkedInAt: null,
+    checkedInAt: t.checkedInAt ?? null,
   };
 }
 
@@ -574,17 +1020,85 @@ function ownOrder(user: StoredUser, code: unknown): StoredOrder {
   return order;
 }
 
+function linkView(link: StoredLink): StaffLink {
+  const ev = state.linkEvents.filter((e) => e.code === link.code);
+  const uniqueOf = (type: LinkEventType) => new Set(ev.filter((e) => e.eventType === type).map((e) => e.visitorId)).size;
+  const liveResponses = state.surveyResponses.filter((r) => r.linkCode === link.code && !r.id.startsWith('resp-seed-'));
+  const liveAuth = liveResponses.filter((r) => r.userId !== null).length;
+  const liveAnon = liveResponses.filter((r) => r.userId === null).length;
+  const liveOrders = state.orders.filter((o) => o.status === 'paid' && o.source === link.code);
+  const liveTicketsSold = liveOrders.reduce((s, o) => s + o.tickets.length, 0);
+  const liveRev = liveOrders.reduce((s, o) => s + o.totalVnd, 0);
+
+  const visits = link.baseMetrics.visits + uniqueOf('visit');
+  const surveyStarts = link.baseMetrics.surveyStarts + uniqueOf('survey_start');
+  const surveyCompletedAuth = link.baseMetrics.surveyCompletedAuth + liveAuth;
+  const surveyCompletedAnon = link.baseMetrics.surveyCompletedAnon + liveAnon;
+  const signups = link.baseMetrics.signups + uniqueOf('signup');
+  const ticketsSold = link.baseMetrics.ticketsSold + liveTicketsSold;
+  const revenueVnd = link.baseMetrics.revenueVnd + liveRev;
+  const conversionPct = visits > 0 ? Math.round(((surveyCompletedAuth + surveyCompletedAnon) / visits) * 1000) / 10 : 0;
+
+  return {
+    code: link.code,
+    seq: link.seq,
+    postUrl: link.postUrl,
+    platform: link.platform,
+    label: link.label,
+    targetPath: link.targetPath,
+    claimedBy: link.claimedBy,
+    claimedAt: link.claimedAt,
+    archived: link.archived,
+    createdAt: link.createdAt,
+    metrics: {
+      visits,
+      surveyStarts,
+      surveyCompletedAuth,
+      surveyCompletedAnon,
+      signups,
+      conversionPct,
+      ticketsSold,
+      revenueVnd,
+    },
+  };
+}
+
+function demoOrdersForStaff(): Order[] {
+  return state.demoDoorTickets.map((t) => ({
+    code: t.orderCode,
+    status: 'paid' as const,
+    buyer: { name: t.holderName, phone: t.buyerPhone, email: t.buyerEmail },
+    totalVnd: t.priceVnd,
+    createdAt: '2027-02-01T10:00:00.000Z',
+    holdExpiresAt: '2027-02-01T10:15:00.000Z',
+    paidAt: '2027-02-01T10:04:00.000Z',
+    payment: null,
+    tickets: [
+      {
+        id: t.id,
+        orderCode: t.orderCode,
+        seat: t.seat,
+        tier: t.tier,
+        priceVnd: t.priceVnd,
+        holderName: t.holderName,
+        status: t.status,
+        code: t.code,
+        checkedInAt: t.checkedInAt,
+      },
+    ],
+  }));
+}
+
 // ---------------------------------------------------------------------------
-// Every call goes through here: wait a little, maybe fail on purpose, answer.
+// Runner
 // ---------------------------------------------------------------------------
 
 function wait(): Promise<void> {
-  const ms = delayMs ?? 150 + Math.floor(Math.random() * 300);
+  const ms = delayMs ?? 120 + Math.floor(Math.random() * 180);
   if (ms <= 0) return Promise.resolve();
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Plausible details for a failure asked for on purpose, so the screen's message has something to show. */
 function sampleDetails(code: ApiErrorCode): Record<string, unknown> {
   switch (code) {
     case 'bad_request': return { field: 'items' };
@@ -616,12 +1130,11 @@ async function run<T>(method: keyof ApiClient, answer: () => T | Promise<T>): Pr
 }
 
 // ---------------------------------------------------------------------------
-// The seat map, live: like Supabase's postgres_changes on `seats`
+// Live seat watchers
 // ---------------------------------------------------------------------------
 
 type SeatRow = { state: Exclude<SeatState, 'mine'>; holdExpiresAt: string | null };
 
-/** Every seat as the `seats` table holds it: no `mine` (that is only in `hall()`), like the live feed. */
 function seatRows(): Map<string, SeatRow> {
   const live = liveTickets();
   const rows = new Map<string, SeatRow>();
@@ -639,7 +1152,6 @@ type SeatWatcher = { onChange: SeatChange; last: Map<string, SeatRow> };
 const seatWatchers = new Set<SeatWatcher>();
 let seatTimer: ReturnType<typeof setInterval> | null = null;
 
-/** Tells every watcher which seats changed since it last heard. */
 function notifySeatWatchers(): void {
   if (seatWatchers.size === 0) return;
   const now = seatRows();
@@ -694,13 +1206,13 @@ export const standIn: ApiClient = {
         layout: LAYOUT,
         seats: SEATS.map((s): Seat => {
           const t = live.get(s.id);
-          const state: SeatState =
+          const seatState: SeatState =
             t && me && t.userId === me.id ? 'mine'
               : t?.paid ? 'sold'
               : t ? 'held'
               : SEEDED.blocked.has(s.id) ? 'blocked'
               : 'free';
-          return { ...s, state, holdExpiresAt: t && !t.paid ? t.holdExpiresAt : null };
+          return { ...s, state: seatState, holdExpiresAt: t && !t.paid ? t.holdExpiresAt : null };
         }),
       };
     }),
@@ -708,7 +1220,6 @@ export const standIn: ApiClient = {
   watchSeats(onChange) {
     const watcher: SeatWatcher = { onChange, last: (sweepExpired(), seatRows()) };
     seatWatchers.add(watcher);
-    // Holds run out by themselves: look every second while anyone is watching.
     seatTimer ??= setInterval(() => {
       sweepExpired();
       notifySeatWatchers();
@@ -727,6 +1238,35 @@ export const standIn: ApiClient = {
       let sold = SEEDED.sold.size;
       for (const o of state.orders) for (const t of o.tickets) if (t.status === 'valid') sold++;
       return { seatsTotal: SEATS.length, ticketsSold: sold, preview: true };
+    }),
+
+  getEnabledAuthProviders: () =>
+    run('getEnabledAuthProviders', (): AuthProviders => ({
+      google: true,
+      discord: true,
+      facebook: true,
+      email: true,
+    })),
+
+  signInWithOAuth: (provider) =>
+    run('signInWithOAuth', (): User => {
+      const email = `${provider}.fan@kodomare.preview`;
+      let user = state.users.find((u) => u.email === email);
+      if (!user) {
+        const label = provider === 'google' ? 'Google' : provider === 'discord' ? 'Discord' : 'Facebook';
+        user = {
+          id: newUserId(),
+          email,
+          role: 'buyer',
+          name: `Yorushika Fan (${label})`,
+          phone: null,
+          createdAt: nowIso(),
+          passwordHash: 'oauth',
+        };
+        state.users.push(user);
+      }
+      logInAs(user);
+      return publicUser(user);
     }),
 
   register: (input) =>
@@ -754,7 +1294,6 @@ export const standIn: ApiClient = {
     run('login', () => {
       const email = typeof input?.email === 'string' ? input.email.trim().toLowerCase() : '';
       const password = typeof input?.password === 'string' ? input.password : '';
-      // 10 failures for one email in 15 minutes, as the server counts them.
       const cutoff = Date.now() - 15 * 60_000;
       const recent = (failedLogins.get(email) ?? []).filter((t) => t > cutoff);
       if (recent.length >= 10) {
@@ -814,8 +1353,6 @@ export const standIn: ApiClient = {
         seatIds.push(it.seatId);
       }
 
-      // One waiting order per account: the old one is replaced, so its seats count as free here.
-      // It is only actually cancelled if this order goes through, as in the server's transaction.
       const isOld = (o: StoredOrder) => o.userId === user.id && o.status === 'held';
       const live = liveTickets(isOld);
 
@@ -846,7 +1383,7 @@ export const standIn: ApiClient = {
         id: state.nextTicketId++,
         seatId: it.seatId,
         tierId: it.tierId,
-        priceVnd: states.get(it.tierId)!.priceVnd, // fixed now: a price step during the hold does not change the bill
+        priceVnd: states.get(it.tierId)!.priceVnd,
         holderName: name,
         status: 'held',
         code: null,
@@ -864,7 +1401,6 @@ export const standIn: ApiClient = {
         tickets,
       };
       state.orders.push(order);
-      // The first booking fills in the account's name and phone.
       if (user.name === null) user.name = name;
       if (user.phone === null) user.phone = phone;
       return orderView(order);
@@ -880,7 +1416,7 @@ export const standIn: ApiClient = {
       const real = Date.now();
       if (real - lastPaymentCheckAt < PAYMENT_CHECK_GAP_MS) return { requested: false, reason: 'too_soon' };
       lastPaymentCheckAt = real;
-      return { requested: true }; // nothing to find: the stand-in has no bank. Pay with test-pay.
+      return { requested: true };
     }),
 
   cancelOrder: (code) =>
@@ -933,10 +1469,528 @@ export const standIn: ApiClient = {
       const ticket = order?.tickets.find((t) => t.id === id);
       if (!order || !ticket) throw fail('not_found', 'No such ticket');
       if (order.userId !== user.id) throw fail('not_allowed', 'Not your ticket');
-      // The server answers this one as 409 bad_request (server/src/tickets.ts); copied as it is.
       if (ticket.status !== 'valid') throw new ApiError(409, 'bad_request', `Ticket is ${ticket.status}`, {});
       ticket.holderName = holder;
       return ticketView(order, ticket);
+    }),
+
+  // --- Survey, Coupons & Opaque Link Attribution ---
+
+  recordLinkEvent: (code, visitorId, eventType) =>
+    run('recordLinkEvent', () => {
+      const cleanCode = code.trim().toLowerCase();
+      if (!cleanCode || !visitorId.trim()) throw badRequest('code and visitorId required', 'code');
+      const link = state.links.find((l) => l.code === cleanCode);
+      if (!link) return { recorded: false, targetPath: '/' };
+      state.linkEvents.push({
+        code: link.code,
+        visitorId: visitorId.trim(),
+        eventType,
+        createdAt: new Date().toISOString(),
+      });
+      return { recorded: true, targetPath: link.targetPath };
+    }),
+
+  submitSurvey: (input) =>
+    run('submitSurvey', () => {
+      if (!input?.answers || typeof input.answers !== 'object') throw badRequest('answers required', 'answers');
+      if (!input.visitorId?.trim()) throw badRequest('visitorId required', 'visitorId');
+      const user = currentUser();
+      const responseId = newUserId();
+      const createdAt = new Date().toISOString();
+      const linkCode = input.linkCode ? input.linkCode.trim().toLowerCase() : null;
+      const version = input.surveyVersion ?? 'wave2';
+
+      let coupon: Coupon | null = null;
+      if (user) {
+        const existing = state.coupons.find((c) => c.userId === user.id && c.source === `survey:${version}`);
+        if (existing) {
+          const { userId: _u, responseId: _r, ...pub } = existing;
+          coupon = pub;
+        } else {
+          const created: StoredCoupon = {
+            code: newCouponCode(),
+            source: `survey:${version}`,
+            discountVnd: 20000,
+            discountPct: null,
+            shareable: true,
+            maxUses: 2,
+            usesCount: 0,
+            status: 'active',
+            createdAt,
+            userId: user.id,
+            responseId,
+          };
+          state.coupons.push(created);
+          const { userId: _u, responseId: _r, ...pub } = created;
+          coupon = pub;
+        }
+      }
+
+      state.surveyResponses.unshift({
+        id: responseId,
+        visitorId: input.visitorId.trim(),
+        userId: user?.id ?? null,
+        userEmail: user?.email ?? null,
+        linkCode,
+        surveyVersion: version,
+        answers: input.answers,
+        couponCode: coupon?.code ?? null,
+        createdAt,
+      });
+
+      if (linkCode) {
+        state.linkEvents.push({
+          code: linkCode,
+          visitorId: input.visitorId.trim(),
+          eventType: 'survey_complete',
+          createdAt,
+        });
+      }
+
+      return { responseId, coupon };
+    }),
+
+  claimSurveyCoupon: (responseId, visitorId) =>
+    run('claimSurveyCoupon', () => {
+      const user = requireUser();
+      const resp = state.surveyResponses.find((r) => r.id === responseId);
+      if (!resp) throw fail('not_found', 'Survey response not found');
+      if (resp.visitorId !== visitorId && resp.userId !== user.id) {
+        throw fail('not_allowed', 'Cannot claim someone else’s survey response');
+      }
+      resp.userId = user.id;
+      resp.userEmail = user.email;
+
+      const existing = state.coupons.find((c) => c.userId === user.id && c.source === `survey:${resp.surveyVersion}`);
+      if (existing) {
+        resp.couponCode = existing.code;
+        const { userId: _u, responseId: _r, ...pub } = existing;
+        return { coupon: pub };
+      }
+
+      const created: StoredCoupon = {
+        code: newCouponCode(),
+        source: `survey:${resp.surveyVersion}`,
+        discountVnd: 20000,
+        discountPct: null,
+        shareable: true,
+        maxUses: 2,
+        usesCount: 0,
+        status: 'active',
+        createdAt: new Date().toISOString(),
+        userId: user.id,
+        responseId: resp.id,
+      };
+      state.coupons.push(created);
+      resp.couponCode = created.code;
+      const { userId: _u, responseId: _r, ...pub } = created;
+      return { coupon: pub };
+    }),
+
+  myCoupons: () =>
+    run('myCoupons', () => {
+      const user = requireUser();
+      return state.coupons
+        .filter((c) => c.userId === user.id)
+        .map(({ userId: _u, responseId: _r, ...pub }) => pub);
+    }),
+
+  // --- Staff Backend ---
+
+  staffListLinks: (includeArchived = false) =>
+    run('staffListLinks', () => {
+      requireRole('marketing', 'admin');
+      return state.links
+        .filter((l) => includeArchived || !l.archived)
+        .sort((a, b) => b.seq - a.seq)
+        .map(linkView);
+    }),
+
+  staffCreateLink: (input) =>
+    run('staffCreateLink', () => {
+      requireRole('marketing', 'admin');
+      let code: string;
+      if (input?.customCode && input.customCode.trim()) {
+        code = input.customCode.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+        if (code.length < 2 || code.length > 32) throw badRequest('Code must be 2–32 chars (a-z, 0-9, -, _)', 'customCode');
+        if (state.links.some((l) => l.code === code)) throw fail('bad_request', `Link code "${code}" already exists`, { field: 'customCode' });
+      } else {
+        code = newShortCode();
+      }
+      const created: StoredLink = {
+        code,
+        seq: state.nextLinkSeq++,
+        postUrl: null,
+        platform: null,
+        label: input?.label?.trim() || null,
+        targetPath: input?.targetPath?.trim() || '/',
+        claimedBy: null,
+        claimedAt: null,
+        archived: false,
+        createdAt: new Date().toISOString(),
+        baseMetrics: { visits: 0, surveyStarts: 0, surveyCompletedAuth: 0, surveyCompletedAnon: 0, signups: 0, ticketsSold: 0, revenueVnd: 0 },
+      };
+      state.links.unshift(created);
+      return linkView(created);
+    }),
+
+  staffClaimLink: (code) =>
+    run('staffClaimLink', () => {
+      const user = requireRole('marketing', 'admin');
+      const link = state.links.find((l) => l.code === code.trim().toLowerCase());
+      if (!link) throw fail('not_found', `No link "${code}"`);
+      if (!link.claimedBy) {
+        link.claimedBy = user.name ?? user.email;
+        link.claimedAt = new Date().toISOString();
+      }
+      return linkView(link);
+    }),
+
+  staffUpdateLink: (code, patch) =>
+    run('staffUpdateLink', () => {
+      requireRole('marketing', 'admin');
+      const link = state.links.find((l) => l.code === code.trim().toLowerCase());
+      if (!link) throw fail('not_found', `No link "${code}"`);
+      if (patch.postUrl !== undefined) {
+        link.postUrl = patch.postUrl?.trim() || null;
+        if (patch.platform === undefined) {
+          const detected = detectPlatform(link.postUrl);
+          if (detected) link.platform = detected;
+        }
+      }
+      if (patch.label !== undefined) link.label = patch.label?.trim() || null;
+      if (patch.platform !== undefined) link.platform = patch.platform?.trim().toLowerCase() || null;
+      if (patch.archived !== undefined) link.archived = Boolean(patch.archived);
+      return linkView(link);
+    }),
+
+  staffSurveySummary: (surveyVersion = 'wave2') =>
+    run('staffSurveySummary', (): StaffSurveySummary => {
+      requireRole('marketing', 'admin');
+      const matching = state.surveyResponses.filter((r) => !surveyVersion || r.surveyVersion === surveyVersion);
+      const signedUpResponses = matching.filter((r) => r.userId !== null).length;
+      const anonymousResponses = matching.length - signedUpResponses;
+      const couponsIssued = matching.filter((r) => r.couponCode !== null).length;
+
+      const dayMap = new Map<string, { date: string; total: number; auth: number; anon: number }>();
+      for (const r of matching) {
+        const day = r.createdAt.slice(0, 10);
+        const bucket = dayMap.get(day) ?? { date: day, total: 0, auth: 0, anon: 0 };
+        bucket.total += 1;
+        if (r.userId) bucket.auth += 1;
+        else bucket.anon += 1;
+        dayMap.set(day, bucket);
+      }
+      const byDay = [...dayMap.values()].sort((a, b) => a.date.localeCompare(b.date));
+
+      return {
+        version: surveyVersion,
+        totalResponses: matching.length,
+        signedUpResponses,
+        anonymousResponses,
+        couponsIssued,
+        byDay,
+        recent: matching.slice(0, 100).map((r) => ({
+          id: r.id,
+          createdAt: r.createdAt,
+          authenticated: r.userId !== null,
+          userEmail: r.userEmail,
+          linkCode: r.linkCode,
+          couponCode: r.couponCode,
+          answers: r.answers,
+        })),
+      };
+    }),
+
+  stats: () =>
+    run('stats', (): StaffStats => {
+      requireRole('admin', 'stats');
+      let sold = SEEDED.sold.size;
+      let held = SEEDED.held.size;
+      let moneyInVnd = 64 * 150000 + 8 * 400000;
+      let ebSold = 64;
+      let vipSold = 8;
+      let stdSold = 0;
+
+      for (const o of state.orders) {
+        if (o.status === 'paid') {
+          sold += o.tickets.length;
+          moneyInVnd += o.totalVnd;
+          for (const t of o.tickets) {
+            if (t.tierId === 'vip') vipSold++;
+            else if (t.tierId === 'standard') stdSold++;
+            else ebSold++;
+          }
+        } else if (o.status === 'held') {
+          held += o.tickets.length;
+        }
+      }
+
+      return {
+        preview: true,
+        showDate: '2027-04-11',
+        salesOpen: EARLY_BIRD_OPENS,
+        seatsTotal: SEATS.length,
+        targetTickets: SEATS.length,
+        ticketsSold: sold,
+        ticketsHeld: held,
+        moneyInVnd,
+        byTier: [
+          { id: 'early-bird', sold: ebSold, valueVnd: ebSold * 150000 },
+          { id: 'vip', sold: vipSold, valueVnd: vipSold * 400000 },
+          ...(stdSold > 0 ? [{ id: 'standard', sold: stdSold, valueVnd: stdSold * 200000 }] : []),
+        ],
+        byDay: [
+          { date: '2027-01-09', sold: 38, valueVnd: 5700000 },
+          { date: '2027-01-12', sold: 14, valueVnd: 2100000 },
+          { date: '2027-02-08', sold: 20, valueVnd: 5000000 },
+        ],
+        bySource: [
+          { source: 'n4v8q3', sold: 18 },
+          { source: 'r2p6w9', sold: 11 },
+          { source: 't8h3c5', sold: 7 },
+          { source: null, sold: Math.max(0, sold - 36) },
+        ],
+        queuedPayments: state.staffPayments.filter((p) => p.status === 'queued').length,
+      };
+    }),
+
+  fundStatus: (limit = 10) =>
+    run('fundStatus', (): FundStatus => {
+      requireRole('admin', 'stats');
+      const included = state.bankTransactions
+        .filter((tx) => tx.category !== 'personal_ignored')
+        .sort((a, b) => b.bankTime.localeCompare(a.bankTime));
+      const totalInVnd = included.filter((t) => t.direction === 'in').reduce((s, t) => s + t.amountVnd, 0);
+      const totalOutVnd = included.filter((t) => t.direction === 'out').reduce((s, t) => s + t.amountVnd, 0);
+      const toFundTx = (t: StaffBankTx): FundTx => ({
+        id: t.sepayId,
+        direction: t.direction,
+        amountVnd: t.amountVnd,
+        note: t.displayNote ?? (t.orderCode ? `Ticket ${t.orderCode}` : t.rawNote),
+        category: t.category,
+        bankTime: t.bankTime,
+      });
+      const recent = included.slice(0, Math.max(1, Math.min(50, limit))).map(toFundTx);
+      return {
+        preview: true,
+        accountLabel: 'Quỹ BTC · VPBank …2003',
+        currency: 'VND',
+        balanceVnd: totalInVnd - totalOutVnd,
+        totalInVnd,
+        totalOutVnd,
+        targetVnd: 34000000,
+        txCount: included.length,
+        lastSyncedAt: included[0]?.receivedAt ?? null,
+        latestTx: recent[0] ?? null,
+        recent,
+      };
+    }),
+
+  staffOrders: (status = null, q = null) =>
+    run('staffOrders', () => {
+      requireRole('admin');
+      const combined: Order[] = [...state.orders.slice().reverse().map(orderView), ...demoOrdersForStaff()];
+      const needle = q?.trim().toLowerCase() ?? '';
+      return combined.filter((o) => {
+        if (status && status !== 'all' && o.status !== status) return false;
+        if (!needle) return true;
+        return (
+          o.code.toLowerCase().includes(needle) ||
+          o.buyer.name.toLowerCase().includes(needle) ||
+          o.buyer.phone.toLowerCase().includes(needle) ||
+          o.buyer.email.toLowerCase().includes(needle)
+        );
+      });
+    }),
+
+  staffPayments: (status = 'queued') =>
+    run('staffPayments', () => {
+      requireRole('admin');
+      if (!status || status === 'all') return state.staffPayments;
+      return state.staffPayments.filter((p) => p.status === status);
+    }),
+
+  resolvePayment: (input) =>
+    run('resolvePayment', () => {
+      const staff = requireRole('admin');
+      const payment = state.staffPayments.find((p) => p.id === input.paymentId);
+      if (!payment) throw fail('not_found', 'Payment not found');
+      if (payment.status !== 'queued') throw fail('not_queued', 'Payment is not queued');
+
+      const now = new Date().toISOString();
+      if (input.action === 'dismiss') {
+        const note = input.note?.trim();
+        if (!note) throw badRequest('A note is required when dismissing a payment', 'note');
+        payment.status = 'dismissed';
+        payment.resolvedAt = now;
+        payment.resolvedBy = staff.name ?? staff.email;
+        payment.resolutionNote = note;
+        return { payment, order: null };
+      }
+
+      const code = input.orderCode?.trim().toUpperCase();
+      if (!code) throw badRequest('orderCode is required to attach', 'orderCode');
+      const order = state.orders.find((o) => o.code === code);
+      payment.status = 'matched';
+      payment.orderCode = code;
+      payment.resolvedAt = now;
+      payment.resolvedBy = staff.name ?? staff.email;
+      payment.resolutionNote = input.note?.trim() || 'Attached manually in stand-in';
+
+      if (order && order.status === 'held') {
+        order.status = 'paid';
+        order.paidAt = nowIso();
+        for (const t of order.tickets) {
+          t.status = 'valid';
+          t.code = newTicketCode();
+        }
+        return { payment, order: orderView(order) };
+      }
+      return { payment, order: order ? orderView(order) : null };
+    }),
+
+  staffBankTransactions: (category = null, onlyUnreviewed = false) =>
+    run('staffBankTransactions', () => {
+      requireRole('admin');
+      return state.bankTransactions
+        .filter((tx) => {
+          if (category && category !== 'all' && tx.category !== category) return false;
+          if (onlyUnreviewed && tx.reviewedAt !== null) return false;
+          return true;
+        })
+        .sort((a, b) => b.bankTime.localeCompare(a.bankTime));
+    }),
+
+  classifyBankTx: (input) =>
+    run('classifyBankTx', () => {
+      const staff = requireRole('admin');
+      const tx = state.bankTransactions.find((t) => t.id === input.txId);
+      if (!tx) throw fail('not_found', 'Bank transaction not found');
+      tx.category = input.category as BankTxCategory;
+      tx.reviewedAt = new Date().toISOString();
+      tx.reviewedBy = staff.name ?? staff.email;
+      if (input.note !== undefined) tx.reviewNote = input.note?.trim() || null;
+      if (input.displayNote !== undefined) tx.displayNote = input.displayNote?.trim() || null;
+      return tx;
+    }),
+
+  checkIn: (input) =>
+    run('checkIn', (): CheckInResult => {
+      const staff = requireRole('door', 'admin');
+      const cleanCode = input.code?.trim().toUpperCase();
+      const ticketId = input.ticketId;
+
+      // Check real stand-in orders first
+      for (const o of state.orders) {
+        for (const t of o.tickets) {
+          if (t.status !== 'valid') continue;
+          const match = (cleanCode && t.code === cleanCode) || (ticketId !== undefined && t.id === ticketId);
+          if (!match) continue;
+          const seat = SEAT_BY_ID.get(t.seatId);
+          const tier = TIER_DEFS.find((d) => d.id === t.tierId);
+          const doorTicket: DoorTicket = {
+            id: t.id,
+            orderCode: o.code,
+            holderName: t.holderName,
+            seat: { id: t.seatId, level: seat?.level ?? '', row: seat?.row ?? '', number: seat?.number ?? 0 },
+            tier: { id: t.tierId, name: tier?.name ?? { vi: t.tierId, en: t.tierId }, vip: tier?.vip ?? false },
+          };
+          if (t.checkedInAt) {
+            return {
+              result: 'already_used',
+              ticket: doorTicket,
+              checkedInAt: t.checkedInAt,
+              checkedInBy: t.checkedInBy ?? { id: staff.id, name: staff.name ?? staff.email },
+            };
+          }
+          t.checkedInAt = new Date().toISOString();
+          t.checkedInBy = { id: staff.id, name: staff.name ?? staff.email };
+          return { result: 'ok', ticket: doorTicket, checkedInAt: t.checkedInAt, checkedInBy: t.checkedInBy };
+        }
+      }
+
+      // Check seeded demo door tickets
+      const demo = state.demoDoorTickets.find(
+        (t) => (cleanCode && t.code === cleanCode) || (ticketId !== undefined && t.id === ticketId),
+      );
+      if (demo && demo.status === 'valid') {
+        const doorTicket: DoorTicket = {
+          id: demo.id,
+          orderCode: demo.orderCode,
+          holderName: demo.holderName,
+          seat: demo.seat,
+          tier: demo.tier,
+        };
+        if (demo.checkedInAt) {
+          return {
+            result: 'already_used',
+            ticket: doorTicket,
+            checkedInAt: demo.checkedInAt,
+            checkedInBy: demo.checkedInBy ?? { id: staff.id, name: staff.name ?? staff.email },
+          };
+        }
+        demo.checkedInAt = new Date().toISOString();
+        demo.checkedInBy = { id: staff.id, name: staff.name ?? staff.email };
+        return { result: 'ok', ticket: doorTicket, checkedInAt: demo.checkedInAt, checkedInBy: demo.checkedInBy };
+      }
+
+      return { result: 'invalid' };
+    }),
+
+  searchTickets: (q) =>
+    run('searchTickets', (): SearchTicketResult[] => {
+      requireRole('door', 'admin');
+      const needle = q.trim().toLowerCase();
+      if (needle.length < 2) return [];
+      const results: SearchTicketResult[] = [];
+
+      for (const o of state.orders) {
+        if (o.status !== 'paid') continue;
+        for (const t of o.tickets) {
+          if (t.status !== 'valid') continue;
+          const hit =
+            t.holderName.toLowerCase().includes(needle) ||
+            o.code.toLowerCase().includes(needle) ||
+            o.buyer.phone.includes(needle) ||
+            (t.code?.toLowerCase().includes(needle) ?? false);
+          if (!hit) continue;
+          const seat = SEAT_BY_ID.get(t.seatId);
+          const tier = TIER_DEFS.find((d) => d.id === t.tierId);
+          results.push({
+            id: t.id,
+            orderCode: o.code,
+            holderName: t.holderName,
+            seat: { id: t.seatId, level: seat?.level ?? '', row: seat?.row ?? '', number: seat?.number ?? 0 },
+            tier: { id: t.tierId, name: tier?.name ?? { vi: t.tierId, en: t.tierId }, vip: tier?.vip ?? false },
+            status: t.status,
+            checkedInAt: t.checkedInAt ?? null,
+            buyerPhone: o.buyer.phone,
+          });
+        }
+      }
+
+      for (const d of state.demoDoorTickets) {
+        const hit =
+          d.holderName.toLowerCase().includes(needle) ||
+          d.orderCode.toLowerCase().includes(needle) ||
+          d.buyerPhone.includes(needle) ||
+          d.code.toLowerCase().includes(needle);
+        if (!hit) continue;
+        results.push({
+          id: d.id,
+          orderCode: d.orderCode,
+          holderName: d.holderName,
+          seat: d.seat,
+          tier: d.tier,
+          status: d.status,
+          checkedInAt: d.checkedInAt,
+          buyerPhone: d.buyerPhone,
+        });
+      }
+
+      return results.slice(0, 50);
     }),
 };
 
@@ -944,10 +1998,43 @@ export const standIn: ApiClient = {
 // Preview controls
 // ---------------------------------------------------------------------------
 
-/**
- * Moves the pretend clock to `iso`; it runs on in real time from there.
- * `null` goes back to the default pretend moment (8 Feb 2027, 20:05 Vietnam time).
- */
+/** Dev-only stand-in helper: sign into or switch the current preview user to a specific role (admin/marketing/door/buyer). */
+export function setStandInRole(role: Role): User {
+  const current = currentUser();
+  if (current) {
+    current.role = role;
+    save();
+    auth.set(true);
+    return publicUser(current);
+  }
+  const email = `${role}@kodomare.preview`;
+  let user = state.users.find((u) => u.email === email);
+  if (!user) {
+    const names: Record<Role, string> = {
+      admin: 'Dex (Admin)',
+      marketing: 'Maanx (Marketing)',
+      door: 'Kylain (Door)',
+      buyer: 'Preview Buyer',
+      stats: 'Bot Stats',
+    };
+    user = {
+      id: newUserId(),
+      email,
+      role,
+      name: names[role],
+      phone: '0912345678',
+      createdAt: nowIso(),
+      passwordHash: hashPassword(email, 'previewpass'),
+    };
+    state.users.push(user);
+  } else {
+    user.role = role;
+  }
+  logInAs(user);
+  save();
+  return publicUser(user);
+}
+
 export function setStandInClock(iso: string | null): void {
   const target = iso === null ? Date.parse(DEFAULT_CLOCK) : Date.parse(iso);
   if (Number.isNaN(target)) throw new Error(`setStandInClock: not a date: ${iso}`);
@@ -955,15 +2042,10 @@ export function setStandInClock(iso: string | null): void {
   save();
 }
 
-/** Every answer waits exactly `ms`. `null` goes back to a varied 150 to 450 ms. */
 export function setStandInDelay(ms: number | null): void {
   delayMs = ms === null ? null : Math.max(0, ms);
 }
 
-/**
- * The next call to `method` rejects with this error, once. `null` clears all
- * planned failures. Details default to a plausible sample for the code.
- */
 export function setStandInFailure(method: keyof ApiClient | null, code?: ApiErrorCode, details?: Record<string, unknown>): void {
   if (method === null) {
     failures.clear();
@@ -976,13 +2058,11 @@ export function setStandInFailure(method: keyof ApiClient | null, code?: ApiErro
   failures.set(method, { code, details });
 }
 
-/** How long new holds last, so "time ran out" can be seen in seconds. Default 15 minutes. */
 export function setStandInHoldSeconds(seconds: number | null): void {
   state.holdSeconds = seconds === null ? DEFAULT_HOLD_SECONDS : Math.max(1, seconds);
   save();
 }
 
-/** Forgets every pretend account, order and ticket, and every preview setting. Logs the visitor out. */
 export function resetStandIn(): void {
   state = freshState();
   delayMs = null;
@@ -992,7 +2072,7 @@ export function resetStandIn(): void {
   try {
     session()?.removeItem(STATE_KEY);
   } catch {
-    // nothing kept to remove
+    // ignore
   }
   auth.set(false);
   notifySeatWatchers();

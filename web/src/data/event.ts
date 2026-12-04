@@ -19,9 +19,13 @@ export const EVENT = {
   workingTitle: ['Yorushika', 'Tribute'] as const,
 } as const;
 
-/** Addresses inside the site. Vietnamese, without accents. */
+/** Addresses inside the site. Vietnamese, without accents, plus teaser/survey/privacy/staff. */
 export const ROUTES = {
   home: '/',
+  teaser: '/teaser',
+  survey: '/survey',
+  privacy: '/privacy',
+  staff: '/staff',
   booking: '/dat-ve',
   tickets: '/ve-cua-toi',
   login: '/dang-nhap',

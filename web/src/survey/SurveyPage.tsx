@@ -1,0 +1,106 @@
+/*
+  /survey — Standalone route wrapper for the Wave 2 audience survey.
+  Removes #boot on mount, frames a quiet #0A0A0A dark editorial viewport with
+  the wide Kodomare mark (back to /) and LangSwitch, and routes straight into
+  SurveyFlow when signed in, returning from OAuth (?view=survey / pending rescue),
+  or continuing anonymously; otherwise presents SplitGate.
+*/
+import { useEffect, useState, type JSX } from 'react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
+import { Link, useLocation } from 'wouter';
+import { api } from '../api';
+import { LangSwitch } from '../components/LangSwitch';
+import { LogoMark } from '../components/LogoMark';
+import { ROUTES } from '../data/event';
+import { useT } from '../i18n';
+import { dur, spring } from '../motion/springs';
+import { getPendingSurveyRescue } from '../state/attribution';
+import { useSession } from '../state/session';
+import { SplitGate } from '../teaser/SplitGate';
+import { SurveyFlow } from './SurveyFlow';
+import './SurveyFlow.css';
+
+function hasViewSurveyQuery(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return new URLSearchParams(window.location.search).get('view') === 'survey';
+  } catch {
+    return false;
+  }
+}
+
+export function SurveyPage(): JSX.Element {
+  const t = useT();
+  const session = useSession();
+  const reduced = useReducedMotion() ?? false;
+  const [, navigate] = useLocation();
+
+  const [directQuery] = useState<boolean>(() => hasViewSurveyQuery());
+  const [hasRescue] = useState<boolean>(() => getPendingSurveyRescue() !== null);
+  const [enteredSurvey, setEnteredSurvey] = useState<boolean>(() => directQuery || hasRescue);
+
+  useEffect(() => {
+    document.getElementById('boot')?.remove();
+  }, []);
+
+  const showSurvey = enteredSurvey || session.user !== null || directQuery || hasRescue;
+  const waitingAuth = !showSurvey && !session.ready && api.isLoggedIn();
+
+  const handleFlowBack = () => {
+    if (session.user === null && !directQuery && !hasRescue) {
+      setEnteredSurvey(false);
+    } else {
+      navigate(ROUTES.home);
+    }
+  };
+
+  return (
+    <div className="spage on-dark">
+      <header className="spage__bar">
+        <Link href={ROUTES.home} className="spage__brand" aria-label={t('header.home')}>
+          <svg className="spage__back-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M10.5 3.5L5.5 8L10.5 12.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" />
+          </svg>
+          <LogoMark tone="paper" className="spage__logo" />
+        </Link>
+
+        <LangSwitch ground="dark" />
+      </header>
+
+      <main className="spage__main">
+        {waitingAuth ? null : (
+          <AnimatePresence mode="wait">
+            {showSurvey ? (
+              <m.div
+                key="flow"
+                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                transition={reduced ? { duration: dur.fade } : spring.calm}
+              >
+                <SurveyFlow onBack={handleFlowBack} onDoneExit={() => navigate(ROUTES.home)} />
+              </m.div>
+            ) : (
+              <m.div
+                key="gate"
+                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                transition={reduced ? { duration: dur.fade } : spring.calm}
+              >
+                <SplitGate
+                  onAuthenticated={() => setEnteredSurvey(true)}
+                  onAnonymous={() => setEnteredSurvey(true)}
+                  onBack={() => navigate(ROUTES.home)}
+                  redirectPath={`${ROUTES.survey}?view=survey`}
+                />
+              </m.div>
+            )}
+          </AnimatePresence>
+        )}
+      </main>
+    </div>
+  );
+}
+
+export default SurveyPage;

@@ -1,29 +1,43 @@
 /*
-  The real back: the Supabase project, as docs/api.md describes.
+  The real back: the Supabase project, as docs/api.md describes, plus the
+  Wave 2 survey, link attribution, OAuth, and /staff RPCs.
 
   Every call is a database function through `supabase.rpc(...)`. Logging in is
   Supabase's own; it keeps the session in the browser and sends it with every
   call. A refused call becomes an ApiError with the contract's code
   (`error.message`), status (`error.code` "PT409" -> 409) and details
-  (`error.hint`, JSON text). A request that never got an answer becomes
-  'network' (status 0); an answer of the wrong shape becomes 'bad_response'.
-  So a failed request can never reach a screen looking like a success.
-
-  supabase-js is loaded with a dynamic import inside the factory, so it is
-  fetched only when this back is chosen. The address and the public key come
-  from index.ts (the site's config); they are never written here.
+  (`error.hint`, JSON text).
 */
 import type { AuthError, RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 import { createAuthFlag, type ApiClient, type SeatChange } from './client';
 import { ApiError } from './errors';
 import { ShapeError, shapes } from './shapes';
-import type { ApiErrorCode, SeatState, User } from './types';
+import type {
+  ApiErrorCode,
+  AuthProviders,
+  SeatState,
+  StaffLink,
+  StaffSurveySummary,
+  User,
+} from './types';
 
 /** "Errors": every code the contract's table has. Anything else is reported as 'bad_response'. */
 const CONTRACT_CODES: ReadonlySet<string> = new Set<ApiErrorCode>([
   'bad_request', 'login_needed', 'not_allowed', 'not_found', 'seat_taken', 'seat_blocked',
   'tier_not_on_sale', 'tier_sold_out', 'too_many_seats', 'order_not_held', 'checked_in', 'not_queued',
+  'code_taken', 'already_claimed',
 ]);
+
+function normalizeLink(raw: StaffLink): StaffLink {
+  const cb = raw.claimedBy as unknown;
+  const claimedBy =
+    typeof cb === 'string'
+      ? cb
+      : cb && typeof cb === 'object' && 'name' in cb && typeof (cb as { name?: unknown }).name === 'string'
+        ? (cb as { name: string }).name
+        : null;
+  return { ...raw, claimedBy };
+}
 
 const SEAT_STATES: ReadonlySet<string> = new Set<SeatState>(['free', 'held', 'sold', 'blocked', 'mine']);
 
@@ -54,7 +68,7 @@ function fromPostgrest(fn: string, error: PostgrestLikeError, httpStatus: number
   if (CONTRACT_CODES.has(message)) {
     return new ApiError(status, message as ApiErrorCode, `${fn}: ${devText}`, parseHint(error.hint));
   }
-  // "42501 means this role may not call it at all": logged out, that is a login; logged in, a refusal.
+  // "42501 means this role may not call it at all": logged out -> login_needed; logged in -> not_allowed.
   if (pgCode === '42501') {
     return loggedIn
       ? new ApiError(403, 'not_allowed', `${fn}: ${message}`)
@@ -67,7 +81,7 @@ function fromPostgrest(fn: string, error: PostgrestLikeError, httpStatus: number
 }
 
 /** Supabase's own login errors, mapped to the site's codes. */
-function fromAuth(error: AuthError | Error, during: 'register' | 'login'): ApiError {
+function fromAuth(error: AuthError | Error, during: 'register' | 'login' | 'oauth'): ApiError {
   const code = 'code' in error && typeof error.code === 'string' ? error.code : '';
   const status = 'status' in error && typeof error.status === 'number' ? error.status : 0;
   const name = error.name;
@@ -110,6 +124,7 @@ function hasSavedSession(url: string): boolean {
 
 export function createSupabaseClient(url: string, publishableKey: string): ApiClient {
   const auth = createAuthFlag(hasSavedSession(url));
+  let cachedProviders: Promise<AuthProviders> | null = null;
 
   const ready: Promise<SupabaseClient> = import('@supabase/supabase-js').then(({ createClient }) => {
     const sb = createClient(url, publishableKey);
@@ -138,7 +153,6 @@ export function createSupabaseClient(url: string, publishableKey: string): ApiCl
     }
     if (answer.error) {
       const error = fromPostgrest(fn, answer.error, answer.status, auth.get());
-      // The session ran out or was ended elsewhere: forget it here, so the screens show "log in".
       if (error.code === 'login_needed' && auth.get()) void sb.auth.signOut({ scope: 'local' });
       throw error;
     }
@@ -185,7 +199,7 @@ export function createSupabaseClient(url: string, publishableKey: string): ApiCl
         timer = null;
       };
 
-      startFallback(); // until the live channel says it is up
+      startFallback();
       void client().then(
         (sb) => {
           if (stopped) return;
@@ -203,13 +217,13 @@ export function createSupabaseClient(url: string, publishableKey: string): ApiCl
               if (stopped) return;
               if (status === 'SUBSCRIBED') {
                 stopFallback();
-                void askHall(); // catch up on anything missed while it was down
+                void askHall();
               } else {
-                startFallback(); // CHANNEL_ERROR, TIMED_OUT, CLOSED
+                startFallback();
               }
             });
         },
-        () => undefined, // supabase-js did not load: the fallback keeps going (and will fail the same way)
+        () => undefined,
       );
 
       return () => {
@@ -221,11 +235,45 @@ export function createSupabaseClient(url: string, publishableKey: string): ApiCl
       };
     },
 
+    getEnabledAuthProviders() {
+      if (!cachedProviders) {
+        const cleanBase = url.replace(/\/+$/, '');
+        cachedProviders = fetch(`${cleanBase}/auth/v1/settings`, {
+          headers: { apikey: publishableKey },
+        })
+          .then(async (res) => {
+            if (!res.ok) return { google: false, discord: false, facebook: false, email: true };
+            const data = (await res.json()) as { external?: Record<string, unknown> };
+            const ext = data.external ?? {};
+            return {
+              google: Boolean(ext.google),
+              discord: Boolean(ext.discord),
+              facebook: Boolean(ext.facebook),
+              email: ext.email === undefined ? true : Boolean(ext.email),
+            };
+          })
+          .catch(() => ({ google: false, discord: false, facebook: false, email: true }));
+      }
+      return cachedProviders;
+    },
+
+    async signInWithOAuth(provider, redirectPath) {
+      const sb = await client();
+      const target =
+        typeof window !== 'undefined'
+          ? new URL(redirectPath ?? `${window.location.pathname}${window.location.search}`, window.location.origin).toString()
+          : undefined;
+      const { error } = await sb.auth.signInWithOAuth({
+        provider,
+        options: target ? { redirectTo: target } : undefined,
+      });
+      if (error) throw fromAuth(error, 'oauth');
+    },
+
     async register(input) {
       const sb = await client();
       const { data, error } = await sb.auth.signUp({ email: input.email.trim(), password: input.password });
       if (error) throw fromAuth(error, 'register');
-      // With "Confirm email" on, an existing email answers with a user that has no identities and no session.
       if (!data.session && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
         throw new ApiError(422, 'email_taken', 'Supabase auth (register): that email already has an account');
       }
@@ -271,5 +319,133 @@ export function createSupabaseClient(url: string, publishableKey: string): ApiCl
     myTickets: async () => (await rpc('my_tickets', shapes.tickets)).tickets,
     renameTicket: async (id, holderName) =>
       (await rpc('rename_ticket', shapes.ticket, { p_ticket_id: id, p_holder_name: holderName })).ticket,
+
+    // --- Survey, Coupons & Opaque Link Attribution ---
+    recordLinkEvent: (code, visitorId, eventType) =>
+      rpc('record_link_event', shapes.recordLinkEvent, {
+        p_code: code,
+        p_visitor_id: visitorId,
+        p_event_type: eventType,
+      }),
+
+    submitSurvey: async (input) => {
+      const res = await rpc('submit_survey', shapes.submitSurvey, {
+        p_answers: input.answers,
+        p_visitor_id: input.visitorId,
+        p_link_code: input.linkCode ?? null,
+        p_survey_version: input.surveyVersion ?? 'wave2',
+      });
+      return { ...res, responseId: String(res.responseId) };
+    },
+
+    claimSurveyCoupon: (responseId, visitorId) =>
+      rpc('claim_survey_coupon', shapes.claimCoupon, {
+        p_response_id: /^\d+$/.test(responseId) ? Number(responseId) : responseId,
+        p_visitor_id: visitorId,
+      }),
+
+    myCoupons: async () => (await rpc('my_coupons', shapes.coupons)).coupons,
+
+    // --- Staff Backend ---
+    staffListLinks: async (includeArchived = false) =>
+      (await rpc('staff_list_links', shapes.staffLinks, { p_include_archived: includeArchived })).links.map(normalizeLink),
+
+    staffCreateLink: async (input) =>
+      normalizeLink(
+        (
+          await rpc('staff_create_link', shapes.staffLink, {
+            p_custom_code: input?.customCode ?? null,
+            p_label: input?.label ?? null,
+            p_target_path: input?.targetPath ?? null,
+          })
+        ).link,
+      ),
+
+    staffClaimLink: async (code) =>
+      normalizeLink((await rpc('staff_claim_link', shapes.staffLink, { p_code: code })).link),
+
+    staffUpdateLink: async (code, patch) =>
+      normalizeLink(
+        (
+          await rpc('staff_update_link', shapes.staffLink, {
+            p_code: code,
+            p_post_url: patch.postUrl ?? null,
+            p_label: patch.label ?? null,
+            p_platform: patch.platform ?? null,
+            p_archived: patch.archived ?? null,
+          })
+        ).link,
+      ),
+
+    staffSurveySummary: async (surveyVersion) => {
+      const raw = await rpc(
+        'staff_survey_summary',
+        shapes.staffSurveySummary,
+        surveyVersion ? { p_survey_version: surveyVersion } : undefined,
+      );
+      const normalized: StaffSurveySummary = {
+        ...raw,
+        byDay: raw.byDay.map((d) => ({
+          date: d.date,
+          auth: d.auth,
+          anon: d.anon,
+          total: typeof d.total === 'number' ? d.total : d.auth + d.anon,
+        })),
+        recent: raw.recent.map((item) => {
+          const rec = item as unknown as Record<string, unknown>;
+          return {
+            ...item,
+            id: String(rec.id ?? item.id),
+            authenticated: Boolean(rec.signedUp ?? rec.authenticated ?? rec.isAuthenticated ?? false),
+            linkCode: (rec.linkCode as string | null | undefined) ?? null,
+            couponCode: (rec.couponCode as string | null | undefined) ?? null,
+          };
+        }),
+      };
+      return normalized;
+    },
+
+    stats: () => rpc('stats', shapes.staffStats),
+    fundStatus: (limit = 10) => rpc('fund_status', shapes.fundStatus, { p_limit: limit }),
+
+    staffOrders: async (status = null, q = null) =>
+      (await rpc('staff_orders', shapes.orders, { p_status: status, p_q: q })).orders,
+
+    staffPayments: async (status = 'queued') =>
+      (await rpc('staff_payments', shapes.staffPayments, { p_status: status })).payments,
+
+    resolvePayment: (input) =>
+      rpc('resolve_payment', shapes.resolvePayment, {
+        p_payment_id: input.paymentId,
+        p_action: input.action,
+        p_order_code: input.orderCode ?? null,
+        p_note: input.note ?? null,
+      }),
+
+    staffBankTransactions: async (category = null, onlyUnreviewed = false) =>
+      (
+        await rpc('staff_bank_transactions', shapes.staffBankTransactions, {
+          p_category: category,
+          p_only_unreviewed: onlyUnreviewed,
+        })
+      ).transactions,
+
+    classifyBankTx: async (input) =>
+      (
+        await rpc('classify_bank_tx', shapes.staffBankTx, {
+          p_tx_id: input.txId,
+          p_category: input.category,
+          p_note: input.note ?? null,
+          p_display_note: input.displayNote ?? null,
+        })
+      ).transaction,
+
+    checkIn: (input) =>
+      rpc('check_in', shapes.checkInResult, {
+        p_code: input.code ?? null,
+        p_ticket_id: input.ticketId ?? null,
+      }),
+
+    searchTickets: async (q) => (await rpc('search_tickets', shapes.searchTickets, { p_q: q })).tickets,
   };
 }

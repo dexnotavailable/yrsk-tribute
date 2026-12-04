@@ -1,0 +1,490 @@
+/*
+  SurveyFlow — 1-question-at-a-time Wave 2 branching audience survey.
+  - Dynamically recalculates visible questions & progress as answers branch.
+  - Supports single (auto-advances after 220ms on fresh steps), multi (with
+    exclusive options), and text (Enter = newline, Cmd/Ctrl+Enter = next/submit).
+  - Full keyboard shortcuts (1–9, Enter, Backspace/ArrowLeft) outside text inputs.
+  - Immediately hands off to SurveyDone when returning from an OAuth coupon rescue.
+*/
+import { useCallback, useEffect, useId, useRef, useState, type JSX, type KeyboardEvent } from 'react';
+import { AnimatePresence, m, useReducedMotion, type Variants } from 'motion/react';
+import { api, isApiError, type Coupon } from '../api';
+import { pick } from '../booking/format';
+import { useLang, useT } from '../i18n';
+import { dur, ease, spring } from '../motion/springs';
+import {
+  clearPendingSurveyRescue,
+  getActiveLinkCode,
+  getPendingSurveyRescue,
+  getVisitorId,
+  trackLinkEvent,
+} from '../state/attribution';
+import { useSession } from '../state/session';
+import {
+  SURVEY_VERSION,
+  cleanVisibleAnswers,
+  visibleQuestions,
+  type SurveyAnswers,
+  type SurveyOption,
+  type SurveyQuestion,
+} from './questions';
+import { SurveyDone } from './SurveyDone';
+import './SurveyFlow.css';
+
+export type SurveyFlowProps = {
+  onBack?: () => void;
+  onDoneExit?: () => void;
+};
+
+type DoneState = {
+  responseId: string;
+  coupon: Coupon | null;
+};
+
+const AUTO_ADVANCE_MS = 220;
+
+function isQuestionAnswered(question: SurveyQuestion, answers: SurveyAnswers): boolean {
+  const val = answers[question.id];
+  if (question.kind === 'single') return typeof val === 'string' && val.length > 0;
+  if (question.kind === 'multi') return Array.isArray(val) && val.length > 0;
+  return typeof val === 'string' && val.trim().length > 0;
+}
+
+const cardVariants: Variants = {
+  enter: (custom: { dir: 1 | -1; reduced: boolean }) => ({
+    opacity: 0,
+    x: custom.reduced ? 0 : custom.dir > 0 ? 28 : -28,
+  }),
+  center: {
+    opacity: 1,
+    x: 0,
+  },
+  exit: (custom: { dir: 1 | -1; reduced: boolean }) => ({
+    opacity: 0,
+    x: custom.reduced ? 0 : custom.dir > 0 ? -24 : 24,
+    transition: { duration: dur.exit, ease: ease.out },
+  }),
+};
+
+export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element {
+  const t = useT();
+  const lang = useLang();
+  const session = useSession();
+  const reduced = useReducedMotion() ?? false;
+  const headingPrefix = useId();
+
+  // If returning from OAuth rescue, jump straight to SurveyDone to auto-claim
+  const [done, setDone] = useState<DoneState | null>(() => {
+    const pendingId = getPendingSurveyRescue();
+    return pendingId ? { responseId: pendingId, coupon: null } : null;
+  });
+
+  const [answers, setAnswers] = useState<SurveyAnswers>({});
+  const [step, setStep] = useState(0);
+  const [direction, setDirection] = useState<1 | -1>(1);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+
+  // Question IDs already advanced past: navigating back to edit won't auto-advance
+  const visitedIdsRef = useRef<Set<string>>(new Set());
+  const autoAdvanceRef = useRef<number | null>(null);
+  const lastStepAdvanceAtRef = useRef<number>(0);
+  const startedTrackedRef = useRef(false);
+  const submitInFlightRef = useRef(false);
+
+  const clearAutoAdvance = useCallback(() => {
+    if (autoAdvanceRef.current !== null) {
+      window.clearTimeout(autoAdvanceRef.current);
+      autoAdvanceRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearAutoAdvance, [clearAutoAdvance]);
+
+  // Track survey_start once on mount when starting fresh (not returning for rescue)
+  useEffect(() => {
+    if (done !== null || startedTrackedRef.current) return;
+    startedTrackedRef.current = true;
+    void trackLinkEvent('survey_start');
+  }, [done]);
+
+  const questions = visibleQuestions(answers);
+  const safeStep = Math.min(Math.max(0, step), Math.max(0, questions.length - 1));
+  const current = questions[safeStep];
+  const isLast = safeStep >= questions.length - 1;
+  const answered = current ? isQuestionAnswered(current, answers) : false;
+  const canAdvance = current ? !current.required || answered : false;
+
+  const goBack = useCallback(() => {
+    clearAutoAdvance();
+    setSubmitError('');
+    if (safeStep > 0) {
+      setDirection(-1);
+      setStep(safeStep - 1);
+    } else {
+      onBack?.();
+    }
+  }, [clearAutoAdvance, onBack, safeStep]);
+
+  const goNext = useCallback(() => {
+    if (!current || !canAdvance || isLast) return;
+    // Guard against clicking Next right after auto-advance already stepped forward
+    if (Date.now() - lastStepAdvanceAtRef.current < 320) return;
+    clearAutoAdvance();
+    lastStepAdvanceAtRef.current = Date.now();
+    setSubmitError('');
+    visitedIdsRef.current.add(current.id);
+    setDirection(1);
+    setStep((prev) => Math.min(prev + 1, questions.length - 1));
+  }, [canAdvance, clearAutoAdvance, current, isLast, questions.length]);
+
+  const handleSubmit = useCallback(async () => {
+    if (submitInFlightRef.current || submitting || !canAdvance) return;
+    clearAutoAdvance();
+    submitInFlightRef.current = true;
+    setSubmitting(true);
+    setSubmitError('');
+    try {
+      const res = await api.submitSurvey({
+        answers: cleanVisibleAnswers(answers),
+        visitorId: getVisitorId(),
+        linkCode: getActiveLinkCode(),
+        surveyVersion: SURVEY_VERSION,
+      });
+      void trackLinkEvent('survey_complete');
+      if (res.coupon !== null) {
+        clearPendingSurveyRescue();
+      }
+      setDone({ responseId: res.responseId, coupon: res.coupon });
+    } catch (err) {
+      const msg = isApiError(err, 'network') ? t('error.network') : t('survey.error');
+      setSubmitError(msg);
+    } finally {
+      submitInFlightRef.current = false;
+      setSubmitting(false);
+    }
+  }, [answers, canAdvance, clearAutoAdvance, submitting, t]);
+
+  const selectSingle = useCallback(
+    (question: SurveyQuestion, optionValue: string) => {
+      clearAutoAdvance();
+      setSubmitError('');
+      const nextAnswers: SurveyAnswers = { ...answers, [question.id]: optionValue };
+      setAnswers(nextAnswers);
+
+      const nextVisible = visibleQuestions(nextAnswers);
+      const nextIsLast = safeStep >= nextVisible.length - 1;
+      const isEditingBack = visitedIdsRef.current.has(question.id);
+
+      if (!nextIsLast && !isEditingBack) {
+        const fromStep = safeStep;
+        autoAdvanceRef.current = window.setTimeout(() => {
+          autoAdvanceRef.current = null;
+          lastStepAdvanceAtRef.current = Date.now();
+          visitedIdsRef.current.add(question.id);
+          setDirection(1);
+          setStep((prev) => (prev === fromStep ? Math.min(prev + 1, nextVisible.length - 1) : prev));
+        }, AUTO_ADVANCE_MS);
+      }
+    },
+    [answers, clearAutoAdvance, safeStep],
+  );
+
+  const toggleMulti = useCallback((question: SurveyQuestion, opt: SurveyOption) => {
+    setSubmitError('');
+    const exclusiveValues = new Set((question.options ?? []).filter((o) => o.exclusive).map((o) => o.value));
+    setAnswers((prev) => {
+      const raw = prev[question.id];
+      const list = Array.isArray(raw) ? raw : [];
+      let next: string[];
+      if (opt.exclusive) {
+        next = list.includes(opt.value) ? [] : [opt.value];
+      } else {
+        const cleaned = list.filter((v) => !exclusiveValues.has(v));
+        next = cleaned.includes(opt.value) ? cleaned.filter((v) => v !== opt.value) : [...cleaned, opt.value];
+      }
+      return { ...prev, [question.id]: next };
+    });
+  }, []);
+
+  const updateText = useCallback((question: SurveyQuestion, rawValue: string) => {
+    setSubmitError('');
+    const nextValue = question.maxLength ? rawValue.slice(0, question.maxLength) : rawValue;
+    setAnswers((prev) => ({ ...prev, [question.id]: nextValue }));
+  }, []);
+
+  // Keyboard navigation outside text fields: 1-9 select/toggle, Enter next/submit, Backspace/ArrowLeft back
+  useEffect(() => {
+    if (done !== null || submitting || !current) return;
+
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      const inEditable =
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        Boolean(target?.isContentEditable);
+
+      if (inEditable) return;
+
+      if (event.key >= '1' && event.key <= '9') {
+        if ((current.kind === 'single' || current.kind === 'multi') && current.options) {
+          const opt = current.options[Number(event.key) - 1];
+          if (opt) {
+            event.preventDefault();
+            if (current.kind === 'single') selectSingle(current, opt.value);
+            else toggleMulti(current, opt);
+          }
+        }
+        return;
+      }
+
+      if (event.key === 'Enter') {
+        if (target?.closest('[data-survey-nav]')) return;
+        event.preventDefault();
+        if (!canAdvance) return;
+        if (isLast) void handleSubmit();
+        else goNext();
+        return;
+      }
+
+      if ((event.key === 'Backspace' || event.key === 'ArrowLeft') && safeStep > 0) {
+        event.preventDefault();
+        goBack();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [canAdvance, current, done, goBack, goNext, handleSubmit, isLast, safeStep, selectSingle, submitting, toggleMulti]);
+
+  if (done !== null) {
+    return <SurveyDone responseId={done.responseId} initialCoupon={done.coupon} onExit={onDoneExit} />;
+  }
+
+  if (!current) {
+    return <div className="sflow" />;
+  }
+
+  const progress = questions.length > 0 ? (safeStep + 1) / questions.length : 1;
+  const headingId = `${headingPrefix}-${current.id}`;
+  const currentSingle = typeof answers[current.id] === 'string' ? (answers[current.id] as string) : '';
+  const currentMulti = Array.isArray(answers[current.id]) ? (answers[current.id] as string[]) : [];
+  const currentText = typeof answers[current.id] === 'string' ? (answers[current.id] as string) : '';
+  const maxLen = current.maxLength ?? 300;
+
+  const onTextareaKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+      event.preventDefault();
+      if (!canAdvance || submitting) return;
+      if (isLast) void handleSubmit();
+      else goNext();
+    }
+  };
+
+  const showSkipStyle = !isLast && !current.required && !answered;
+
+  return (
+    <section className="sflow on-dark" aria-label={t('gate.kicker')}>
+      <div className="sflow__top">
+        <div
+          className="sflow__track"
+          role="progressbar"
+          aria-valuenow={safeStep + 1}
+          aria-valuemin={1}
+          aria-valuemax={questions.length}
+          aria-label={t('survey.progress', { current: safeStep + 1, total: questions.length })}
+        >
+          <m.div
+            className="sflow__fill"
+            initial={false}
+            animate={{ scaleX: progress }}
+            transition={reduced ? { duration: 0 } : spring.calm}
+          />
+        </div>
+
+        <div className="sflow__meta">
+          <span className="sflow__counter">
+            {t('survey.progress', { current: safeStep + 1, total: questions.length })}
+          </span>
+          {session.user ? (
+            <span className="sflow__account">
+              <span className="sflow__account-dot" aria-hidden="true" />
+              <span>{t('teaser.signed_in_as', { email: session.user.email })}</span>
+            </span>
+          ) : null}
+        </div>
+      </div>
+
+      <div className="sflow__stage">
+        <AnimatePresence mode="wait" initial={false} custom={{ dir: direction, reduced }}>
+          <m.div
+            key={current.id}
+            className="sflow__card"
+            custom={{ dir: direction, reduced }}
+            variants={cardVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={reduced ? { duration: 0.12 } : { x: spring.snappy, opacity: spring.calm }}
+          >
+            <div className="sflow__head">
+              {!current.required ? <span className="sflow__optional">{t('survey.optional')}</span> : null}
+              <h2 id={headingId} className="sflow__prompt">
+                {pick(current.prompt, lang)}
+              </h2>
+              {current.hint ? <p className="sflow__hint">{pick(current.hint, lang)}</p> : null}
+            </div>
+
+            {current.kind === 'single' && current.options ? (
+              <>
+                <div className="sflow__options" role="radiogroup" aria-labelledby={headingId}>
+                  {current.options.map((opt, idx) => {
+                    const selected = currentSingle === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        data-selected={selected || undefined}
+                        className="sflow__option"
+                        onClick={() => selectSingle(current, opt.value)}
+                      >
+                        <span className="sflow__key" aria-hidden="true">
+                          {idx + 1}
+                        </span>
+                        <span className="sflow__opt-body">
+                          <span className="sflow__opt-label">{pick(opt.label, lang)}</span>
+                          {opt.sub ? <span className="sflow__opt-sub">{pick(opt.sub, lang)}</span> : null}
+                        </span>
+                        <svg className="sflow__single-mark" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                          <path d="M3.5 9.5L7.2 13.2L14.5 5.2" stroke="currentColor" strokeWidth="1.9" strokeLinecap="square" />
+                        </svg>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="sflow__key-hint">{t('survey.key_hint', { n: current.options.length })}</p>
+              </>
+            ) : null}
+
+            {current.kind === 'multi' && current.options ? (
+              <>
+                <div className="sflow__options" role="group" aria-labelledby={headingId}>
+                  {current.options.map((opt, idx) => {
+                    const selected = currentMulti.includes(opt.value);
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="checkbox"
+                        aria-checked={selected}
+                        data-selected={selected || undefined}
+                        className="sflow__option"
+                        onClick={() => toggleMulti(current, opt)}
+                      >
+                        <span className="sflow__key" aria-hidden="true">
+                          {idx + 1}
+                        </span>
+                        <span className="sflow__opt-body">
+                          <span className="sflow__opt-label">{pick(opt.label, lang)}</span>
+                          {opt.sub ? <span className="sflow__opt-sub">{pick(opt.sub, lang)}</span> : null}
+                        </span>
+                        <span className="sflow__check" aria-hidden="true">
+                          {selected ? (
+                            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+                              <path d="M2.5 7.4L5.5 10.4L11.5 3.8" stroke="currentColor" strokeWidth="1.9" strokeLinecap="square" />
+                            </svg>
+                          ) : null}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="sflow__key-hint">{t('survey.key_hint', { n: current.options.length })}</p>
+              </>
+            ) : null}
+
+            {current.kind === 'text' ? (
+              <div className="sflow__text-wrap">
+                <textarea
+                  className="sflow__textarea"
+                  aria-labelledby={headingId}
+                  value={currentText}
+                  maxLength={maxLen}
+                  placeholder={current.placeholder ? pick(current.placeholder, lang) : undefined}
+                  onChange={(e) => updateText(current, e.target.value)}
+                  onKeyDown={onTextareaKeyDown}
+                />
+                <div className="sflow__text-foot">
+                  <span
+                    className="sflow__char-count"
+                    data-near={currentText.length >= maxLen - 30 || undefined}
+                  >
+                    {currentText.length} / {maxLen}
+                  </span>
+                </div>
+              </div>
+            ) : null}
+          </m.div>
+        </AnimatePresence>
+      </div>
+
+      {submitError ? (
+        <div className="sflow__error" role="alert">
+          <span>{submitError}</span>
+          <button type="button" className="sflow__retry" disabled={submitting} onClick={() => void handleSubmit()}>
+            {t('error.retry')}
+          </button>
+        </div>
+      ) : null}
+
+      <div className="sflow__actions">
+        {safeStep > 0 || onBack ? (
+          <button
+            type="button"
+            data-survey-nav="back"
+            className="sflow__btn sflow__btn--back"
+            disabled={submitting}
+            onClick={goBack}
+          >
+            <svg className="sflow__btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M10.5 3.5L5.5 8L10.5 12.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" />
+            </svg>
+            <span>{t('survey.back')}</span>
+          </button>
+        ) : null}
+
+        {isLast ? (
+          <button
+            type="button"
+            data-survey-nav="next"
+            className="sflow__btn sflow__btn--primary"
+            disabled={!canAdvance || submitting}
+            aria-busy={submitting || undefined}
+            onClick={() => void handleSubmit()}
+          >
+            <span>{submitting ? t('survey.submitting') : t('survey.submit')}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            data-survey-nav="next"
+            className={`sflow__btn ${showSkipStyle ? 'sflow__btn--skip' : 'sflow__btn--primary'}`}
+            disabled={!canAdvance || submitting}
+            onClick={goNext}
+          >
+            <span>{showSkipStyle ? t('survey.skip') : t('survey.next')}</span>
+            <svg className="sflow__btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M5.5 3.5L10.5 8L5.5 12.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" />
+            </svg>
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}

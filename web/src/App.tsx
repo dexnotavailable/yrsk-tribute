@@ -1,38 +1,95 @@
 import { Suspense, lazy } from 'react';
 import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
-import { Route, Switch as Routes } from 'wouter';
+import { Route, Switch as Routes, useLocation } from 'wouter';
 import { Home } from './pages/Home';
 import { NotBuilt } from './pages/NotBuilt';
 import { LoginPage } from './pages/LoginPage';
+import { LinkRedirectPage } from './pages/LinkRedirectPage';
+import { PrivacyPage } from './pages/PrivacyPage';
+import { TeaserPage } from './teaser/TeaserPage';
+import { SurveyPage } from './survey/SurveyPage';
 import { PreviewPanel } from './preview/PreviewPanel';
+import { PinGate } from './preview/PinGate';
 import { useDocumentLang } from './i18n';
 import { ROUTES } from './data/event';
+import { useSiteMode } from './state/siteMode';
 
-// Booking loads only when someone goes there, so the front page stays light.
+// Booking and Staff consoles load lazily so the public landing page stays light.
 const BookingPage = lazy(() => import('./booking/BookingPage'));
+const StaffApp = lazy(() => import('./staff/StaffApp'));
+
+function StaffFallback() {
+  return (
+    <div
+      style={{
+        minHeight: '100dvh',
+        background: '#111113',
+        color: '#a1a1aa',
+        display: 'grid',
+        placeItems: 'center',
+        fontFamily: 'ui-monospace, Consolas, monospace',
+        fontSize: '14px',
+        letterSpacing: '0.12em',
+      }}
+    >
+      BOOTING STAFF CONSOLE…
+    </div>
+  );
+}
 
 export function App() {
   useDocumentLang();
+  const siteMode = useSiteMode();
+  const [location] = useLocation();
+
+  const isStaff = location === ROUTES.staff || location.startsWith(`${ROUTES.staff}/`);
+  const isPureSurface =
+    isStaff ||
+    location === ROUTES.teaser ||
+    location === ROUTES.survey ||
+    location.startsWith('/p/') ||
+    siteMode === 'teaser';
+
   return (
-    // `m` components + the small feature set keep the animation code light.
-    // reducedMotion="user": people who asked their device for less motion get no movement, only fades.
-    <LazyMotion features={domAnimation} strict>
-      <MotionConfig reducedMotion="user">
-        <Routes>
-          <Route path={ROUTES.home} component={Home} />
-          <Route path={ROUTES.booking}>
-            <Suspense fallback={null}>
-              <BookingPage />
-            </Suspense>
-          </Route>
-          <Route path={ROUTES.tickets}>
-            <NotBuilt message="stub.tickets" />
-          </Route>
-          <Route path={ROUTES.login} component={LoginPage} />
-          <Route component={Home} />
-        </Routes>
-        <PreviewPanel />
-      </MotionConfig>
-    </LazyMotion>
+    <PinGate>
+      {/* `m` components + the small feature set keep the animation code light. */}
+      {/* reducedMotion="user": people who asked their device for less motion get no movement, only fades. */}
+      <LazyMotion features={domAnimation} strict>
+        <MotionConfig reducedMotion="user">
+          <Routes>
+            <Route path={ROUTES.home}>
+              {siteMode === 'teaser' ? <TeaserPage /> : <Home />}
+            </Route>
+            <Route path={ROUTES.teaser}>
+              <TeaserPage />
+            </Route>
+            <Route path={ROUTES.survey} component={SurveyPage} />
+            <Route path="/p/:code" component={LinkRedirectPage} />
+            <Route path={ROUTES.privacy} component={PrivacyPage} />
+            <Route path={ROUTES.staff}>
+              <Suspense fallback={<StaffFallback />}>
+                <StaffApp />
+              </Suspense>
+            </Route>
+            <Route path="/staff/:rest*">
+              <Suspense fallback={<StaffFallback />}>
+                <StaffApp />
+              </Suspense>
+            </Route>
+            <Route path={ROUTES.booking}>
+              <Suspense fallback={null}>
+                <BookingPage />
+              </Suspense>
+            </Route>
+            <Route path={ROUTES.tickets}>
+              <NotBuilt message="stub.tickets" />
+            </Route>
+            <Route path={ROUTES.login} component={LoginPage} />
+            <Route>{siteMode === 'teaser' ? <TeaserPage /> : <Home />}</Route>
+          </Routes>
+          {!isPureSurface ? <PreviewPanel /> : null}
+        </MotionConfig>
+      </LazyMotion>
+    </PinGate>
   );
 }

@@ -1,17 +1,27 @@
 /*
-  The shapes the backend sends and accepts, for the calls the public site uses.
-  Copied from docs/api.md (the Server lane's contract, "Backend API (Supabase)").
-  Field names and which fields can be null follow it exactly; each type names
-  the heading it comes from. If the contract changes, change this file first
-  (and shapes.ts, which checks real answers against it) and let the compiler
-  point at every screen that has to follow.
+  The shapes the backend sends and accepts, for the public site, teaser/survey,
+  link attribution, and the /staff backend. Mirrors docs/api.md and the
+  canonical RPC contract.
 */
 
 /** "The basics": text shown to buyers comes in both languages. "[copy needed]" means nobody has written it yet. */
 export type LocalText = { vi: string; en: string };
 
 /** "me()": `stats` is the bot's account. Every registered person is a buyer; staff roles are given by hand. */
-export type Role = 'buyer' | 'door' | 'admin' | 'stats';
+export type Role = 'buyer' | 'marketing' | 'door' | 'admin' | 'stats';
+
+// ---------------------------------------------------------------------------
+// Auth providers (OAuth + email)
+// ---------------------------------------------------------------------------
+
+export type OAuthProvider = 'google' | 'discord' | 'facebook';
+
+export type AuthProviders = {
+  google: boolean;
+  discord: boolean;
+  facebook: boolean;
+  email: boolean;
+};
 
 // ---------------------------------------------------------------------------
 // For everyone, no login
@@ -125,7 +135,7 @@ export type Buyer = { name: string; phone: string; email: string };
 /** "place_order()", `p_items`: one seat, and the tier it is bought at. */
 export type OrderItemInput = { tierId: string; seatId: string };
 
-/** "place_order()": `items` 1 to 10 seats (`p_items`); `source` the `?from=` tag (`p_source`). */
+/** "place_order()": `items` 1 to 10 seats (`p_items`); `source` the `?from=` or `/p/<code>` tag (`p_source`). */
 export type CreateOrderInput = {
   buyer: Buyer;
   items: OrderItemInput[];
@@ -212,6 +222,242 @@ export type PaymentCheck =
   | { requested: false; reason: 'no_waiting_order' | 'too_soon' };
 
 // ---------------------------------------------------------------------------
+// Survey, Coupons & Opaque Link Attribution
+// ---------------------------------------------------------------------------
+
+export type LinkEventType = 'visit' | 'survey_start' | 'survey_complete' | 'signup';
+
+export type RecordLinkEventResult = {
+  recorded: boolean;
+  targetPath?: string | null;
+};
+
+export type Coupon = {
+  code: string;
+  source: string;
+  discountVnd: number | null;
+  discountPct?: number | null;
+  shareable?: boolean;
+  maxUses?: number;
+  usesCount?: number;
+  status: string;
+  createdAt: string;
+};
+
+export type SubmitSurveyInput = {
+  answers: Record<string, unknown>;
+  visitorId: string;
+  linkCode?: string | null;
+  surveyVersion?: string;
+};
+
+export type SubmitSurveyResult = {
+  responseId: string;
+  coupon: Coupon | null;
+};
+
+export type ClaimCouponResult = {
+  coupon: Coupon;
+};
+
+export type CouponsResponse = {
+  coupons: Coupon[];
+};
+
+// ---------------------------------------------------------------------------
+// Staff Backend (/staff/*)
+// ---------------------------------------------------------------------------
+
+export type StaffLinkMetrics = {
+  visits: number;
+  surveyStarts: number;
+  surveyCompletedAuth: number;
+  surveyCompletedAnon: number;
+  signups: number;
+  conversionPct: number;
+  ticketsSold: number;
+  revenueVnd: number;
+};
+
+export type StaffLink = {
+  code: string;
+  seq: number;
+  postUrl: string | null;
+  platform: string | null;
+  label: string | null;
+  targetPath: string;
+  claimedBy: string | null;
+  claimedAt: string | null;
+  archived: boolean;
+  createdAt: string;
+  metrics: StaffLinkMetrics;
+};
+
+export type StaffCreateLinkInput = {
+  customCode?: string | null;
+  label?: string | null;
+  targetPath?: string | null;
+};
+
+export type StaffUpdateLinkPatch = {
+  postUrl?: string | null;
+  label?: string | null;
+  platform?: string | null;
+  archived?: boolean;
+};
+
+export type SurveyDayBucket = {
+  date: string;
+  total: number;
+  auth: number;
+  anon: number;
+};
+
+export type SurveyRecentItem = {
+  id: string;
+  createdAt: string;
+  authenticated: boolean;
+  userEmail?: string | null;
+  linkCode: string | null;
+  couponCode: string | null;
+  answers: Record<string, unknown>;
+};
+
+export type StaffSurveySummary = {
+  version: string;
+  totalResponses: number;
+  signedUpResponses: number;
+  anonymousResponses: number;
+  couponsIssued: number;
+  byDay: SurveyDayBucket[];
+  recent: SurveyRecentItem[];
+};
+
+export type StaffStats = {
+  preview: boolean;
+  showDate: string;
+  salesOpen: string;
+  seatsTotal: number;
+  targetTickets: number;
+  ticketsSold: number;
+  ticketsHeld: number;
+  moneyInVnd: number;
+  byTier: { id: string; sold: number; valueVnd: number }[];
+  byDay: { date: string; sold: number; valueVnd: number }[];
+  bySource: { source: string | null; sold: number }[];
+  queuedPayments: number;
+};
+
+export type FundTx = {
+  id: string;
+  direction: 'in' | 'out';
+  amountVnd: number;
+  note: string;
+  category: string;
+  bankTime: string;
+};
+
+export type FundStatus = {
+  preview: boolean;
+  accountLabel: string;
+  currency: string;
+  balanceVnd: number;
+  totalInVnd: number;
+  totalOutVnd: number;
+  targetVnd: number;
+  txCount: number;
+  lastSyncedAt: string | null;
+  latestTx: FundTx | null;
+  recent: FundTx[];
+};
+
+export type StaffPaymentStatus = 'queued' | 'matched' | 'dismissed';
+
+export type StaffPayment = {
+  id: number;
+  sepayId: string;
+  source: 'poll' | 'webhook' | 'test';
+  amountVnd: number;
+  note: string;
+  code: string | null;
+  bankTime: string;
+  receivedAt: string;
+  status: StaffPaymentStatus;
+  reason: string | null;
+  orderCode: string | null;
+  resolvedAt: string | null;
+  resolvedBy: string | null;
+  resolutionNote: string | null;
+};
+
+export type ResolvePaymentInput = {
+  paymentId: number;
+  action: 'attach' | 'dismiss';
+  orderCode?: string | null;
+  note?: string | null;
+};
+
+export type ResolvePaymentResult = {
+  payment: StaffPayment;
+  order: Order | null;
+};
+
+export type BankTxCategory = 'fund' | 'ticket' | 'expense' | 'other' | 'personal_ignored';
+
+export type StaffBankTx = {
+  id: number;
+  sepayId: string;
+  direction: 'in' | 'out';
+  amountVnd: number;
+  accumulatedVnd: number | null;
+  rawNote: string;
+  displayNote: string | null;
+  category: BankTxCategory;
+  orderCode: string | null;
+  bankTime: string;
+  receivedAt: string;
+  reviewedAt: string | null;
+  reviewedBy: string | null;
+  reviewNote: string | null;
+};
+
+export type ClassifyBankTxInput = {
+  txId: number;
+  category: BankTxCategory;
+  note?: string | null;
+  displayNote?: string | null;
+};
+
+export type DoorTicket = {
+  id: number;
+  orderCode: string;
+  holderName: string;
+  seat: TicketSeat;
+  tier: TicketTier;
+};
+
+export type CheckInResult =
+  | {
+      result: 'ok';
+      ticket: DoorTicket;
+      checkedInAt: string;
+      checkedInBy: { id: string; name: string };
+    }
+  | {
+      result: 'already_used';
+      ticket: DoorTicket;
+      checkedInAt: string;
+      checkedInBy: { id: string; name: string };
+    }
+  | { result: 'invalid' };
+
+export type SearchTicketResult = DoorTicket & {
+  status: TicketStatus;
+  checkedInAt: string | null;
+  buyerPhone: string;
+};
+
+// ---------------------------------------------------------------------------
 // Errors
 // ---------------------------------------------------------------------------
 
@@ -232,6 +478,8 @@ export type ApiErrorCode =
   | 'order_not_held'
   | 'checked_in'
   | 'not_queued'
+  | 'code_taken'
+  | 'already_claimed'
   /** The site's own, from Supabase's login: wrong email or password. */
   | 'wrong_login'
   /** The site's own, from Supabase's login: that email already has an account. */

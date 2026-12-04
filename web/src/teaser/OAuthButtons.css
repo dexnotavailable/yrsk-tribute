@@ -1,0 +1,85 @@
+.oauth {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.oauth__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 18px;
+  font-family: var(--font-plain);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  border-radius: 0;
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), transform 110ms var(--ease-out);
+}
+
+.oauth__btn:active:not(:disabled) {
+  transform: scale(0.988);
+}
+
+.oauth__btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.oauth[data-theme='dark'] .oauth__btn {
+  background: color-mix(in srgb, var(--cloud) 6%, var(--black));
+  color: var(--cloud);
+  border: 1px solid color-mix(in srgb, var(--cloud) 26%, transparent);
+}
+
+.oauth[data-theme='dark'] .oauth__btn--discord .oauth__icon {
+  color: #7983f5;
+}
+
+@media (hover: hover) {
+  .oauth[data-theme='dark'] .oauth__btn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--cloud) 13%, var(--black));
+    border-color: color-mix(in srgb, var(--cloud) 52%, transparent);
+  }
+}
+
+.oauth[data-theme='light'] .oauth__btn {
+  background: var(--cloud);
+  color: var(--ink);
+  border: var(--line-strong) solid var(--ink);
+}
+
+.oauth[data-theme='light'] .oauth__btn--discord .oauth__icon {
+  color: #5865f2;
+}
+
+@media (hover: hover) {
+  .oauth[data-theme='light'] .oauth__btn:hover:not(:disabled) {
+    background: var(--haze);
+  }
+}
+
+.oauth__icon {
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+
+.oauth__label {
+  line-height: 1.2;
+}
+
+.oauth__skeleton {
+  height: 48px;
+  width: 100%;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.oauth__empty {
+  font-size: var(--text-xs);
+  opacity: 0.65;
+}
