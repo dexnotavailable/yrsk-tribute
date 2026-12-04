@@ -2,6 +2,17 @@
 
 What we decided and why, newest first. One line each where possible. Add to the top.
 
+## 4 Dec 2026 (afternoon) — `kodomare.com` acquired, OAuth & migrations live, Phase 1 Teaser + Pixel `/staff`
+
+- **`kodomare.com` acquired on Cloudflare** (Dex). Host split: **`kodomare.com`** = live site (starting next week as the dark coming-soon teaser + Wave 2 survey + `/p/<code>` links + `/staff`); **`dev.kodomare.com`** = live full-site preview behind a staff PIN stored only in Cloudflare env vars (never in the public repo). Hosted on **Cloudflare Workers Static Assets**.
+- **All 4 Auth providers live on Supabase** (`mcrpmomjdmwayjolelni`): **Google** (`kodomare-web` in production), **Discord** (fresh `Kodomare` OAuth app `1578352161383780362`, separate from `máy chạy thận`), **Facebook** (`Kodomare` app `2264104474988335`, pending Live switch once `kodomare.com/privacy` is deployed), and **Email** (`Confirm email` OFF, minimum password length raised from 6 to 8).
+- **Phase 1 Live Teaser + 1-by-1 Branching Wave 2 Survey:** Live next week on `kodomare.com` with a dark coming-soon landing (`YORUSHIKA TRIBUTE · HA NOI, VIETNAM · COMING SOON`) → split gate (Left: 1-tap OAuth / Email login for ticket discount coupon; Right: continue as anonymous) → 1-question-at-a-time branching survey (final questions locked at the 5 Dec meeting).
+- **Account-bound `%`-off + shareable coupon (Dex):** Wave 2 sign-up discount is percentage-off and bound directly to the user's account **in addition to** a lenient shareable code (`W2-XXXXXX`, default `max_uses = 2`) they can keep or give to a friend.
+- **Whole Staff Backend Website (`/staff/*`) in a dark-grey pixel aesthetic** (Dex): English ops console (`marketing`, `door`, `admin` roles) covering HQ stats, **Link Tracker** (`/staff/links`, Grab & Claim board with opaque 6-char random paths `/p/<code>` stripped from the address bar on arrival + inline post-URL input + flyer QR download + full-funnel conversion metrics), **Survey Pulse** (`/staff/survey`), **Payments & Fund Queue** (`/staff/payments`), **Orders**, and **Door Check-In**.
+- **`maanx`'s VPBank `…2003` confirmed Kodomare-only** (Dex): `fund_dedicated_account = true` and `fund_account_label = 'Quỹ sự kiện'` — no bank name/digits shown on the `#finance` widget.
+- **All 3 new additive SQL migrations applied live on Supabase** (`20261204100000_fund_ledger`, `20261204120000_teaser_survey_links`, `20261204130000_coupon_pct_and_dedicated_fund`; 9/9 in `schema_migrations`, live smoke-tested).
+- **Discord `#backend` (`1578351775168335882`)** opened for short, lowkey plain-text progress updates (no widgets). Bot also gained a reusable read-only `npm run sync-discord` bridge (`bot/outbox/`, gitignored) so any coordinator agent can pull team updates without posting.
+
 ## 4 Dec 2026 — Discord sync: SePay fund updates approved; venue back to 3-way Plan A/B scout
 
 - **Bot gets SePay fund ("sao kê") updates** (Dex). `maanx` promised BTC transparent fund updates in `#finance` (`1577195668127227904`). Bot lane is building a clean visual update widget (preview samples first; all Discord posting stays OFF until Dex approves the visual, channel allowlist, and personal-transfer filter).

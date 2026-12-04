@@ -15,22 +15,16 @@ Add a row here whenever a new secret is stored. Never write the value.
 
 ## Storing a new secret
 
-By hand, typing the value at a hidden prompt (Dex's standard tool):
-
-```powershell
-& 'C:\Users\sanic\plugins\dex-control\scripts\powershell\Set-DexWinCredential.ps1' -Target yrsk-tribute-NAME
-```
-
-From a file, when nobody is at the keyboard. Put the value in a temporary file outside this repo, run this, then delete the file:
-
-```powershell
-& '.\deploy\secrets\store-secret-from-file.ps1' -Target yrsk-tribute-NAME -File 'D:\Dex\Temp\the-secret.tmp'
-```
-
-From the clipboard, when a website has its own copy button. Click the button, then run this. It stores the value, prints only its length and shape, and clears the clipboard. If the clipboard does not look like the secret, it stores nothing and leaves the clipboard alone:
+From the clipboard (recommended when a dashboard has a Copy button — stores the value, prints only its length/shape, and clears the clipboard):
 
 ```powershell
 powershell.exe -NoProfile -STA -File '.\deploy\secrets\store-secret-from-clipboard.ps1' -Target yrsk-tribute-NAME -Pattern '^[A-Za-z0-9]{32,128}$'
+```
+
+From a temporary file outside this repo (delete the temp file immediately afterward):
+
+```powershell
+& '.\deploy\secrets\store-secret-from-file.ps1' -Target yrsk-tribute-NAME -File '<path-to-temp-file>'
 ```
 
 `check-secret-matches-file.ps1` compares what is stored against a file and prints only yes or no, never the value.

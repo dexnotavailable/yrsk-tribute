@@ -4,7 +4,7 @@ The Discord bot. Owned by the Bot lane. What it does is in [docs/spec.md](../doc
 
 **What works (4 Dec 2026):** the ticket KPI post (picture and text), the one-line sale ping, the 5-hour timer with quiet hours, the `/kpi` command, the SePay funds ("sao kê") update widget for `#finance`, and reading Supabase `rpc('server_time')` / `rpc('stats')` / `rpc('fund_status')`. The bot logs in and is in the TRIBUTE YRSK server.
 
-**Where it may speak:** only #general and #thông-báo (the server's announcements channel), set by Dex on 2 Dec 2026 in [config/channels.json](config/channels.json). `#finance` (`1577195668127227904`) stays blocked until Dex approves the fund widget visual and personal-transaction filter. Every send is checked against that list in code; anything else is refused, whatever the settings say.
+**Where it may speak:** `#general` and `#thông-báo` are allowlisted in [config/channels.json](config/channels.json) for future scheduled posts, and `#backend` (`1578351775168335882`) receives lowkey plain-text milestone updates. `#finance` (`1577195668127227904`) stays off the automated allowlist until Dex approves turning the **`Quỹ sự kiện`** widget live (account confirmed Kodomare-only on 4 Dec). Every automated send is checked against `channels.json` in code.
 
 **Nothing runs on its own.** Posting, the KPI timer, the sale ping and fund posting are all off, and stay off until Dex says exactly what runs on the clock and when. No test posts either, unless Dex asks for one.
 

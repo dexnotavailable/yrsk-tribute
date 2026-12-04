@@ -1,61 +1,46 @@
 # Board
 
-Who is doing what right now. Each lane keeps its own three lines up to date. Last updated 4 Dec 2026.
+Who is doing what right now. Last updated **4 Dec 2026**.
 
 ## Coordinator
 
-- **Done:** Synced the live `TRIBUTE YRSK` Discord (all 18 channels through 4 Dec); drained the 7 old items in `docs/inbox.md`; fixed root `.gitignore` (`data/` → `/data/`) so `web/src/data/*` stops being ignored on `main`; logged Server's 6 verified Web contract answers and today's 3-way venue scout; spun up dedicated nested threads for all four worker lanes.
-- **Next:** Discuss and lock the updated gameplan with Dex (Website Survey Wave 2 funnel, Plan A vs Plan B venue after 5 Dec & 7 Dec meetings, SePay `#finance` account/personal-tx rules, and selling ladder alignment).
-- **Blocked:** Nothing.
+- **Done:** Synced the live `TRIBUTE YRSK` Discord; fixed root `.gitignore` (`/data/`); verified Google, Discord, Facebook, and Email OAuth live on Supabase; applied all 3 new additive SQL migrations live (9/9 in `schema_migrations`); verified `kodomare.com` active on Cloudflare; opened lowkey updates in `#backend`; cleaned up repo docs & READMEs for human teammates.
+- **Next:** Deploy **`kodomare.com`** (live teaser + Wave 2 survey + Pixel `/staff`) and **`dev.kodomare.com`** (PIN-gated preview) to Cloudflare Workers Static Assets once Web lands, then post & pin the repo in `#backend`.
+- **Blocked:** Waiting on Web Lane's current PR to finish before deploying.
 
 ## Web
 
-- **Done:** Design v3.1 built (opening, 2:1 black-letterbox desktop / borderless mobile poster, vertical programme, guest cards, good-to-know, seats bar, black end screen, `/dang-nhap`, 5-step `/dat-ve` booking against stand-in by default, `?backend=supabase` for live). Supabase `Confirm email` is OFF (2 Dec) and all 6 Server contract questions are now verified.
-- **Next:** Commit `web/src/data/{event,standin}.ts` onto `main`, swap loading line to `"Chờ xíu…"` / `"Loading…"`, clean stale `Confirm email` notes, then review guest bands → booking & `[copy needed]` gaps with Dex; await gameplan call on Survey Wave 2 vs `/ve-cua-toi` + Art panel.
-- **Blocked:** Venue copy/seat map should stay venue-agnostic until after 5 Dec / 7 Dec venue lock. All art except Kodomare SVG logo is placeholder.
-
-## Bot
-
-- **Done:** Jobs 1–3 built (dark KPI PNG card via `@resvg/resvg-js`, 5h quiet-hours timer, sale ping, `/kpi`, fixtures/tests). In `TRIBUTE YRSK` as `máy chạy thận#9122`; hard allowlist (`#general`, `#thông-báo`); `POSTING=off`, `KPI_TIMER=off`, `SALE_PING=off`; read-only `bot/tools/read-wincred.ps1`. Message Content Intent enabled 4 Dec.
-- **Next:** Port `api.ts`/`settings.ts` off removed `localhost:8787` to Supabase `rpc('stats')` (and fix `moneyVnd` → `valueVnd`), and build + render sample previews of the clean `#finance` SePay fund ("sao kê") update widget (posting stays OFF).
-- **Blocked:** Live stats read waits for Dex to create the `stats`-role Supabase login (`wincred://yrsk-tribute-bot-login`). Turning on posting waits for Dex's visual sign-off on the `#finance` widget, channel/schedule confirmation, and personal-transfer filtering rule.
+- **Done:** Design v3.1 full site & 5-step booking built (`web/src/data/*` tracked on `main`, loading copy swapped to `"Chờ xíu…"` / `"Loading…"`). Currently wrapping up the Phase 1 dark teaser, split login/anon gate, live OAuth wiring, 1-by-1 branching survey engine, invisible `/p/<code>` link redirect, `/privacy`, env-var preview PIN gate, and the dark-grey pixel `/staff/*` console.
+- **Next:** Push to `main` after real-browser visual check on the dark-grey `/staff` palette, verify live on `kodomare.com` & `dev.kodomare.com`, then slot final Wave 2 survey questions after the 5 Dec meeting.
+- **Blocked:** Final Wave 2 survey questions (5 Dec meeting); final venue copy & seat map (post-7 Dec); final artist assets for v3.1 launch.
 
 ## Server
 
-- **Done:** Supabase live (`mcrpmomjdmwayjolelni`, Singapore, `PREVIEW_MODE=true`): 6 migrations, `sepay-webhook`/`sepay-pull`, 42 PG17 tests; live 5-min `sepay-pull` proven 2 Dec. All 6 Web contract questions verified against migrations (4 Dec).
-- **Next:** Document the 6 verified Web contract answers and planned `fund_status()` SePay ledger contract in `docs/api.md`; draft local migration + PG17 tests for full SePay fund tracking (`in`/`out`/`accumulated` + filtering) without touching live prod yet. Then bank fields + 2.000đ test transfer, bot `stats` login, and Jobs 9–11 (or Survey Wave 2 if prioritized).
-- **Blocked:** `public.settings.bank_account`/`bank_account_name` still `NULL` (`qrImageUrl` returns `null`); real 2.000đ auto-match test, `wincred://yrsk-tribute-bot-login`, SePay paid plan (>50 tx/mo), and `SEPAY_WEBHOOK_KEY` wait for Dex.
+- **Done:** All 9 migrations live on Supabase (`mcrpmomjdmwayjolelni`, Singapore, `PREVIEW_MODE=true`) and passing **56/56** local Postgres 17 tests: core ticketing, live seat map, 5-min `sepay-pull`, dedicated-account SePay fund ledger (`Quỹ sự kiện`), `marketing` role, opaque link tracker + atomic claim + unique-visitor attribution, and Wave 2 survey + account-bound shareable `%`-off coupons.
+- **Next:** Deploy updated `sepay-pull`/`sepay-webhook` Edge Functions (with `amount_out` & `accumulated` balance capture), grant `admin`/`marketing` rows in `public.staff` after Dex & team sign in, set `bank_account`/`bank_account_name` + 2.000đ test transfer, and create the bot's `stats`-role account.
+- **Blocked:** Hosting Edge Function redeploy & `SEPAY_WEBHOOK_KEY` / SePay paid plan (>50 tx/mo) wait for Dex's timing; bank details wait for ticket sales prep.
+
+## Bot
+
+- **Done:** Ported off old Node server to Supabase `rpc('stats')` (`valueVnd`), fixed PowerShell `TEMP` handling, built & polished clean dark-slate **`Quỹ sự kiện`** SePay fund widget (`bot/samples/fund-*.png`), and built reusable read-only `npm run sync-discord` coordinator bridge (`bot/outbox/` gitignored; **15/15** tests + live smoke test green). Message Content Intent enabled. Lowkey plain-text milestone notes active in `#backend`; all automatic posting/timers/sale pings remain **OFF**.
+- **Next:** Wire live Supabase `stats`-role login (`wincred://yrsk-tribute-bot-login`), add `#backend`/`#finance` channel allowlist updates once Dex approves flipping `#finance` on, and build Jobs 4–6.
+- **Blocked:** Live stats/fund reads wait for `wincred://yrsk-tribute-bot-login`; automatic Discord posting waits for Dex's schedule & go-ahead.
 
 ## Logistics
 
-- **Done:** Full read of Drive `2704_YRSK Tribute` (`TỔNG`, `DATA`, `Notes`), budget/audience draft, initial venue research. Extra `#tài-liệu` Drive & Google Form links recovered from Discord (4 Dec).
-- **Next:** Update `docs/logistics/venues.md` & `reading-the-drive.md` with 4 Dec Discord scout reports/links and draft a 1-page Sat 5 Dec meeting pack (`docs/logistics/meeting-2026-12-05.md`). Drive sheet edits remain parked until Dex unparks them.
-- **Blocked:** Google Sheets/Docs MCP refused (Drive reads fine; Brave holds Dex's Google login for edits). Drive edits parked by Dex.
+- **Done:** Full Drive read (`2704_YRSK Tribute`: `TỔNG`, `DATA`, `Notes`), updated `docs/logistics/venues.md` with all 4 Dec scout reports, recovered extra `#tài-liệu` Drive & Wave 1 Google Form links in `reading-the-drive.md`, and created the 1-page Sat 5 Dec meeting pack ([meeting-2026-12-05.md](logistics/meeting-2026-12-05.md)).
+- **Next:** Ready to log 5 Dec meeting & Mon 7 Dec Đại Nam / Cổng Nối / Polygon visit outcomes; Drive sheet rebuild (`TỔNG` 93-row Tasklist, people merge, budget) stays parked until Dex unparks it.
+- **Blocked:** Drive sheet edits parked by Dex (Google Sheets MCP refused; Brave holds Google login for future edits).
 
 ## Waiting on Dex or the team
 
-Grouped by what it unblocks, soonest first. Announce target **28 Dec**; sales open **9 Jan or 16 Jan 2027**; target show **Sun 11 Apr 2027**.
+**This weekend — Sat 5 Dec (21:00 meeting) & Mon 7 Dec (venue visits)**
+- Lock Plan A / Plan B venue choice after Mon 7 Dec Rạp Đại Nam new quote vs Hub Cổng Nối (~15–20M, 200+ seated) vs Polygon (18–20M, 120 seated max).
+- Lock show name, concept, theme (`maanx` & `Kylain`), and final **Wave 2 survey questions** + `%`-off coupon percentage.
+- Test live `kodomare.com` login (Google / Discord / Email) so Dex & `maanx` get `admin` / `marketing` staff roles, and flip Meta Facebook Login app from Development → Live once `kodomare.com/privacy` is reachable.
 
-**Now: tomorrow's meeting (Sat 5 Dec 21:00) & updated gameplan**
-- Lock Plan A / Plan B venue strategy (Rạp Đại Nam price-hike meeting **Mon 7 Dec noon** vs Hub Cổng Nối ~15–20M / 200+ seated vs Polygon 18–20M / 120 seated).
-- Decide if Website **Survey Wave 2** (account → survey → discount coupon) becomes the #1 build priority for the 28 Dec announce.
-- Lock show name, concept, theme, story (`maanx` & `Kylain` bringing 2–3 options to 5 Dec meeting).
-- Confirm `#finance` SePay fund account (`…2003`?) & personal-transfer filtering rule, plus review Bot's rendered `#finance` widget preview.
-- Create the bot's Supabase `stats`-role login (`wincred://yrsk-tribute-bot-login`) and decide what runs on the clock in `#general` / `#thông-báo` / `#finance`.
-
-**Now: unblocks Web & Server next sprint**
-- Populate `bank_account`/`bank_account_name` in `public.settings` + greenlight 1 real 2.000đ coded transfer test (`YT`+6 digits).
-- Review Web from guest bands down through booking, plus Vietnamese copy & `[copy needed]` gaps in `web/src/i18n/vi.ts`.
-- Align selling ladder in `docs/selling.md` (VIP `+200k` upgrade / 40 packs / 4-shelf merch vs `#general` 200k + friend coupon + checkout merch + venue drinks/pins).
-
-**Before sales open (9 or 16 Jan)**
-- Confirm final venue deposit, written/locked date, real row-by-row seating chart (if seated), lighting/sound/backline quotes, rehearsal booking.
-- SePay paid plan (>50 tx/mo) & register `sepay-webhook` (`SEPAY_WEBHOOK_KEY`).
-- Buy `kodomare.com` (unblocks Google/Facebook OAuth).
-- Guest bands & reveal dates; which setlist songs stay hidden; team lines for `bot/copy/insults.txt`.
-
-**Art: everything visual except Kodomare SVG is placeholder**
-- Artist deliverables: drawn show title, mascot poses, wide sky poster background (no people), OG preview, ticket strip, favicon, guest band cards (`docs/design.md`), venue photo backdrop.
-
-**Later: early March**
-- Project merch print run from sales & checkout pre-orders (`docs/selling.md`, "What is sold where").
+**Before ticket sales open (9 or 16 Jan 2027)**
+- Create bot's `stats`-role Supabase login (`wincred://yrsk-tribute-bot-login`) & choose `#finance` / `#general` / `#thông-báo` posting schedule.
+- Set `bank_account` / `bank_account_name` in `public.settings` + run 1 real 2.000đ coded transfer test (`YT`+6 digits).
+- Upgrade SePay from Free (50 tx/mo) to paid plan & register `sepay-webhook` (`SEPAY_WEBHOOK_KEY`).
+- Finalize venue seating chart (row by row), Early Bird / VIP / merch rules in `docs/selling.md`, guest bands & setlist reveals, team lines for `bot/copy/insults.txt`, and final artwork (`docs/design.md`).

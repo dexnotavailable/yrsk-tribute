@@ -1,104 +1,73 @@
-# Handoff: helping plan the Yorushika tribute
+# Project Overview & Team Handoff
 
-For an AI assistant working with **maanx** (dwmaanx), the team's treasurer, head of comms and artist. It says what the show is, what is decided, where everything lives, and how to help without tripping over the build. Written 2 Dec 2026 by the coordinator. If anything here disagrees with `docs/decisions.md`, the decisions file wins.
+One-page guide to the Yorushika tribute project for teammates (**maanx**, **Mel**, **Kylain**, BTC) and any assistant helping them. Updated **4 Dec 2026**. If anything here disagrees with [docs/decisions.md](decisions.md), the decisions file wins.
 
-## The show in brief
+---
 
-- **What:** a Yorushika tribute concert by **Kodomare band**, with 2 guest bands. 12 Yorushika songs in 3 sets by Kodomare, plus 2 guest sets, about 3 hours.
-- **When and where:** **Sunday 11 April 2027**, doors 18:00, ends 21:00, at **Rạp Đại Nam**, 89 Phố Huế, Hanoi. About 400 numbered seats on two levels. Locked by Dex on 2 Dec 2026.
-- **Who runs it:** Dex and Kylain are event coordinators. Dex drives this repo and the AI build lanes.
-- **Audience:** mostly 18 to 25 — anime fans, osu! players, J-pop fans. Most of the 163 survey answers came from people who have never been to a show.
-- **Goal:** sell every seat. Honest range: about 200 at the low end, 250 to 350 likely, 400 if most things go right. Break-even is around 250 tickets at a 50M cost.
-- **Tickets:** sold on the team's own website. Buyers pay by bank transfer with a QR code into the treasurer's VPBank account; SePay spots the payment and the site issues the tickets.
+## 1. The Show at a Glance
 
-## Money
+- **What:** Yorushika tribute concert by **Kodomare** (12 songs / 3 sets) + **2 guest bands** (~3 hours, doors 18:00, end 21:00).
+- **Target Date:** **Sunday 11 April 2027** (avoids the Hùng Kings weekend 16–18 Apr and late-April exams; unconfirmed until venue deposit).
+- **Venue (active 3-way Plan A / Plan B scout ahead of Sat 5 Dec 21:00 meeting):**
+  - **Plan A contenders (200–400 seated):** **Rạp Đại Nam** (89 Phố Huế, ~400 seated — raised prices since Sep 2026; in-person quote meeting **Mon 7 Dec noon**) and **Hub Cổng Nối** (Số 2 Trịnh Công Sơn, 200+ seated / up to 400 standing, ~20M list / rumored ~15M negotiable with LED).
+  - **Plan B fallback (smaller):** **Polygon Musik Complex 01** (Tây Sơn, 18–20M for 8h incl. rehearsal, max 120 seated / ~250 standing, projector only).
+  - *Dropped:* Nhà hát Ngôi Sao / Star Galaxy (60M + 30M rehearsal).
+  - Full comparison & break-even math: [docs/logistics/meeting-2026-12-05.md](logistics/meeting-2026-12-05.md) and [docs/logistics/venues.md](logistics/venues.md).
+- **Audience:** Mostly 18–25 (anime fans, osu! players, J-pop/Yorushika fans). Most Wave 1 survey respondents (163 replies) have never attended a live show before.
 
-From `docs/logistics/budget-draft.md` and `docs/selling.md`.
+---
 
-| | |
-|---|---|
-| Known cost at Đại Nam | 34M: hall 15M (one 3-hour block), screen 10M, venue rehearsal 5M, drum hire 4M |
-| Not priced yet | Lighting, in-ear monitors, backdrop, merch, printing, transport, food, emergency money |
-| Total | 40M is the floor; 50–60M is likelier |
-| Cash on hand | About 10M, 5M at worst |
-| Venue payment, last time | A deposit, then the rest by bank transfer after the show. No contract |
+## 2. Launch Strategy & Live Web (`kodomare.com`)
 
-The danger is cash timing, not the total. Ticket money starts on 9 January; anything due before then comes out of the 5–10M.
+`kodomare.com` is now owned on Cloudflare and splits into two hosts:
 
-## How tickets are sold
+- **`kodomare.com` (live next week — Phase 1 Teaser & Demand Test):**
+  - Minimal dark coming-soon landing (`YORUSHIKA TRIBUTE · HA NOI, VIETNAM · COMING SOON`) with a 1-by-1 branching **Wave 2 survey** (questions finalized at the **Sat 5 Dec** meeting).
+  - Split entry gate: **Log in** (1-tap **Google, Discord, Facebook**, or **Email** — all live on Supabase!) to bind a **percentage-off ticket discount** directly to their account **plus** a lenient shareable coupon code (`W2-XXXXXX`) they can save or share with a friend — or **Continue as anonymous**.
+  - **Purpose:** "Selling tickets without selling tickets" — real Hanoi demand & venue-format data *before* locking a big venue deposit.
+- **`kodomare.com/staff` (Staff Ops Console — dark-grey pixel UI, English):**
+  - Role-gated (`marketing`, `door`, `admin`):
+    - **Link Tracker (`/staff/links`):** Marketing grabs opaque short links (`kodomare.com/p/k7m9x2`, auto-stripped from the URL bar on arrival so they don't look like tracking links), pastes the FB/TikTok post URL inline, downloads flyer QRs, and tracks **unique visits → survey starts → completions → sign-up conversion % → paid tickets & VND**.
+    - **Survey Pulse (`/staff/survey`):** Live answer charts + CSV export.
+    - **Payments, Orders & Door (`/staff/payments`, `/staff/orders`, `/staff/door`):** Unmatched SePay queue, fund ledger, order search, and mobile QR check-in.
+- **`dev.kodomare.com` (Preview):** Full v3.1 show site & upcoming booking features, gated behind a staff preview PIN (stored in Cloudflare env vars, never in git).
+- **Target Timeline:** Teaser + Wave 2 survey live next week → full show announce **28 Dec** → ticket sales open **9 Jan or 16 Jan 2027**.
 
-| Step | Price | When | How many |
-|---|---|---|---|
-| Early Bird | 150k | Opens Sat 9 Jan 2027, 20:00 | 60–100 (proposed) |
-| Standard | 200k | When Early Bird runs out | Until 28 March |
-| VIP | 400k | Opens Mon 8 Feb, 20:00 (third day of Tết) | 40 packs (proposed) |
-| Standard, last weeks | 250k | From Mon 29 March | Until the show |
-| Door | 250k | Show day | Standard only |
+---
 
-- Tiers are a list in settings, so prices and counts can change without a rebuild.
-- VIP is a perk pack on any seat, not a section: keychain, VIP pass on a lanyard, sticker sheet, signed print, badge (about 67k to make), plus early entry, a nickname in the thank-you roll, a group photo.
-- No refunds. Money goes back only if the show itself is cancelled or moved.
-- The site also has: discount and access codes (one per community, so we see who sold what), an invite code after every order with merch rewards, "sit next to me" links, merch added at checkout, and a seats-sold bar that unlocks hidden songs.
+## 3. Money, SePay & `#finance`
 
-## Where things live
+- **Event Bank Account:** Treasurer's VPBank account (`…2003`, linked in SePay) is used **exclusively** for Kodomare funds (`fund_dedicated_account = true`).
+- **SePay Status:** Live 5-minute `sepay-pull` cron is proven on Supabase. Free plan covers 50 transactions/month — upgrade to paid (180 tx/mo = 120,000đ) before ticket sales open in January.
+- **`#finance` Discord Updates:** Bot renders a clean dark-slate **"Quỹ sự kiện"** (Event Funds) ledger widget with no bank account details displayed (sample previews in [`bot/samples/`](../bot/samples/)); auto-posting stays off until Dex approves the flip.
+- **Cash Timing:** Venue deposit & upfront costs before January come from BTC seed contributions; ticket revenue arrives once sales open in Jan (see [docs/logistics/budget-draft.md](logistics/budget-draft.md)).
 
-**The repo:** `github.com/dexnotavailable/yrsk-tribute`.
+---
 
-| File | What it holds |
-|---|---|
-| `README.md`, `CLAUDE.md` | What the project is; rules for any agent working in it |
-| `docs/board.md` | Who is doing what, what is blocked, what waits on the team |
-| `docs/decisions.md` | Every decision, newest first, with the reason |
-| `docs/spec.md` | What the website, staff tools and bot do |
-| `docs/selling.md` | Prices, the drop calendar, VIP, merch, codes and invites, ticket estimates |
-| `docs/design.md` | How the site looks, and **what the artists need to deliver** |
-| `docs/logistics/` | Budget, audience estimate, venues, what is wrong in the planning sheets |
-| `deploy/sepay.md` | How payment detection works, and the SePay plan prices |
-| `bot/samples/` | What the Discord bot's sales chart looks like |
+## 4. Where Everything Lives
 
-**The planning sheets:** Google Drive folder "2704_YRSK Tribute". The main sheet is "TỔNG"; "DATA" holds sponsors, guest bands and venue checklists. What is stale or missing in them, and the order to fix it, is in `docs/logistics/drive-findings.md`. The Tasklist's deadlines exist only as coloured bars; the owner and deadline columns are empty.
+- **GitHub repo (public):** `https://github.com/dexnotavailable/yrsk-tribute`
+- **Google Drive (`2704_YRSK Tribute`):** Main sheet `TỔNG`, `DATA` (venues/sponsors/guests), `Notes`, `Ref tài liệu`, `Truyền thông`, and Wave 1 Survey Form (all IDs & links in [docs/logistics/reading-the-drive.md](logistics/reading-the-drive.md)).
+- **Key Repo Docs:**
+  - [README.md](../README.md) — Quick start & architecture
+  - [docs/board.md](board.md) — Live lane status & open team checklist
+  - [docs/api.md](api.md) — Live Supabase RPC & Realtime contract
+  - [docs/design.md](design.md) — Visual brief (v3.1) & **artist deliverables list**
+  - [docs/selling.md](selling.md) — Price ladder, VIP, merch, and sales calendar
 
-## Where maanx's work meets the repo
+---
 
-**Treasurer**
-- The budget draft and cash timeline: `docs/logistics/budget-draft.md`. Proposed: give every Budget line a "paid?" and a "due date" column, so the bot can warn before a bill lands.
-- The ticket account is hers. Every transaction on it counts against the SePay plan, personal ones too. The plan is Free (50 a month) and needs upgrading before 9 January; 180 a month is 120,000đ (`deploy/sepay.md`).
-- The bot's sales chart assumes a 50M total cost. Real quotes should replace that number.
+## 5. Waiting on the Team
 
-**Comms**
-- The calendar is in `docs/selling.md`: announce in late December with "remind me" sign-ups; Early Bird on 9 Jan, the night before Color Fiesta #18 (10 Jan, VEC Đông Anh); guest band reveals; song reveals; pair offers on 14 Feb and 14 Mar; VIP at Tết; the price step on 29 March.
-- What moves the number most, biggest first: guest bands with a Hanoi following, group admins pinning posts, turning lone buyers into pairs, a weekly cover clip from the band, being at Color Fiesta and university clubs, a small paid-ad test with a tracked link.
-- Every post or partner gets its own tracked link, so sales per community are measured, not guessed.
-- The site's look is calm, flat and premium (design version 3). Posts should sit in the same family.
+- **Sat 5 Dec 21:00 Meeting:** Lock Plan A / Plan B venue criteria, show name + concept/theme (`maanx` & `Kylain`), Wave 2 survey questions, and comms timeline.
+- **Mon 7 Dec Noon & Venue Visits:** Get Rạp Đại Nam's new post-Sep-2026 quote, plus in-person checks for Hub Cổng Nối & Polygon (deposit %, payment timing, real seating chart, sound/monitors/drums/lighting, load-in/curfew).
+- **Before Ticket Sales (9 or 16 Jan):** Upgrade SePay plan, register `sepay-webhook` (`SEPAY_WEBHOOK_KEY`), create bot's `stats` Supabase login, finalize Early Bird / VIP / merch pricing, confirm guest bands & reveal dates, and replace placeholder site art with the team's own artwork ([docs/design.md](design.md)).
 
-**Art**
-- What the site needs is listed in `docs/design.md` under "What the artists deliver": the show title as drawn lettering (letters must not touch, because they get split into layers), the mascot in about five poses, a 1200×630 link-preview picture, a 1200×400 ticket strip, a 512×512 icon, 800×800 guest band cards.
-- Everything released must be the team's own art. No official Yorushika artwork. Placeholder pictures on the preview are other people's work and get replaced before launch.
-- Merch costs from Vietnamese printers are in `docs/selling.md`. Acrylic keychains have the best margin (about 10k to make, sells near 30k). A printed plastic card for every ticket holder costs about 1.4–3M for 400.
+---
 
-## Waiting on the team
+## 6. Contributing Safely
 
-- Confirm 11 April with Đại Nam, pay the deposit, get the real seating chart row by row.
-- SePay paid plan before 9 January.
-- Buy the domain `kodomare.com`.
-- VIP price and pack contents; how many Early Bird tickets; how many VIP packs.
-- Which songs are named up front and which stay hidden.
-- Guest bands, and the mascot design.
-- The opening screen's loading line: "Đang lên dây đàn…" or "Chờ xíu, mây đang bay tới…".
-- Put the survey results in the Drive folder.
-
-## How to help without stepping on the build
-
-- Read `README.md`, `CLAUDE.md`, `docs/board.md` and the top of `docs/decisions.md` first.
-- Do not edit `web/`, `server/` or `bot/`. AI lanes own those folders.
-- Suggestions for the build go to Dex, or as one line in `docs/inbox.md` with the date and who said it.
-- Never put a password, key or bank number into the repo or a chat.
-- Never invent a number. Prices, capacities and dates come from Dex, the sheets, or a cited source.
-- No scraping of Facebook, TikTok or any other platform.
-- No fake scarcity. A promotion decided by luck generally has to be registered in Vietnam, so check before planning a giveaway draw.
-- The website is a private preview. Nothing is sold until Dex says "go live".
-
-## Contacts
-
-- Buyers' support address: kodomareband@gmail.com.
-- Anything about the build, the repo or these plans: Dex.
+- Read [README.md](../README.md), [docs/board.md](board.md), and the top of [docs/decisions.md](decisions.md) before making changes.
+- **Public repo rule:** Never commit passwords, API keys, preview PINs, real personal contact details, or borrowed placeholder art.
+- No scraping of Facebook, TikTok, or any other platform — attribution comes from our own `/p/<code>` links.
+- Support address for buyers: `kodomareband@gmail.com`. Questions on tech/repo: **Dex** (or `#backend` on Discord).

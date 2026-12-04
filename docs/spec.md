@@ -11,14 +11,14 @@ When something here changes, add a line to [decisions.md](decisions.md) saying w
 | Thing | Current answer |
 |---|---|
 | Event | Yorushika tribute concert, Hanoi |
-| Date | **Sunday 11 April 2027.** Locked by Dex on 2 Dec 2026. Why that day is in [selling.md](selling.md) |
-| Venue | **Rạp Đại Nam**, 89 Phố Huế. Locked by Dex on 2 Dec 2026. About 400 seats on two levels; the real seat chart still has to come from the venue. See [logistics/venues.md](logistics/venues.md) |
-| Seating | Numbered seats |
-| Sales goal | Every seat in the hall: about 400 at Đại Nam |
+| Date | **Sunday 11 April 2027** *(target; unconfirmed until venue deposit)*. Why that day is in [selling.md](selling.md) |
+| Venue | **3-way Plan A / Plan B scout** (Rạp Đại Nam price-hike check Mon 7 Dec vs Hub Cổng Nối vs Polygon; decision after Sat 5 Dec meeting & Wave 2 survey). See [logistics/venues.md](logistics/venues.md) and [logistics/meeting-2026-12-05.md](logistics/meeting-2026-12-05.md) |
+| Seating | Numbered seats (stand-in 400-seat hall until the final venue chart arrives) |
+| Sales goal | Full hall (depends on final Plan A / Plan B venue) |
 | Programme | 12 songs in 3 sets by the host band, plus 2 guest sets, about 3 hours |
 | Times | Doors 18:00, ends 21:00 |
-| Prices | Early Bird 150k, Standard 200k, door 250k (Standard only at the door). VIP and the rest of the plan are in [selling.md](selling.md) |
-| Sales open | Around Tết 2027, to catch lucky money. Proposed dates are in [selling.md](selling.md) |
+| Prices | Early Bird 150k, Standard 200k, door 250k (Standard only at the door). VIP, survey `%`-off coupons, and selling ladder are in [selling.md](selling.md) |
+| Launch & sales | **Next week:** dark teaser + Wave 2 survey live on `kodomare.com`. **28 Dec:** full announce. **9 Jan or 16 Jan 2027:** ticket sales open |
 | Support contact | kodomareband@gmail.com |
 | Who runs it | Dex and Kylain are event coordinators. Dex drives this repo |
 
@@ -162,9 +162,9 @@ SePay watches the project bank account and calls our server each time money arri
 
 - SePay's free plan covers 50 payments a month. We will need a paid plan while tickets are on sale. Dex is handling this.
 - If SePay cannot reach us, it retries for about 33 minutes and then gives up. So a scheduled job also pulls the payment list from SePay every few minutes and catches anything that was missed.
-- **Checked on 1 Dec 2026: it works today.** The server can already pull the payment list from SePay, with no domain. Only the instant call from SePay waits for the domain. Everything found is in [deploy/sepay.md](../deploy/sepay.md).
+- **Checked on 2 Dec 2026: live `sepay-pull` cron works on Supabase.** Only registering the instant webhook (`SEPAY_WEBHOOK_KEY`) waits on Dex. Everything found is in [deploy/sepay.md](../deploy/sepay.md).
 - SePay has a Test Mode that makes fake payments. The whole booking flow can be tested with it without moving money.
-- Ticket money goes into the VPBank account already linked in SePay, the treasurer's. Dex confirmed this on 1 Dec 2026. Every transaction on that account counts against the SePay plan, personal ones included.
+- Event funds and ticket money go into the treasurer's VPBank account (`…2003`) linked in SePay, which is used **exclusively for Kodomare funds** (confirmed 4 Dec 2026; `fund_dedicated_account = true`).
 
 ---
 
@@ -184,9 +184,13 @@ SePay watches the project bank account and calls our server each time money arri
 
 ---
 
-## 6. Staff site
+## 6. Staff site (`/staff`)
 
-Behind staff login, in English. Two roles: **admin** (everything) and **door** (check-in only, for volunteers).
+Behind staff login, in English, styled as a **dark-grey pixel / mission-control console** for staff morale. Four roles in `public.staff`: **admin** (everything), **marketing** (link tracker & survey analytics), **door** (check-in only, for volunteers), and **stats** (the Discord bot).
+
+- **HQ overview (`/staff`).** Live visits, Wave 2 survey completions (signed-up vs anonymous), sign-up conversion %, coupons issued, event fund balance, ticket sales, and payment queue count.
+- **Link Tracker (`/staff/links`, `marketing` + `admin`).** Grab-and-claim board issuing opaque short URLs (`kodomare.com/p/<code>`, stripped from the visitor's URL bar on arrival) so marketing pastes the FB/TikTok post URL inline, downloads flyer QRs, and tracks unique visits → survey starts → completions → sign-up conversion % → paid tickets & revenue.
+- **Survey Pulse (`/staff/survey`, `marketing` + `admin`).** Live Wave 2 answer breakdowns + CSV export.
 
 - **Seat panel.** The same seat map. Click a seat to see who holds it, the order and the payment. Actions: clear the seat and cancel its ticket, block or unblock a seat, move a ticket to another seat.
 - **Grant a ticket.** Pick an account, a seat and a reason (guest, sponsor, door sale, comp). Free, or marked as paid in cash.
@@ -208,7 +212,7 @@ Decided 1 Dec 2026: the database and login live on **Supabase**, a hosted servic
 **Why.** Ticket sales and show-night check-in must not depend on one home computer staying on. There must be exactly one list of seats, because two copies is how a seat gets sold twice.
 
 - **Database:** Postgres on Supabase, in the Singapore region. It is the single source of truth for seats, orders, payments and tickets.
-- **Login:** Supabase's own. Email and password with no confirmation step, plus Google and Facebook. These work before the domain exists, because the sign-in address is Supabase's.
+- **Login:** Supabase's own — **Google, Discord, Facebook, and Email + password** (with `Confirm email` OFF and min length 8) are all enabled on Supabase (4 Dec 2026).
 - **The rules live in the database.** Booking seats, holding them, paying and checking in are database functions that run all-or-nothing. A seat cannot be in two live orders because the database refuses it.
 - **Who can see what is enforced in the database too.** A buyer reads only their own orders and tickets. Staff rights are checked there, not in the browser.
 - **Small hosted functions** do what needs a secret: receiving SePay's payment messages, the catch-up pull of the payment list, staff actions.
@@ -217,9 +221,7 @@ Decided 1 Dec 2026: the database and login live on **Supabase**, a hosted servic
 - **The site's files** are served from Cloudflare.
 - **Dex's PC** runs the Discord bot and pulls a full copy of the database every night to the A: drive. Nothing a customer touches depends on it.
 - **Plan.** Free to start: 500 MB and 50,000 users a month. Free projects have no backups of their own and pause after a week with no activity. From the January ticket drop until the show, the $25 a month plan is worth paying: it never pauses, keeps daily backups, and allows 500 live connections. That spend is Dex's to approve when the time comes.
-- **The domain will be `kodomare.com`,** the band's own address, which Dex buys. The tribute sits at a sub-address, `yrsk.kodomare.com` **(name assumed)**, so the main address stays free for the band and for later shows. Keep every address one level below the domain: Cloudflare's free certificate covers `something.kodomare.com` but not `api.something.kodomare.com`.
-- The domain slots in through one config file. No address is written into the code.
-- Until the domain exists, the site previews on a Cloudflare address with the test-pay button.
+- **Domain (`kodomare.com`, acquired 4 Dec 2026 on Cloudflare):** **`kodomare.com`** serves the live site (starting with the dark teaser + Wave 2 survey + `/p/<code>` links + `/staff`) and **`dev.kodomare.com`** serves the PIN-gated full preview, both on **Cloudflare Workers Static Assets**. Keep subdomains one level deep under `kodomare.com` so Cloudflare's universal SSL covers every host.
 - Names and phone numbers are personal data under Vietnamese rules (Decree 13/2023). The site needs a short plain privacy note, and we delete the data a set time after the show.
 
 ### Tools (default; the lanes confirm)

@@ -44,27 +44,27 @@ Never edit a migration that has been applied to the project. Add a new file in `
 
 ## Who is staff
 
-Everyone who signs up is a buyer. Staff are listed in the `staff` table, with the role `door` (check-in only), `admin` (everything) or `stats` (the bot: reads `stats()` and nothing else). To make someone staff after they have signed up, run in the project's SQL editor:
+Everyone who signs up is a buyer. Staff are listed in the `public.staff` table with one of four roles: `marketing` (link tracker & Wave 2 survey analytics), `door` (check-in only), `admin` (everything), or `stats` (the Discord bot: reads `stats()` and `fund_status()` only). To grant a role after someone signs up, run in the Supabase SQL Editor:
 
 ```sql
 insert into public.staff (user_id, role)
-select id, 'door' from auth.users where email = 'someone@example.com';
+select id, 'marketing' from auth.users where email = 'someone@example.com';
 ```
-
-A staff screen for this comes with job 11.
 
 ## The bot's account
 
-The Discord bot reads `stats()` by logging in as its own account with the role `stats`. To set it up (a step for Dex, not done yet): sign up an account for the bot, store its password as `wincred://yrsk-tribute-bot-login` (see `deploy/secrets/README.md`), then add its `staff` row with the role `stats`.
+The Discord bot reads `stats()` and `fund_status()` by logging in as its own `stats`-role account. To finish wiring it: create a dedicated account (e.g. `bot@kodomare.com`), store its password as `wincred://yrsk-tribute-bot-login` (see `deploy/secrets/README.md`), and insert its `staff` row with role `stats`.
 
-## Settings the project needs (Dex)
+## Supabase project settings checklist
 
-| Where in the Supabase dashboard | What | Why |
+| Where in Supabase Dashboard | Setting | Status (4 Dec 2026) |
 |---|---|---|
-| Authentication → Providers → Email | "Confirm email" off | The spec says no confirmation step |
-| Edge Functions → Secrets | `SEPAY_API_TOKEN` = the SePay token (same value as `wincred://yrsk-tribute-sepay-api`) | `sepay-pull` answers `503 not_configured` until it is there |
-| Edge Functions → Secrets | `SEPAY_WEBHOOK_KEY` | Only once the webhook is registered in SePay (`deploy/sepay.md`) |
-| Authentication → Providers | Google, Facebook | Once Dex has made those apps |
+| Authentication → Providers → Email | `Confirm email` OFF, minimum password length `8` | **Done** |
+| Authentication → Providers | Google, Discord (`Kodomare` app), Facebook OAuth | **Done** *(Meta Live switch awaits `/privacy` deploy)* |
+| Authentication → URL Configuration | Site URL `https://kodomare.com` + `www`, `dev`, `localhost` redirects | **Done** |
+| Database Migrations | All 9 migrations (`20261201*` + `20261204*` fund ledger, teaser survey/coupons, link tracker) | **Applied live** |
+| Edge Functions → Secrets | `SEPAY_API_TOKEN` | **Done** |
+| Edge Functions → Secrets | `SEPAY_WEBHOOK_KEY` | Pending SePay webhook registration ([deploy/sepay.md](../deploy/sepay.md)) |
 
 The hosted functions get the project address and service key from Supabase itself. Nobody stores or handles the service key or database password.
 

@@ -1,23 +1,26 @@
 # Settings
 
-Every setting the server and the bot read, with what it is for. Names and references only — real secrets are never written here. See [secrets/README.md](secrets/README.md).
+Every non-secret setting and public identifier shared across the site, backend, and bot. Real secrets are never written here — see [secrets/README.md](secrets/README.md).
 
-The backend is the Supabase project below. Its own settings (preview mode, the pretend clock, hold minutes, seats per order, the order code prefix, the ticket account's bank details) live in the database's one-row `public.settings` table; see [`server/README.md`](../server/README.md#changing-the-database). This page keeps the short list across the whole project, the site's and the bot's settings included.
+Backend runtime settings (preview mode, pretend clock, hold minutes, seats per order, order prefix, fund label, venue layout) live in Postgres `public.settings`; see [`server/README.md`](../server/README.md#changing-the-database).
 
-| Setting | Value today | What it is |
+| Setting | Value (4 Dec 2026) | What it is |
 |---|---|---|
-| `SUPABASE_PROJECT_REF` | `mcrpmomjdmwayjolelni` | The Supabase project `yrsk-tribute` (Singapore, free plan, organisation "dexCode") |
-| `SUPABASE_URL` | `https://mcrpmomjdmwayjolelni.supabase.co` | The backend's address. The site and the bot connect here |
-| `SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_dIKZxOxr4mEv9rDk4Pwy-Q_glLXDclR` | The public key. Safe to ship in the site; row-level security decides what it can see |
-| `SUPABASE_FUNCTIONS_URL` | `https://mcrpmomjdmwayjolelni.supabase.co/functions/v1` | The hosted functions (`sepay-pull`, `sepay-webhook`) |
-| `SITE_URL` | `http://localhost:5173` | Where the public site lives. Change when the domain arrives |
-| `PREVIEW_MODE` | `true` | In `public.settings`. On: test payments work, everything made is tagged preview |
-| `DISCORD_APP_ID` | `1577141918461198467` | The bot's public ID |
-| `DISCORD_TOKEN_REF` | `wincred://yrsk-tribute-discord-bot` | Where the bot token is stored |
-| `DISCORD_GUILD_ID` | not set | The team's Discord server |
-| `BOT_LOGIN_REF` | not set | The bot's own Supabase login (role `stats`), when Dex makes it: `wincred://yrsk-tribute-bot-login` |
-| `SEPAY_API_TOKEN_REF` | `wincred://yrsk-tribute-sepay-api` | The SePay token. The same value goes into the project's Edge Function secrets as `SEPAY_API_TOKEN` (a step for Dex). See [sepay.md](sepay.md) |
-| `SEPAY_WEBHOOK_KEY` | not set | Proves a payment message really came from SePay. Goes straight into the project's Edge Function secrets when the webhook is registered |
-| Google and Facebook login | not set | Set up in the Supabase dashboard (Authentication → Providers) once Dex has made the apps |
-| `PLANNING_SHEET_ID` | `1a35Z-VG3rnAGD88vvj0kNYFTrx3KbqLeoLCLgkOjvAk` | The main planning sheet, titled "TỔNG" |
-| `DATA_SHEET_ID` | `1taOT_mxxn203_iNs-v5OEw_gYZ4zUIhakVAt4V6BU34` | The "DATA" sheet (sponsors, guests, venues) |
+| `SITE_URL` | `https://kodomare.com` | Live public site on Cloudflare Workers Static Assets (Phase 1 teaser, Wave 2 survey, `/p/<code>`, `/staff`) |
+| `PREVIEW_URL` | `https://dev.kodomare.com` | Full-site preview on Cloudflare Workers Static Assets (PIN stored in Cloudflare env only, never in git) |
+| `SUPABASE_PROJECT_REF` | `mcrpmomjdmwayjolelni` | Supabase project `yrsk-tribute` (Singapore, free plan, org `dexCode`) |
+| `SUPABASE_URL` | `https://mcrpmomjdmwayjolelni.supabase.co` | Backend API & Auth URL |
+| `SUPABASE_PUBLISHABLE_KEY` | `sb_publishable_dIKZxOxr4mEv9rDk4Pwy-Q_glLXDclR` | Public client key (safe in frontend; row-level security enforces access) |
+| `SUPABASE_FUNCTIONS_URL` | `https://mcrpmomjdmwayjolelni.supabase.co/functions/v1` | Hosted Edge Functions (`sepay-pull`, `sepay-webhook`) |
+| `PREVIEW_MODE` | `true` | In `public.settings`. Keeps test payments enabled and tags preview data until go-live |
+| OAuth providers | **Google, Discord, Facebook, Email** enabled | Live on Supabase (`Confirm email` OFF, min password length 8; Meta app pending Live toggle once `/privacy` is deployed) |
+| `DISCORD_OAUTH_APP_ID` | `1578352161383780362` | Dedicated `Kodomare` Discord OAuth app for website sign-in |
+| `DISCORD_APP_ID` | `1577141918461198467` | Team Discord bot (`máy chạy thận`) public application ID |
+| `DISCORD_GUILD_ID` | `1576604008196342004` | `TRIBUTE YRSK` Discord server ID |
+| Discord channels | `#backend` `1578351775168335882`, `#finance` `1577195668127227904`, `#general` `1576959648534106182`, `#thông-báo` `1576939624599658617` | `#backend` receives lowkey plain-text milestone notes; automated KPI/sale/fund posting stays OFF |
+| `DISCORD_TOKEN_REF` | `wincred://yrsk-tribute-discord-bot` | Bot token reference in Windows Credential Manager |
+| `BOT_LOGIN_REF` | `wincred://yrsk-tribute-bot-login` *(pending account creation)* | Bot's `stats`-role Supabase login reference |
+| `SEPAY_API_TOKEN_REF` | `wincred://yrsk-tribute-sepay-api` | SePay read token (`SEPAY_API_TOKEN` already set in Supabase Edge Function secrets) |
+| `SEPAY_WEBHOOK_KEY` | not set | HMAC secret for `sepay-webhook` once registered in SePay ([sepay.md](sepay.md)) |
+| `PLANNING_SHEET_ID` | `1a35Z-VG3rnAGD88vvj0kNYFTrx3KbqLeoLCLgkOjvAk` | Main Google Drive planning sheet (`TỔNG`) |
+| `DATA_SHEET_ID` | `1taOT_mxxn203_iNs-v5OEw_gYZ4zUIhakVAt4V6BU34` | `DATA` sheet (venues, sponsors, guest bands) |
