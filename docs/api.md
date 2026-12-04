@@ -318,6 +318,7 @@ Live SePay fund ("sao kê") ledger snapshot for the team's `#finance` Discord wi
 
 ```json
 {
+  "preview": true,
   "accountLabel": "Quỹ BTC · VPBank …2003",
   "currency": "VND",
   "balanceVnd": 4000000,

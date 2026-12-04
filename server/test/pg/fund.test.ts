@@ -88,6 +88,7 @@ describe('fund ledger and privacy filtering', () => {
   test('starts empty with the exact Bot #finance widget shape', async () => {
     const s = await db.call(bot, 'fund_status');
     assert.deepEqual(s, {
+      preview: true,
       accountLabel: 'Quỹ BTC · VPBank …2003',
       currency: 'VND',
       balanceVnd: 0,

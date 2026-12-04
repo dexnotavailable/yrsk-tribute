@@ -263,6 +263,7 @@ begin
   ) x;
 
   return jsonb_build_object(
+    'preview', v_st.preview_mode,
     'accountLabel', v_st.fund_account_label,
     'currency', 'VND',
     'balanceVnd', v_in - v_out,
