@@ -66,6 +66,8 @@ export interface ApiClient {
   getEnabledAuthProviders(): Promise<AuthProviders>;
   /** OAuth sign-in via Supabase (`google`, `discord`, `facebook`). In stand-in, signs in immediately. */
   signInWithOAuth(provider: OAuthProvider, redirectPath?: string): Promise<User | void>;
+  /** Google Identity Services sign-in via Supabase `signInWithIdToken({ provider: 'google', token, nonce })`. */
+  signInWithGoogleIdToken(idToken: string, rawNonce: string): Promise<User>;
   /** "Logging in", Register. Logged in at once, or `confirm_email` while Supabase wants the email confirmed. */
   register(input: RegisterInput): Promise<User>;
   /** "Logging in", Log in. */

@@ -3,6 +3,7 @@
   flex-direction: column;
   gap: 10px;
   width: 100%;
+  max-width: 400px;
 }
 
 .oauth__btn {
@@ -11,8 +12,8 @@
   justify-content: center;
   gap: 12px;
   width: 100%;
-  min-height: 48px;
-  padding: 12px 18px;
+  min-height: 44px;
+  padding: 10px 18px;
   font-family: var(--font-plain);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -82,4 +83,37 @@
 .oauth__empty {
   font-size: var(--text-xs);
   opacity: 0.65;
+}
+
+/* Google Identity Services (GIS) official button slot, aligned cleanly with Discord & Facebook */
+.oauth__gis-wrap {
+  width: 100%;
+  position: relative;
+}
+
+.oauth__gis-wrap[data-busy='true'] {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.oauth__gis-slot {
+  display: flex;
+  width: 100%;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.oauth__gis-wrap[data-ready='true'] .oauth__gis-slot {
+  position: static;
+  opacity: 1;
+  pointer-events: auto;
 }

@@ -1269,6 +1269,27 @@ export const standIn: ApiClient = {
       return publicUser(user);
     }),
 
+  signInWithGoogleIdToken: (idToken, rawNonce) =>
+    run('signInWithGoogleIdToken', (): User => {
+      if (!idToken.trim() || !rawNonce.trim()) throw badRequest('Google ID token and nonce are required', 'token');
+      const email = 'google.fan@kodomare.preview';
+      let user = state.users.find((u) => u.email === email);
+      if (!user) {
+        user = {
+          id: newUserId(),
+          email,
+          role: 'buyer',
+          name: 'Yorushika Fan (Google)',
+          phone: null,
+          createdAt: nowIso(),
+          passwordHash: 'oauth',
+        };
+        state.users.push(user);
+      }
+      logInAs(user);
+      return publicUser(user);
+    }),
+
   register: (input) =>
     run('register', () => {
       const email = cleanEmail(input?.email);

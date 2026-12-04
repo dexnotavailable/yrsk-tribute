@@ -1,5 +1,6 @@
 {
   "backend": "standin",
   "supabaseUrl": "https://mcrpmomjdmwayjolelni.supabase.co",
-  "supabasePublishableKey": "sb_publishable_dIKZxOxr4mEv9rDk4Pwy-Q_glLXDclR"
+  "supabasePublishableKey": "sb_publishable_dIKZxOxr4mEv9rDk4Pwy-Q_glLXDclR",
+  "googleClientId": "705131642882-dglplnpp0t31rq87d3gv4ii5u5b1r82c.apps.googleusercontent.com"
 }

@@ -1345,6 +1345,16 @@
   box-shadow: 0 1px 0 var(--px-drop);
 }
 
+.px-root .px-oauth-wrap .oauth {
+  max-width: 100%;
+}
+
+.px-root .px-oauth-wrap .oauth__gis-slot {
+  min-height: 40px;
+  background: transparent;
+  border: 0;
+}
+
 /* ---------------------------------------------------------------------------
    Grid Layouts (HQ, Survey, Payments)
    --------------------------------------------------------------------------- */

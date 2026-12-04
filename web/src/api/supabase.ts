@@ -270,6 +270,17 @@ export function createSupabaseClient(url: string, publishableKey: string): ApiCl
       if (error) throw fromAuth(error, 'oauth');
     },
 
+    async signInWithGoogleIdToken(idToken, rawNonce) {
+      const sb = await client();
+      const { data, error } = await sb.auth.signInWithIdToken({
+        provider: 'google',
+        token: idToken,
+        nonce: rawNonce,
+      });
+      if (error) throw fromAuth(error, 'oauth');
+      return signedIn('login', data.session !== null);
+    },
+
     async register(input) {
       const sb = await client();
       const { data, error } = await sb.auth.signUp({ email: input.email.trim(), password: input.password });

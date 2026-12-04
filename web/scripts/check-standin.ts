@@ -325,12 +325,16 @@ await check('a failure asked for on purpose arrives once, then calls work again'
   assert.ok(Array.isArray(taken.details.seats));
 });
 
-await check('OAuth providers & signInWithOAuth work in stand-in', async () => {
+await check('OAuth providers, signInWithOAuth, and signInWithGoogleIdToken work in stand-in', async () => {
   const providers = await api.getEnabledAuthProviders();
   assert.deepEqual(providers, { google: true, discord: true, facebook: true, email: true });
   const oauthUser = await api.signInWithOAuth('google');
   assert.ok(oauthUser && oauthUser.email === 'google.fan@kodomare.preview');
   assert.equal(oauthUser.role, 'buyer');
+  await api.logout();
+  const gisUser = await api.signInWithGoogleIdToken('fake.jwt.credential', '0123456789abcdef0123456789abcdef');
+  assert.equal(gisUser.email, 'google.fan@kodomare.preview');
+  assert.equal(api.isLoggedIn(), true);
 });
 
 await check('opaque link attribution records visit, survey_start, and signup events', async () => {

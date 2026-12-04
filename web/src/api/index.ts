@@ -44,6 +44,11 @@ function chooseBackend(): Backend {
 const url = typeof config.supabaseUrl === 'string' ? config.supabaseUrl.trim() : '';
 const key = typeof config.supabasePublishableKey === 'string' ? config.supabasePublishableKey.trim() : '';
 
+/** Public Google OAuth Web Client ID for Google Identity Services (`signInWithIdToken`). */
+export const googleClientId: string =
+  ((import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) ?? '').trim() ||
+  (typeof config.googleClientId === 'string' ? config.googleClientId.trim() : '');
+
 /** Supabase is used only when chosen and configured; otherwise the stand-in answers. */
 const backend: Backend = chooseBackend() === 'supabase' && url !== '' && key !== '' ? 'supabase' : 'standin';
 
