@@ -4,11 +4,15 @@ import { freshDb, refused, BUYER, DbError, type TestDb, type TestUser } from './
 
 // Who may call each database function. Every function in the public schema must be listed: a new
 // one fails this test until someone decides who may call it.
-const ACCESS: Record<string, 'everyone' | 'user' | 'door' | 'admin' | 'stats' | 'service'> = {
+const ACCESS: Record<string, 'everyone' | 'user' | 'door' | 'marketing' | 'admin' | 'stats' | 'service'> = {
   list_tiers: 'everyone', hall: 'everyone', progress: 'everyone', server_time: 'everyone',
+  record_link_event: 'everyone', submit_survey: 'everyone',
   me: 'user', update_me: 'user', place_order: 'user', get_order: 'user', cancel_order: 'user', test_pay: 'user',
   my_orders: 'user', my_tickets: 'user', rename_ticket: 'user', request_payment_check: 'user',
+  claim_survey_coupon: 'user', my_coupons: 'user',
   check_in: 'door', search_tickets: 'door',
+  staff_list_links: 'marketing', staff_create_link: 'marketing', staff_claim_link: 'marketing',
+  staff_update_link: 'marketing', staff_survey_summary: 'marketing',
   staff_orders: 'admin', staff_payments: 'admin', resolve_payment: 'admin', fake_payment: 'admin',
   staff_bank_transactions: 'admin', classify_bank_tx: 'admin',
   stats: 'stats', fund_status: 'stats',
@@ -17,9 +21,14 @@ const ACCESS: Record<string, 'everyone' | 'user' | 'door' | 'admin' | 'stats' | 
 
 // Sample arguments, so each call reaches its own checks.
 const ARGS: Record<string, Record<string, unknown>> = {
+  record_link_event: { p_code: 'missing', p_visitor_id: 'visitor-12345678', p_event_type: 'visit' },
+  submit_survey: { p_answers: { q1: 'yes' }, p_visitor_id: 'visitor-12345678' },
+  claim_survey_coupon: { p_response_id: 1, p_visitor_id: 'visitor-12345678' },
   place_order: { p_buyer: BUYER, p_items: [{ seatId: 'S1', tierId: 'vip' }] }, get_order: { p_code: 'YT000000' },
   cancel_order: { p_code: 'YT000000' }, test_pay: { p_code: 'YT000000' }, rename_ticket: { p_ticket_id: 1, p_holder_name: 'x' },
-  check_in: { p_code: 'NOTACODE' }, search_tickets: { p_q: 'xx' }, resolve_payment: { p_payment_id: 1, p_action: 'dismiss', p_note: 'x' },
+  check_in: { p_code: 'NOTACODE' }, search_tickets: { p_q: 'xx' },
+  staff_claim_link: { p_code: 'missing' }, staff_update_link: { p_code: 'missing' },
+  resolve_payment: { p_payment_id: 1, p_action: 'dismiss', p_note: 'x' },
   fake_payment: { p_amount_vnd: 1000 }, classify_bank_tx: { p_tx_id: 1, p_category: 'fund' },
   record_payment: { p_sepay_id: 'x', p_source: 'poll', p_amount_vnd: 1, p_content: '' },
   record_bank_tx: { p_sepay_id: 'x', p_source: 'poll', p_direction: 'in', p_amount_vnd: 1 },
@@ -28,13 +37,14 @@ const ARGS: Record<string, Record<string, unknown>> = {
 
 describe('who may do what', () => {
   let db: TestDb;
-  let buyer: TestUser, other: TestUser, door: TestUser, admin: TestUser, bot: TestUser;
+  let buyer: TestUser, other: TestUser, door: TestUser, marketing: TestUser, admin: TestUser, bot: TestUser;
   before(async () => {
     db = await freshDb();
     await db.setClock('2027-02-08T14:00:00.000Z');
     buyer = await db.user('buyer@example.test');
     other = await db.user('other@example.test');
     door = await db.user('door@example.test', 'door');
+    marketing = await db.user('marketing@example.test', 'marketing');
     admin = await db.user('admin@example.test', 'admin');
     bot = await db.user('bot@example.test', 'stats');
     const o = (await db.call(buyer, 'place_order', { p_buyer: BUYER, p_items: [{ seatId: 'A1', tierId: 'vip' }] })).order;
@@ -62,27 +72,29 @@ describe('who may do what', () => {
 
   test('every staff-only call refuses a buyer', async () => {
     for (const [fn, a] of Object.entries(ACCESS)) {
-      if (!['door', 'admin', 'stats'].includes(a)) continue;
+      if (!['door', 'marketing', 'admin', 'stats'].includes(a)) continue;
       const e = await refused(db.call(buyer, fn, ARGS[fn]), 'not_allowed');
       assert.equal(e.status, 403, fn);
     }
   });
 
-  test('door staff can scan and search but nothing admin-only; the bot reads stats and nothing else', async () => {
+  test('role boundaries: door, marketing, bot and admin stay in their lanes', async () => {
     for (const [fn, a] of Object.entries(ACCESS)) {
-      if (a === 'admin') await refused(db.call(door, fn, ARGS[fn]), 'not_allowed');
-      if (a === 'admin' || a === 'door') await refused(db.call(bot, fn, ARGS[fn]), 'not_allowed');
+      if (a === 'admin' || a === 'marketing' || a === 'stats') await refused(db.call(door, fn, ARGS[fn]), 'not_allowed');
+      if (a === 'admin' || a === 'door' || a === 'stats') await refused(db.call(marketing, fn, ARGS[fn]), 'not_allowed');
+      if (a === 'admin' || a === 'door' || a === 'marketing') await refused(db.call(bot, fn, ARGS[fn]), 'not_allowed');
     }
-    await refused(db.call(door, 'stats'), 'not_allowed');
-    await refused(db.call(door, 'fund_status'), 'not_allowed');
     assert.equal((await db.call(bot, 'stats')).ticketsSold, 1);
     assert.equal((await db.call(bot, 'fund_status')).currency, 'VND');
     assert.equal((await db.call(door, 'search_tickets', { p_q: 'Test' })).tickets.length, 1);
+    assert.deepEqual((await db.call(marketing, 'staff_list_links')).links, []);
+    assert.equal((await db.call(marketing, 'staff_survey_summary')).totalResponses, 0);
+    assert.deepEqual((await db.call(admin, 'staff_list_links')).links, []);
   });
 
   test('nobody logged in: only the public calls', async () => {
     for (const [fn, a] of Object.entries(ACCESS)) {
-      if (a === 'everyone') { await db.call(null, fn); continue; }
+      if (a === 'everyone') { await db.call(null, fn, ARGS[fn]); continue; }
       await refused(db.call(null, fn, ARGS[fn]), '42501');
     }
     for (const fn of ['record_payment', 'record_bank_tx', 'release_expired_holds', 'sepay_pull_begin', 'sepay_pull_done']) await refused(db.call(buyer, fn, ARGS[fn]), '42501');
@@ -94,8 +106,11 @@ describe('who may do what', () => {
     const tickets = await db.asRole(buyer, 'select seat_id from public.tickets');
     assert.deepEqual(tickets.map((t) => t.seat_id), ['A1']);
     assert.deepEqual((await db.asRole(other, 'select seat_id from public.tickets')).map((t) => t.seat_id), ['A2']);
-    await refused(db.asRole(buyer, 'select * from public.payments'), '42501'); // not even an empty list
-    await refused(db.asRole(buyer, 'select * from public.bank_transactions'), '42501');
+    for (const t of ['payments', 'bank_transactions', 'tracking_links', 'tracking_events', 'survey_responses', 'coupons']) {
+      await refused(db.asRole(buyer, `select * from public.${t}`), '42501');
+      await refused(db.asRole(marketing, `select * from public.${t}`), '42501');
+      await refused(db.asRole(admin, `select * from public.${t}`), '42501');
+    }
     await refused(db.asRole(bot, 'select * from public.bank_transactions'), '42501');
     assert.equal((await db.asRole(buyer, 'select * from public.profiles')).length, 1);
     assert.equal((await db.asRole(admin, 'select * from public.orders')).length, 0, 'staff read through functions, not tables');
@@ -105,7 +120,7 @@ describe('who may do what', () => {
     const seats = await db.asRole(null, `select id, state from public.seats where id in ('A1', 'A2', 'A3') order by id`);
     assert.deepEqual(seats.map((s) => s.state), ['sold', 'held', 'free']);
     await refused(db.asRole(null, 'select blocked_reason from public.seats'), '42501');
-    for (const t of ['orders', 'tickets', 'payments', 'bank_transactions', 'profiles', 'staff', 'scans', 'staff_log', 'settings']) {
+    for (const t of ['orders', 'tickets', 'payments', 'bank_transactions', 'tracking_links', 'tracking_events', 'survey_responses', 'coupons', 'profiles', 'staff', 'scans', 'staff_log', 'settings']) {
       await refused(db.asRole(null, `select * from public.${t}`), '42501');
     }
     assert.equal((await db.asRole(null, 'select * from public.tiers')).length, 3);
@@ -121,9 +136,13 @@ describe('who may do what', () => {
       `update public.settings set preview_mode = true`,
       `insert into public.payments (sepay_id, source, amount_vnd, received_at, status) values ('x', 'test', 1, now(), 'matched')`,
       `insert into public.bank_transactions (sepay_id, source, direction, amount_vnd, received_at, category) values ('x', 'test', 'in', 1, now(), 'fund')`,
+      `insert into public.tracking_links (code) values ('abc123')`,
+      `insert into public.tracking_events (link_code, visitor_id, event_type) values ('abc123', 'visitor-12345678', 'visit')`,
+      `insert into public.survey_responses (visitor_id, answers) values ('visitor-12345678', '{"a":1}')`,
+      `insert into public.coupons (code, user_id) values ('W2-ABCDEF', '${buyer.id}')`,
     ];
     for (const sql of writes) {
-      for (const who of [null, buyer, admin]) {
+      for (const who of [null, buyer, marketing, admin]) {
         try {
           await db.asRole(who, sql);
           assert.fail(`allowed: ${sql.slice(0, 50)}`);

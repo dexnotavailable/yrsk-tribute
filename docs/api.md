@@ -42,7 +42,7 @@ A refused call comes back as `{ data: null, error }` from supabase-js, with the 
 | `error.message` | A stable code from the table below, for example `seat_taken`. The site shows its own words for each code |
 | `error.details` | Plain English, for developers and logs |
 | `error.hint` | JSON object text on **every** contract `PTxxx` refusal (from `private.fail`, at minimum `"{}"`), for example `{"seats":["A12"]}`. Guard `JSON.parse`: raw Postgres errors (`42501`, unexpected 500s) carry `null` or non-JSON text |
-| `error.code` | `PT` and the HTTP status, for example `PT409`. `42501` means this role may not call it at all: map `42501` to `login_needed` (401) when logged out (because `anon` only has `EXECUTE` on the four public calls) and to `not_allowed` (403) when logged in (`service_role`-only calls or disallowed table/column reads). A logged-in buyer calling a staff RPC passes the grant check and receives `PT403` `not_allowed` |
+| `error.code` | `PT` and the HTTP status, for example `PT409`. `42501` means this role may not call it at all: map `42501` to `login_needed` (401) when logged out (because `anon` only has `EXECUTE` on the public calls) and to `not_allowed` (403) when logged in (`service_role`-only calls or disallowed table/column reads). A logged-in buyer calling a staff RPC passes the grant check and receives `PT403` `not_allowed` |
 
 | Status | Code | When |
 |---|---|---|
@@ -58,6 +58,8 @@ A refused call comes back as `{ data: null, error }` from supabase-js, with the 
 | 409 | `order_not_held` | Cancelling or test-paying an order that is not waiting for payment |
 | 409 | `checked_in` | Renaming a ticket that has already been scanned |
 | 409 | `not_queued` | Resolving a payment that is not in the queue any more |
+| 409 | `code_taken` | Custom tracking link code is already in use. `code` names it |
+| 409 | `already_claimed` | Tracking link is already claimed by another staff member. `claimedBy` names them |
 
 ## Logging in
 
@@ -79,7 +81,7 @@ Supabase keeps the session in the browser and sends it with every call. Failed-l
 { "user": { "id": "uuid", "email": "a@b.vn", "role": "buyer", "name": "Dex", "phone": "0912345678", "createdAt": "..." } }
 ```
 
-`role` is `buyer`, `door`, `admin` or `stats` (the bot). `name` and `phone` are `null` until the first booking fills them in, so the details step can be skipped next time.
+`role` is `buyer`, `door`, `marketing`, `admin` or `stats` (the bot). `name` and `phone` are `null` until the first booking fills them in, so the details step can be skipped next time.
 
 ### `update_me(p_name, p_phone)` — built — logged in
 
@@ -348,7 +350,7 @@ Live SePay fund ("sao kê") ledger snapshot for the team's `#finance` Discord wi
 }
 ```
 
-- `accountLabel` and `targetVnd` come from `public.settings` (`fund_account_label`, `fund_target_vnd`).
+- `accountLabel` and `targetVnd` come from `public.settings` (`fund_account_label`, `fund_target_vnd`). Default for new settings rows is the neutral label `"Quỹ sự kiện"` so `#finance` can avoid exposing bank account details.
 - `balanceVnd` is the project fund balance (`totalInVnd - totalOutVnd`) across included project movements only — **never** SePay's raw `accumulated` bank balance, so a shared personal account's private balance never leaks into `#finance`. Raw `accumulated_vnd` is kept in `public.bank_transactions` for admin reconciliation only.
 - `txCount`, `totalInVnd`, `totalOutVnd`, `latestTx`, and `recent` include only `category in ('fund', 'ticket', 'expense', 'other')` (`latestTx` is `null` and `recent` is `[]` when empty). `id` is SePay's transaction ID (`sepay_id`).
 - `lastSyncedAt` is the latest successful SePay pull (`sepay_last_ok_at`) or newest included transaction's `received_at` (`null` before first sync). Failed pulls and `personal_ignored` transfers never advance `lastSyncedAt`.
@@ -359,6 +361,106 @@ Live SePay fund ("sao kê") ledger snapshot for the team's `#finance` Discord wi
     3. Every other ambiguous/personal movement defaults to `personal_ignored` (excluded from `fund_status()`) so personal inflows/outflows stay private unless an admin promotes them.
   - **Dedicated project account mode (`settings.fund_dedicated_account = true`):** Matched ticket payments auto-tag `ticket`; all other `in` movements auto-tag `fund` and `out` movements auto-tag `expense`.
   - **Admin review RPCs (drafted locally, `admin` only):** `staff_bank_transactions(p_category, p_only_unreviewed)` inspects raw movements (including `personal_ignored` and `accumulatedVnd`), and `classify_bank_tx(p_tx_id, p_category, p_note, p_display_note)` promotes, hides, or tidies a movement's display note with a `staff_log` audit entry; duplicate SePay polls/webhooks never overwrite a manual classification.
+
+## Teaser, Survey Wave 2 & Tracking Links
+
+Migration (`20261204120000_teaser_survey_links.sql`) and local PG17 tests are written; **drafted locally (not yet deployed to hosted Supabase)**. All four new tables (`tracking_links`, `tracking_events`, `survey_responses`, `coupons`) have RLS enabled with zero direct client table access; every read and write goes through the RPCs below. Staff role `marketing` (alongside `admin`) can manage links and view survey summaries, and cannot access door check-in, stats/fund, or admin order/payment calls.
+
+### `record_link_event(p_code, p_visitor_id, p_event_type)` — drafted — everyone (`anon`, `authenticated`)
+
+Records a unique visitor event for `/p/<code>`.
+
+- `p_visitor_id`: opaque client-generated ID, 8 to 128 characters.
+- `p_event_type`: `visit`, `survey_start`, `survey_complete`, or `signup`.
+- Deduplicated on `(link_code, visitor_id, event_type)` so page refreshes never inflate unique human counts.
+- Unknown `p_code` returns `{ "recorded": false }` quietly (no error or link enumeration).
+- Known `p_code` returns `{ "recorded": true, "targetPath": "/" }`. If logged in, also records `profiles.first_source` (once) and `profiles.last_source` (latest).
+
+### `submit_survey(p_answers, p_visitor_id, p_link_code, p_survey_version)` — drafted — everyone (`anon`, `authenticated`)
+
+Submits Survey Wave 2 (`p_survey_version` defaults to `'wave2'`). `p_answers` must be a non-empty JSON object; `p_link_code` is optional (unknown link codes are ignored quietly so submission never fails).
+
+- **Logged in:** upserts the account's response for `(survey_version, user_id)`, records `survey_complete` + `signup` link events when `p_link_code` is valid, and issues (or returns) the account's single coupon (`W2-` + 6 uppercase safe chars). Answers `{ "responseId": 12, "coupon": Coupon }`.
+- **Anonymous (`anon`):** inserts response with `user_id = null`, records `survey_complete` when `p_link_code` is valid, and answers `{ "responseId": 12, "coupon": null }`.
+
+```json
+Coupon = {
+  "code": "W2-K7M9X2",
+  "source": "wave2_survey",
+  "discountVnd": null,
+  "status": "active",
+  "createdAt": "2026-12-04T10:00:00+00:00"
+}
+```
+
+### `claim_survey_coupon(p_response_id, p_visitor_id)` — drafted — logged in
+
+Post-signup coupon rescue: attaches an anonymous survey response matching `(id, visitor_id, user_id is null)` to the caller's account, upgrades matching `tracking_events` + records `signup` + updates `profiles` attribution, and issues the account's single coupon (`unique (user_id, source)`). If the account already submitted/claimed a response for that `survey_version`, returns their existing coupon cleanly. Answers `{ "coupon": Coupon }`. Errors: `not_found` (404), `not_allowed` (403 if owned by another account).
+
+### `my_coupons()` — drafted — logged in
+
+Lists coupons owned by the logged-in account, newest first: `{ "coupons": [ Coupon ] }`.
+
+### `staff_list_links(p_include_archived)` — drafted — marketing, admin
+
+Lists tracking links ordered newest first (`seq desc`), hiding archived links unless `p_include_archived` is `true`. Joins `orders.source = link.code` for paid `ticketsSold` and `revenueVnd`.
+
+```json
+{
+  "links": [
+    {
+      "code": "k7m9x2",
+      "seq": 1,
+      "postUrl": "https://www.facebook.com/...",
+      "platform": "facebook",
+      "label": "VNRock pinned post",
+      "targetPath": "/",
+      "claimedBy": { "id": "uuid", "name": "Kylain" },
+      "claimedAt": "2026-12-04T10:00:00+00:00",
+      "archived": false,
+      "createdAt": "2026-12-04T09:50:00+00:00",
+      "metrics": {
+        "visits": 120,
+        "surveyStarts": 48,
+        "surveyCompletedAuth": 25,
+        "surveyCompletedAnon": 15,
+        "signups": 25,
+        "conversionPct": 33.3,
+        "ticketsSold": 4,
+        "revenueVnd": 800000
+      }
+    }
+  ]
+}
+```
+
+### `staff_create_link(p_custom_code, p_label, p_target_path)` — drafted — marketing, admin
+
+Creates a tracking link and answers `{ "link": LinkRow }`. When `p_custom_code` is null/blank, generates an opaque 6-char lowercase code from `abcdefghjkmnpqrstuvwxyz23456789` (excluding `0/o/1/l/i`). Custom slugs must match `^[a-z0-9][a-z0-9_-]{2,31}$` (`409 code_taken` if already used). `p_target_path` defaults to `'/'` and must start with a single `'/'`.
+
+### `staff_claim_link(p_code)` — drafted — marketing, admin
+
+Atomically claims an unclaimed link (`claimed_by = auth.uid(), claimed_at = now()`). Re-claiming your own link succeeds idempotently. If already claimed by someone else, fails with `409 already_claimed` and hint `{ "claimedBy": { "id", "name" } }`. Answers `{ "link": LinkRow }`.
+
+### `staff_update_link(p_code, p_post_url, p_label, p_platform, p_archived)` — drafted — marketing, admin
+
+Partial update: `null` leaves a field unchanged; an empty string on `p_post_url` or `p_label` clears it to `null`. When `p_post_url` is set and `p_platform` is `null`, `platform` is auto-detected from the URL (`facebook`, `tiktok`, `instagram`, `threads`, `youtube`, `discord`, or `other`; `flyer` can be set explicitly). Answers `{ "link": LinkRow }`.
+
+### `staff_survey_summary(p_survey_version)` — drafted — marketing, admin
+
+Roll-up of Survey Wave 2 responses (`p_survey_version` defaults to `'wave2'`). `recent` returns up to 50 newest responses without exposing emails, user IDs, or visitor IDs.
+
+```json
+{
+  "version": "wave2",
+  "totalResponses": 40,
+  "signedUpResponses": 25,
+  "anonymousResponses": 15,
+  "couponsIssued": 25,
+  "byDay": [ { "date": "2026-12-04", "auth": 25, "anon": 15 } ],
+  "recent": [ { "id": 12, "signedUp": true, "linkCode": "k7m9x2", "answers": { "...": "..." }, "createdAt": "..." } ]
+}
+```
 
 ## SePay
 
@@ -380,7 +482,6 @@ Live SePay fund ("sao kê") ledger snapshot for the team's `#finance` Discord wi
 | `place_order` gains merch | 10 | Items to collect at the show, on the same bill |
 | `remind_me(...)` | 10 | "Nhắc tôi" sign-ups before a drop |
 | `progress()` gains marks | 10 | The reward marks on the seats-sold bar |
-| `track_visit(p_from)` | 10 | Visits per tracked link |
 | staff seat calls | 11 | Clear, block, unblock, move a ticket |
 | `grant_ticket(...)` | 11 | Guest, sponsor, door sale, comp |
 | tier editing | 11 | Tiers, price steps, drop times |

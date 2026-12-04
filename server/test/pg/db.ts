@@ -32,7 +32,7 @@ export interface TestDb {
   call<T = any>(who: Caller, fn: string, args?: Record<string, unknown>): Promise<T>;
   /** Any SQL run as a client role, to test row-level security and grants. */
   asRole<T = any>(who: Caller, text: string, params?: unknown[]): Promise<T[]>;
-  user(email: string, role?: 'door' | 'admin' | 'stats'): Promise<TestUser>;
+  user(email: string, role?: 'door' | 'admin' | 'stats' | 'marketing'): Promise<TestUser>;
   setClock(isoTime: string): Promise<void>;
   advanceMinutes(m: number): Promise<void>;
   close(): Promise<void>;
