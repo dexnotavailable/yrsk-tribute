@@ -836,4 +836,87 @@ await check('viral referral rewards: 10% base -> 15% -> 20% -> 25% cap, anonymou
   assert.equal(ownerCoupons[0]?.discountPct, 25);
 });
 
+await check('admin staffResetSurvey: clears survey & unused coupon, rolls back incoming referral (15% -> 10%), and allows clean redo', async () => {
+  // Fresh referrer + friend pair
+  await api.logout();
+  const host = await api.register({ email: 'reset.host@example.vn', password: 'password123' });
+  const hostSub = await api.submitSurvey({ answers: { coming: 'yes' }, visitorId: 'vid-reset-host' });
+  const hostCode = hostSub.reward!.referralCode!;
+
+  await api.logout();
+  const friend = await api.register({ email: 'reset.friend@example.vn', password: 'password123' });
+  await api.submitSurvey({ answers: { coming: 'yes' }, visitorId: 'vid-reset-friend', referrerCode: hostCode });
+
+  // Non-admin refused
+  await rejects(() => api.staffResetSurvey({ userId: friend.id }), 'not_allowed');
+
+  // Verify host bumped to 15% (1/3)
+  await api.logout();
+  await api.login({ email: 'reset.host@example.vn', password: 'password123' });
+  const hostBefore = await api.mySurveyReward();
+  assert.equal(hostBefore.discountPct, 15);
+  assert.equal(hostBefore.referralCount, 1);
+
+  // Admin resets friend's Wave 2 survey + unused coupon
+  await api.logout();
+  setStandInRole('admin');
+  const resetRes = shapes.staffResetSurvey(
+    await api.staffResetSurvey({
+      userId: friend.id,
+      reason: 'QA redo test',
+      revokeCoupon: true,
+      clearEarnedReferrals: false,
+    }),
+    'staffResetSurvey(friend)',
+  );
+  assert.equal(resetRes.ok, true);
+  assert.equal(resetRes.responsesDeleted, 1);
+  assert.equal(resetRes.couponCleared, true);
+  assert.equal(resetRes.incomingReferralCleared, true);
+  assert.equal(resetRes.earnedReferralsCleared, 0);
+  assert.equal(resetRes.account.surveyCompleted, false);
+
+  // Host automatically rolled back from 15% -> 10% (0/3)
+  await api.logout();
+  await api.login({ email: 'reset.host@example.vn', password: 'password123' });
+  const hostAfter = await api.mySurveyReward();
+  assert.equal(hostAfter.discountPct, 10);
+  assert.equal(hostAfter.referralCount, 0);
+
+  // Friend now sees completed=false and can redo Wave 2 cleanly (re-crediting host back to 15%!)
+  await api.logout();
+  await api.login({ email: 'reset.friend@example.vn', password: 'password123' });
+  const friendResetState = await api.mySurveyReward();
+  assert.equal(friendResetState.completed, false);
+  assert.equal(friendResetState.discountPct, 0);
+
+  const redo = await api.submitSurvey({
+    answers: { coming: 'yes', staff_note: 'Second test pass!' },
+    visitorId: 'vid-reset-friend-2',
+    referrerCode: hostCode,
+  });
+  assert.equal(redo.reward?.completed, true);
+  assert.equal(redo.reward?.discountPct, 10);
+
+  await api.logout();
+  await api.login({ email: 'reset.host@example.vn', password: 'password123' });
+  const hostReCredited = await api.mySurveyReward();
+  assert.equal(hostReCredited.discountPct, 15);
+  assert.equal(hostReCredited.referralCount, 1);
+
+  // Also test clearEarnedReferrals=true on host
+  await api.logout();
+  setStandInRole('admin');
+  const hostReset = shapes.staffResetSurvey(
+    await api.staffResetSurvey({
+      userId: host.id,
+      revokeCoupon: false,
+      clearEarnedReferrals: true,
+    }),
+    'staffResetSurvey(host clearEarned)',
+  );
+  assert.equal(hostReset.earnedReferralsCleared, 1);
+  assert.equal(hostReset.couponCleared, false);
+});
+
 console.log(`All ${step} checks passed.`);

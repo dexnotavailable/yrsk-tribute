@@ -574,6 +574,21 @@ Audits `'manage_coupon'` in `public.staff_log`. Answers `{ "coupon": Coupon }`.
 
 Controls the site-wide emergency banner returned by `site_banner()`. `p_level` is `'warning'` or `'critical'`. `null` on `p_message_vi` / `p_message_en` preserves existing draft text when toggling on/off. Enabling (`p_enabled = true`) requires at least one non-empty message (`400 bad_request`, `field: "message"`). Audits `'set_banner'` in `public.staff_log` and answers the updated `SiteBanner` JSON.
 
+### `staff_reset_survey(p_user_id, p_reason, p_revoke_coupon, p_clear_earned_referrals, p_survey_version)` — drafted — admin
+
+Resets an account's survey submission so it can cleanly re-take the survey while keeping 1-per-account enforcement by default (migration `20261205020000_staff_reset_survey.sql`). Defaults: `p_revoke_coupon = true` (deletes unused `uses_count = 0` coupon so re-taking mints a fresh one; revokes used `uses_count > 0` coupons to preserve history), `p_clear_earned_referrals = false`, `p_survey_version = 'wave2'`. Removes any incoming referral row and recomputes the referrer's live discount (`recompute_survey_discount` steps back down accurately); when `p_clear_earned_referrals = true`, also clears the account's earned outgoing referrals and recomputes their discount. Audits `'reset_survey'` in `public.staff_log`.
+
+```json
+{
+  "ok": true,
+  "responsesDeleted": 1,
+  "couponCleared": true,
+  "incomingReferralCleared": true,
+  "earnedReferralsCleared": 0,
+  "account": AccountSummary
+}
+```
+
 ## SePay
 
 ### `sepay-webhook` — built, not switched on

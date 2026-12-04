@@ -295,6 +295,74 @@ describe('admin account ledger, roles, live-tier tickets, coupons, and emergency
     assert.equal(logs.length, 3);
   });
 
+  test('staff_reset_survey clears response/coupon/referrals cleanly so an account can redo Wave 2 and referrer discounts step back down', async () => {
+    const clean = await freshDb();
+    try {
+      const a = await clean.user('admin-rst@example.test', 'admin');
+      const host = await clean.user('host-rst@example.test');
+      const friend = await clean.user('friend-rst@example.test');
+
+      // 1. Host & friend complete Wave 2 (friend referred by host -> host climbs 10% -> 15%)
+      const hSub = await clean.call(host, 'submit_survey', {
+        p_answers: { q1: 'yes' }, p_visitor_id: 'vis-host-rst-01',
+      });
+      const hostCode = hSub.reward.referralCode as string;
+      const fSub = await clean.call(friend, 'submit_survey', {
+        p_answers: { q1: 'yes' }, p_visitor_id: 'vis-frnd-rst-01', p_referrer_code: hostCode,
+      });
+      assert.equal((await clean.call(host, 'my_survey_reward')).discountPct, 15);
+      assert.equal((await clean.call(host, 'my_survey_reward')).referralCount, 1);
+
+      // 2. Admin resets friend's Wave 2 survey -> friend returns to uncompleted 0% AND host drops 15% -> 10%
+      const r1 = await clean.call(a, 'staff_reset_survey', {
+        p_user_id: friend.id, p_reason: 'test redo',
+      });
+      assert.equal(r1.ok, true);
+      assert.equal(r1.responsesDeleted, 1);
+      assert.equal(r1.couponCleared, true);
+      assert.equal(r1.incomingReferralCleared, true);
+      assert.equal(r1.earnedReferralsCleared, 0);
+      assert.equal(r1.account.surveyCompleted, false);
+
+      assert.equal((await clean.call(friend, 'my_survey_reward')).completed, false);
+      assert.equal((await clean.call(friend, 'my_survey_reward')).discountPct, 0);
+      assert.equal((await clean.call(host, 'my_survey_reward')).discountPct, 10, 'referrer discount steps back down');
+      assert.equal((await clean.call(host, 'my_survey_reward')).referralCount, 0);
+
+      // 3. Friend cleanly redoes submit_survey with host's referral code -> fresh active coupon + host climbs back 10% -> 15%!
+      const fRedo = await clean.call(friend, 'submit_survey', {
+        p_answers: { q1: 'redo' }, p_visitor_id: 'vis-frnd-rst-02', p_referrer_code: hostCode,
+      });
+      assert.notEqual(fRedo.coupon.code, fSub.coupon.code, 'mints a fresh coupon code');
+      assert.equal(fRedo.reward.completed, true);
+      assert.equal(fRedo.reward.discountPct, 10);
+      assert.equal((await clean.call(host, 'my_survey_reward')).discountPct, 15);
+      assert.equal((await clean.call(host, 'my_survey_reward')).referralCount, 1);
+
+      // 4. Clearing host's earned referrals (keeping coupon) drops host's discount back to 10%
+      const rHost = await clean.call(a, 'staff_reset_survey', {
+        p_user_id: host.id, p_reason: 'clear referrals', p_revoke_coupon: false, p_clear_earned_referrals: true,
+      });
+      assert.equal(rHost.responsesDeleted, 1);
+      assert.equal(rHost.couponCleared, false);
+      assert.equal(rHost.earnedReferralsCleared, 1);
+      assert.equal((await clean.call(host, 'my_survey_reward')).discountPct, 10);
+      assert.equal((await clean.call(host, 'my_survey_reward')).referralCount, 0);
+
+      // 5. Used coupon (uses_count > 0) is revoked rather than deleted to preserve audit history
+      await clean.sql(`update public.coupons set uses_count = 1 where user_id = $1 and source = 'wave2_survey'`, [friend.id]);
+      const rUsed = await clean.call(a, 'staff_reset_survey', { p_user_id: friend.id, p_reason: 'revoke used' });
+      assert.equal(rUsed.couponCleared, true);
+      const [usedRow] = await clean.sql(`select status, uses_count from public.coupons where user_id = $1 and source = 'wave2_survey'`, [friend.id]);
+      assert.deepEqual(usedRow, { status: 'revoked', uses_count: 1 });
+
+      // 6. Missing account returns 404 and staff_log records every reset
+      assert.equal((await refused(clean.call(a, 'staff_reset_survey', { p_user_id: '00000000-0000-0000-0000-000000000000' }), 'not_found')).status, 404);
+      const logs = await clean.sql(`select action from public.staff_log where action = 'reset_survey'`);
+      assert.equal(logs.length, 3);
+    } finally { await clean.close(); }
+  });
+
   test('pg-safeupdate guard: every public/private runtime function uses WHERE on every UPDATE/DELETE', async () => {
     const fns = await db.sql<{ schema: string; name: string; src: string }>(`
       select n.nspname schema, p.proname name, p.prosrc src

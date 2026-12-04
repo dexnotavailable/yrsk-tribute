@@ -24,6 +24,7 @@ import {
   type Tier,
 } from '../api';
 import { SURVEY_QUESTIONS, otherAnswerKey } from '../survey/questions';
+import { notifyRewardUpdated } from '../teaser/referral';
 
 export type AccountsTabProps = {
   currentUserId: string;
@@ -1716,11 +1717,18 @@ function AccountInspector({
   const [profileSavedFlash, setProfileSavedFlash] = useState(false);
   const savedTimerRef = useRef<number | null>(null);
 
-  // Section 2 & 3 collapsible sub-forms & flashes
+  // Section 2, 3 & 4 collapsible sub-forms & flashes
   const [showAddTicket, setShowAddTicket] = useState(false);
   const [ticketFlash, setTicketFlash] = useState<string | null>(null);
   const [showGrantCoupon, setShowGrantCoupon] = useState(false);
   const [couponFlash, setCouponFlash] = useState<string | null>(null);
+  const [showResetSurvey, setShowResetSurvey] = useState(false);
+  const [resetReason, setResetReason] = useState('');
+  const [resetRevokeCoupon, setResetRevokeCoupon] = useState(true);
+  const [resetClearReferrals, setResetClearReferrals] = useState(false);
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
+  const [surveyFlash, setSurveyFlash] = useState<string | null>(null);
 
   // Reset sub-forms when switching inspected user
   useEffect(() => {
@@ -1728,6 +1736,12 @@ function AccountInspector({
     setTicketFlash(null);
     setShowGrantCoupon(false);
     setCouponFlash(null);
+    setShowResetSurvey(false);
+    setResetReason('');
+    setResetRevokeCoupon(true);
+    setResetClearReferrals(false);
+    setResetError(null);
+    setSurveyFlash(null);
     setProfileError(null);
     setProfileSavedFlash(false);
   }, [userId]);
@@ -1800,6 +1814,59 @@ function AccountInspector({
   const handleCouponMutated = async (msg: string) => {
     setCouponFlash(msg);
     await onAfterCouponMutation(msg);
+  };
+
+  const hasWave2Coupon = useMemo(
+    () =>
+      Boolean(
+        detail?.coupons.some(
+          (c) =>
+            c.source === 'wave2_survey' ||
+            c.source === 'survey_wave2' ||
+            c.source === 'survey:wave2',
+        ),
+      ),
+    [detail?.coupons],
+  );
+
+  const canResetSurvey = Boolean(
+    detail && (detail.survey !== null || hasWave2Coupon || (detail.account.referralCount ?? 0) > 0),
+  );
+
+  const handleConfirmResetSurvey = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!detail || resetBusy) return;
+    setResetBusy(true);
+    setResetError(null);
+    try {
+      const res = await api.staffResetSurvey({
+        userId: detail.account.id,
+        reason: resetReason.trim() || null,
+        revokeCoupon: resetRevokeCoupon,
+        clearEarnedReferrals: resetClearReferrals,
+        surveyVersion: 'wave2',
+      });
+      setShowResetSurvey(false);
+      setResetReason('');
+      setResetRevokeCoupon(true);
+      setResetClearReferrals(false);
+
+      const parts: string[] = [];
+      if (res.responsesDeleted > 0) parts.push(`${res.responsesDeleted} response${res.responsesDeleted === 1 ? '' : 's'} removed`);
+      if (res.couponCleared) parts.push('Wave 2 discount cleared');
+      if (res.incomingReferralCleared) parts.push('incoming referral rolled back');
+      if (res.earnedReferralsCleared > 0) parts.push(`${res.earnedReferralsCleared} earned referral${res.earnedReferralsCleared === 1 ? '' : 's'} cleared`);
+      const detailNote = parts.length > 0 ? ` (${parts.join(' · ')})` : '';
+      setSurveyFlash(`Survey reset — account can now redo Wave 2 from scratch.${detailNote}`);
+
+      onAccountSaved(res.account);
+      notifyRewardUpdated();
+      await onAfterCouponMutation('Survey reset');
+    } catch (err) {
+      setResetError(friendlyError(err, 'Failed to reset Wave 2 survey.'));
+    } finally {
+      setResetBusy(false);
+    }
   };
 
   const surveyKnownKeys = useMemo(() => {
@@ -2169,7 +2236,108 @@ function AccountInspector({
                         <span className="px-badge px-badge--lavender">{detail.survey.version}</span>
                       )}
                     </div>
+
+                    {canResetSurvey && (
+                      <button
+                        type="button"
+                        className={`px-btn px-btn--sm ${showResetSurvey ? 'px-btn--ghost' : 'px-btn--crimson'}`}
+                        onClick={() => {
+                          setResetError(null);
+                          setShowResetSurvey((prev) => !prev);
+                        }}
+                      >
+                        {showResetSurvey ? 'CLOSE' : 'RESET SURVEY'}
+                      </button>
+                    )}
                   </div>
+
+                  {surveyFlash && (
+                    <div className="px-alert px-alert--emerald" role="status">
+                      <span>{surveyFlash}</span>
+                      <button
+                        type="button"
+                        className="px-btn px-btn--sm px-btn--ghost"
+                        onClick={() => setSurveyFlash(null)}
+                      >
+                        OK
+                      </button>
+                    </div>
+                  )}
+
+                  {showResetSurvey && (
+                    <form
+                      className="px-acc-subform px-acc-subform--crimson"
+                      onSubmit={(e) => void handleConfirmResetSurvey(e)}
+                    >
+                      <div className="px-acc-subform__title" style={{ color: 'var(--px-crimson)' }}>
+                        <span>RESET WAVE 2 SURVEY // ALLOW REDO</span>
+                      </div>
+
+                      {resetError && (
+                        <div className="px-alert px-alert--crimson" role="alert">
+                          <span>{resetError}</span>
+                        </div>
+                      )}
+
+                      <div className="px-field">
+                        <label className="px-field__label" htmlFor={`px-reset-reason-${detail.account.id}`}>
+                          REASON (OPTIONAL)
+                        </label>
+                        <input
+                          id={`px-reset-reason-${detail.account.id}`}
+                          type="text"
+                          className="px-input px-input--sm"
+                          value={resetReason}
+                          onChange={(e) => setResetReason(e.target.value)}
+                          placeholder="Test reset / allow redo"
+                          maxLength={160}
+                        />
+                      </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <label className="px-check">
+                          <input
+                            type="checkbox"
+                            checked={resetRevokeCoupon}
+                            onChange={(e) => setResetRevokeCoupon(e.target.checked)}
+                          />
+                          <span>Clear unused Wave 2 discount (allows full re-test)</span>
+                        </label>
+
+                        <label className="px-check">
+                          <input
+                            type="checkbox"
+                            checked={resetClearReferrals}
+                            onChange={(e) => setResetClearReferrals(e.target.checked)}
+                          />
+                          <span>Also clear earned friend referrals (reset to 0/3)</span>
+                        </label>
+                      </div>
+
+                      <div className="px-acc-form-footer">
+                        <span className="px-acc-help">
+                          Removes Wave 2 response so this account can retake the survey once more.
+                        </span>
+                        <div className="px-acc-inline">
+                          <button
+                            type="button"
+                            className="px-btn px-btn--sm px-btn--ghost"
+                            disabled={resetBusy}
+                            onClick={() => setShowResetSurvey(false)}
+                          >
+                            CANCEL
+                          </button>
+                          <button
+                            type="submit"
+                            className="px-btn px-btn--sm px-btn--crimson"
+                            disabled={resetBusy}
+                          >
+                            {resetBusy ? 'RESETTING…' : 'CONFIRM RESET'}
+                          </button>
+                        </div>
+                      </div>
+                    </form>
+                  )}
 
                   {!detail.survey ? (
                     <div className="px-acc-help" style={{ padding: '4px 0' }}>

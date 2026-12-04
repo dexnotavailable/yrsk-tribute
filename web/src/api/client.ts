@@ -41,6 +41,8 @@ import type {
   StaffLink,
   StaffManageCouponInput,
   StaffPayment,
+  StaffResetSurveyInput,
+  StaffResetSurveyResult,
   StaffStats,
   StaffSurveySummary,
   StaffUpdateAccountInput,
@@ -175,6 +177,8 @@ export interface ApiClient {
   staffRevokeTicket(ticketId: number, reason: string): Promise<{ ticket: AdminTicket; order: Order }>;
   /** `staff_manage_coupon(p_action, ...)` — admin */
   staffManageCoupon(input: StaffManageCouponInput): Promise<{ coupon: Coupon }>;
+  /** `staff_reset_survey(p_user_id, ...)` — admin */
+  staffResetSurvey(input: StaffResetSurveyInput): Promise<StaffResetSurveyResult>;
 }
 
 /** A logged-in flag with listeners, for a back to keep its auth state in. */

@@ -42,6 +42,7 @@ import type {
   StaffBankTx,
   StaffLink,
   StaffPayment,
+  StaffResetSurveyResult,
   StaffStats,
   StaffSurveySummary,
   SurveyReward,
@@ -1126,6 +1127,14 @@ function buildSurveyReward(user: StoredUser): SurveyReward {
     referralCode,
     couponStatus: coupon?.status ?? null,
   };
+}
+
+function recomputeUserSurveyDiscount(userId: string): void {
+  const coupon = findWave2SurveyCoupon(userId);
+  if (!coupon || coupon.status !== 'active') return;
+  const count = countUserReferrals(userId);
+  coupon.discountPct = Math.min(REFERRAL_MAX_PCT, SURVEY_BASE_PCT + Math.min(REFERRAL_MAX_COUNT, count) * REFERRAL_BONUS_PCT);
+  coupon.discountVnd = null;
 }
 
 function creditReferrerIfEligible(referredUserId: string, rawReferrerCode: string | null | undefined, responseId: string): void {
@@ -2957,6 +2966,79 @@ export const standIn: ApiClient = {
       }
 
       throw badRequest('Unknown coupon action', 'action');
+    }),
+
+  staffResetSurvey: (input) =>
+    run('staffResetSurvey', (): StaffResetSurveyResult => {
+      requireRole('admin');
+      const user = state.users.find((u) => u.id === input?.userId);
+      if (!user) throw fail('not_found', 'Account not found');
+
+      const version = (input.surveyVersion ?? 'wave2').trim().toLowerCase() || 'wave2';
+      const revokeCoupon = input.revokeCoupon ?? true;
+      const clearEarnedReferrals = input.clearEarnedReferrals ?? false;
+      const emailLower = user.email.toLowerCase();
+
+      // 1. Delete matching survey responses for this account & version
+      const beforeResp = state.surveyResponses.length;
+      state.surveyResponses = state.surveyResponses.filter((r) => {
+        const matchesUser =
+          r.userId === user.id || (r.userEmail !== null && r.userEmail.toLowerCase() === emailLower);
+        const matchesVersion = r.surveyVersion.toLowerCase() === version;
+        return !(matchesUser && matchesVersion);
+      });
+      const responsesDeleted = beforeResp - state.surveyResponses.length;
+
+      // 2. Optionally clear unused Wave 2 survey coupon(s) so user can re-test from scratch
+      let couponCleared = false;
+      if (revokeCoupon) {
+        const beforeCoupons = state.coupons.length;
+        state.coupons = state.coupons.filter((c) => {
+          const isTargetUser = c.userId === user.id;
+          const isVersionCoupon =
+            c.source === `survey:${version}` ||
+            c.source === `survey_${version}` ||
+            c.source === `${version}_survey`;
+          const isUnused = (c.usesCount ?? 0) === 0;
+          return !(isTargetUser && isVersionCoupon && isUnused);
+        });
+        couponCleared = state.coupons.length < beforeCoupons;
+      }
+
+      // 3. Clear incoming referral row (if this account gave someone else +5%) and recompute that referrer's %
+      let incomingReferralCleared = false;
+      const affectedReferrers = new Set<string>();
+      const remainingReferrals: StoredReferral[] = [];
+      for (const ref of state.referrals) {
+        if (ref.referredUserId === user.id) {
+          incomingReferralCleared = true;
+          affectedReferrers.add(ref.referrerUserId);
+        } else {
+          remainingReferrals.push(ref);
+        }
+      }
+      state.referrals = remainingReferrals;
+      for (const referrerId of affectedReferrers) {
+        recomputeUserSurveyDiscount(referrerId);
+      }
+
+      // 4. Optionally clear earned referrals (reset this user's referral progress to 0/3)
+      let earnedReferralsCleared = 0;
+      if (clearEarnedReferrals) {
+        const beforeRefs = state.referrals.length;
+        state.referrals = state.referrals.filter((ref) => ref.referrerUserId !== user.id);
+        earnedReferralsCleared = beforeRefs - state.referrals.length;
+        recomputeUserSurveyDiscount(user.id);
+      }
+
+      return {
+        ok: true,
+        responsesDeleted,
+        couponCleared,
+        incomingReferralCleared,
+        earnedReferralsCleared,
+        account: accountSummaryOf(user),
+      };
     }),
 };
 

@@ -561,5 +561,16 @@ export function createSupabaseClient(url: string, publishableKey: string): ApiCl
         p_max_uses: input.maxUses ?? null,
         p_reason: input.reason ?? null,
       }),
+
+    staffResetSurvey: async (input) => {
+      const res = await rpc('staff_reset_survey', shapes.staffResetSurvey, {
+        p_user_id: input.userId,
+        p_reason: input.reason ?? null,
+        p_revoke_coupon: input.revokeCoupon ?? true,
+        p_clear_earned_referrals: input.clearEarnedReferrals ?? false,
+        p_survey_version: input.surveyVersion ?? 'wave2',
+      });
+      return { ...res, account: normalizeAccount(res.account) };
+    },
   };
 }

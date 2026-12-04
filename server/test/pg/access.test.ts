@@ -17,7 +17,7 @@ const ACCESS: Record<string, 'everyone' | 'user' | 'door' | 'marketing' | 'admin
   staff_bank_transactions: 'admin', classify_bank_tx: 'admin',
   staff_list_accounts: 'admin', staff_account_detail: 'admin', staff_update_account: 'admin',
   staff_grant_ticket: 'admin', staff_update_ticket: 'admin', staff_revoke_ticket: 'admin', staff_manage_coupon: 'admin',
-  staff_set_banner: 'admin',
+  staff_set_banner: 'admin', staff_reset_survey: 'admin',
   stats: 'stats', fund_status: 'stats',
   record_payment: 'service', record_bank_tx: 'service', release_expired_holds: 'service', sepay_pull_begin: 'service', sepay_pull_done: 'service',
 };
@@ -40,6 +40,7 @@ const ARGS: Record<string, Record<string, unknown>> = {
   staff_revoke_ticket: { p_ticket_id: 1, p_reason: 'test' },
   staff_manage_coupon: { p_action: 'revoke', p_coupon_code: 'W2-XXXXXX' },
   staff_set_banner: { p_enabled: false, p_level: 'warning' },
+  staff_reset_survey: { p_user_id: '00000000-0000-0000-0000-000000000000', p_reason: 'test' },
   record_payment: { p_sepay_id: 'x', p_source: 'poll', p_amount_vnd: 1, p_content: '' },
   record_bank_tx: { p_sepay_id: 'x', p_source: 'poll', p_direction: 'in', p_amount_vnd: 1 },
   sepay_pull_done: { p_cursor: null }, sepay_pull_begin: { p_secret: 'x' },
