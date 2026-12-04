@@ -6,7 +6,7 @@ A read of every file in the Google Drive folder "2704_YRSK Tribute" on 1 Dec 202
 
 | File | What it is | State |
 |---|---|---|
-| TRIBUTE: YRSK (sheet, 14 tabs) | The main planning sheet | Mostly empty template |
+| `TỔNG` (sheet, 14 tabs; formerly `TRIBUTE: YRSK`) | The main planning sheet | Mostly empty template |
 | DATA (sheet, 4 tabs) | Sponsors, guest bands, venue checklist, venue scoring | 6 sponsor leads, rest empty |
 | Notes (doc) | Early brainstorm, role split, a 12-song list | Useful |
 | ND (doc) | Meant for content | Empty |

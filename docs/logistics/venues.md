@@ -1,95 +1,70 @@
 # Venues
 
-**Chosen 2 Dec 2026: Rạp Đại Nam, for Sunday 11 April 2027** (Dex). Ngôi Sao and the other halls on this page are not chosen; their notes stay for reference. What to settle with Đại Nam next — deposit, the seating chart row by row, load-in, sound — is in [To ask the venue](#to-ask-each-venue) below.
+**Status (4 Dec 2026): 3-way Plan A / Plan B scout open** for **Sunday 11 April 2027** (target date, unconfirmed with venues). Rạp Đại Nam was initially chosen on 2 Dec, then reopened after the venue reported a price increase since Sep 2026 — an in-person quote meeting is set for **Monday 7 Dec at noon**. Active candidates going into the **Saturday 5 Dec 21:00 VN** team meeting are **Rạp Đại Nam**, **Hub Cổng Nối**, and **Polygon Musik Complex 01**. **Nhà hát Ngôi Sao (Star Galaxy)** is dropped (60M / 4h + 30M rehearsal).
 
-What we know about the halls. Researched 1 Dec 2026.
+Three kinds of fact are kept apart here: what Dex and the team learned directly (experience, phone calls, Discord scout reports 1–4 Dec 2026), what each venue publishes itself, and what third parties say online. Numbers in square brackets point to the source list at the bottom.
 
-Three kinds of fact are kept apart here: what Dex knows from experience, what the venue itself publishes, and what other people say online. Numbers in square brackets point to the source list at the bottom.
+## Active candidates — side by side
 
-## Side by side
+| | Rạp Đại Nam | Hub Cổng Nối | Polygon Musik Complex 01 |
+|---|---|---|---|
+| Address | 89 Phố Huế [1][2] | Số 2 Trịnh Công Sơn | 29 ngách 31 ngõ 167 Tây Sơn |
+| Run by | Nhà hát Chèo Hà Nội [1][2] | Not recorded | Polygon Musik (Complex 01) |
+| Capacity | **~400–409 seated** (press reports [2][5][6]; venue site gives no number) | **200–400** (**200+ seated**, layout-dependent; up to ~400 standing; scout 4 Dec) | **Max 120 seated / ~250 standing** (scout; venue web claims 150–300) |
+| Levels / layout | Two tiers: floor 1 rows A–O, floor 2 rows P–S [8][9] | Flexible chair layout; photos shared 4 Dec | Single flexible live-music room |
+| Seat chart | **Not found online** (ask Mon 7 Dec) | Not yet received | Not yet received |
+| Current quote (team scout) | **Price raised since Sep 2026 — new quote Mon 7 Dec noon** (possibly negotiable). Prior baseline: 15M hall (3h) + 10M LED + 5M rehearsal = 30M, plus ~4M drums = **34M known** | **20M reference** (10M hall + 5M sound + 5M lighting & LED; backline quoted by config + extras). Rumored negotiable to **~15M** per a prior renter (unconfirmed) | **18–20M for 8 hours incl. rehearsal** (8M hall + 8M sound + 2M lighting + 0.5M HD or 2M 4K projector) |
+| Screen / LED | LED screen (was 10M extra) | LED included in 5M light & LED line | **No LED** (HD or 4K projector only) |
+| Sound & monitors | Solid PA; **weak stage monitors** (need ~2 rental monitors or IEMs; Kylain to pick 2 vs 4 sets) | Sound 5M in quote; backline quoted separately by config + extras | Sound 8M in quote; **sound specs pending** |
+| Rehearsal | Separate (was 5M / 3h with sound) | Not yet confirmed (ask) | **Included in 8h block** |
+| Deposit & terms | Not confirmed for new rate (previously deposit + balance paid after show) | Not yet confirmed | Not yet confirmed |
+| Team has run a show there | Yes (Dex) | No | No (Ukiyo Ch. 7 played here Jan 2025; see [similar-shows.md](similar-shows.md)) |
 
-| | Rạp Đại Nam | Nhà hát Ngôi Sao |
-|---|---|---|
-| Address | 89 Phố Huế [1][2] | 87 Láng Hạ, floor 2 of Star Galaxy [14] |
-| Run by | Nhà hát Chèo Hà Nội [1][2] | Công ty CP Ngôi sao Thiên Hà [14] |
-| Seats | 400–409, from press reports [2][5][6]. The venue's own site gives no number | 336 in the venue's own brochure, Jan 2026 [17]. Older reports say 320–340 [18][19] |
-| Levels | Two. Ticket listings show floor 1 as rows A–O and floor 2 as rows P–S [8][9] | One floor, no balcony. Three fan-shaped blocks around a half-round stage [17][20] |
-| Seat chart | **Not found online** | Three found: a 2018 organiser map [21], the venue's own seat picker [20], the brochure plan [17] |
-| Stage | Not found | 17.4 m × 11.8 m, 180 m² [17] |
-| Sound | Not found | d&b speakers, Digico desk, 4 side monitors [17][18]. No floor monitors, in-ears or drum kit listed |
-| Lights and screen | Not found | Moving lights, Avolites desk, LED wall and projectors [17] |
-| Dex has run a show there | Yes | No |
+## Scout notes by active venue (1–4 Dec 2026)
 
-## Money
+### Rạp Đại Nam (89 Phố Huế)
+- **Price hike & Mon 7 Dec meeting (4 Dec scout):** Đại Nam raised prices since Sep 2026. The venue manager scheduled an in-person meeting on **Monday 7 Dec at noon** to give the new rate (possibly negotiable).
+- **Dex's prior baseline & read (1–2 Dec):** He has run a show here and calls it solid. Prior rates were 15M for a 3-hour hall block, 10M for the LED screen (confirmed wanted), and 5M for a 3-hour rehearsal with sound; drum kit hire was estimated at ~4M (with drum mics and setup help) = **34M known** before lighting, in-ears, and the post-Sep 2026 hike.
+- **Operations from prior show:** One 3-hour official block covered the show, running over was allowed, the venue's crew handled setup, and soundcheck ran beforehand. Balance was paid by bank transfer after the show (handshake deal, no formal contract). Verify whether these terms survive the new pricing.
+- **Sound & lobby:** PA is good enough; stage monitors are the weak point (plan to rent ~2 monitors or 2–4 IEM sets, Kylain to decide). Large ground-floor lobby fits a photo backdrop and ticket desk.
+- **Web research notes:**
+  - Listed shows ran 19:00–22:30 [8][10]; no stated closing time found.
+  - Two basement parking levels, per the wedding centre sharing the building (2020) [11].
+  - A 2011 newspaper piece noted old-style stage design makes staging harder [6]; a 2022 essay noted loud side seats near speakers [13].
+  - Online broker listing showed 11–16M per half day (undated, inclusions unspecified) [7].
+  - Recent shows are mostly chèo / student folk nights at 50–300k [8][9][10]; one pop show in Aug 2023 listed from 550k [12].
+  - Public numbers on the theatre's own site: 091 8918894, 090 4163977, 091 5118064, 0903467333 [1].
 
-Neither venue publishes a price. Nothing online confirms or contradicts Dex's figures.
+### Hub Cổng Nối (Số 2 Trịnh Công Sơn)
+- **Scout report (4 Dec):** Capacity **200–400** (**200+ seated** depending on chair layout). Reference quote is **20M** broken down as **10M hall + 5M sound + 5M lighting & LED**, with backline quoted separately by configuration plus extras.
+- **Negotiation lead:** Rumored negotiable down to **~15M** according to a prior renter — treat as unconfirmed until quoted directly.
+- **Photos:** Shared in Discord on 4 Dec 2026.
+- **Still needed:** Exact hours included in the 20M quote, rehearsal cost and scheduling, confirmed chair-layout seated capacity, full sound & backline spec/price, deposit & post-show balance terms, lobby space, and merch/drinks/filming rules.
 
-| | Rạp Đại Nam | Nhà hát Ngôi Sao |
-|---|---|---|
-| Dex's figure | 15M for 3 hours of the hall. 10M for the screen (corrected 2 Dec 2026). Lighting and the rest are extra. A 3-hour rehearsal with sound was 5M last time | **Quoted 60M** (Dex, 2 Dec 2026). What that includes is not recorded. Dex's earlier guess was 30–35M |
-| Found online | A broker listing: 11–16M per half day, no date, no word on what is included [7] | Roundup sites: "about 20M for a 300-person room", no date [22]; "from 10M" for the whole complex, Jan 2024 [23] |
-| Deposit and payment terms | Not found. Dex: likely 2–5M or half up front; the balance was paid after the show last time | Not found |
+### Polygon Musik Complex 01 (29 ngách 31 ngõ 167 Tây Sơn)
+- **Scout report (3–4 Dec):** **18–20M for 8 hours including rehearsal**: **8M hall + 8M sound + 2M lighting + 0.5M HD projector or 2M 4K projector**. **No LED wall.**
+- **Capacity:** **Max 120 seated** or **~250 standing** per team scout (venue's web listing claims 150–300).
+- **Still needed:** Full sound & backline specs (pending), whether 120-seat cap forces a standing format (and whether the crowd/team accepts standing), projector visibility under stage lights, deposit & payment terms, and merch/drinks/filming rules.
 
-## Dex's read (1 Dec 2026)
+## What capacity does to the ticket-only ceiling
 
-**Rạp Đại Nam** — he has worked there and calls the place solid.
-- Sound is good enough. The weak point is stage monitors, so the plan is to hire in-ear monitors: 2 sets or 4, Kylain to decide.
-- The ground floor is large: room for a photo backdrop and a ticket desk.
-- One 3-hour block covers the show. Three hours is the official slot, running over is allowed, the venue's crew sets up, and soundcheck is done beforehand. This is how it worked last time; other halls may differ.
-- Drum kit hire: about 4M, including the drum mics and help setting up (Dex's estimate).
-- The screen is confirmed (Dex, 1 Dec 2026): 10M. Ask when it has to be paid; it is most of the cash on hand.
+The room size caps gross ticket revenue. Numbers below are **ticket-only** (no VIP upgrades, merch, or drinks); see [meeting-2026-12-05.md](meeting-2026-12-05.md) for the full break-even and blended-spend comparison.
 
-**Nhà hát Ngôi Sao** — looks cleaner, newer and better equipped. Worth the higher price mainly if the monitors are good. The layout is attractive. Nothing confirmed yet.
+| Average ticket price | Polygon (120 seated) | Hub Cổng Nối (200 seated) | Polygon (~250 standing) | Đại Nam (~400 seated) |
+|---|---|---|---|---|
+| 150k | 18.0M | 30.0M | 37.5M | 60.0M |
+| 180k | 21.6M | 36.0M | 45.0M | 72.0M |
+| 200k | 24.0M | 40.0M | 50.0M | 80.0M |
 
-## What the seat count does to the sales goal
+## Dropped candidate (kept for reference)
 
-The goal is the full hall, so the hall sets the ceiling on ticket money.
+### Nhà hát Ngôi Sao / Star Galaxy (87 Láng Hạ, floor 2) — DROPPED
+- **Why dropped (2–4 Dec scout):** Quoted **60M for 4 hours** (includes sound, lighting, LED, tech crew, 3 wireless mics, 340 seats) **plus 30M for rehearsal** = **90M** before band backline and other costs.
+- **Verified specs kept for reference:** Run by Công ty CP Ngôi sao Thiên Hà [14]; 336 seats in Jan 2026 brochure (320–340 in older reports) [17][18][19], single floor fan-shaped around half-round stage (17.4 m × 11.8 m, 180 m²) [17][20]; d&b speakers, Digico desk, 4 side monitors, moving lights, Avolites desk, LED wall and projectors [17][18]; no floor monitors, in-ears, or drum kit listed. National Cinema Center next door is a separate venue [16]. Three charts exist online (2018 organiser map [21], venue seat picker [20], brochure plan [17]); 2017 reviews flagged small lobby corridor and parking trouble [24], while 2025 press noted a 10th-anniversary rebrand [18]. Public contact: 091 666 1581, hcsales@stargalaxy.vn [14].
 
-| Average ticket price | Ngôi Sao, 336 seats | Đại Nam, 400 seats |
-|---|---|---|
-| 150k | 50.4M | 60M |
-| 180k | 60.5M | 72M |
-| 200k | 67.2M | 80M |
+## Other halls worth a call (backup shortlist from 1 Dec 2026)
 
-A 60M show cannot break even at Ngôi Sao unless the average ticket is about 179k or more, even with every seat sold.
-
-## Other things found
-
-**Rạp Đại Nam**
-- Listed shows ran 19:00 to 22:30 [8][10]. No stated closing time found.
-- Two basement parking levels, according to the wedding company in the same building (2020) [11].
-- The building is shared with a wedding centre [11].
-- A 2011 newspaper piece said the old-style stage design makes staging harder [6]. A 2022 essay said it is loud near the speakers and to avoid the side seats [13].
-- Recent shows are mostly chèo and student folk nights at 50–300k a ticket [8][9][10]. One pop show in Aug 2023 was listed from 550k [12].
-- Phone numbers on the theatre's own site: 091 8918894, 090 4163977, 091 5118064, 0903467333 [1].
-
-**Nhà hát Ngôi Sao**
-- The National Cinema Center next door is a different venue [16].
-- Row letters on the 2018 chart: V, A to H, K, plus short side rows with no letter. Odd numbers run from the left and even from the right [21].
-- Largest seat number per row on that chart, as read by the researcher and **not checked**: V 18, A 26, B 35, C 39, D 44, E 49, F 41, G and H 34.
-- The brochure gives two different sizes for the LED wall [17]. Ask.
-- 2017 reviews mention parking trouble [24]. A 2025 advertorial claims large parking [18].
-- Recent shows: a children's play at 150–450k (May 2024) [20], and two singer liveshows at 0.9–2.5M (2018, 2020) [21][26].
-- Contact on the venue's own page: 091 666 1581, hcsales@stargalaxy.vn [14].
-
-No band show, anime show or J-pop show was found at either hall.
-
-## Second look at Ngôi Sao
-
-A second search on 1 Dec 2026 went after the band-specific questions. The web has run dry: the venue publishes no equipment sheet, no prices and no rules. The rest needs a phone call or a visit.
-
-- **Monitors:** nothing found about floor monitors, in-ears or a separate monitor mix.
-- **Bands with a drum kit:** no page, photo or video found showing one on that stage. It has hosted singer nights.
-- **Lobby:** no size or floor plan. 2017 reviews say the corridor fits only one or two tables ([Foody](https://www.foody.vn/ha-noi/star-galaxy-theter-convention-lang-ha/binh-luan)). That matters for a backdrop, check-in and merch.
-- **Price:** the venue answers enquiries with a quote by email ([Marry.vn](https://www.marry.vn/nha-cung-cap/star-galaxy-theater-amp-convention)). No real figure found.
-- **Parking:** 2017 reviewers say there is none on site and people used the cinema's basement next door. The venue's blog mentions a large parking area at the front of the building without saying it serves the theatre.
-- **"Newer":** the 2025 press was about a new name for the hall's tenth anniversary. No article mentions a renovation ([CafeBiz](https://cafebiz.vn/nha-hat-ngoi-sao-buoc-tien-moi-cua-trung-tam-su-kien-star-galaxy-176250331170426429.chn)).
-- **Recent audience reviews:** none found after 2018.
-- **Seat counts per row:** the charts online are too small to count. The real chart has to come from the venue.
-
-## Other halls worth a call
-
-Found on 1 Dec 2026. No hire price was found for any of them.
+No hire price was found online for any of these.
 
 | Hall | Address | Seats | Why it is on the list |
 |---|---|---|---|
@@ -108,22 +83,21 @@ Sources: [Tuổi Trẻ show, VTV](https://vtv.vn/van-hoa-giai-tri/trai-nghiem-co
 
 ### What nearby shows charged
 
-The "Ukiyo" anime-music concerts with a live band, run by a professional company, sold seats in Hanoi at 390k–695k in 2023 and 2024 ([8 the Theatre](https://8thetheatre.com/tc-events/ukiyochap5-hn3003/)). That is a professional production, so it is not a like-for-like comparison. It does show this audience has paid well above our 150k–200k for a seated show.
+The "Ukiyo" anime-music concerts with a live band, run by a professional company, sold seats in Hanoi at 390k–695k in 2023–2025 (including Chapter 7 at Polygon at 395k) ([8 the Theatre](https://8thetheatre.com/tc-events/ukiyochap5-hn3003/)). That is a professional production, not a like-for-like comparison, but it shows Hanoi anime-music audiences have paid well above 150k–200k.
 
 ## To ask each venue
 
-- Which Sundays in April 2027 are free.
-- Price for the show plus a rehearsal, what it includes, and every extra charge.
-- Deposit, when the balance is due, and what happens to the deposit if either side cancels.
-- The current seating chart, row by row, so the online seat picker matches the hall. Đại Nam has none online at all.
-- Seats that are broken, blocked, or have a poor view.
-- Stage width and depth (Đại Nam).
-- Load-in time and the hour the hall must be empty.
-- The full list of sound gear, and whether floor monitors, in-ears and a drum kit can be hired there or brought in.
-- Whether an outside sound engineer is allowed.
-- Dressing rooms: how many, and whether they lock.
-- Whether the venue already pays the yearly VCPMC song licence.
-- Whether selling merch and filming are allowed, and whether the venue takes a cut.
+- Which Sundays in April 2027 are free (confirm **Sun 11 April 2027** first).
+- Exact itemized quote for show + rehearsal (hours included, LED or projector, lighting, sound, backline, overtime, and every extra fee).
+- Deposit amount/percentage, due date, whether the balance (and LED fee) can be paid after the show, and cancellation/reschedule terms.
+- Current row-by-row seating chart (Đại Nam) or exact seated-chair vs standing layout and capacity (Hub Cổng Nối, Polygon), plus any broken/blocked/bad-view seats.
+- Stage width, depth, and height (fits full rock band + drum riser + guest band changeovers?).
+- Load-in time, soundcheck window (can VIP enter for the last 1–2 songs?), and the hour the hall must be empty.
+- Full sound gear list, stage monitors / IEM support, drum kit & amps available in-house vs extra fee to bring outside rentals.
+- Whether an outside sound/lighting engineer is allowed.
+- Dressing rooms: how many, whether they lock, and instrument storage.
+- Lobby layout (backdrop, check-in, merch table) and audience parking capacity/fees.
+- Whether selling merch, drinks/pins, and filming are allowed, and whether the venue takes a cut or enforces exclusive F&B.
 
 ## Sources
 
@@ -145,9 +119,6 @@ The "Ukiyo" anime-music concerts with a live band, run by a professional company
 19. https://ngoisao.vnexpress.net/nha-hat-hien-dai-giua-long-ha-noi-3246041.html
 20. https://muave.stargalaxy.vn/huong-dan-dat-ve
 21. https://ticketgo.vn/event/liveshow-hong-nhung-lam-truong-cho-em-den
-22. https://phonghoinghi.com/cho-thue-hoi-truong-tai-ha-noi/
-23. https://dulichtoday.vn/kham-pha-ha-noi/dia-diem-ha-noi/dia-diem-to-chuc-su-kien-ha-noi.html
 24. https://www.foody.vn/ha-noi/star-galaxy-theter-convention-lang-ha
-26. https://ticketgo.vn/event/liveshow-quang-le-go-cua-trai-tim
 
 Source numbers follow the researcher's original list, so some are skipped.

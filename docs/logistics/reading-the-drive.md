@@ -1,17 +1,21 @@
 # How to read the Drive files
 
-Notes for any agent that needs the planning sheets and cannot use the Google connectors. This worked on 1 Dec 2026.
+Notes for any agent that needs the planning sheets and cannot use the Google connectors. First verified 1 Dec 2026; extra `#tài-liệu` links added from Discord on 4 Dec 2026.
 
 ## The files
 
-| File | Type | ID |
+| File | Type | ID / Link |
 |---|---|---|
-| Folder "2704_YRSK Tribute" | Drive folder | `1Ma3fyCGJxPHjJWCTgWO2lHYeMG75JcdZ` |
-| TỔNG (was "TRIBUTE: YRSK" until 1 Dec 2026) | Sheet | `1a35Z-VG3rnAGD88vvj0kNYFTrx3KbqLeoLCLgkOjvAk` |
-| DATA | Sheet | `1taOT_mxxn203_iNs-v5OEw_gYZ4zUIhakVAt4V6BU34` |
-| Notes | Doc | `10AXy4ZJh4EtY50SRCfdEjaxoPG0g_XWK6iyVQ_GfWfU` |
+| Folder `2704_YRSK Tribute` | Drive folder | `1Ma3fyCGJxPHjJWCTgWO2lHYeMG75JcdZ` |
+| `TỔNG` (main planning sheet; renamed from `TRIBUTE: YRSK` on 1 Dec 2026) | Sheet | `1a35Z-VG3rnAGD88vvj0kNYFTrx3KbqLeoLCLgkOjvAk` |
+| `DATA` | Sheet | `1taOT_mxxn203_iNs-v5OEw_gYZ4zUIhakVAt4V6BU34` |
+| `Notes` | Doc | `10AXy4ZJh4EtY50SRCfdEjaxoPG0g_XWK6iyVQ_GfWfU` |
+| Folder `Ref tài liệu` (from `#tài-liệu`) | Drive folder | `1_vbvS4Wd2H8CoOUs6yoFDcEs5vrx5dM2` |
+| Folder `Truyền thông` (from `#tài-liệu`) | Drive folder | `1ZTzsLmar_UPooAYnRcFEMsvb5NStsKC0` |
+| Survey Wave 1 — Form (edit view, requires Drive access) | Google Form | `1-qstwaR4iyEhgDIAxhd4OGABya3FQ-mkOonuBVNcQgU` |
+| Survey Wave 1 — Public response link | Google Form | `https://forms.gle/PyFjVYcbE4DwvxZA6` |
 
-Tabs in the main sheet, with the `gid` each one uses in its address:
+Tabs in `TỔNG`, with the `gid` each one uses in its address:
 
 | Tab | gid |
 |---|---|
@@ -30,7 +34,7 @@ Tabs in the main sheet, with the `gid` each one uses in its address:
 | Lộ trình Đối ngoại | 15535678 |
 | Trang tính13 | 1769149441 |
 
-Tabs in DATA: DATA_nhà tài trợ (0), DATA_khách mời (396976273), DATA_venue (1572895569), Checklist venue (1794587304).
+Tabs in `DATA`: `DATA_nhà tài trợ` (0), `DATA_khách mời` (396976273), `DATA_venue` (1572895569), `Checklist venue` (1794587304).
 
 ## What works
 
