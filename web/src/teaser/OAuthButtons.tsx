@@ -97,6 +97,7 @@ export function OAuthButtons({ theme = 'dark', langOverride, redirectPath, onBef
 
   const gisWrapRef = useRef<HTMLDivElement>(null);
   const gisSlotRef = useRef<HTMLDivElement>(null);
+  const lastGisWidthRef = useRef<number>(0);
   const busyRef = useRef(false);
   const callbacksRef = useRef({ onBeforeAuth, onSuccess, onError, t });
   callbacksRef.current = { onBeforeAuth, onSuccess, onError, t };
@@ -122,6 +123,9 @@ export function OAuthButtons({ theme = 'dark', langOverride, redirectPath, onBef
     }
 
     let alive = true;
+    let resizeObserver: ResizeObserver | null = null;
+    let resizeTimer: number | null = null;
+
     void (async () => {
       const gis = await loadGoogleGis(3000);
       if (!alive) return;
@@ -148,7 +152,7 @@ export function OAuthButtons({ theme = 'dark', langOverride, redirectPath, onBef
 
       const slot = gisSlotRef.current;
       const wrap = gisWrapRef.current;
-      if (!slot) return;
+      if (!slot || !wrap) return;
 
       gis.initialize({
         client_id: googleClientId,
@@ -184,25 +188,43 @@ export function OAuthButtons({ theme = 'dark', langOverride, redirectPath, onBef
         },
       });
 
-      const measured = Math.floor(wrap?.clientWidth || slot.clientWidth || 320);
-      const width = Math.min(400, Math.max(200, measured));
-      slot.innerHTML = '';
-      gis.renderButton(slot, {
-        type: 'standard',
-        theme: theme === 'dark' ? 'filled_black' : 'outline',
-        size: 'large',
-        shape: 'rectangular',
-        text: 'continue_with',
-        logo_alignment: 'center',
-        locale: effectiveLang === 'vi' ? 'vi' : 'en',
-        width,
-      });
+      const renderAtCurrentWidth = (force = false) => {
+        if (!alive || !gisWrapRef.current || !gisSlotRef.current) return;
+        const inner = Math.floor(gisWrapRef.current.clientWidth - 2);
+        const width = Math.min(358, Math.max(200, inner > 0 ? inner : 320));
+        if (!force && Math.abs(width - lastGisWidthRef.current) < 2) return;
+        lastGisWidthRef.current = width;
+        gisSlotRef.current.innerHTML = '';
+        gis.renderButton(gisSlotRef.current, {
+          type: 'standard',
+          theme: theme === 'dark' ? 'filled_black' : 'outline',
+          size: 'large',
+          shape: 'rectangular',
+          text: 'continue_with',
+          logo_alignment: 'center',
+          locale: effectiveLang === 'vi' ? 'vi' : 'en',
+          width,
+        });
+      };
+
+      lastGisWidthRef.current = 0;
+      renderAtCurrentWidth(true);
+
+      if (typeof ResizeObserver !== 'undefined') {
+        resizeObserver = new ResizeObserver(() => {
+          if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+          resizeTimer = window.setTimeout(() => renderAtCurrentWidth(false), 80);
+        });
+        resizeObserver.observe(wrap);
+      }
 
       if (alive) setGisReady(true);
     })();
 
     return () => {
       alive = false;
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer);
+      resizeObserver?.disconnect();
     };
   }, [shouldUseGis, theme, effectiveLang, nonceEpoch]);
 

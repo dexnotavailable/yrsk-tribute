@@ -5,10 +5,10 @@
   Right column offers a quiet, friction-free anonymous path.
 */
 import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { AnimatePresence, m } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { api, isApiError } from '../api';
 import { useT, type MessageKey, type Translate } from '../i18n';
-import { spring } from '../motion/springs';
+import { ease, spring } from '../motion/springs';
 import { refreshSession } from '../state/session';
 import { isInAppBrowser } from './inAppBrowser';
 import { OAuthButtons } from './OAuthButtons';
@@ -42,6 +42,7 @@ function formatAuthError(error: unknown, t: Translate): string {
 export function SplitGate({ onAuthenticated, onAnonymous, onBack, redirectPath }: SplitGateProps) {
   const t = useT();
   const baseId = useId();
+  const reduced = useReducedMotion() ?? false;
 
   const [authError, setAuthError] = useState('');
   const [emailOpen, setEmailOpen] = useState(false);
@@ -147,54 +148,66 @@ export function SplitGate({ onAuthenticated, onAnonymous, onBack, redirectPath }
           </h1>
           <p className="split-gate__body">{t('gate.login.body')}</p>
 
-          <div className="split-gate__oauth">
-            {isInAppBrowser() ? (
-              <p className="split-gate__inapp" role="note">
-                {t('gate.inapp.notice')}
+          <div className="split-gate__auth-stack">
+            <div className="split-gate__oauth">
+              {isInAppBrowser() ? (
+                <p className="split-gate__inapp" role="note">
+                  {t('gate.inapp.notice')}
+                </p>
+              ) : null}
+              <OAuthButtons
+                theme="dark"
+                redirectPath={redirectPath}
+                onSuccess={onAuthenticated}
+                onError={setAuthError}
+              />
+            </div>
+
+            {authError ? (
+              <p className="split-gate__alert" role="alert">
+                {authError}
               </p>
             ) : null}
-            <OAuthButtons
-              theme="dark"
-              redirectPath={redirectPath}
-              onSuccess={onAuthenticated}
-              onError={setAuthError}
-            />
-          </div>
 
-          {authError ? (
-            <p className="split-gate__alert" role="alert">
-              {authError}
-            </p>
-          ) : null}
-
-          <div className="split-gate__email-wrap">
-            <button
-              type="button"
-              className="split-gate__email-toggle"
-              aria-expanded={emailOpen}
-              aria-controls={emailPanelId}
-              onClick={() => {
-                setEmailOpen((open) => !open);
-                setAuthError('');
-              }}
-            >
-              <span>{t(emailOpen ? 'gate.login.email_hide' : 'gate.login.email_toggle')}</span>
-              <span className="split-gate__chevron" data-open={emailOpen} aria-hidden="true">
-                {emailOpen ? '−' : '+'}
-              </span>
-            </button>
-
-            <AnimatePresence initial={false}>
-              {emailOpen ? (
-                <m.div
-                  id={emailPanelId}
-                  className="split-gate__email-collapse"
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: 'auto' }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={spring.calm}
+            <div className="split-gate__email-wrap">
+              <button
+                type="button"
+                className="split-gate__email-toggle"
+                aria-expanded={emailOpen}
+                aria-controls={emailPanelId}
+                onClick={() => {
+                  setEmailOpen((open) => !open);
+                  setAuthError('');
+                }}
+              >
+                <svg className="split-gate__mail-icon" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                  <rect x="2" y="3.5" width="14" height="11" stroke="currentColor" strokeWidth="1.4" />
+                  <path d="M2.5 4.2L9 9.5L15.5 4.2" stroke="currentColor" strokeWidth="1.4" />
+                </svg>
+                <span>{t(emailOpen ? 'gate.login.email_hide' : 'gate.login.email_toggle')}</span>
+                <m.svg
+                  className="split-gate__chevron"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  aria-hidden="true"
+                  animate={{ rotate: emailOpen ? 180 : 0 }}
+                  transition={reduced ? { duration: 0 } : spring.tactile}
                 >
-                  <div className="split-gate__email-inner">
+                  <path d="M4 6.2L8 10.2L12 6.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" />
+                </m.svg>
+              </button>
+
+              <AnimatePresence initial={false}>
+                {emailOpen ? (
+                  <m.div
+                    id={emailPanelId}
+                    className="split-gate__email-collapse"
+                    initial={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
+                    transition={reduced ? { duration: 0.12 } : { duration: 0.24, ease: ease.out }}
+                  >
+                    <div className="split-gate__email-inner">
                     <div
                       className="split-gate__tabs"
                       role="tablist"
@@ -311,6 +324,7 @@ export function SplitGate({ onAuthenticated, onAnonymous, onBack, redirectPath }
                 </m.div>
               ) : null}
             </AnimatePresence>
+            </div>
           </div>
         </div>
 

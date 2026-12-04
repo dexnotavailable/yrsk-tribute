@@ -29,6 +29,7 @@ import {
   clearReferrerCode,
   copyTextToClipboard,
   formatReferralDisplay,
+  normalizeReferralCode,
   notifyRewardUpdated,
 } from '../teaser/referral';
 import './SurveyDone.css';
@@ -82,6 +83,7 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
   const activeCoupon = claimedCoupon ?? initialCoupon;
   const activeReward = reward ?? fallbackRewardFromCoupon(activeCoupon);
   const hasBoundReward = Boolean(activeReward?.completed || activeCoupon !== null);
+  const safeReferralCode = normalizeReferralCode(activeReward?.referralCode);
 
   const [claiming, setClaiming] = useState(false);
   const [rescueError, setRescueError] = useState('');
@@ -160,6 +162,9 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
       clearPendingSurveyRescue();
       clearReferrerCode();
       notifyRewardUpdated();
+      if (session.user?.id) {
+        autoAttemptedUserRef.current = session.user.id;
+      }
       setClaimedCoupon(res.coupon);
       if (res.reward) {
         setReward(res.reward);
@@ -187,7 +192,7 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
       claimInFlightRef.current = false;
       setClaiming(false);
     }
-  }, [hasBoundReward, responseId, t]);
+  }, [hasBoundReward, responseId, session.user?.id, t]);
 
   // Auto-claim when returning from OAuth redirect (or signing in from another tab)
   useEffect(() => {
@@ -198,9 +203,8 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
   }, [session.ready, session.user, hasBoundReward, claimNow]);
 
   const handleCopyLink = async () => {
-    const code = activeReward?.referralCode;
-    if (!code) return;
-    const url = buildReferralUrl(code);
+    if (!safeReferralCode) return;
+    const url = buildReferralUrl(safeReferralCode);
     await copyTextToClipboard(url);
     setCopied(true);
     if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
@@ -208,13 +212,12 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
   };
 
   const handleNativeShare = async () => {
-    const code = activeReward?.referralCode;
-    if (!code || !canNativeShare()) return;
+    if (!safeReferralCode || !canNativeShare()) return;
     try {
       await navigator.share({
         title: t('teaser.ref.share_title'),
         text: t('teaser.ref.share_text'),
-        url: buildReferralUrl(code),
+        url: buildReferralUrl(safeReferralCode),
       });
     } catch {
       // user cancelled native share
@@ -321,36 +324,61 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
     <m.section
       className="sdone on-dark"
       aria-labelledby={`${formId}-title`}
-      initial={reduced ? { opacity: 0 } : { opacity: 0, y: 14 }}
+      initial={reduced ? { opacity: 0 } : { opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={reduced ? { duration: dur.fade } : spring.land}
+      transition={reduced ? { duration: dur.fade } : { duration: 0.3, ease: ease.out }}
     >
       <header className="sdone__header">
-        <span className="sdone__badge">
-          <svg className="sdone__badge-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <m.span
+          className="sdone__badge"
+          initial={reduced ? false : { opacity: 0, scale: 0.88 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={spring.tactile}
+        >
+          <m.svg
+            className="sdone__badge-icon"
+            viewBox="0 0 16 16"
+            fill="none"
+            aria-hidden="true"
+            initial={reduced ? false : { scale: 0.65, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ ...spring.tactile, delay: 0.05 }}
+          >
             <path
               d="M3 8.5L6.4 11.8L13 4.5"
               stroke="currentColor"
               strokeWidth="1.9"
               strokeLinecap="square"
             />
-          </svg>
+          </m.svg>
           <span>{t('survey.done.badge')}</span>
-        </span>
+        </m.span>
 
-        <h1 id={`${formId}-title`} className="sdone__title">
+        <m.h1
+          id={`${formId}-title`}
+          className="sdone__title"
+          key={hasBoundReward ? `bound-${discountPct}` : 'anon-title'}
+          initial={reduced ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={reduced ? { duration: 0.14 } : { duration: 0.28, delay: 0.06, ease: ease.out }}
+        >
           {hasBoundReward
             ? t('survey.done.attached', { pct: discountPct })
             : t('survey.done.title')}
-        </h1>
+        </m.h1>
 
         {hasBoundReward ? (
-          <div className="sdone__sub-stack">
+          <m.div
+            className="sdone__sub-stack"
+            initial={reduced ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={reduced ? { duration: 0.14 } : { duration: 0.26, delay: 0.1, ease: ease.out }}
+          >
             <p className="sdone__attached-note">{t('survey.done.attached_note')}</p>
             {session.user ? (
               <p className="sdone__account">{t('teaser.signed_in_as', { email: session.user.email })}</p>
             ) : null}
-          </div>
+          </m.div>
         ) : null}
       </header>
 
@@ -362,7 +390,7 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
             initial={cardInitial}
             animate={cardEnter}
             exit={cardExit}
-            transition={reduced ? { duration: dur.fade } : spring.land}
+            transition={reduced ? { duration: dur.fade } : { duration: 0.3, delay: 0.12, ease: ease.out }}
           >
             <div className="sdone__ref-head">
               <span className="sdone__ref-kicker">{t('survey.done.ref.kicker')}</span>
@@ -382,18 +410,25 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
                   (idx === rewardTiers.length - 1 || activeReward.discountPct < (rewardTiers[idx + 1] ?? 100));
                 const isTop = idx === rewardTiers.length - 1;
                 return (
-                  <div
+                  <m.div
                     key={pct}
                     role="listitem"
                     className="sdone__tier"
                     data-reached={reached || undefined}
                     data-current={current || undefined}
+                    initial={reduced ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={
+                      reduced
+                        ? { duration: 0 }
+                        : { duration: 0.22, delay: 0.16 + idx * 0.035, ease: ease.out }
+                    }
                   >
                     <span className="sdone__tier-pct">{pct}%</span>
                     <span className="sdone__tier-tag">
                       {idx === 0 ? 'BASE' : isTop ? 'MAX' : `+${idx * activeReward.bonusPerReferralPct}%`}
                     </span>
-                  </div>
+                  </m.div>
                 );
               })}
             </div>
@@ -404,17 +439,19 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
               </p>
             ) : null}
 
-            {activeReward.referralCode ? (
+            {safeReferralCode ? (
               <div className="sdone__link-row">
-                <span className="sdone__link-display" title={buildReferralUrl(activeReward.referralCode)}>
-                  {formatReferralDisplay(activeReward.referralCode)}
+                <span className="sdone__link-display" title={buildReferralUrl(safeReferralCode)}>
+                  {formatReferralDisplay(safeReferralCode)}
                 </span>
 
                 <div className="sdone__link-actions">
-                  <button
+                  <m.button
                     type="button"
                     className="sdone__copy"
                     data-copied={copied || undefined}
+                    whileTap={reduced ? undefined : { scale: 0.98 }}
+                    transition={spring.tactile}
                     onClick={() => void handleCopyLink()}
                   >
                     {copied ? (
@@ -428,7 +465,7 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
                       </svg>
                     )}
                     <span>{t(copied ? 'survey.done.ref.copied' : 'survey.done.ref.copy')}</span>
-                  </button>
+                  </m.button>
 
                   {nativeShareAvailable ? (
                     <button
@@ -459,7 +496,7 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
             initial={cardInitial}
             animate={cardEnter}
             exit={cardExit}
-            transition={reduced ? { duration: dur.exit } : spring.calm}
+            transition={reduced ? { duration: dur.exit } : { duration: 0.28, ease: ease.out }}
           >
             <div className="sdone__rescue-head">
               <h2 className="sdone__rescue-title">{t('survey.done.rescue.title')}</h2>
@@ -485,7 +522,7 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
             ) : null}
 
             {!session.user ? (
-              <>
+              <div className="sdone__rescue-auth">
                 {isInAppBrowser() ? (
                   <p className="sdone__inapp" role="note">
                     {t('gate.inapp.notice')}
@@ -516,7 +553,21 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
                     setFieldErrors({});
                   }}
                 >
-                  {t(showEmail ? 'gate.login.email_hide' : 'gate.login.email_toggle')}
+                  <svg className="sdone__mail-icon" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                    <rect x="2" y="3.5" width="14" height="11" stroke="currentColor" strokeWidth="1.4" />
+                    <path d="M2.5 4.2L9 9.5L15.5 4.2" stroke="currentColor" strokeWidth="1.4" />
+                  </svg>
+                  <span>{t(showEmail ? 'gate.login.email_hide' : 'gate.login.email_toggle')}</span>
+                  <m.svg
+                    className="sdone__chevron"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    aria-hidden="true"
+                    animate={{ rotate: showEmail ? 180 : 0 }}
+                    transition={reduced ? { duration: 0 } : spring.tactile}
+                  >
+                    <path d="M4 6.2L8 10.2L12 6.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" />
+                  </m.svg>
                 </button>
 
                 <AnimatePresence initial={false}>
@@ -643,7 +694,7 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
                     </m.div>
                   ) : null}
                 </AnimatePresence>
-              </>
+              </div>
             ) : null}
           </m.div>
         )}

@@ -22,6 +22,10 @@ export const spring = {
   slide: { type: 'spring', visualDuration: 0.7, bounce: 0 },
   /** Things under a finger: switches, presses, toggles. */
   snappy: { type: 'spring', visualDuration: 0.24, bounce: 0.1 },
+  /** Crisp, zero-slop tactile spring for micro-interactions and icon pops. */
+  tactile: { type: 'spring', stiffness: 420, damping: 34, mass: 0.8 },
+  /** Smooth damped glide for top survey progress hairline. */
+  progress: { type: 'spring', stiffness: 280, damping: 30 },
   /** Fades and colour. Never overshoots. */
   calm: { type: 'spring', visualDuration: 0.35, bounce: 0 },
   /** Following the pointer or the tilt of the phone. Soft, no bounce. */

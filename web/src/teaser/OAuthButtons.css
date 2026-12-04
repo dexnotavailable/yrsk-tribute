@@ -1,29 +1,39 @@
+/*
+  Uniform OAuth button stack — Google (GIS or fallback), Discord, Facebook.
+  Locked to exact 360px max-width, 44px height, 0px corners, #131314 dark surface,
+  and 1px rgba(246, 243, 234, 0.24) hairline frame so Google GIS sits 100% flush
+  with Discord, Facebook, and Email toggles.
+*/
 .oauth {
   display: flex;
   flex-direction: column;
   gap: 10px;
   width: 100%;
-  max-width: 400px;
+  max-width: 360px;
 }
 
 .oauth__btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
+  height: 44px;
   min-height: 44px;
-  padding: 10px 18px;
+  padding: 0 16px;
   font-family: var(--font-plain);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  letter-spacing: -0.005em;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
   border-radius: 0;
-  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), transform 110ms var(--ease-out);
+  transition:
+    background-color 140ms var(--ease-out),
+    border-color 140ms var(--ease-out),
+    transform 110ms var(--ease-out);
 }
 
 .oauth__btn:active:not(:disabled) {
-  transform: scale(0.988);
+  transform: scale(0.986);
 }
 
 .oauth__btn:disabled {
@@ -32,9 +42,9 @@
 }
 
 .oauth[data-theme='dark'] .oauth__btn {
-  background: color-mix(in srgb, var(--cloud) 6%, var(--black));
-  color: var(--cloud);
-  border: 1px solid color-mix(in srgb, var(--cloud) 26%, transparent);
+  background: #131314;
+  color: #f6f3ea;
+  border: 1px solid rgba(246, 243, 234, 0.24);
 }
 
 .oauth[data-theme='dark'] .oauth__btn--discord .oauth__icon {
@@ -43,8 +53,8 @@
 
 @media (hover: hover) {
   .oauth[data-theme='dark'] .oauth__btn:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--cloud) 13%, var(--black));
-    border-color: color-mix(in srgb, var(--cloud) 52%, transparent);
+    background: #1a1a1d;
+    border-color: rgba(246, 243, 234, 0.5);
   }
 }
 
@@ -65,8 +75,8 @@
 }
 
 .oauth__icon {
-  width: 19px;
-  height: 19px;
+  width: 18px;
+  height: 18px;
   flex-shrink: 0;
 }
 
@@ -75,9 +85,15 @@
 }
 
 .oauth__skeleton {
-  height: 48px;
+  height: 44px;
   width: 100%;
-  background: color-mix(in srgb, currentColor 8%, transparent);
+  background: rgba(246, 243, 234, 0.06);
+  border: 1px solid rgba(246, 243, 234, 0.12);
+}
+
+.oauth[data-theme='light'] .oauth__skeleton {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  border-color: color-mix(in srgb, var(--ink) 14%, transparent);
 }
 
 .oauth__empty {
@@ -85,10 +101,33 @@
   opacity: 0.65;
 }
 
-/* Google Identity Services (GIS) official button slot, aligned cleanly with Discord & Facebook */
+/* Google Identity Services (GIS) wrapper — identical 44px height, #131314 fill, 1px hairline */
 .oauth__gis-wrap {
-  width: 100%;
   position: relative;
+  width: 100%;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 0;
+  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+}
+
+.oauth[data-theme='dark'] .oauth__gis-wrap {
+  background: #131314;
+  border: 1px solid rgba(246, 243, 234, 0.24);
+}
+
+@media (hover: hover) {
+  .oauth[data-theme='dark'] .oauth__gis-wrap:hover:not([data-busy='true']) {
+    border-color: rgba(246, 243, 234, 0.5);
+  }
+}
+
+.oauth[data-theme='light'] .oauth__gis-wrap {
+  background: var(--cloud);
+  border: var(--line-strong) solid var(--ink);
 }
 
 .oauth__gis-wrap[data-busy='true'] {
@@ -96,10 +135,18 @@
   pointer-events: none;
 }
 
+/* Fallback button inside GIS wrapper drops outer border so it never double-borders */
+.oauth__gis-wrap > .oauth__btn {
+  border: 0;
+  height: 100%;
+  min-height: 0;
+  background: transparent;
+}
+
 .oauth__gis-slot {
   display: flex;
   width: 100%;
-  min-height: 40px;
+  height: 40px;
   align-items: center;
   justify-content: center;
   overflow: hidden;
@@ -108,6 +155,7 @@
   border: 0;
   position: absolute;
   inset: 0;
+  margin: auto;
   opacity: 0;
   pointer-events: none;
 }

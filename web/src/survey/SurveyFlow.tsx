@@ -13,7 +13,7 @@ import { AnimatePresence, m, useReducedMotion, type Variants } from 'motion/reac
 import { api, isApiError, type Coupon, type SurveyReward } from '../api';
 import { pick } from '../booking/format';
 import { useLang, useT } from '../i18n';
-import { dur, ease, spring } from '../motion/springs';
+import { ease, spring } from '../motion/springs';
 import {
   clearPendingSurveyRescue,
   getActiveLinkCode,
@@ -72,19 +72,32 @@ function isQuestionAnswered(question: SurveyQuestion, answers: SurveyAnswers): b
 }
 
 const cardVariants: Variants = {
-  enter: (custom: { dir: 1 | -1; reduced: boolean }) => ({
-    opacity: 0,
-    x: custom.reduced ? 0 : custom.dir > 0 ? 24 : -24,
-  }),
-  center: {
-    opacity: 1,
-    x: 0,
-  },
-  exit: (custom: { dir: 1 | -1; reduced: boolean }) => ({
-    opacity: 0,
-    x: custom.reduced ? 0 : custom.dir > 0 ? -20 : 20,
-    transition: { duration: dur.exit, ease: ease.out },
-  }),
+  enter: (custom: { dir: 1 | -1; reduced: boolean }) =>
+    custom.reduced
+      ? { opacity: 0 }
+      : {
+          opacity: 0,
+          y: custom.dir > 0 ? 28 : -28,
+          filter: 'blur(2px)',
+        },
+  center: (custom: { dir: 1 | -1; reduced: boolean }) =>
+    custom.reduced
+      ? { opacity: 1, transition: { duration: 0.14 } }
+      : {
+          opacity: 1,
+          y: 0,
+          filter: 'blur(0px)',
+          transition: { duration: 0.28, ease: ease.out },
+        },
+  exit: (custom: { dir: 1 | -1; reduced: boolean }) =>
+    custom.reduced
+      ? { opacity: 0, transition: { duration: 0.1 } }
+      : {
+          opacity: 0,
+          y: custom.dir > 0 ? -24 : 24,
+          filter: 'blur(2px)',
+          transition: { duration: 0.18, ease: ease.out },
+        },
 };
 
 export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element {
@@ -358,7 +371,7 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
             className="sflow__fill"
             initial={false}
             animate={{ scaleX: progress }}
-            transition={reduced ? { duration: 0 } : spring.calm}
+            transition={reduced ? { duration: 0 } : spring.progress}
           />
         </div>
 
@@ -389,7 +402,6 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
             initial="enter"
             animate="center"
             exit="exit"
-            transition={reduced ? { duration: 0.12 } : { x: spring.snappy, opacity: spring.calm }}
           >
             <div className="sflow__head">
               {!current.required ? <span className="sflow__optional">{t('survey.optional')}</span> : null}
@@ -406,13 +418,26 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
                     const selected = currentSingle === opt.value;
                     const tag = `[${String(idx + 1).padStart(2, '0')}]`;
                     return (
-                      <div key={opt.value} className="sflow__option-item" data-selected={selected || undefined}>
-                        <button
+                      <m.div
+                        key={opt.value}
+                        className="sflow__option-item"
+                        data-selected={selected || undefined}
+                        initial={reduced ? false : { opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={
+                          reduced
+                            ? { duration: 0 }
+                            : { duration: 0.22, delay: idx * 0.026, ease: ease.out }
+                        }
+                      >
+                        <m.button
                           type="button"
                           role="radio"
                           aria-checked={selected}
                           data-selected={selected || undefined}
                           className="sflow__option"
+                          whileTap={reduced ? undefined : { scale: 0.986 }}
+                          transition={spring.tactile}
                           onClick={() => selectSingle(current, opt.value)}
                         >
                           <span className="sflow__key" aria-hidden="true">
@@ -422,33 +447,52 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
                             <span className="sflow__opt-label">{pick(opt.label, lang)}</span>
                             {opt.sub ? <span className="sflow__opt-sub">{pick(opt.sub, lang)}</span> : null}
                           </span>
-                          <svg className="sflow__single-mark" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+                          <m.svg
+                            className="sflow__single-mark"
+                            viewBox="0 0 18 18"
+                            fill="none"
+                            aria-hidden="true"
+                            initial={false}
+                            animate={{ opacity: selected ? 1 : 0, scale: selected ? 1 : 0.72 }}
+                            transition={reduced ? { duration: 0 } : spring.tactile}
+                          >
                             <path d="M3.5 9.5L7.2 13.2L14.5 5.2" stroke="currentColor" strokeWidth="2" strokeLinecap="square" />
-                          </svg>
-                        </button>
-                        {selected && opt.otherText ? (
-                          <div className="sflow__other-wrap">
-                            <input
-                              ref={otherInputRef}
-                              type="text"
-                              className="sflow__other-input"
-                              maxLength={120}
-                              value={currentOtherText}
-                              aria-label={pick(opt.label, lang)}
-                              placeholder={opt.otherPlaceholder ? pick(opt.otherPlaceholder, lang) : undefined}
-                              onChange={(e) => updateOtherText(current, e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                  e.preventDefault();
-                                  if (!canAdvance || submitting) return;
-                                  if (isLast) void handleSubmit();
-                                  else goNext();
-                                }
-                              }}
-                            />
-                          </div>
-                        ) : null}
-                      </div>
+                          </m.svg>
+                        </m.button>
+                        <AnimatePresence initial={false}>
+                          {selected && opt.otherText ? (
+                            <m.div
+                              key="other"
+                              className="sflow__other-collapse"
+                              initial={reduced ? { opacity: 0 } : { opacity: 0, height: 0, y: -4 }}
+                              animate={{ opacity: 1, height: 'auto', y: 0 }}
+                              exit={reduced ? { opacity: 0 } : { opacity: 0, height: 0, y: -4 }}
+                              transition={reduced ? { duration: 0.1 } : { duration: 0.22, ease: ease.out }}
+                            >
+                              <div className="sflow__other-wrap">
+                                <input
+                                  ref={otherInputRef}
+                                  type="text"
+                                  className="sflow__other-input"
+                                  maxLength={120}
+                                  value={currentOtherText}
+                                  aria-label={pick(opt.label, lang)}
+                                  placeholder={opt.otherPlaceholder ? pick(opt.otherPlaceholder, lang) : undefined}
+                                  onChange={(e) => updateOtherText(current, e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                      e.preventDefault();
+                                      if (!canAdvance || submitting) return;
+                                      if (isLast) void handleSubmit();
+                                      else goNext();
+                                    }
+                                  }}
+                                />
+                              </div>
+                            </m.div>
+                          ) : null}
+                        </AnimatePresence>
+                      </m.div>
                     );
                   })}
                 </div>
@@ -463,13 +507,26 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
                     const selected = currentMulti.includes(opt.value);
                     const tag = `[${String(idx + 1).padStart(2, '0')}]`;
                     return (
-                      <div key={opt.value} className="sflow__option-item" data-selected={selected || undefined}>
-                        <button
+                      <m.div
+                        key={opt.value}
+                        className="sflow__option-item"
+                        data-selected={selected || undefined}
+                        initial={reduced ? false : { opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={
+                          reduced
+                            ? { duration: 0 }
+                            : { duration: 0.22, delay: idx * 0.026, ease: ease.out }
+                        }
+                      >
+                        <m.button
                           type="button"
                           role="checkbox"
                           aria-checked={selected}
                           data-selected={selected || undefined}
                           className="sflow__option"
+                          whileTap={reduced ? undefined : { scale: 0.986 }}
+                          transition={spring.tactile}
                           onClick={() => toggleMulti(current, opt)}
                         >
                           <span className="sflow__key" aria-hidden="true">
@@ -481,35 +538,54 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
                           </span>
                           <span className="sflow__check" aria-hidden="true">
                             {selected ? (
-                              <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+                              <m.svg
+                                width="13"
+                                height="13"
+                                viewBox="0 0 14 14"
+                                fill="none"
+                                initial={reduced ? false : { scale: 0.6, opacity: 0 }}
+                                animate={{ scale: 1, opacity: 1 }}
+                                transition={spring.tactile}
+                              >
                                 <path d="M2.5 7.4L5.5 10.4L11.5 3.8" stroke="currentColor" strokeWidth="2" strokeLinecap="square" />
-                              </svg>
+                              </m.svg>
                             ) : null}
                           </span>
-                        </button>
-                        {selected && opt.otherText ? (
-                          <div className="sflow__other-wrap">
-                            <input
-                              ref={otherInputRef}
-                              type="text"
-                              className="sflow__other-input"
-                              maxLength={120}
-                              value={currentOtherText}
-                              aria-label={pick(opt.label, lang)}
-                              placeholder={opt.otherPlaceholder ? pick(opt.otherPlaceholder, lang) : undefined}
-                              onChange={(e) => updateOtherText(current, e.target.value)}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                  e.preventDefault();
-                                  if (!canAdvance || submitting) return;
-                                  if (isLast) void handleSubmit();
-                                  else goNext();
-                                }
-                              }}
-                            />
-                          </div>
-                        ) : null}
-                      </div>
+                        </m.button>
+                        <AnimatePresence initial={false}>
+                          {selected && opt.otherText ? (
+                            <m.div
+                              key="other"
+                              className="sflow__other-collapse"
+                              initial={reduced ? { opacity: 0 } : { opacity: 0, height: 0, y: -4 }}
+                              animate={{ opacity: 1, height: 'auto', y: 0 }}
+                              exit={reduced ? { opacity: 0 } : { opacity: 0, height: 0, y: -4 }}
+                              transition={reduced ? { duration: 0.1 } : { duration: 0.22, ease: ease.out }}
+                            >
+                              <div className="sflow__other-wrap">
+                                <input
+                                  ref={otherInputRef}
+                                  type="text"
+                                  className="sflow__other-input"
+                                  maxLength={120}
+                                  value={currentOtherText}
+                                  aria-label={pick(opt.label, lang)}
+                                  placeholder={opt.otherPlaceholder ? pick(opt.otherPlaceholder, lang) : undefined}
+                                  onChange={(e) => updateOtherText(current, e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                      e.preventDefault();
+                                      if (!canAdvance || submitting) return;
+                                      if (isLast) void handleSubmit();
+                                      else goNext();
+                                    }
+                                  }}
+                                />
+                              </div>
+                            </m.div>
+                          ) : null}
+                        </AnimatePresence>
+                      </m.div>
                     );
                   })}
                 </div>
