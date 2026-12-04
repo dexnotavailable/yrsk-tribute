@@ -241,6 +241,7 @@ export const en: Record<MessageKey, string> = {
   'survey.done.rescue.body': 'Your answers are saved. Sign in now to attach a launch-day coupon to your account.',
   'survey.done.rescue.claiming': 'Claiming your coupon…',
   'survey.done.rescue.error': 'Could not claim your coupon right now. Try again.',
+  'survey.done.keep_anon': 'Stay anonymous · Back to teaser',
   'survey.done.home': 'Back to teaser',
 
   // ---- Privacy & Data Deletion ----

@@ -260,6 +260,7 @@ export const vi = {
   'survey.done.rescue.body': 'Câu trả lời của bạn đã được ghi lại. Đăng nhập ngay để lưu mã ưu đãi vào tài khoản.',
   'survey.done.rescue.claiming': 'Đang lưu mã giảm giá…',
   'survey.done.rescue.error': 'Chưa lưu được mã giảm giá. Thử lại nhé.',
+  'survey.done.keep_anon': 'Giữ ẩn danh · Về trang chính',
   'survey.done.home': 'Về trang chính',
 
   // ---- Privacy & Data Deletion ----
