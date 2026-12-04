@@ -1,0 +1,84 @@
+name: Rollback / Reset Site (kodomare.com)
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Which site to roll back
+        required: true
+        default: dev
+        type: choice
+        options:
+          - dev
+          - prod
+      ref:
+        description: Git branch or commit SHA to restore (e.g. main or 30ac00c)
+        required: true
+        default: main
+        type: string
+      reset_dev_branch:
+        description: Also reset the git dev branch to this ref (dev environment only)
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rollback-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    name: Restore ${{ inputs.environment }} from ${{ inputs.ref }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Restrict prod rollback to repo owner
+        if: inputs.environment == 'prod' && github.actor != github.repository_owner
+        run: |
+          echo "::error::Only the repository owner (${{ github.repository_owner }}) may roll back production (kodomare.com)."
+          exit 1
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm --prefix web ci
+
+      - name: Deploy restored dev.kodomare.com
+        if: inputs.environment == 'dev'
+        working-directory: web
+        env:
+          VITE_SITE_MODE: full
+          VITE_BACKEND: supabase
+          VITE_PREVIEW_PIN_HASH: ${{ secrets.PREVIEW_PIN_HASH }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npm run build
+          npx --yes wrangler@4.171.0 deploy --config wrangler.jsonc --env dev
+
+      - name: Reset git dev branch to ref (optional)
+        if: inputs.environment == 'dev' && inputs.reset_dev_branch
+        run: |
+          git push origin HEAD:refs/heads/dev --force
+
+      - name: Deploy restored kodomare.com
+        if: inputs.environment == 'prod'
+        working-directory: web
+        env:
+          VITE_SITE_MODE: ${{ vars.SITE_MODE || 'teaser' }}
+          VITE_BACKEND: supabase
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npm run build
+          npx --yes wrangler@4.171.0 deploy --config wrangler.jsonc --env=""

@@ -51,6 +51,8 @@ Anyone on the team — **human or AI assistant** — can freely iterate on color
    - Every push to **`dev`** auto-deploys **`https://dev.kodomare.com`** (~25 seconds) so the team can poke it live with zero risk to **`kodomare.com`**.
 5. **Going live on `kodomare.com`:**
    - Open a PR from **`dev` → `main`** (or ping Dex in `#backend`). Only Dex reviews and merges to **`main`**, which auto-deploys **`https://kodomare.com`**.
+6. **Instant Rollback / Reset:**
+   - If `dev.kodomare.com` ever breaks, run **Actions → Rollback / Reset Site** (`environment: dev`, `ref: main`, optionally check `reset_dev_branch`) to restore `dev.kodomare.com` to clean `main` in ~25 seconds (production rollbacks are owner-only).
 
 ---
 
