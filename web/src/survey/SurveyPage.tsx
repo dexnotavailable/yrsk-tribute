@@ -12,7 +12,7 @@ import { api } from '../api';
 import { LangSwitch } from '../components/LangSwitch';
 import { ROUTES } from '../data/event';
 import { useT } from '../i18n';
-import { dur, spring } from '../motion/springs';
+import { ease } from '../motion/springs';
 import { KodomareLogo } from '../poster/KodomareLogo';
 import { getPendingSurveyRescue } from '../state/attribution';
 import { useSession } from '../state/session';
@@ -74,20 +74,26 @@ export function SurveyPage(): JSX.Element {
             {showSurvey ? (
               <m.div
                 key="flow"
-                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                transition={reduced ? { duration: dur.fade } : spring.calm}
+                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 20, scale: 0.99 }}
+                animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.3, ease: ease.out } }}
+                exit={
+                  reduced
+                    ? { opacity: 0, transition: { duration: 0.14 } }
+                    : { opacity: 0, y: -16, scale: 0.985, transition: { duration: 0.2, ease: ease.out } }
+                }
               >
                 <SurveyFlow onBack={handleFlowBack} onDoneExit={() => navigate(ROUTES.home)} />
               </m.div>
             ) : (
               <m.div
                 key="gate"
-                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
-                transition={reduced ? { duration: dur.fade } : spring.calm}
+                initial={reduced ? { opacity: 0 } : { opacity: 0, y: 20, scale: 0.99 }}
+                animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.3, ease: ease.out } }}
+                exit={
+                  reduced
+                    ? { opacity: 0, transition: { duration: 0.14 } }
+                    : { opacity: 0, y: -16, scale: 0.985, transition: { duration: 0.2, ease: ease.out } }
+                }
               >
                 <SplitGate
                   onAuthenticated={() => setEnteredSurvey(true)}

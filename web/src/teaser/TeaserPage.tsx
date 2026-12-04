@@ -1,20 +1,21 @@
 /*
   Direction B — "Gallery Poster" dark teaser landing page (`/` when siteMode === 'teaser',
   or `/teaser`, `/r/:code`).
-  Pure #0A0A0A obsidian stillness with a crisp 1px inset editorial gallery margin frame,
-  native Vietnamese typography (Be Vietnam Pro), centered transparent Kodomare mark,
-  wide-tracked uppercase YORUSHIKA TRIBUTE headline, HÀ NỘI · 2027, and either:
-    - Before survey: a single inverted bone-white CTA (`Làm khảo sát →`), zero extra subtitles
-    - After survey (logged in): live auto-updating checkmark + account discount (`X%`) + referral bar
+  - Pure #0A0A0A obsidian stillness framed by a crisp 1px inset gallery margin
+  - Staggered editorial reveal (~450ms total) with full prefers-reduced-motion fallback
+  - Directional depth transitions between Landing -> SplitGate -> SurveyFlow
+  - Pre-survey: bone-white `Làm khảo sát →` CTA + crisp 1-line 10% incentive below
+  - Post-survey (logged in): minimal Gallery Poster checkmark + live `X%` thank-you line
+    + quiet single-line referral subtitle with crisp inline copy-link icon button
 */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, m } from 'motion/react';
+import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { Link } from 'wouter';
 import { api, type SurveyReward } from '../api';
 import { LangSwitch } from '../components/LangSwitch';
 import { EVENT, ROUTES } from '../data/event';
 import { useT } from '../i18n';
-import { spring } from '../motion/springs';
+import { ease, spring } from '../motion/springs';
 import { KodomareLogo } from '../poster/KodomareLogo';
 import { getPendingSurveyRescue } from '../state/attribution';
 import { logOut, useSession } from '../state/session';
@@ -23,8 +24,8 @@ import { SplitGate } from './SplitGate';
 import {
   REWARD_UPDATED_EVENT,
   buildReferralUrl,
-  canNativeShare,
   copyTextToClipboard,
+  normalizeReferralCode,
 } from './referral';
 import './TeaserPage.css';
 
@@ -71,18 +72,11 @@ function clearViewQueryParam(): void {
   }
 }
 
-function buildRewardTiers(reward: SurveyReward): number[] {
-  const tiers: number[] = [];
-  for (let i = 0; i <= reward.maxReferrals; i++) {
-    tiers.push(Math.min(reward.maxPct, reward.basePct + i * reward.bonusPerReferralPct));
-  }
-  return tiers;
-}
-
 export function TeaserPage(props?: TeaserPageProps) {
   const initialView = props?.initialView;
   const t = useT();
   const session = useSession();
+  const reduced = useReducedMotion() ?? false;
   const [view, setView] = useState<TeaserView>(() => resolveInitialView(initialView));
   const [reward, setReward] = useState<SurveyReward | null>(null);
   const [refCopied, setRefCopied] = useState(false);
@@ -153,26 +147,14 @@ export function TeaserPage(props?: TeaserPageProps) {
     discordTimerRef.current = window.setTimeout(() => setDiscordCopied(false), 1800);
   };
 
+  const safeReferralCode = normalizeReferralCode(reward?.referralCode);
+
   const handleCopyReferral = async () => {
-    if (!reward?.referralCode) return;
-    const url = buildReferralUrl(reward.referralCode);
-    await copyTextToClipboard(url);
+    if (!safeReferralCode) return;
+    await copyTextToClipboard(buildReferralUrl(safeReferralCode));
     setRefCopied(true);
     if (refTimerRef.current !== null) window.clearTimeout(refTimerRef.current);
     refTimerRef.current = window.setTimeout(() => setRefCopied(false), 2000);
-  };
-
-  const handleNativeShare = async () => {
-    if (!reward?.referralCode || !canNativeShare()) return;
-    try {
-      await navigator.share({
-        title: t('teaser.ref.share_title'),
-        text: t('teaser.ref.share_text'),
-        url: buildReferralUrl(reward.referralCode),
-      });
-    } catch {
-      // User dismissed share sheet; ignore cleanly
-    }
   };
 
   useEffect(() => {
@@ -199,9 +181,26 @@ export function TeaserPage(props?: TeaserPageProps) {
   };
 
   const showCompletedHome = Boolean(session.user && reward?.completed);
-  const rewardTiers = reward ? buildRewardTiers(reward) : [];
-  const isMaxed = Boolean(reward && (reward.discountPct >= reward.maxPct || reward.referralCount >= reward.maxReferrals));
-  const nativeShareAvailable = canNativeShare();
+  const isMaxed = Boolean(
+    reward && (reward.discountPct >= reward.maxPct || reward.referralCount >= reward.maxReferrals),
+  );
+
+  // Stage transition choreography: crisp directional depth settle (exit faster than enter)
+  const stageInitial = reduced ? { opacity: 0 } : { opacity: 0, y: 20, scale: 0.99 };
+  const stageAnimate = { opacity: 1, y: 0, scale: 1, transition: { duration: 0.3, ease: ease.out } };
+  const stageExit = reduced
+    ? { opacity: 0, transition: { duration: 0.14 } }
+    : { opacity: 0, y: -16, scale: 0.985, transition: { duration: 0.2, ease: ease.out } };
+
+  // Editorial poster stagger helpers (~450ms total choreography)
+  const reveal = (delay: number, y = 12) =>
+    reduced
+      ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.16 } }
+      : {
+          initial: { opacity: 0, y },
+          animate: { opacity: 1, y: 0 },
+          transition: { duration: 0.3, delay, ease: ease.out },
+        };
 
   return (
     <div className="teaser on-dark" data-view={view}>
@@ -236,30 +235,44 @@ export function TeaserPage(props?: TeaserPageProps) {
       </header>
 
       <main className="teaser__main">
-        <AnimatePresence mode="wait" initial={false}>
+        <AnimatePresence mode="wait">
           {view === 'landing' ? (
             <m.div
               key="landing"
               className="teaser__landing"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={spring.land}
+              initial={{ opacity: 1 }}
+              animate={{ opacity: 1 }}
+              exit={stageExit}
             >
-              <div className="teaser__brand">
+              <m.div className="teaser__brand" {...reveal(0, 10)}>
                 <KodomareLogo className="teaser__logo" onDark />
-              </div>
+              </m.div>
 
-              <span className="teaser__rule" aria-hidden="true" />
+              <m.span
+                className="teaser__rule"
+                aria-hidden="true"
+                initial={reduced ? { opacity: 0 } : { opacity: 0, scaleX: 0 }}
+                animate={{ opacity: 1, scaleX: 1 }}
+                transition={reduced ? { duration: 0.16 } : { duration: 0.32, delay: 0.08, ease: ease.out }}
+              />
 
-              <h1 className="teaser__masthead">{t('teaser.title.full')}</h1>
+              <m.h1 className="teaser__masthead" {...reveal(0.14, 16)}>
+                {t('teaser.title.full')}
+              </m.h1>
 
-              <p className="teaser__meta">{t('teaser.location')}</p>
+              <m.p className="teaser__meta" {...reveal(0.21, 10)}>
+                {t('teaser.location')}
+              </m.p>
 
-              <div className="teaser__action">
+              <m.div className="teaser__action" {...reveal(0.27, 12)}>
                 {showCompletedHome && reward ? (
                   <div className="teaser__completed">
-                    <div className="teaser__done-badge">
+                    <m.div
+                      className="teaser__done-badge"
+                      initial={reduced ? false : { opacity: 0, scale: 0.94 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={spring.tactile}
+                    >
                       <svg className="teaser__done-check" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                         <path
                           d="M3 8.5L6.4 11.8L13 4.5"
@@ -269,95 +282,85 @@ export function TeaserPage(props?: TeaserPageProps) {
                         />
                       </svg>
                       <span>{t('teaser.done.badge')}</span>
-                    </div>
+                    </m.div>
 
                     <p className="teaser__done-sub">
                       {t('teaser.done.thank_you', { pct: reward.discountPct })}
                     </p>
 
-                    <div className="teaser__ref">
-                      <div className="teaser__ref-tiers" aria-label={t('teaser.ref.friends', { count: reward.referralCount, max: reward.maxReferrals })}>
-                        <div className="teaser__ref-steps">
-                          {rewardTiers.map((pct, idx) => {
-                            const reached = reward.discountPct >= pct;
-                            const current =
-                              reached &&
-                              (idx === rewardTiers.length - 1 || reward.discountPct < (rewardTiers[idx + 1] ?? 100));
-                            return (
-                              <span
-                                key={pct}
-                                className="teaser__ref-step"
-                                data-reached={reached || undefined}
-                                data-current={current || undefined}
-                              >
-                                {pct}%
-                              </span>
-                            );
-                          })}
-                        </div>
-                        <span className="teaser__ref-count">
-                          {t('teaser.ref.friends', { count: reward.referralCount, max: reward.maxReferrals })}
+                    {isMaxed ? (
+                      <p className="teaser__ref-inline teaser__ref-inline--maxed">
+                        {t('teaser.ref.maxed', { max: reward.maxPct, maxRef: reward.maxReferrals })}
+                      </p>
+                    ) : safeReferralCode ? (
+                      <div className="teaser__ref-inline">
+                        <span className="teaser__ref-text">
+                          {t('teaser.ref.minimal')}
+                          {reward.referralCount > 0 ? (
+                            <span className="teaser__ref-pill">
+                              {Math.min(reward.referralCount, reward.maxReferrals)}/{reward.maxReferrals}
+                            </span>
+                          ) : null}
+                        </span>
+
+                        <m.button
+                          type="button"
+                          className="teaser__ref-icon-btn"
+                          data-copied={refCopied || undefined}
+                          aria-label={t('teaser.ref.copy_label')}
+                          title={buildReferralUrl(safeReferralCode)}
+                          whileTap={reduced ? undefined : { scale: 0.92 }}
+                          transition={spring.tactile}
+                          onClick={() => void handleCopyReferral()}
+                        >
+                          {refCopied ? (
+                            <>
+                              <svg className="teaser__ref-svg" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                <path d="M3 8.5L6.4 11.8L13 4.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="square" />
+                              </svg>
+                              <span className="teaser__ref-copied-tag">{t('teaser.discord_copied')}</span>
+                            </>
+                          ) : (
+                            <svg className="teaser__ref-svg" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                              <rect x="5.5" y="5.5" width="8" height="8" stroke="currentColor" strokeWidth="1.4" />
+                              <path d="M10.5 5.5V2.5H2.5V10.5H5.5" stroke="currentColor" strokeWidth="1.4" />
+                            </svg>
+                          )}
+                        </m.button>
+                        <span className="sr-only" aria-live="polite">
+                          {refCopied ? t('teaser.ref.copied') : ''}
                         </span>
                       </div>
-
-                      {isMaxed ? (
-                        <p className="teaser__ref-maxed">
-                          {t('teaser.ref.maxed', { max: reward.maxPct, maxRef: reward.maxReferrals })}
-                        </p>
-                      ) : reward.referralCode ? (
-                        <div className="teaser__ref-actions">
-                          <button
-                            type="button"
-                            className="teaser__ref-copy"
-                            data-copied={refCopied || undefined}
-                            onClick={() => void handleCopyReferral()}
-                          >
-                            {refCopied ? (
-                              <>
-                                <svg className="teaser__ref-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                                  <path d="M3 8.5L6.4 11.8L13 4.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="square" />
-                                </svg>
-                                <span>{t('teaser.ref.copied')}</span>
-                              </>
-                            ) : (
-                              <span>{t('teaser.ref.copy_cta')}</span>
-                            )}
-                          </button>
-
-                          {nativeShareAvailable ? (
-                            <button
-                              type="button"
-                              className="teaser__ref-share"
-                              aria-label={t('teaser.ref.share')}
-                              title={t('teaser.ref.share')}
-                              onClick={() => void handleNativeShare()}
-                            >
-                              <svg className="teaser__ref-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                                <path d="M8 2.5V10M8 2.5L5 5.5M8 2.5L11 5.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" />
-                                <path d="M3 9.5V13.5H13V9.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" />
-                              </svg>
-                            </button>
-                          ) : null}
-                        </div>
-                      ) : null}
-                    </div>
+                    ) : null}
                   </div>
                 ) : (
-                  <button type="button" className="teaser__cta" onClick={handleStart}>
-                    <span>{t('teaser.cta')}</span>
-                    <span className="teaser__cta-arrow" aria-hidden="true">→</span>
-                  </button>
+                  <div className="teaser__cta-wrap">
+                    <m.button
+                      type="button"
+                      className="teaser__cta"
+                      whileTap={reduced ? undefined : { scale: 0.98 }}
+                      transition={spring.tactile}
+                      onClick={handleStart}
+                    >
+                      <span>{t('teaser.cta')}</span>
+                      <span className="teaser__cta-arrow" aria-hidden="true">→</span>
+                    </m.button>
+                    <p className="teaser__cta-hint">
+                      {t('teaser.cta_hint.before')}
+                      <strong className="teaser__cta-pct">{t('teaser.cta_hint.pct')}</strong>
+                      {t('teaser.cta_hint.after')}
+                    </p>
+                  </div>
                 )}
-              </div>
+              </m.div>
             </m.div>
           ) : view === 'gate' ? (
             <m.div
               key="gate"
               className="teaser__stage"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={spring.calm}
+              initial={stageInitial}
+              animate={stageAnimate}
+              exit={stageExit}
             >
               <SplitGate
                 onAuthenticated={() => setView('survey')}
@@ -369,10 +372,9 @@ export function TeaserPage(props?: TeaserPageProps) {
             <m.div
               key="survey"
               className="teaser__stage"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={spring.calm}
+              initial={stageInitial}
+              animate={stageAnimate}
+              exit={stageExit}
             >
               <SurveyFlow onBack={goToLanding} onDoneExit={goToLanding} />
             </m.div>

@@ -312,6 +312,15 @@
   gap: var(--s2);
 }
 
+.sdone__rescue-auth {
+  width: 100%;
+  max-width: 360px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .sdone__inapp {
   width: 100%;
   padding: var(--s3) var(--s4);
@@ -431,18 +440,42 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 10px;
   width: 100%;
-  min-height: 48px;
+  height: 44px;
+  min-height: 44px;
   padding: 0 16px;
-  border: 1px solid rgba(246, 243, 234, 0.22);
-  background: transparent;
-  color: rgba(246, 243, 234, 0.86);
+  border: 1px solid rgba(246, 243, 234, 0.18);
+  background: rgba(246, 243, 234, 0.02);
+  color: rgba(246, 243, 234, 0.84);
   font-family: var(--font-plain);
-  font-size: var(--text-sm);
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.4;
   border-radius: 0;
-  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+  transition:
+    border-color 140ms var(--ease-out),
+    background-color 140ms var(--ease-out),
+    color 140ms var(--ease-out),
+    transform 110ms var(--ease-out);
+}
+
+.sdone__email-toggle:active:not(:disabled) {
+  transform: scale(0.986);
+}
+
+.sdone__mail-icon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  opacity: 0.82;
+}
+
+.sdone__chevron {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: rgba(246, 243, 234, 0.62);
 }
 
 @media (hover: hover) {
@@ -520,14 +553,15 @@
 
 .sdone__input {
   width: 100%;
-  min-height: 48px;
-  padding: 11px 14px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 14px;
   border: 1px solid rgba(246, 243, 234, 0.24);
-  background: var(--black);
+  background: #131314;
   color: var(--sd-bone);
   font-family: var(--font-plain);
-  font-size: var(--text-body);
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 1.4;
   border-radius: 0;
   transition: border-color 140ms var(--ease-out);
 }
@@ -557,13 +591,14 @@
 
 .sdone__submit {
   width: 100%;
-  min-height: 48px;
+  height: 44px;
+  min-height: 44px;
   padding: 0 20px;
   background: var(--sd-bone);
   color: var(--black);
   border: 1px solid var(--sd-bone);
   font-family: var(--font-plain);
-  font-size: var(--text-sm);
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.2;
   border-radius: 0;
