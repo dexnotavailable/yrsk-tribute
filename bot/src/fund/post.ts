@@ -4,7 +4,7 @@ import { renderPng } from '../kpi/render.ts';
 import type { Lang } from '../settings.ts';
 import type { DataKind } from '../sources/types.ts';
 import type { FundSnapshot } from './types.ts';
-import { buildFundWidgetSvg, cleanNote } from './widget.ts';
+import { buildFundWidgetSvg, cleanNote, displayAccountTitle } from './widget.ts';
 
 export interface FundPost {
   snapshot: FundSnapshot;
@@ -21,6 +21,7 @@ function truncateNote(note: string, maxChars = 90): string {
 }
 
 export function formatFundMessage(snap: FundSnapshot, lang: Lang): string {
+  const title = displayAccountTitle(snap.accountLabel, lang);
   const bal = fmtVnd(snap.balanceVnd, lang);
   const totalIn = fmtVnd(Math.abs(snap.totalInVnd), lang);
   const totalOut = fmtVnd(Math.abs(snap.totalOutVnd), lang);
@@ -31,13 +32,13 @@ export function formatFundMessage(snap: FundSnapshot, lang: Lang): string {
     const note = truncateNote(tx.note);
     if (lang === 'vi') {
       return [
-        `**${signed}** · ${snap.accountLabel}`,
+        `**${signed}** · ${title}`,
         note,
         `Số dư hiện tại: **${bal}** · Thu ${totalIn} · Chi ${totalOut} · ${snap.txCount} giao dịch`,
       ].join('\n');
     }
     return [
-      `**${signed}** · ${snap.accountLabel}`,
+      `**${signed}** · ${title}`,
       note,
       `Balance: **${bal}** · In ${totalIn} · Out ${totalOut} · ${snap.txCount} entries`,
     ].join('\n');
@@ -52,12 +53,12 @@ export function formatFundMessage(snap: FundSnapshot, lang: Lang): string {
 
   if (lang === 'vi') {
     return [
-      `**Sao kê ${snap.accountLabel} · Số dư ${bal}**`,
+      `**Sao kê ${title} · Số dư ${bal}**`,
       [`Tổng thu ${totalIn}`, `Tổng chi ${totalOut}`, targetPart, `${snap.txCount} giao dịch`].filter(Boolean).join(' · '),
     ].join('\n');
   }
   return [
-    `**${snap.accountLabel} Statement · Balance ${bal}**`,
+    `**${title} Statement · Balance ${bal}**`,
     [`Total in ${totalIn}`, `Total out ${totalOut}`, targetPart, `${snap.txCount} entries`].filter(Boolean).join(' · '),
   ].join('\n');
 }

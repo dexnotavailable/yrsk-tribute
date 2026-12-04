@@ -17,7 +17,7 @@ export interface FundTx {
 }
 
 export interface FundSnapshot {
-  /** e.g. "Quỹ BTC · VPBank …2003" */
+  /** General event fund label (no bank name or account digits), e.g. "Quỹ sự kiện". */
   accountLabel: string;
   currency: 'VND';
   balanceVnd: number;
@@ -25,8 +25,8 @@ export interface FundSnapshot {
   totalOutVnd: number;
   targetVnd: number | null;
   txCount: number;
-  /** ISO 8601 timestamp. */
-  lastSyncedAt: string;
+  /** ISO 8601 timestamp, or null before the first successful SePay sync. */
+  lastSyncedAt: string | null;
   latestTx: FundTx | null;
   /** Newest 5–6 included transactions. */
   recent: FundTx[];

@@ -1,6 +1,6 @@
 {
   "_read_me": "MADE-UP NUMBERS for judging the #finance SePay fund statement widget (multi-tx summary with inflows and expenses). No personal data. Matches the canonical FundSnapshot contract in docs/api.md.",
-  "accountLabel": "Quỹ BTC · VPBank …2003",
+  "accountLabel": "Quỹ sự kiện",
   "currency": "VND",
   "balanceVnd": 29400000,
   "totalInVnd": 48400000,

@@ -89,6 +89,8 @@ interface FundWords {
   recentCount: (shown: number, total: number) => string;
   emptyRecent: string;
   synced: (stamp: string) => string;
+  notSynced: string;
+  defaultTitle: string;
   sample: string;
   preview: string;
   cats: Record<FundCategory, string>;
@@ -114,6 +116,8 @@ const COPY: Record<Lang, FundWords> = {
     recentCount: (shown, total) => (total > shown ? `${shown} gần nhất / ${total} giao dịch` : `${total} giao dịch`),
     emptyRecent: 'Chưa có giao dịch nào được ghi nhận.',
     synced: (s) => `Đồng bộ SePay · ${s}`,
+    notSynced: 'Chưa đồng bộ SePay',
+    defaultTitle: 'Quỹ sự kiện',
     sample: 'DỮ LIỆU MẪU',
     preview: 'DỮ LIỆU THỬ',
     cats: { fund: 'Quỹ', ticket: 'Vé', expense: 'Chi', other: 'Khác' },
@@ -137,11 +141,27 @@ const COPY: Record<Lang, FundWords> = {
     recentCount: (shown, total) => (total > shown ? `Latest ${shown} of ${total}` : `${total} total`),
     emptyRecent: 'No transactions recorded yet.',
     synced: (s) => `Synced via SePay · ${s}`,
+    notSynced: 'Not synced yet',
+    defaultTitle: 'Event Funds',
     sample: 'SAMPLE DATA',
     preview: 'PREVIEW DATA',
     cats: { fund: 'Fund', ticket: 'Ticket', expense: 'Expense', other: 'Other' },
   },
 };
+
+const BANK_SEGMENT = /(?:vpbank|vietcombank|techcombank|mbbank|acb|bidv|vietinbank|tpbank|sacombank|agribank|\.{3}\d{3,}|…\d{3,})/i;
+
+/** Keeps the header a clean general event-fund title, stripping any bank name or account digits. */
+export function displayAccountTitle(accountLabel: string | null | undefined, lang: Lang): string {
+  const parts = (accountLabel ?? '')
+    .split(/\s*[·|]\s*/)
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0 && !BANK_SEGMENT.test(p));
+  const clean = parts.join(' · ');
+  if (!clean) return COPY[lang].defaultTitle;
+  if (lang === 'en' && clean.toLowerCase() === 'quỹ sự kiện') return COPY.en.defaultTitle;
+  return clean;
+}
 
 const r = (n: number) => Math.round(n * 10) / 10;
 
@@ -168,7 +188,8 @@ export function fitText(text: string, font: FontSpec, maxWidth: number): string 
   return lo <= 0 ? ell : `${chars.slice(0, lo).join('').trimEnd()}${ell}`;
 }
 
-export function fmtShortVnTime(iso: string): string {
+export function fmtShortVnTime(iso: string | null | undefined): string {
+  if (!iso || !iso.trim()) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
   const p = vnParts(d);
@@ -250,8 +271,9 @@ export function buildFundWidgetSvg(snap: FundSnapshot, lang: Lang, kind: DataKin
   );
   const logoH = 34;
   const logoW = logoH * LOGO_RATIO;
+  const headerTitle = displayAccountTitle(snap.accountLabel, lang);
   out.push(
-    txt(X0, 82, fitText(snap.accountLabel, F.account, CW - logoW - 28), F.account, `fill="${C.ink}"`),
+    txt(X0, 82, fitText(headerTitle, F.account, CW - logoW - 28), F.account, `fill="${C.ink}"`),
     `<image href="${LOGO}" x="${r(X1 - logoW)}" y="44" width="${r(logoW)}" height="${logoH}" opacity="0.88"/>`,
   );
 
@@ -433,9 +455,14 @@ export function buildFundWidgetSvg(snap: FundSnapshot, lang: Lang, kind: DataKin
   }
 
   // ---- Footer ----
-  const syncedDate = new Date(snap.lastSyncedAt);
-  const syncedLabel = Number.isNaN(syncedDate.getTime()) ? snap.lastSyncedAt : fmtStamp(syncedDate, lang);
-  out.push(txt(X0 + 4, footerY, w.synced(syncedLabel), F.footer, `fill="${C.dim}"`));
+  let footerLeft: string;
+  if (!snap.lastSyncedAt || !snap.lastSyncedAt.trim()) {
+    footerLeft = w.notSynced;
+  } else {
+    const syncedDate = new Date(snap.lastSyncedAt);
+    footerLeft = w.synced(Number.isNaN(syncedDate.getTime()) ? snap.lastSyncedAt : fmtStamp(syncedDate, lang));
+  }
+  out.push(txt(X0 + 4, footerY, footerLeft, F.footer, `fill="${C.dim}"`));
 
   const badgeText = kind === 'fixture' ? w.sample : kind === 'preview' ? w.preview : null;
   if (badgeText) {

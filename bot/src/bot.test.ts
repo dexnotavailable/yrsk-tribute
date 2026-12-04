@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { buildFundPost, formatFundMessage } from './fund/post.ts';
 import { FixtureFundSource, SupabaseFundSource } from './fund/source.ts';
 import type { FundSnapshot } from './fund/types.ts';
-import { fitText, FUND_W } from './fund/widget.ts';
+import { buildFundWidgetSvg, displayAccountTitle, fitText, FUND_W } from './fund/widget.ts';
 import { computeKpi } from './kpi/compute.ts';
 import { measure } from './kpi/render.ts';
 import { loadPlan, nextTicketPrice, targetAt } from './plan.ts';
@@ -229,8 +229,30 @@ test('SePay fund widget: fixtures, Supabase rpc(fund_status), formatting, fitTex
   const sum = await new FixtureFundSource('summary').snapshot();
   assert.equal(sum.snapshot.latestTx, null);
   const sumPost = buildFundPost(sum.snapshot, 'vi', sum.kind);
-  assert.match(sumPost.text, /Sao kê Quỹ BTC/);
+  assert.match(sumPost.text, /Sao kê Quỹ sự kiện/);
+  assert.doesNotMatch(sumPost.text, /VPBank|2003/i);
+  assert.doesNotMatch(sumPost.svg, /VPBank|2003/i);
   assert.equal(sumPost.png.readUInt32BE(16), FUND_W * 2);
+
+  // Header sanitizer strips any bank name / account digits & localizes default title
+  assert.equal(displayAccountTitle('Quỹ BTC · VPBank …2003', 'vi'), 'Quỹ BTC');
+  assert.equal(displayAccountTitle('Quỹ sự kiện', 'vi'), 'Quỹ sự kiện');
+  assert.equal(displayAccountTitle('Quỹ sự kiện', 'en'), 'Event Funds');
+  assert.equal(displayAccountTitle('', 'en'), 'Event Funds');
+
+  // Null lastSyncedAt never renders 1970-01-01
+  const unsyncedSnap: FundSnapshot = {
+    ...sum.snapshot,
+    lastSyncedAt: null,
+    recent: [],
+    txCount: 0,
+  };
+  const unsyncedVi = buildFundWidgetSvg(unsyncedSnap, 'vi', 'real');
+  assert.match(unsyncedVi, /Chưa đồng bộ SePay/);
+  assert.doesNotMatch(unsyncedVi, /1970/);
+  const unsyncedEn = buildFundWidgetSvg(unsyncedSnap, 'en', 'real');
+  assert.match(unsyncedEn, /Not synced yet/);
+  assert.doesNotMatch(unsyncedEn, /1970/);
 
   // Outflow formatting check
   const outSnap: FundSnapshot = {
