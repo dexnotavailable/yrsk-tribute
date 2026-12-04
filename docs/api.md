@@ -4,7 +4,7 @@ How the site, the staff screens and the bot talk to the backend. Owned by the Se
 
 The backend is a Supabase project (decided 1 Dec 2026, `docs/spec.md` section 7). The rules live in the database as functions; who may read what is enforced there too. The code is in `server/supabase/`; the tests that prove every rule are in `server/test/pg/`.
 
-Status of each call: **built** (in the migrations and passing its tests), **planned** (shape agreed, not built yet).
+Status of each call: **built** (live on the Supabase project and passing its tests), **drafted** (migration and local PG17 tests ready, not yet deployed to the hosted project), **planned** (shape agreed, not built yet).
 
 ## Connecting
 
@@ -41,8 +41,8 @@ A refused call comes back as `{ data: null, error }` from supabase-js, with the 
 |---|---|
 | `error.message` | A stable code from the table below, for example `seat_taken`. The site shows its own words for each code |
 | `error.details` | Plain English, for developers and logs |
-| `error.hint` | JSON text with details, for example `{"seats":["A12"]}`. `JSON.parse` it |
-| `error.code` | `PT` and the HTTP status, for example `PT409`. `42501` means this role may not call it at all |
+| `error.hint` | JSON object text on **every** contract `PTxxx` refusal (from `private.fail`, at minimum `"{}"`), for example `{"seats":["A12"]}`. Guard `JSON.parse`: raw Postgres errors (`42501`, unexpected 500s) carry `null` or non-JSON text |
+| `error.code` | `PT` and the HTTP status, for example `PT409`. `42501` means this role may not call it at all: map `42501` to `login_needed` (401) when logged out (because `anon` only has `EXECUTE` on the four public calls) and to `not_allowed` (403) when logged in (`service_role`-only calls or disallowed table/column reads). A logged-in buyer calling a staff RPC passes the grant check and receives `PT403` `not_allowed` |
 
 | Status | Code | When |
 |---|---|---|
@@ -61,17 +61,17 @@ A refused call comes back as `{ data: null, error }` from supabase-js, with the 
 
 ## Logging in
 
-Supabase's own login. **built** (the "Confirm email" switch is Dex's, see below).
+Supabase's own login. **built** ("Confirm email" is **OFF** since 2 Dec 2026).
 
 | Action | supabase-js |
 |---|---|
-| Register | `supabase.auth.signUp({ email, password })`. No confirmation email: you are logged in at once, once Dex turns "Confirm email" off |
+| Register | `supabase.auth.signUp({ email, password })`. No confirmation email: a new email returns a session immediately. An already-registered email returns HTTP `422` with auth error code `user_already_exists` (clients may also keep the empty-`identities` fallback in case Confirm email is ever toggled back on) |
 | Log in | `supabase.auth.signInWithPassword({ email, password })` |
 | Google, Facebook | `supabase.auth.signInWithOAuth({ provider: 'google' })`. **Waits** for Dex to make the Google and Facebook apps |
 | Log out | `supabase.auth.signOut()` |
 | Who am I | `supabase.rpc('me')` |
 
-Supabase keeps the session in the browser and sends it with every call. Failed-login limits are Supabase's.
+Supabase keeps the session in the browser and sends it with every call. Failed-login limits are Supabase's. **Password minimum length:** Supabase Auth defaults to **6** characters (no DB migration override); the site enforces **8** characters, which is compatible (recommended: raise the Auth Dashboard minimum to **8** so direct API callers match the UI).
 
 ### `me()` — built — logged in
 
@@ -83,7 +83,7 @@ Supabase keeps the session in the browser and sends it with every call. Failed-l
 
 ### `update_me(p_name, p_phone)` — built — logged in
 
-Either or both. Answers `{ "user": User }`.
+Either or both. Passing `null` or omitting a parameter leaves that column untouched; passing a non-null empty string `""` fails with `400 bad_request` (`field: "name"` or `"phone"`). Answers `{ "user": User }`.
 
 ## For everyone, no login
 
@@ -131,7 +131,7 @@ supabase.channel('seats')
   .subscribe();
 ```
 
-Each change carries `id`, `state` and `hold_expires_at` (and the layout columns). Nothing personal is readable on `seats`. Treat a `held` seat whose `hold_expires_at` has passed as free; the database frees it within a minute. **Fallback:** if the live connection drops, call `hall()` every 15 seconds. The free plan allows 200 live connections at once.
+Both `public.seats` and `public.orders` are in the `supabase_realtime` publication. Both `anon` (logged out) and `authenticated` have RLS `select` policy `using (in_layout)` plus column-level `SELECT` grants on `id, level, block, row, number, x, y, zone, sort, in_layout, state, hold_expires_at` (`blocked` and `blocked_reason` are withheld so nothing internal or personal is readable on `seats`). Treat a `held` seat whose `hold_expires_at` has passed as free; the database frees it within a minute. **Fallback:** if the live connection drops (or if Realtime `postgres_changes` ever skips column-only grants in a browser check), call `hall()` every 15 seconds. The free plan allows 200 live connections at once.
 
 ### `progress()` — built
 
@@ -310,17 +310,64 @@ A pretend incoming transfer for testing the queue, through the same matching as 
 - `ticketsSold`: tickets on paid orders. `ticketsHeld`: seats in unpaid orders.
 - `valueVnd`: the sum of those tickets' prices. `byDay` groups by the Vietnam date paid, days with sales only. `bySource` uses each order's source; `null` is "no tracked link".
 - `targetTickets`: the full hall unless set otherwise. `moneyInVnd`: money matched to orders, staff-attached included; queued money is not counted.
-- **The bot** logs in with its own account (role `stats`) and calls `stats()`. Its password lives in Credential Manager. Making that account is a step for Dex; see `server/README.md`.
+- **The bot** logs in with its own account (role `stats`) and calls `stats()` and (once deployed) `fund_status()`. Its password lives in Credential Manager. Making that account is a step for Dex; see `server/README.md`.
+
+### `fund_status(p_limit)` — planned / drafted locally (not yet deployed) — admin, or the bot's account
+
+Live SePay fund ("sao kê") ledger snapshot for the team's `#finance` Discord widget. Optional `p_limit` (`1` to `50`, default `10`) controls how many items appear in `recent`. Migration (`20261204100000_fund_ledger.sql`) and local PG17 tests are written; **not deployed to hosted Supabase** until Dex confirms the `#finance` bank account and personal-transfer filtering rule.
+
+```json
+{
+  "accountLabel": "Quỹ BTC · VPBank …2003",
+  "currency": "VND",
+  "balanceVnd": 4000000,
+  "totalInVnd": 4500000,
+  "totalOutVnd": 500000,
+  "targetVnd": 34000000,
+  "txCount": 3,
+  "lastSyncedAt": "2026-12-04T08:45:00+00:00",
+  "latestTx": {
+    "id": "92710",
+    "direction": "in",
+    "amountVnd": 2000000,
+    "note": "Gop quy BTC",
+    "category": "fund",
+    "bankTime": "2026-12-04T08:40:00+00:00"
+  },
+  "recent": [
+    {
+      "id": "92710",
+      "direction": "in",
+      "amountVnd": 2000000,
+      "note": "Gop quy BTC",
+      "category": "fund",
+      "bankTime": "2026-12-04T08:40:00+00:00"
+    }
+  ]
+}
+```
+
+- `accountLabel` and `targetVnd` come from `public.settings` (`fund_account_label`, `fund_target_vnd`).
+- `balanceVnd` is the project fund balance (`totalInVnd - totalOutVnd`) across included project movements only — **never** SePay's raw `accumulated` bank balance, so a shared personal account's private balance never leaks into `#finance`. Raw `accumulated_vnd` is kept in `public.bank_transactions` for admin reconciliation only.
+- `txCount`, `totalInVnd`, `totalOutVnd`, `latestTx`, and `recent` include only `category in ('fund', 'ticket', 'expense', 'other')` (`latestTx` is `null` and `recent` is `[]` when empty). `id` is SePay's transaction ID (`sepay_id`).
+- `lastSyncedAt` is the latest successful SePay pull (`sepay_last_ok_at`) or newest included transaction's `received_at` (`null` before first sync). Failed pulls and `personal_ignored` transfers never advance `lastSyncedAt`.
+- **Privacy & personal-transfer filtering (`public.bank_transactions`):** Every raw SePay movement (`amount_in`, `amount_out`, `accumulated`) is recorded once by `sepay_id` via `record_bank_tx` (`service_role` only) and tagged with `category` (`fund`, `ticket`, `expense`, `other`, or `personal_ignored`). `public.bank_transactions` has RLS enabled and no direct client reads.
+  - **Shared/personal account mode (`settings.fund_dedicated_account = false`, the safe default for VPBank `…2003`):**
+    1. Incoming transfers matched to a ticket order (immediately or via `resolve_payment(..., 'attach', ...)`) auto-tag `ticket`; unless an admin sets `displayNote`, `fund_status()` masks the raw bank memo to `"Ticket <orderCode>"`.
+    2. Explicit project keywords in the transfer note auto-tag `fund` (`in` matching `YRSK`, `KODOMARE`, or `QUY BTC` / `QUỸ BTC`) or `expense` (`out` matching `YRSK`, `KODOMARE`, `CHI BTC`, or `QUY BTC` / `QUỸ BTC`).
+    3. Every other ambiguous/personal movement defaults to `personal_ignored` (excluded from `fund_status()`) so personal inflows/outflows stay private unless an admin promotes them.
+  - **Dedicated project account mode (`settings.fund_dedicated_account = true`):** Matched ticket payments auto-tag `ticket`; all other `in` movements auto-tag `fund` and `out` movements auto-tag `expense`.
+  - **Admin review RPCs (drafted locally, `admin` only):** `staff_bank_transactions(p_category, p_only_unreviewed)` inspects raw movements (including `personal_ignored` and `accumulatedVnd`), and `classify_bank_tx(p_tx_id, p_category, p_note, p_display_note)` promotes, hides, or tidies a movement's display note with a `staff_log` audit entry; duplicate SePay polls/webhooks never overwrite a manual classification.
 
 ## SePay
 
 ### `sepay-webhook` — built, not switched on
 
-`POST https://mcrpmomjdmwayjolelni.supabase.co/functions/v1/sepay-webhook`. For SePay only. Checks the signature, saves the payment once by SePay's id, answers `{ "success": true }`. Answers `503` until its key exists. Switching it on means registering it in SePay, which waits for Dex (steps in `deploy/sepay.md`).
+`POST https://mcrpmomjdmwayjolelni.supabase.co/functions/v1/sepay-webhook`. For SePay only. Checks the signature, saves incoming ticket payments once by SePay's id (and, in the drafted fund-ledger update, also records both `in` and `out` movements + `accumulated` via `record_bank_tx`), answers `{ "success": true }`. Answers `503` until its key exists. Switching it on means registering it in SePay, which waits for Dex (steps in `deploy/sepay.md`).
 
 ### `sepay-pull` — built
 
-`POST https://mcrpmomjdmwayjolelni.supabase.co/functions/v1/sepay-pull`. Reads SePay's payment list and records new incoming transfers. **Only the database calls it**: every 5 minutes on a schedule, and through `request_payment_check()`. Each call carries a secret the database made and keeps itself; anyone else gets `401`. At most one real check every 5 seconds overall. Answers `{ "ok": true, "fresh": 1 }`, `{ "ok": true, "skipped": true }` or `{ "ok": false, "error": "..." }`; `503` until the SePay token is stored in the project.
+`POST https://mcrpmomjdmwayjolelni.supabase.co/functions/v1/sepay-pull`. Reads SePay's payment list and records new incoming transfers (and, in the drafted fund-ledger update, also records `amount_in`, `amount_out`, and `accumulated` via `record_bank_tx`). **Only the database calls it**: every 5 minutes on a schedule, and through `request_payment_check()`. Each call carries a secret the database made and keeps itself; anyone else gets `401`. At most one real check every 5 seconds overall. Answers `{ "ok": true, "fresh": 1, "freshBankTx": 1 }`, `{ "ok": true, "skipped": true }` or `{ "ok": false, "error": "..." }`; `503` until the SePay token is stored in the project.
 
 ## Planned
 

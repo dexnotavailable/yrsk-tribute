@@ -13,6 +13,26 @@ export interface PaymentArgs {
   p_reference: string | null;
 }
 
+/** The arguments of public.record_bank_tx (incoming and outgoing movements + running bank balance). */
+export interface BankTxArgs {
+  p_sepay_id: string;
+  p_source: 'poll' | 'webhook';
+  p_direction: 'in' | 'out';
+  p_amount_vnd: number;
+  p_accumulated_vnd: number | null;
+  p_content: string;
+  p_code: string | null;
+  p_bank_time: string | null;
+  p_reference: string | null;
+}
+
+function parseAccumulated(v: unknown): number | null {
+  if (v === undefined || v === null || v === '') return null;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.round(n);
+}
+
 const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 
 /** Compares without stopping at the first difference, so timing says nothing about the secret. */
@@ -75,6 +95,39 @@ export function fromListItem(t: any): PaymentArgs | null {
     p_sepay_id: String(t.id), p_source: 'poll', p_amount_vnd: amount,
     p_content: typeof t.transaction_content === 'string' ? t.transaction_content : '',
     p_code: typeof t.code === 'string' ? t.code : null,
+    p_bank_time: vnTimeToIso(t.transaction_date),
+    p_reference: typeof t.reference_number === 'string' && t.reference_number ? t.reference_number : null,
+  };
+}
+
+/** SePay's webhook body as record_bank_tx arguments: captures both 'in' and 'out' plus accumulated balance. */
+export function bankTxFromWebhook(body: any): BankTxArgs | null {
+  if (!body || (body.transferType !== 'in' && body.transferType !== 'out') || body.id === undefined || body.id === null) return null;
+  const amount = Math.round(Number(body.transferAmount));
+  if (!(amount > 0)) return null;
+  return {
+    p_sepay_id: String(body.id), p_source: 'webhook', p_direction: body.transferType, p_amount_vnd: amount,
+    p_accumulated_vnd: parseAccumulated(body.accumulated),
+    p_content: typeof body.content === 'string' ? body.content : '',
+    p_code: typeof body.code === 'string' && body.code ? body.code : null,
+    p_bank_time: vnTimeToIso(body.transactionDate),
+    p_reference: typeof body.referenceCode === 'string' && body.referenceCode ? body.referenceCode : null,
+  };
+}
+
+/** One transaction from SePay's payment list as record_bank_tx arguments: captures amount_in, amount_out, and accumulated. */
+export function bankTxFromListItem(t: any): BankTxArgs | null {
+  if (!t || t.id === undefined || t.id === null) return null;
+  const amountIn = Math.round(Number(t.amount_in));
+  const amountOut = Math.round(Number(t.amount_out));
+  const direction = amountIn > 0 ? 'in' : amountOut > 0 ? 'out' : null;
+  const amount = direction === 'in' ? amountIn : direction === 'out' ? amountOut : 0;
+  if (!direction || !(amount > 0)) return null;
+  return {
+    p_sepay_id: String(t.id), p_source: 'poll', p_direction: direction, p_amount_vnd: amount,
+    p_accumulated_vnd: parseAccumulated(t.accumulated),
+    p_content: typeof t.transaction_content === 'string' ? t.transaction_content : '',
+    p_code: typeof t.code === 'string' && t.code ? t.code : null,
     p_bank_time: vnTimeToIso(t.transaction_date),
     p_reference: typeof t.reference_number === 'string' && t.reference_number ? t.reference_number : null,
   };

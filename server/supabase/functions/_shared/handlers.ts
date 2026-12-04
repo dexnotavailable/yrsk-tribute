@@ -1,7 +1,7 @@
 // The two hosted functions' request handling, with what they need passed in, so the Node tests can
 // run them against the local database exactly as Supabase runs them. index.ts in each function only
 // wires in Deno's environment and the service-role database call.
-import { verifySepaySignature, fromWebhook, fromListItem, listUrl, maxId } from './sepay.ts';
+import { verifySepaySignature, fromWebhook, fromListItem, bankTxFromWebhook, bankTxFromListItem, listUrl, maxId } from './sepay.ts';
 
 export interface Deps {
   env(name: string): string | undefined;
@@ -37,6 +37,15 @@ export function webhookHandler(deps: Deps) {
         return json(500, { success: false });
       }
     }
+    const txArgs = bankTxFromWebhook(body);
+    if (txArgs) {
+      try {
+        await deps.rpc('record_bank_tx', { ...txArgs });
+      } catch (err) {
+        deps.log?.(`record_bank_tx failed: ${String(err).slice(0, 300)}`);
+        return json(500, { success: false });
+      }
+    }
     return json(200, { success: true });
   };
 }
@@ -62,6 +71,7 @@ export function pullHandler(deps: Deps) {
     const lookback = Number(deps.env('SEPAY_LOOKBACK_MINUTES') ?? '60');
     let cursor = begin.cursor;
     let fresh = 0;
+    let freshBankTx = 0;
     let error: string | null = null;
     try {
       const res = await deps.fetch(listUrl(apiBase, cursor, lookback), {
@@ -76,9 +86,15 @@ export function pullHandler(deps: Deps) {
         const list = (data.transactions ?? []).slice().sort((a, b) => Number(a.id) - Number(b.id));
         for (const t of list) {
           const args = fromListItem(t);
-          if (!args) continue;
-          const r = await deps.rpc<{ duplicate: boolean }>('record_payment', { ...args });
-          if (!r.duplicate) fresh++;
+          if (args) {
+            const r = await deps.rpc<{ duplicate: boolean }>('record_payment', { ...args });
+            if (!r.duplicate) fresh++;
+          }
+          const txArgs = bankTxFromListItem(t);
+          if (txArgs) {
+            const r = await deps.rpc<{ duplicate: boolean }>('record_bank_tx', { ...txArgs });
+            if (!r.duplicate) freshBankTx++;
+          }
         }
         cursor = maxId(list, cursor);
       }
@@ -86,6 +102,6 @@ export function pullHandler(deps: Deps) {
       error = String(err).slice(0, 300);
     }
     await deps.rpc('sepay_pull_done', { p_cursor: cursor, p_error: error });
-    return json(error ? 502 : 200, { ok: !error, fresh, error });
+    return json(error ? 502 : 200, { ok: !error, fresh, freshBankTx, error });
   };
 }
