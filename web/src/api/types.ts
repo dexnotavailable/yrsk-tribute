@@ -592,6 +592,23 @@ export type StaffManageCouponInput = {
   reason?: string | null;
 };
 
+export type StaffResetSurveyInput = {
+  userId: string;
+  reason?: string | null;
+  revokeCoupon?: boolean;
+  clearEarnedReferrals?: boolean;
+  surveyVersion?: string;
+};
+
+export type StaffResetSurveyResult = {
+  ok: boolean;
+  responsesDeleted: number;
+  couponCleared: boolean;
+  incomingReferralCleared: boolean;
+  earnedReferralsCleared: number;
+  account: AccountSummary;
+};
+
 // ---------------------------------------------------------------------------
 // Errors
 // ---------------------------------------------------------------------------

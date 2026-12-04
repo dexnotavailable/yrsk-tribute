@@ -19,13 +19,14 @@ import { ease, spring } from '../motion/springs';
 import { KodomareLogo } from '../poster/KodomareLogo';
 import { getPendingSurveyRescue } from '../state/attribution';
 import { logOut, useSession } from '../state/session';
+import { SurveyDone } from '../survey/SurveyDone';
 import { SurveyFlow } from '../survey/SurveyFlow';
 import { SplitGate } from './SplitGate';
 import {
-  REWARD_UPDATED_EVENT,
   buildReferralUrl,
   copyTextToClipboard,
   normalizeReferralCode,
+  subscribeRewardUpdates,
 } from './referral';
 import './TeaserPage.css';
 
@@ -79,6 +80,7 @@ export function TeaserPage(props?: TeaserPageProps) {
   const reduced = useReducedMotion() ?? false;
   const [view, setView] = useState<TeaserView>(() => resolveInitialView(initialView));
   const [reward, setReward] = useState<SurveyReward | null>(null);
+  const [rewardCheckedUserId, setRewardCheckedUserId] = useState<string | null>(null);
   const [refCopied, setRefCopied] = useState(false);
   const [discordCopied, setDiscordCopied] = useState(false);
 
@@ -95,8 +97,10 @@ export function TeaserPage(props?: TeaserPageProps) {
   }, []);
 
   const fetchReward = useCallback(async () => {
-    if (!session.user) {
+    const uid = session.user?.id ?? null;
+    if (!uid) {
       setReward(null);
+      setRewardCheckedUserId(null);
       return;
     }
     try {
@@ -104,8 +108,10 @@ export function TeaserPage(props?: TeaserPageProps) {
       setReward(next);
     } catch {
       // Keep prior reward silently if transient network/rpc error occurs
+    } finally {
+      setRewardCheckedUserId(uid);
     }
-  }, [session.user]);
+  }, [session.user?.id]);
 
   // Fetch on sign-in, silent refresh on focus / visibilitychange / reward event / 60s visible-tab poll
   useEffect(() => {
@@ -121,11 +127,10 @@ export function TeaserPage(props?: TeaserPageProps) {
       }
     };
     const onFocus = () => void fetchReward();
-    const onRewardEvent = () => void fetchReward();
+    const unsubscribeReward = subscribeRewardUpdates(() => void fetchReward());
 
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisible);
-    window.addEventListener(REWARD_UPDATED_EVENT, onRewardEvent);
     const intervalId = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void fetchReward();
@@ -133,9 +138,9 @@ export function TeaserPage(props?: TeaserPageProps) {
     }, REWARD_POLL_MS);
 
     return () => {
+      unsubscribeReward();
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener(REWARD_UPDATED_EVENT, onRewardEvent);
       window.clearInterval(intervalId);
     };
   }, [session.user, fetchReward]);
@@ -180,6 +185,12 @@ export function TeaserPage(props?: TeaserPageProps) {
     }
   };
 
+  const waitingSurveyRewardCheck = Boolean(
+    view === 'survey' &&
+      session.user &&
+      !getPendingSurveyRescue() &&
+      rewardCheckedUserId !== session.user.id,
+  );
   const showCompletedHome = Boolean(session.user && reward?.completed);
   const isMaxed = Boolean(
     reward && (reward.discountPct >= reward.maxPct || reward.referralCount >= reward.maxReferrals),
@@ -376,7 +387,21 @@ export function TeaserPage(props?: TeaserPageProps) {
               animate={stageAnimate}
               exit={stageExit}
             >
-              <SurveyFlow onBack={goToLanding} onDoneExit={goToLanding} />
+              {waitingSurveyRewardCheck ? (
+                <div className="spage__loading" role="status" aria-live="polite">
+                  <span className="spage__loading-dot" aria-hidden="true" />
+                  <span>{t('boot.loading')}</span>
+                </div>
+              ) : showCompletedHome && reward && !getPendingSurveyRescue() ? (
+                <SurveyDone
+                  responseId=""
+                  initialCoupon={null}
+                  initialReward={reward}
+                  onExit={goToLanding}
+                />
+              ) : (
+                <SurveyFlow onBack={goToLanding} onDoneExit={goToLanding} />
+              )}
             </m.div>
           )}
         </AnimatePresence>

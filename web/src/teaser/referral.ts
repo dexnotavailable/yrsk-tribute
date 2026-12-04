@@ -5,6 +5,8 @@
 
 export const REFERRER_STORAGE_KEY = 'yrsk_referrer_code';
 export const REWARD_UPDATED_EVENT = 'yrsk:reward-updated';
+const REWARD_CHANNEL_NAME = 'yrsk:reward';
+const REWARD_PING_KEY = 'yrsk.reward.ping';
 export const REFERRAL_CODE_RE = /^[a-z0-9]{4,16}$/i;
 
 export function normalizeReferralCode(raw: string | null | undefined): string | null {
@@ -48,6 +50,52 @@ export function notifyRewardUpdated(): void {
   } catch {
     // ignore
   }
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      const ch = new BroadcastChannel(REWARD_CHANNEL_NAME);
+      ch.postMessage({ at: Date.now() });
+      ch.close();
+    }
+  } catch {
+    // ignore
+  }
+  try {
+    localStorage.setItem(REWARD_PING_KEY, String(Date.now()));
+  } catch {
+    // ignore
+  }
+}
+
+export function subscribeRewardUpdates(onUpdate: () => void): () => void {
+  if (typeof window === 'undefined') return () => undefined;
+
+  const onEvent = () => onUpdate();
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === REWARD_PING_KEY) onUpdate();
+  };
+
+  window.addEventListener(REWARD_UPDATED_EVENT, onEvent);
+  window.addEventListener('storage', onStorage);
+
+  let channel: BroadcastChannel | null = null;
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      channel = new BroadcastChannel(REWARD_CHANNEL_NAME);
+      channel.onmessage = () => onUpdate();
+    }
+  } catch {
+    channel = null;
+  }
+
+  return () => {
+    window.removeEventListener(REWARD_UPDATED_EVENT, onEvent);
+    window.removeEventListener('storage', onStorage);
+    try {
+      channel?.close();
+    } catch {
+      // ignore
+    }
+  };
 }
 
 export function buildReferralUrl(code: string): string {

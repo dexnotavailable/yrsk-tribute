@@ -25,6 +25,7 @@ import type {
   StaffBankTx,
   StaffLink,
   StaffPayment,
+  StaffResetSurveyResult,
   StaffStats,
   StaffSurveySummary,
   SubmitSurveyResult,
@@ -512,5 +513,15 @@ export const shapes = {
   staffUpdateTicket: checker<{ ticket: AdminTicket }>(obj({ ticket: adminTicket })),
   staffRevokeTicket: checker<{ ticket: AdminTicket; order: Order }>(obj({ ticket: adminTicket, order })),
   staffManageCoupon: checker<{ coupon: Coupon }>(obj({ coupon })),
+  staffResetSurvey: checker<StaffResetSurveyResult>(
+    obj({
+      ok: bool,
+      responsesDeleted: int,
+      couponCleared: bool,
+      incomingReferralCleared: bool,
+      earnedReferralsCleared: int,
+      account: accountSummary,
+    }),
+  ),
   optional,
 };
