@@ -1841,6 +1841,14 @@ function AccountInspector({
               <span>ACCOUNT INSPECTOR</span>
               {account && <span className={`px-badge ${roleBadgeClass(account.role)}`}>{account.role}</span>}
               {isSelf && <span className="px-badge px-badge--amber">YOU</span>}
+              {account && (account.referralCount ?? 0) > 0 && (
+                <span className="px-badge px-badge--emerald px-badge--num">
+                  {account.referralCount} REFERRAL{account.referralCount === 1 ? '' : 'S'}
+                </span>
+              )}
+              {account?.referralCode && (
+                <span className="px-badge px-badge--muted px-badge--code">/r/{account.referralCode}</span>
+              )}
             </div>
 
             <div className="px-acc-drawer__name">

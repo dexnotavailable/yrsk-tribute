@@ -729,4 +729,111 @@ await check('admin coupon management: grant, update, and revoke', async () => {
   assert.equal(revoked.coupon.status, 'revoked');
 });
 
+await check('viral referral rewards: 10% base -> 15% -> 20% -> 25% cap, anonymous rescue credit, self-referral & duplicate blocks', async () => {
+  await api.logout();
+  await api.register({ email: 'ref.owner@example.vn', password: 'password123' });
+
+  // Before survey: completed=false, 0%
+  const before = shapes.surveyReward(await api.mySurveyReward(), 'mySurveyReward(before)');
+  assert.equal(before.completed, false);
+  assert.equal(before.discountPct, 0);
+  assert.equal(before.referralCount, 0);
+
+  // Owner completes survey -> 10% + referralCode assigned
+  const ownSub = shapes.submitSurvey(
+    await api.submitSurvey({ answers: { coming: 'yes', city: 'hanoi' }, visitorId: 'vid-ref-owner' }),
+    'submitSurvey(owner)',
+  );
+  assert.ok(ownSub.reward);
+  assert.equal(ownSub.reward!.completed, true);
+  assert.equal(ownSub.reward!.discountPct, 10);
+  assert.equal(ownSub.reward!.referralCount, 0);
+  const refCode = ownSub.reward!.referralCode!;
+  assert.match(refCode, /^[a-z0-9]{4,16}$/);
+
+  // Self-referral attempt is silently ignored
+  await api.submitSurvey({
+    answers: { coming: 'yes' },
+    visitorId: 'vid-ref-owner-2',
+    referrerCode: refCode,
+  });
+  const afterSelf = shapes.surveyReward(await api.mySurveyReward(), 'mySurveyReward(self)');
+  assert.equal(afterSelf.referralCount, 0);
+  assert.equal(afterSelf.discountPct, 10);
+
+  // Friend 1: anonymous submit with referrerCode -> does NOT credit until signed in & claimed
+  await api.logout();
+  const anonF1 = shapes.submitSurvey(
+    await api.submitSurvey({
+      answers: { coming: 'yes', city: 'hanoi' },
+      visitorId: 'vid-ref-friend-1',
+      referrerCode: refCode,
+    }),
+    'submitSurvey(friend1 anon)',
+  );
+  assert.equal(anonF1.coupon, null);
+  assert.equal(anonF1.reward, null);
+
+  await api.register({ email: 'ref.friend1@example.vn', password: 'password123' });
+  const f1Claim = shapes.claimCoupon(
+    await api.claimSurveyCoupon(anonF1.responseId, 'vid-ref-friend-1'),
+    'claimSurveyCoupon(friend1)',
+  );
+  assert.equal(f1Claim.reward?.discountPct, 10);
+
+  // Duplicate submit by Friend 1 with same referrerCode must NOT double-credit owner
+  await api.submitSurvey({
+    answers: { coming: 'yes' },
+    visitorId: 'vid-ref-friend-1-dup',
+    referrerCode: refCode,
+  });
+
+  await api.logout();
+  await api.login({ email: 'ref.owner@example.vn', password: 'password123' });
+  const afterF1 = shapes.surveyReward(await api.mySurveyReward(), 'mySurveyReward(after f1)');
+  assert.equal(afterF1.referralCount, 1);
+  assert.equal(afterF1.discountPct, 15);
+
+  // Friend 2 -> 20%
+  await api.logout();
+  await api.register({ email: 'ref.friend2@example.vn', password: 'password123' });
+  await api.submitSurvey({
+    answers: { coming: 'yes' },
+    visitorId: 'vid-ref-friend-2',
+    referrerCode: refCode,
+  });
+  await api.logout();
+  await api.login({ email: 'ref.owner@example.vn', password: 'password123' });
+  const afterF2 = shapes.surveyReward(await api.mySurveyReward(), 'mySurveyReward(after f2)');
+  assert.equal(afterF2.referralCount, 2);
+  assert.equal(afterF2.discountPct, 20);
+
+  // Friend 3 -> 25% MAX
+  await api.logout();
+  await api.register({ email: 'ref.friend3@example.vn', password: 'password123' });
+  await api.submitSurvey({
+    answers: { coming: 'yes' },
+    visitorId: 'vid-ref-friend-3',
+    referrerCode: refCode,
+  });
+
+  // Friend 4 -> stays capped at 3 referrals / 25% MAX
+  await api.logout();
+  await api.register({ email: 'ref.friend4@example.vn', password: 'password123' });
+  await api.submitSurvey({
+    answers: { coming: 'yes' },
+    visitorId: 'vid-ref-friend-4',
+    referrerCode: refCode,
+  });
+
+  await api.logout();
+  await api.login({ email: 'ref.owner@example.vn', password: 'password123' });
+  const afterF4 = shapes.surveyReward(await api.mySurveyReward(), 'mySurveyReward(after f4 cap)');
+  assert.equal(afterF4.referralCount, 3);
+  assert.equal(afterF4.discountPct, 25);
+  assert.equal(afterF4.maxPct, 25);
+  const ownerCoupons = await api.myCoupons();
+  assert.equal(ownerCoupons[0]?.discountPct, 25);
+});
+
 console.log(`All ${step} checks passed.`);

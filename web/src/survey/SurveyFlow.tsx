@@ -1,14 +1,16 @@
 /*
   SurveyFlow — 1-question-at-a-time Wave 2 branching audience survey.
-  - Dynamically recalculates visible questions & progress as answers branch.
-  - Supports single (auto-advances after 220ms on fresh steps), multi (with
-    exclusive options), and text (Enter = newline, Cmd/Ctrl+Enter = next/submit).
-  - Full keyboard shortcuts (1–9, Enter, Backspace/ArrowLeft) outside text inputs.
-  - Immediately hands off to SurveyDone when returning from an OAuth coupon rescue.
+  Direction B ("Gallery Poster"):
+  - Questions sit directly on #0A0A0A obsidian canvas (no floating grey card box)
+  - 2px bone-white progress hairline + minimal editorial header (`YORUSHIKA TRIBUTE · 04 / 10`)
+  - Sharp 0px architectural tiles with ASCII `[01]` tags that invert to solid bone-white
+    (#F6F3EA bg / #0A0A0A ink) when selected
+  - Inline `Other` text input expands seamlessly inside the active inverted bone-white tile
+  - Passes stored referral code (`yrsk_referrer_code`) into `api.submitSurvey`
 */
 import { useCallback, useEffect, useId, useRef, useState, type JSX, type KeyboardEvent } from 'react';
 import { AnimatePresence, m, useReducedMotion, type Variants } from 'motion/react';
-import { api, isApiError, type Coupon } from '../api';
+import { api, isApiError, type Coupon, type SurveyReward } from '../api';
 import { pick } from '../booking/format';
 import { useLang, useT } from '../i18n';
 import { dur, ease, spring } from '../motion/springs';
@@ -20,6 +22,7 @@ import {
   trackLinkEvent,
 } from '../state/attribution';
 import { useSession } from '../state/session';
+import { clearReferrerCode, getReferrerCode, notifyRewardUpdated } from '../teaser/referral';
 import {
   SURVEY_VERSION,
   cleanVisibleAnswers,
@@ -40,6 +43,7 @@ export type SurveyFlowProps = {
 type DoneState = {
   responseId: string;
   coupon: Coupon | null;
+  reward: SurveyReward | null;
 };
 
 const AUTO_ADVANCE_MS = 220;
@@ -70,7 +74,7 @@ function isQuestionAnswered(question: SurveyQuestion, answers: SurveyAnswers): b
 const cardVariants: Variants = {
   enter: (custom: { dir: 1 | -1; reduced: boolean }) => ({
     opacity: 0,
-    x: custom.reduced ? 0 : custom.dir > 0 ? 28 : -28,
+    x: custom.reduced ? 0 : custom.dir > 0 ? 24 : -24,
   }),
   center: {
     opacity: 1,
@@ -78,7 +82,7 @@ const cardVariants: Variants = {
   },
   exit: (custom: { dir: 1 | -1; reduced: boolean }) => ({
     opacity: 0,
-    x: custom.reduced ? 0 : custom.dir > 0 ? -24 : 24,
+    x: custom.reduced ? 0 : custom.dir > 0 ? -20 : 20,
     transition: { duration: dur.exit, ease: ease.out },
   }),
 };
@@ -93,7 +97,7 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
   // If returning from OAuth rescue, jump straight to SurveyDone to auto-claim
   const [done, setDone] = useState<DoneState | null>(() => {
     const pendingId = getPendingSurveyRescue();
-    return pendingId ? { responseId: pendingId, coupon: null } : null;
+    return pendingId ? { responseId: pendingId, coupon: null, reward: null } : null;
   });
 
   const [answers, setAnswers] = useState<SurveyAnswers>({});
@@ -146,7 +150,6 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
 
   const goNext = useCallback(() => {
     if (!current || !canAdvance || isLast) return;
-    // Guard against clicking Next right after auto-advance already stepped forward
     if (Date.now() - lastStepAdvanceAtRef.current < 320) return;
     clearAutoAdvance();
     lastStepAdvanceAtRef.current = Date.now();
@@ -168,12 +171,19 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
         visitorId: getVisitorId(),
         linkCode: getActiveLinkCode(),
         surveyVersion: SURVEY_VERSION,
+        referrerCode: getReferrerCode(),
       });
       void trackLinkEvent('survey_complete');
-      if (res.coupon !== null) {
+      if (res.coupon !== null || res.reward?.completed) {
         clearPendingSurveyRescue();
+        clearReferrerCode();
+        notifyRewardUpdated();
       }
-      setDone({ responseId: res.responseId, coupon: res.coupon });
+      setDone({
+        responseId: res.responseId,
+        coupon: res.coupon,
+        reward: res.reward ?? null,
+      });
     } catch (err) {
       const msg = isApiError(err, 'network') ? t('error.network') : t('survey.error');
       setSubmitError(msg);
@@ -297,7 +307,14 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
   }, [canAdvance, current, done, goBack, goNext, handleSubmit, isLast, safeStep, selectSingle, submitting, toggleMulti]);
 
   if (done !== null) {
-    return <SurveyDone responseId={done.responseId} initialCoupon={done.coupon} onExit={onDoneExit} />;
+    return (
+      <SurveyDone
+        responseId={done.responseId}
+        initialCoupon={done.coupon}
+        initialReward={done.reward}
+        onExit={onDoneExit}
+      />
+    );
   }
 
   if (!current) {
@@ -312,6 +329,7 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
   const currentOtherRaw = answers[otherAnswerKey(current.id)];
   const currentOtherText = typeof currentOtherRaw === 'string' ? currentOtherRaw : '';
   const maxLen = current.maxLength ?? 300;
+  const stepCode = `${String(safeStep + 1).padStart(2, '0')} / ${String(questions.length).padStart(2, '0')}`;
 
   const onTextareaKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
@@ -345,13 +363,17 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
         </div>
 
         <div className="sflow__meta">
-          <span className="sflow__counter">
-            {t('survey.progress', { current: safeStep + 1, total: questions.length })}
-          </span>
+          <div className="sflow__meta-left">
+            <span className="sflow__brand">{t('teaser.title.full')}</span>
+            <span className="sflow__meta-dot" aria-hidden="true">·</span>
+            <span className="sflow__counter" aria-label={t('survey.progress', { current: safeStep + 1, total: questions.length })}>
+              {stepCode}
+            </span>
+          </div>
           {session.user ? (
             <span className="sflow__account">
               <span className="sflow__account-dot" aria-hidden="true" />
-              <span>{t('teaser.signed_in_as', { email: session.user.email })}</span>
+              <span>{session.user.email}</span>
             </span>
           ) : null}
         </div>
@@ -382,8 +404,9 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
                 <div className="sflow__options" role="radiogroup" aria-labelledby={headingId}>
                   {current.options.map((opt, idx) => {
                     const selected = currentSingle === opt.value;
+                    const tag = `[${String(idx + 1).padStart(2, '0')}]`;
                     return (
-                      <div key={opt.value} className="sflow__option-item">
+                      <div key={opt.value} className="sflow__option-item" data-selected={selected || undefined}>
                         <button
                           type="button"
                           role="radio"
@@ -393,14 +416,14 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
                           onClick={() => selectSingle(current, opt.value)}
                         >
                           <span className="sflow__key" aria-hidden="true">
-                            {idx + 1}
+                            {tag}
                           </span>
                           <span className="sflow__opt-body">
                             <span className="sflow__opt-label">{pick(opt.label, lang)}</span>
                             {opt.sub ? <span className="sflow__opt-sub">{pick(opt.sub, lang)}</span> : null}
                           </span>
                           <svg className="sflow__single-mark" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-                            <path d="M3.5 9.5L7.2 13.2L14.5 5.2" stroke="currentColor" strokeWidth="1.9" strokeLinecap="square" />
+                            <path d="M3.5 9.5L7.2 13.2L14.5 5.2" stroke="currentColor" strokeWidth="2" strokeLinecap="square" />
                           </svg>
                         </button>
                         {selected && opt.otherText ? (
@@ -438,8 +461,9 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
                 <div className="sflow__options" role="group" aria-labelledby={headingId}>
                   {current.options.map((opt, idx) => {
                     const selected = currentMulti.includes(opt.value);
+                    const tag = `[${String(idx + 1).padStart(2, '0')}]`;
                     return (
-                      <div key={opt.value} className="sflow__option-item">
+                      <div key={opt.value} className="sflow__option-item" data-selected={selected || undefined}>
                         <button
                           type="button"
                           role="checkbox"
@@ -449,7 +473,7 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
                           onClick={() => toggleMulti(current, opt)}
                         >
                           <span className="sflow__key" aria-hidden="true">
-                            {idx + 1}
+                            {tag}
                           </span>
                           <span className="sflow__opt-body">
                             <span className="sflow__opt-label">{pick(opt.label, lang)}</span>
@@ -457,8 +481,8 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
                           </span>
                           <span className="sflow__check" aria-hidden="true">
                             {selected ? (
-                              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                                <path d="M2.5 7.4L5.5 10.4L11.5 3.8" stroke="currentColor" strokeWidth="1.9" strokeLinecap="square" />
+                              <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+                                <path d="M2.5 7.4L5.5 10.4L11.5 3.8" stroke="currentColor" strokeWidth="2" strokeLinecap="square" />
                               </svg>
                             ) : null}
                           </span>

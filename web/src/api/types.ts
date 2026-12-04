@@ -245,20 +245,36 @@ export type Coupon = {
   createdAt: string;
 };
 
+export type SurveyReward = {
+  completed: boolean;
+  discountPct: number;
+  basePct: number;
+  bonusPerReferralPct: number;
+  maxPct: number;
+  referralCount: number;
+  maxReferrals: number;
+  referralCode: string | null;
+  couponStatus: string | null;
+};
+
 export type SubmitSurveyInput = {
   answers: Record<string, unknown>;
   visitorId: string;
   linkCode?: string | null;
   surveyVersion?: string;
+  referrerCode?: string | null;
 };
 
 export type SubmitSurveyResult = {
   responseId: string;
   coupon: Coupon | null;
+  reward: SurveyReward | null;
 };
 
 export type ClaimCouponResult = {
+  responseId?: string;
   coupon: Coupon;
+  reward: SurveyReward | null;
 };
 
 export type CouponsResponse = {
@@ -498,6 +514,8 @@ export interface AccountSummary {
   ticketsValid: number;
   ticketsHeld: number;
   totalPaidVnd: number;
+  referralCode?: string | null;
+  referralCount?: number;
 }
 
 export type AccountListResult = {

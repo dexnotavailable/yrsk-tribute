@@ -39,14 +39,16 @@
   --fringe-blue: transparent;
 
   /*
-    Typefaces. One clean grotesque does everything that has to be trusted:
-    the title, buttons, prices, forms. A graceful serif carries the quiet lines.
-    --font-loud and --font-plain are the same family on purpose.
+    Typefaces. Be Vietnam Pro leads for razor-sharp native Vietnamese diacritics
+    across both normal body copy and wide-tracked uppercase Gallery Poster titles,
+    falling back seamlessly to Inter Variable. Newsreader carries quiet serif lines.
   */
-  --font-loud: 'Inter Variable', 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  --font-plain: 'Inter Variable', 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-loud: 'Be Vietnam Pro', 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-plain: 'Be Vietnam Pro', 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-soft: 'Newsreader Variable', 'Newsreader', Georgia, serif;
   --font-jp: 'Shippori Mincho B1', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  /* Gallery Poster bone-white ink & inverted tile ground on #0A0A0A */
+  --bone: #f6f3ea;
   /* There is no handwriting any more. Old uses fall back to the quiet serif. */
   --font-hand: var(--font-soft);
 

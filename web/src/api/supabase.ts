@@ -358,15 +358,24 @@ export function createSupabaseClient(url: string, publishableKey: string): ApiCl
         p_visitor_id: input.visitorId,
         p_link_code: input.linkCode ?? null,
         p_survey_version: input.surveyVersion ?? 'wave2',
+        p_referrer_code: input.referrerCode ?? null,
       });
-      return { ...res, responseId: String(res.responseId) };
+      return { ...res, responseId: String(res.responseId), reward: res.reward ?? null };
     },
 
-    claimSurveyCoupon: (responseId, visitorId) =>
-      rpc('claim_survey_coupon', shapes.claimCoupon, {
+    claimSurveyCoupon: async (responseId, visitorId) => {
+      const res = await rpc('claim_survey_coupon', shapes.claimCoupon, {
         p_response_id: /^\d+$/.test(responseId) ? Number(responseId) : responseId,
         p_visitor_id: visitorId,
-      }),
+      });
+      return {
+        ...res,
+        responseId: res.responseId !== undefined ? String(res.responseId) : responseId,
+        reward: res.reward ?? null,
+      };
+    },
+
+    mySurveyReward: () => rpc('my_survey_reward', shapes.surveyReward),
 
     myCoupons: async () => (await rpc('my_coupons', shapes.coupons)).coupons,
 

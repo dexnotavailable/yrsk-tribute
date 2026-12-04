@@ -28,6 +28,7 @@ import type {
   StaffStats,
   StaffSurveySummary,
   SubmitSurveyResult,
+  SurveyReward,
   Ticket,
   Tier,
   User,
@@ -217,14 +218,37 @@ const claimedByCheck: Check = (v, at) => {
   obj({ id: str, name: str })(v, at);
 };
 
-const recordLinkEvent = obj({ recorded: bool }, { targetPath: nullable(str) });
-
-const submitSurvey = obj({
-  responseId: strOrInt,
-  coupon: nullable(coupon),
+const surveyReward = obj({
+  completed: bool,
+  discountPct: num,
+  basePct: num,
+  bonusPerReferralPct: num,
+  maxPct: num,
+  referralCount: int,
+  maxReferrals: int,
+  referralCode: nullable(str),
+  couponStatus: nullable(str),
 });
 
-const claimCoupon = obj({ coupon });
+const recordLinkEvent = obj({ recorded: bool }, { targetPath: nullable(str) });
+
+const submitSurvey = obj(
+  {
+    responseId: strOrInt,
+    coupon: nullable(coupon),
+  },
+  {
+    reward: nullable(surveyReward),
+  },
+);
+
+const claimCoupon = obj(
+  { coupon },
+  {
+    responseId: strOrInt,
+    reward: nullable(surveyReward),
+  },
+);
 
 const staffLinkMetrics = obj({
   visits: num,
@@ -387,23 +411,29 @@ const siteBanner = obj({
   updatedAt: nullable(time),
 });
 
-const accountSummary = obj({
-  id: str,
-  email: nullable(str),
-  name: nullable(str),
-  phone: nullable(str),
-  role: oneOf('buyer', 'marketing', 'door', 'admin', 'stats'),
-  providers: list(str),
-  firstSource: nullable(str),
-  lastSource: nullable(str),
-  createdAt: time,
-  lastSignInAt: nullable(time),
-  surveyCompleted: bool,
-  activeCoupons: int,
-  ticketsValid: int,
-  ticketsHeld: int,
-  totalPaidVnd: int,
-});
+const accountSummary = obj(
+  {
+    id: str,
+    email: nullable(str),
+    name: nullable(str),
+    phone: nullable(str),
+    role: oneOf('buyer', 'marketing', 'door', 'admin', 'stats'),
+    providers: list(str),
+    firstSource: nullable(str),
+    lastSource: nullable(str),
+    createdAt: time,
+    lastSignInAt: nullable(time),
+    surveyCompleted: bool,
+    activeCoupons: int,
+    ticketsValid: int,
+    ticketsHeld: int,
+    totalPaidVnd: int,
+  },
+  {
+    referralCode: nullable(str),
+    referralCount: int,
+  },
+);
 
 const adminTicket = obj({
   id: int,
@@ -461,6 +491,7 @@ export const shapes = {
   recordLinkEvent: checker<RecordLinkEventResult>(recordLinkEvent),
   submitSurvey: checker<SubmitSurveyResult>(submitSurvey),
   claimCoupon: checker<ClaimCouponResult>(claimCoupon),
+  surveyReward: checker<SurveyReward>(surveyReward),
   coupons: checker<{ coupons: Coupon[] }>(obj({ coupons: list(coupon) })),
   staffLinks: checker<{ links: StaffLink[] }>(obj({ links: list(staffLink) })),
   staffLink: checker<{ link: StaffLink }>(obj({ link: staffLink })),
