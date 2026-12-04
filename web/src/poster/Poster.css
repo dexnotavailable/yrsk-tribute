@@ -228,8 +228,9 @@ html:has(#poster) body {
 
 .poster__logo-mark {
   display: block;
-  height: min(6.5cqh, 5.7cqw);
+  height: min(10.5cqh, 9.2cqw);
   width: auto;
+  object-fit: contain;
 }
 
 .poster__when {

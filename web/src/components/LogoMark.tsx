@@ -1,13 +1,8 @@
 /*
-  The band's mark, the WIDE Kodomare logo, in one colour. Used in the header.
-  The brand colours (plum and brick) belong to the opening screen; on the site
-  the mark is Paper on Night or Ink on Sky and Paper (docs/design.md, "The band's mark").
-
-  The shapes come from src/assets/kodomareLogoWide.ts, which is generated from
-  art/brand/kodomare-logo-wide.svg (each <path id="blobN" fill d> becomes a
-  piece, and the viewBox is fitted to the ink).
+  The band's official 2027 Kodomare mark, used in headers and top bars.
+  Switches between the dark-ground website variant ('paper') and the
+  original light-ground variant ('ink').
 */
-import { KODOMARE_WIDE_PIECES, KODOMARE_WIDE_VIEWBOX } from '../assets/kodomareLogoWide';
 import './LogoMark.css';
 
 type Props = {
@@ -17,21 +12,22 @@ type Props = {
   className?: string;
 };
 
-const { x, y, width, height } = KODOMARE_WIDE_VIEWBOX;
-
 export function LogoMark({ tone = 'ink', label, className }: Props) {
+  const onDark = tone === 'paper';
+  const src = onDark ? '/brand/kodomare-logo-website.webp' : '/brand/kodomare-logo-light.webp';
+  const width = 1200;
+  const height = onDark ? 479 : 468;
+
   return (
-    <svg
-      className={['logo-mark', `logo-mark--${tone}`, className].filter(Boolean).join(' ')}
-      viewBox={`${x} ${y} ${width} ${height}`}
-      role={label ? 'img' : undefined}
-      aria-label={label}
+    <img
+      src={src}
+      alt={label ?? ''}
       aria-hidden={label ? undefined : true}
-      focusable="false"
-    >
-      {KODOMARE_WIDE_PIECES.map((piece) => (
-        <path key={piece.id} d={piece.d} fillRule="evenodd" />
-      ))}
-    </svg>
+      width={width}
+      height={height}
+      decoding="async"
+      draggable={false}
+      className={['logo-mark', `logo-mark--${tone}`, className].filter(Boolean).join(' ')}
+    />
   );
 }

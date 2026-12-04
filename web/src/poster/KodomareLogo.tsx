@@ -1,36 +1,22 @@
 /*
-  The band's wide Kodomare logo in its original plum and brick, for the
-  poster, right under the title (direction of 2 Dec 2026: "the brand is read").
-  The shapes and colours come from src/assets/kodomareLogoWide.ts, generated
-  from art/brand/kodomare-logo-wide.svg. Never a font.
+  The band's official 2027 Kodomare logo (コドマレ / KODOMARE), drawn by maanx.
+  Uses the dedicated dark-ground website variant on #0A0A0A surfaces and the
+  original navy/coral variant on light surfaces. Never a font.
 */
-import { KODOMARE_WIDE_PIECES, KODOMARE_WIDE_VIEWBOX } from '../assets/kodomareLogoWide';
-
-const { x, y, width, height } = KODOMARE_WIDE_VIEWBOX;
-
-/** Dark-ground brand palette matching bot/assets/kodomare-logo-wide-dark.png (transparent background). */
-const DARK_FILLS: Record<string, string> = {
-  '#483650': '#f6f3ea',
-  '#A14A51': '#d66870',
-};
-
 export function KodomareLogo({ className, onDark = false }: { className?: string; onDark?: boolean }) {
+  const src = onDark ? '/brand/kodomare-logo-website.webp' : '/brand/kodomare-logo-light.webp';
+  const width = 1200;
+  const height = onDark ? 479 : 468;
+
   return (
-    <svg
+    <img
+      src={src}
+      alt="Kodomare"
+      width={width}
+      height={height}
+      decoding="async"
+      draggable={false}
       className={className}
-      viewBox={`${x} ${y} ${width} ${height}`}
-      role="img"
-      aria-label="Kodomare"
-      focusable="false"
-    >
-      {KODOMARE_WIDE_PIECES.map((piece) => (
-        <path
-          key={piece.id}
-          d={piece.d}
-          fill={onDark ? (DARK_FILLS[piece.fill] ?? '#f6f3ea') : piece.fill}
-          fillRule="evenodd"
-        />
-      ))}
-    </svg>
+    />
   );
 }

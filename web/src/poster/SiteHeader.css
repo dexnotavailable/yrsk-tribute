@@ -107,7 +107,7 @@
 }
 
 .site-header__mark {
-  font-size: 22px; /* the mark's height */
+  font-size: 28px; /* the mark's height */
 }
 
 .site-header__login {
@@ -127,7 +127,7 @@
 /* A narrow phone: everything still on one line. */
 @media (max-width: 380px) {
   .site-header__mark {
-    font-size: 18px;
+    font-size: 24px;
   }
   .site-header__right {
     gap: var(--s2);
@@ -139,7 +139,7 @@
 
 @media (min-width: 900px) {
   .site-header__mark {
-    font-size: clamp(24px, 3.2vh, 30px);
+    font-size: clamp(30px, 4.2vh, 38px);
   }
   .site-header__right {
     gap: var(--s4);

@@ -207,8 +207,8 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
       en: 'If we offer limited-edition keepsake gift bundles with tickets, what budget feels comfortable for you?',
     },
     hint: {
-      vi: 'Quà do chính team tự vẽ và chăm chút tỉ mỉ riêng cho đêm nhạc, không bán lẻ bên ngoài — xứng đáng để giữ làm kỷ niệm lâu dài.',
-      en: 'Every keepsake is hand-drawn and crafted by our team just for the show, never sold separately — made to be worth keeping.',
+      vi: 'Quà do chính team chuẩn bị riêng cho đêm nhạc, không bán lẻ bên ngoài - chất lượng tương xứng với những gì bạn bỏ ra.',
+      en: 'Prepared by our team exclusively for the show, never sold separately — quality that matches what you spend.',
     },
     options: [
       {

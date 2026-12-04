@@ -21,8 +21,7 @@
   same way with the circle growing from the centre.
 */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
-import { animate, m, useMotionValue, useReducedMotion, useTransform, type Variants } from 'motion/react';
-import { KODOMARE_LETTERS, KODOMARE_VIEWBOX } from '../assets/kodomareLogo';
+import { animate, m, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { LangSwitch } from '../components/LangSwitch';
 import { SpeakerButton } from '../components/SpeakerButton';
 import { useT } from '../i18n';
@@ -47,18 +46,15 @@ export type OpeningProps = {
 type Point = { x: number; y: number };
 
 /* Timing, in seconds, measured from the moment the opening mounts. */
-const LOGO_START = 0.3;
-/** Between one letter's pop and the next: far enough apart that each pop is seen. */
-const LETTER_GAP = 0.12;
-/** Each letter: a bouncy spring from 0.6 of its size and a short drop. */
-const POP = { type: 'spring', visualDuration: 0.5, bounce: 0.45 } as const;
-const POP_FROM = { opacity: 0, scale: 0.6, y: -14 };
-const LAST_LETTER_AT = LOGO_START + (KODOMARE_LETTERS.length - 1) * LETTER_GAP;
-/** The language switch comes in as the last letter settles. */
-const SWITCH_AT = LAST_LETTER_AT + 0.5;
-const SWITCH_IN = 0.5;
+const LOGO_START = 0.25;
+/** Logo spring pop from slightly smaller and lifted. */
+const POP = { type: 'spring', visualDuration: 0.55, bounce: 0.35 } as const;
+const POP_FROM = { opacity: 0, scale: 0.88, y: -12 };
+/** The language switch comes in as the logo settles. */
+const SWITCH_AT = LOGO_START + 0.55;
+const SWITCH_IN = 0.45;
 /** One beat after the switch has landed, "continue" may appear. */
-const ARRIVED_AT = SWITCH_AT + SWITCH_IN + 0.35;
+const ARRIVED_AT = SWITCH_AT + SWITCH_IN + 0.3;
 /** Returning visitor: the logo appears, then holds about half a second. */
 const RETURNING_HOLD = 0.7;
 const LESS_MOTION_HOLD = 0.4;
@@ -75,35 +71,9 @@ const OUT = [...ease.out] as [number, number, number, number];
 /** The reveal: starts gently from the point, finishes briskly at the corners. */
 const REVEAL_EASE: [number, number, number, number] = [0.45, 0, 0.2, 1];
 
-const pop: Variants = {
-  hidden: POP_FROM,
-  rest: (i: number) => {
-    const delay = LOGO_START + i * LETTER_GAP;
-    return {
-      opacity: 1,
-      scale: 1,
-      y: 0,
-      transition: { ...POP, delay, opacity: { duration: 0.14, ease: 'easeOut', delay } },
-    };
-  },
-};
-
-const depart: Variants = {
-  stay: { opacity: 1, y: 0 },
-  gone: (i: number) => ({
-    opacity: 0,
-    y: -12,
-    transition: { duration: 0.2, ease: OUT, delay: i * 0.015 },
-  }),
-};
-
 /** Same string and timing as the boot screen in index.html. */
 const STRING_VALUES =
   'M2 7 Q36 7 70 7;M2 7 Q36 -3 70 7;M2 7 Q36 14 70 7;M2 7 Q36 2 70 7;M2 7 Q36 10 70 7;M2 7 Q36 6 70 7;M2 7 Q36 7 70 7';
-
-function pct(value: number, total: number): string {
-  return `${(value / total) * 100}%`;
-}
 
 function isTouchScreen(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(hover: none)').matches;
@@ -245,7 +215,6 @@ export function Opening({ mode, ready, onContinue, onGone }: OpeningProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [canContinue, leave]);
 
-  const vb = KODOMARE_VIEWBOX;
   const showContinue = canContinue || (first && !!leaving);
   const quietFade = { duration: 0.15, ease: OUT };
 
@@ -280,41 +249,28 @@ export function Opening({ mode, ready, onContinue, onGone }: OpeningProps) {
       <div className="opening__stage">
         <m.div
           className="opening__logo"
-          role="img"
-          aria-label="Kodomare"
-          initial={first || lessMotion ? false : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: OUT }}
+          initial={lessMotion ? false : first ? POP_FROM : { opacity: 0, y: 8 }}
+          animate={
+            leaving && !lessMotion
+              ? { opacity: 0, scale: 1, y: -12, transition: { duration: 0.2, ease: OUT } }
+              : {
+                  opacity: 1,
+                  scale: 1,
+                  y: 0,
+                  transition: first
+                    ? { ...POP, delay: LOGO_START, opacity: { duration: 0.2, ease: 'easeOut', delay: LOGO_START } }
+                    : { duration: 0.45, ease: OUT },
+                }
+          }
         >
-          {KODOMARE_LETTERS.map((letter, i) => (
-            <m.div
-              key={letter.id}
-              className="opening__letter"
-              aria-hidden="true"
-              style={{
-                left: pct(letter.bbox.x - vb.x, vb.width),
-                top: pct(letter.bbox.y - vb.y, vb.height),
-                width: pct(letter.bbox.width, vb.width),
-                height: pct(letter.bbox.height, vb.height),
-              }}
-              custom={i}
-              variants={depart}
-              initial={false}
-              animate={leaving && !lessMotion ? 'gone' : 'stay'}
-            >
-              <m.div
-                className="opening__letter-pop"
-                custom={i}
-                variants={pop}
-                initial={first && !lessMotion ? 'hidden' : false}
-                animate="rest"
-              >
-                <svg viewBox={`${letter.bbox.x} ${letter.bbox.y} ${letter.bbox.width} ${letter.bbox.height}`} focusable="false">
-                  <path d={letter.d} fill={letter.fill} />
-                </svg>
-              </m.div>
-            </m.div>
-          ))}
+          <img
+            src="/brand/kodomare-logo-light.webp"
+            alt="Kodomare"
+            width={1200}
+            height={468}
+            className="opening__logo-img"
+            draggable={false}
+          />
         </m.div>
 
         {first ? (

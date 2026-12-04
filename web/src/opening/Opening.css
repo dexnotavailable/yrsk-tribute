@@ -69,13 +69,22 @@
   padding: var(--s7) var(--gutter) 0;
 }
 
-/* The stacked logo. Height is capped too, so a short screen still fits. */
+/* The official 2027 Kodomare logo, centred with breathing room. */
 .opening__logo {
-  --logo-w: min(62vw, 400px, 34vh * 1.266);
+  --logo-w: min(74vw, 440px, 28vh * 2.56);
   position: relative;
   width: var(--logo-w);
-  aspect-ratio: 1493.6 / 1179.6;
+  aspect-ratio: 1200 / 468;
   flex: none;
+}
+
+.opening__logo-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 @media (max-height: 700px) {
@@ -90,14 +99,14 @@
     padding-top: var(--s6);
   }
   .opening__logo {
-    --logo-w: min(62vw, 400px, 30vh * 1.266);
+    --logo-w: min(68vw, 380px, 24vh * 2.56);
   }
 }
 
 @media (min-width: 900px) {
   .opening__logo {
-    /* Smaller than the phone's share of the screen: on a wide screen the white around it is the point. */
-    --logo-w: min(25vw, 360px, 32vh * 1.266);
+    /* Generous surrounding white on wide screens. */
+    --logo-w: min(34vw, 460px, 26vh * 2.56);
   }
 }
 

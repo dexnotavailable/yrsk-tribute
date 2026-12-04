@@ -34,32 +34,9 @@ function readFontDataUrl(relPath) {
   return `data:font/woff2;base64,${buf.toString('base64')}`;
 }
 
-function loadWideSvg() {
-  const src = fs.readFileSync(path.join(webRoot, 'src/assets/kodomareLogoWide.ts'), 'utf8');
-  const vbMatch = src.match(/KODOMARE_WIDE_VIEWBOX\s*=\s*(\{[^}]+\})/);
-  const arrMatch = src.match(/KODOMARE_WIDE_PIECES[^=]*=\s*(\[[\s\S]*\]);/);
-  if (!vbMatch || !arrMatch) throw new Error('Could not parse kodomareLogoWide.ts');
-  const vb = JSON.parse(vbMatch[1]);
-  const pieces = JSON.parse(arrMatch[1]);
-  const darkMap = { '#483650': '#f6f3ea', '#A14A51': '#d66870' };
-  const paths = pieces
-    .map((p) => `<path d="${p.d}" fill="${darkMap[p.fill] ?? '#f6f3ea'}" fill-rule="evenodd" />`)
-    .join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.x} ${vb.y} ${vb.width} ${vb.height}" class="logo-wide">${paths}</svg>`;
-}
-
-function loadStackedSvg() {
-  const src = fs.readFileSync(path.join(webRoot, 'src/assets/kodomareLogo.ts'), 'utf8');
-  const vbMatch = src.match(/KODOMARE_VIEWBOX\s*=\s*\{\s*x:\s*([\d.]+),\s*y:\s*([\d.]+),\s*width:\s*([\d.]+),\s*height:\s*([\d.]+)\s*\}/);
-  const arrMatch = src.match(/KODOMARE_LETTERS[^=]*=\s*(\[[\s\S]*\]);/);
-  if (!vbMatch || !arrMatch) throw new Error('Could not parse kodomareLogo.ts');
-  const [, x, y, width, height] = vbMatch;
-  const letters = JSON.parse(arrMatch[1]);
-  const darkMap = { '#483650': '#f6f3ea', '#A14A51': '#d66870' };
-  const paths = letters
-    .map((l) => `<path d="${l.d}" fill="${darkMap[l.fill] ?? '#f6f3ea'}" fill-rule="evenodd" />`)
-    .join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${width} ${height}" class="logo-stacked">${paths}</svg>`;
+function loadWebsiteLogoDataUrl() {
+  const buf = fs.readFileSync(path.join(webRoot, 'public/brand/kodomare-logo-website.webp'));
+  return `data:image/webp;base64,${buf.toString('base64')}`;
 }
 
 const interLatin = readFontDataUrl('node_modules/@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2');
@@ -67,8 +44,7 @@ const newsreaderItalic = readFontDataUrl(
   'node_modules/@fontsource-variable/newsreader/files/newsreader-latin-opsz-italic.woff2',
 );
 
-const wideSvg = loadWideSvg();
-const stackedSvg = loadStackedSvg();
+const logoDataUrl = loadWebsiteLogoDataUrl();
 
 const ogHtml = `<!doctype html>
 <html>
@@ -128,12 +104,12 @@ const ogHtml = `<!doctype html>
     white-space: nowrap;
   }
   .logo-wrap {
-    margin-top: 44px;
+    margin-top: 38px;
     line-height: 0;
   }
   .logo-wide {
     display: block;
-    height: 48px;
+    height: 86px;
     width: auto;
   }
   .rule {
@@ -163,7 +139,7 @@ const ogHtml = `<!doctype html>
     <span class="title-main">YORUSHIKA</span>
     <span class="title-sub">Tribute</span>
   </div>
-  <div class="logo-wrap">${wideSvg}</div>
+  <div class="logo-wrap"><img src="${logoDataUrl}" alt="Kodomare" class="logo-wide" /></div>
   <span class="rule"></span>
   <div class="meta">
     <span>HA NOI, VIETNAM</span>
@@ -190,13 +166,13 @@ const iconHtml = `<!doctype html>
   }
   .logo-stacked {
     display: block;
-    width: 344px;
+    width: 424px;
     height: auto;
   }
 </style>
 </head>
 <body>
-  ${stackedSvg}
+  <img src="${logoDataUrl}" alt="Kodomare" class="logo-stacked" />
 </body>
 </html>`;
 

@@ -161,8 +161,10 @@ html:has(.teaser) body {
 
 .teaser__logo {
   display: block;
-  height: clamp(28px, 3.8vh, 38px);
+  height: clamp(54px, 7.6vh, 74px);
   width: auto;
+  max-width: min(74vw, 220px);
+  object-fit: contain;
 }
 
 .teaser__rule {
