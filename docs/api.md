@@ -400,7 +400,7 @@ Coupon = {
   "code": "W2-K7M9X2",
   "source": "wave2_survey",
   "discountVnd": null,
-  "discountPct": null,
+  "discountPct": 10,
   "shareable": true,
   "maxUses": 2,
   "usesCount": 0,
@@ -409,7 +409,7 @@ Coupon = {
 }
 ```
 
-`discountPct` (1–100, nullable until locked) supports percentage-off ticket discounts alongside `discountVnd`; `shareable` (`true`) and `maxUses` (`2`, with `usesCount` starting at `0`) support lenient dual account-bound + share-with-a-friend redemption.
+Wave 2 survey coupons (`source = "wave2_survey"`) mint at **`discountPct = 10`** (`discountVnd = null`, `shareable = true`, `maxUses = 2`, `usesCount = 0`) for lenient dual account-bound + share-with-a-friend redemption (migration `20261205000000_wave2_coupon_10pct.sql`).
 
 ### `claim_survey_coupon(p_response_id, p_visitor_id)` — drafted — logged in
 
