@@ -24,6 +24,9 @@ type FeedState<T> = {
   loading: boolean;
 };
 
+const AUTO_SYNC_MS = 60_000;
+const MIN_FOCUS_SYNC_GAP_MS = 15_000;
+
 function formatVnd(amount: number): string {
   return `${Math.round(amount).toLocaleString('en-US')}đ`;
 }
@@ -146,6 +149,8 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
   const [bannerActionError, setBannerActionError] = useState<string | null>(null);
   const [bannerFlash, setBannerFlash] = useState<string | null>(null);
   const bannerFlashTimerRef = useRef<number | null>(null);
+  const bannerDirtyRef = useRef(false);
+  const lastSyncAtRef = useRef(0);
   const [lastSynced, setLastSynced] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -168,86 +173,138 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
     }, 2600);
   }, []);
 
-  const loadAll = useCallback(async () => {
-    setRefreshing(true);
+  const loadAll = useCallback(
+    async (silent = false) => {
+      lastSyncAtRef.current = Date.now();
+      if (!silent) setRefreshing(true);
 
-    const tasks: Promise<void>[] = [];
+      const tasks: Promise<void>[] = [];
 
-    if (canMarketing) {
-      setLinks((prev) => ({ ...prev, loading: true, error: null }));
-      tasks.push(
-        api
-          .staffListLinks(false)
-          .then((data) => setLinks({ data, error: null, loading: false }))
-          .catch((err: unknown) => setLinks((prev) => ({ data: prev.data, error: errLabel(err), loading: false }))),
+      if (canMarketing) {
+        if (!silent) setLinks((prev) => ({ ...prev, loading: true, error: null }));
+        tasks.push(
+          api
+            .staffListLinks(false)
+            .then((data) => setLinks({ data, error: null, loading: false }))
+            .catch((err: unknown) => {
+              if (!silent) {
+                setLinks((prev) => ({ data: prev.data, error: errLabel(err), loading: false }));
+              }
+            }),
+        );
+
+        if (!silent) setSurvey((prev) => ({ ...prev, loading: true, error: null }));
+        tasks.push(
+          api
+            .staffSurveySummary()
+            .then((data) => setSurvey({ data, error: null, loading: false }))
+            .catch((err: unknown) => {
+              if (!silent) {
+                setSurvey((prev) => ({ data: prev.data, error: errLabel(err), loading: false }));
+              }
+            }),
+        );
+      }
+
+      if (isAdmin) {
+        if (!silent) setStats((prev) => ({ ...prev, loading: true, error: null }));
+        tasks.push(
+          api
+            .stats()
+            .then((data) => setStats({ data, error: null, loading: false }))
+            .catch((err: unknown) => {
+              if (!silent) {
+                setStats((prev) => ({ data: prev.data, error: errLabel(err), loading: false }));
+              }
+            }),
+        );
+
+        if (!silent) setFund((prev) => ({ ...prev, loading: true, error: null }));
+        tasks.push(
+          api
+            .fundStatus(6)
+            .then((data) => setFund({ data, error: null, loading: false }))
+            .catch((err: unknown) => {
+              if (!silent) {
+                setFund((prev) => ({ data: prev.data, error: errLabel(err), loading: false }));
+              }
+            }),
+        );
+
+        if (!silent) setBannerFeed((prev) => ({ ...prev, loading: true, error: null }));
+        tasks.push(
+          api
+            .siteBanner()
+            .then((data) => {
+              setBannerFeed({ data, error: null, loading: false });
+              // Never clobber unsaved Emergency Banner edits while Dex is typing
+              if (!bannerDirtyRef.current) {
+                setBannerLevel(data.level);
+                setBannerVi(data.message.vi);
+                setBannerEn(data.message.en);
+              }
+            })
+            .catch((err: unknown) => {
+              if (!silent) {
+                setBannerFeed((prev) => ({ data: prev.data, error: errLabel(err), loading: false }));
+              }
+            }),
+        );
+      }
+
+      if (role === 'door') {
+        if (!silent) setDoorProgress((prev) => ({ ...prev, loading: true, error: null }));
+        tasks.push(
+          api
+            .progress()
+            .then((data) => setDoorProgress({ data, error: null, loading: false }))
+            .catch((err: unknown) => {
+              if (!silent) {
+                setDoorProgress((prev) => ({ data: prev.data, error: errLabel(err), loading: false }));
+              }
+            }),
+        );
+      }
+
+      await Promise.allSettled(tasks);
+      setLastSynced(
+        new Date().toLocaleTimeString('en-GB', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+        }),
       );
-
-      setSurvey((prev) => ({ ...prev, loading: true, error: null }));
-      tasks.push(
-        api
-          .staffSurveySummary()
-          .then((data) => setSurvey({ data, error: null, loading: false }))
-          .catch((err: unknown) => setSurvey((prev) => ({ data: prev.data, error: errLabel(err), loading: false }))),
-      );
-    }
-
-    if (isAdmin) {
-      setStats((prev) => ({ ...prev, loading: true, error: null }));
-      tasks.push(
-        api
-          .stats()
-          .then((data) => setStats({ data, error: null, loading: false }))
-          .catch((err: unknown) => setStats((prev) => ({ data: prev.data, error: errLabel(err), loading: false }))),
-      );
-
-      setFund((prev) => ({ ...prev, loading: true, error: null }));
-      tasks.push(
-        api
-          .fundStatus(6)
-          .then((data) => setFund({ data, error: null, loading: false }))
-          .catch((err: unknown) => setFund((prev) => ({ data: prev.data, error: errLabel(err), loading: false }))),
-      );
-
-      setBannerFeed((prev) => ({ ...prev, loading: true, error: null }));
-      tasks.push(
-        api
-          .siteBanner()
-          .then((data) => {
-            setBannerFeed({ data, error: null, loading: false });
-            setBannerLevel(data.level);
-            setBannerVi(data.message.vi);
-            setBannerEn(data.message.en);
-          })
-          .catch((err: unknown) =>
-            setBannerFeed((prev) => ({ data: prev.data, error: errLabel(err), loading: false })),
-          ),
-      );
-    }
-
-    if (role === 'door') {
-      setDoorProgress((prev) => ({ ...prev, loading: true, error: null }));
-      tasks.push(
-        api
-          .progress()
-          .then((data) => setDoorProgress({ data, error: null, loading: false }))
-          .catch((err: unknown) => setDoorProgress((prev) => ({ data: prev.data, error: errLabel(err), loading: false }))),
-      );
-    }
-
-    await Promise.allSettled(tasks);
-    setLastSynced(
-      new Date().toLocaleTimeString('en-GB', {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false,
-      }),
-    );
-    setRefreshing(false);
-  }, [canMarketing, isAdmin, role]);
+      if (!silent) setRefreshing(false);
+    },
+    [canMarketing, isAdmin, role],
+  );
 
   useEffect(() => {
-    void loadAll();
+    void loadAll(false);
+  }, [loadAll]);
+
+  // Silent 60s auto-sync while visible + throttled focus/visibilitychange refresh
+  useEffect(() => {
+    const maybeSilentSync = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (Date.now() - lastSyncAtRef.current < MIN_FOCUS_SYNC_GAP_MS) return;
+      void loadAll(true);
+    };
+
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void loadAll(true);
+      }
+    }, AUTO_SYNC_MS);
+
+    window.addEventListener('focus', maybeSilentSync);
+    document.addEventListener('visibilitychange', maybeSilentSync);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', maybeSilentSync);
+      document.removeEventListener('visibilitychange', maybeSilentSync);
+    };
   }, [loadAll]);
 
   // Derived marketing metrics
@@ -336,6 +393,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
         messageEn: trimmedEn,
       });
       setBannerFeed({ data: updated, error: null, loading: false });
+      bannerDirtyRef.current = false;
       setBannerLevel(updated.level);
       setBannerVi(updated.message.vi);
       setBannerEn(updated.message.en);
@@ -360,6 +418,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
         messageEn: trimmedEn,
       });
       setBannerFeed({ data: updated, error: null, loading: false });
+      bannerDirtyRef.current = false;
       setBannerLevel(updated.level);
       setBannerVi(updated.message.vi);
       setBannerEn(updated.message.en);
@@ -391,7 +450,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
               MISSION CONTROL // HQ
             </div>
             <div className="px-section-sub">
-              Kodomare Yorushika Tribute · Hanoi · 11 Apr 2027
+              Kodomare Yorushika Tribute · Hanoi · 11 Apr 2027 · Auto-sync 60s
               {lastSynced ? ` · Synced ${lastSynced}` : ''}
             </div>
           </div>
@@ -512,6 +571,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                     bannerLevel === 'warning' ? 'px-banner-sev-btn--active' : ''
                   }`}
                   onClick={() => {
+                    bannerDirtyRef.current = true;
                     setBannerLevel('warning');
                     setBannerActionError(null);
                   }}
@@ -527,6 +587,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                     bannerLevel === 'critical' ? 'px-banner-sev-btn--active' : ''
                   }`}
                   onClick={() => {
+                    bannerDirtyRef.current = true;
                     setBannerLevel('critical');
                     setBannerActionError(null);
                   }}
@@ -556,6 +617,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                   value={bannerVi}
                   disabled={bannerBusy !== null}
                   onChange={(e) => {
+                    bannerDirtyRef.current = true;
                     setBannerVi(e.target.value);
                     if (bannerActionError) setBannerActionError(null);
                   }}
@@ -577,6 +639,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                   value={bannerEn}
                   disabled={bannerBusy !== null}
                   onChange={(e) => {
+                    bannerDirtyRef.current = true;
                     setBannerEn(e.target.value);
                     if (bannerActionError) setBannerActionError(null);
                   }}
@@ -854,7 +917,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                   {stats.loading && !stats.data ? '…' : queuedCount}
                 </div>
                 <div className="px-kpi__hint">
-                  <span className="px-code">YTxxxxxx</span> tickets match auto — only unmatched transfers (fund, typos) wait here.
+                  Matched <span className="px-code">YTxxxxxx</span> tickets confirm auto &amp; non-ticket inflows auto-file into BTC Fund — only broken codes, wrong amounts, or uncoded hold transfers wait here.
                 </div>
                 <div className="px-kpi__sub">
                   <span>{queuedCount > 0 ? 'Attach or dismiss' : 'All clear'}</span>
