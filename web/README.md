@@ -69,12 +69,21 @@ scripts/              how the assets were made, and the screenshot tool
 
 By default a pretend server inside the browser answers, so the site can be looked at with nothing else running. Screens that show its answers carry a "máy chủ giả lập" label.
 
-The real backend is the Server lane's Supabase project. Its address and public key live in one file, `web/site.config.json` (`"backend": "standin"` or `"supabase"`); no address is written into the code. To try the real one in a tab without editing anything, add `?backend=supabase` to the address (`?backend=standin` goes back). It stays off by default for two reasons: Supabase's "Confirm email" switch is still on, and nobody has said yes to making test accounts on the hosted project.
+The real backend is the Server lane's Supabase project. Its address and public key live in one file, `web/site.config.json` (`"backend": "standin"` or `"supabase"`); no address is written into the code. To try the real one in a tab without editing anything, add `?backend=supabase` to the address (`?backend=standin` goes back). Supabase's "Confirm email" switch has been off since 2 Dec 2026; the real backend stays off by default only until Dex approves creating preview test accounts on the hosted project.
 
 - `node scripts/check-standin.ts` runs the pretend server through a whole booking: 24 checks against the contract.
 - `node scripts/check-supabase.ts` asks the hosted project four read-only questions (clock, tiers, hall, seats sold) and checks the shapes. It writes nothing. On 1 Dec 2026 it answered: preview clock on, Early Bird and VIP on sale, 400 free seats, none sold.
 
 supabase-js (57 kB gzipped) is fetched only when the real back is chosen.
+
+#### Verified Supabase contract points (from Server)
+
+- **Realtime & column grants:** `seats` and `orders` are in `supabase_realtime` with safe column-level grants (`blocked` and `blocked_reason` excluded).
+- **`update_me` null handling:** `null` / omitted fields are left untouched; an empty string (`""`) returns `400 bad_request`.
+- **`42501` vs `PT403`:** `42501` maps to `login_needed` when logged out and `not_allowed` when logged in on service-only RPCs (`PT403` is used for staff RPCs).
+- **Existing-email sign-up:** with `Confirm email` off, `signUp` with an existing email returns `422 user_already_exists` directly.
+- **Password minimum length:** Supabase Auth defaults to 6 characters; Web's 8-character UI floor is compatible (bumping the Dashboard minimum to 8 is recommended).
+- **`error.hint` shape:** always JSON on `PTxxx` contract refusals (`'{}'` minimum); raw Postgres errors have `null` or non-JSON `hint`.
 
 ## Tools, and why these
 
@@ -203,9 +212,6 @@ To hear whether the hits sit on the notes: `D:\Dex\Temp\yrsk-web\audio\check-cli
 
 ## Waiting on Dex
 
-- **The loading line.** Two candidates, neither approved. The first is in use.
-  1. "Đang lên dây đàn…" / "Tuning the guitar…"
-  2. "Chờ xíu, mây đang bay tới…" / "One sec, the clouds are drifting in…"
 - **A read-through of every line in `src/i18n/vi.ts`.** Labels and the three "good to know" facts were written from the spec. Gaps are marked `[copy needed]`: the parking sentence and the three seats-bar rewards.
 - **The sample set list** in `src/data/standin.ts` uses real Yorushika titles only to test Japanese type. It is not the programme.
 - **Listening to the music cut** and saying whether the bars feel in step.

@@ -35,7 +35,7 @@
               values="M2 7 Q36 7 70 7;M2 7 Q36 -3 70 7;M2 7 Q36 14 70 7;M2 7 Q36 2 70 7;M2 7 Q36 10 70 7;M2 7 Q36 6 70 7;M2 7 Q36 7 70 7" />
           </path>
         </svg>
-        <span id="boot-text">Đang lên dây đàn…</span>
+        <span id="boot-text">Chờ xíu…</span>
       </div>
     </div>
     <script>
@@ -44,7 +44,7 @@
         var p = JSON.parse(localStorage.getItem('yrsk.prefs.v1') || '{}');
         if (p.lang === 'en') {
           document.documentElement.lang = 'en';
-          document.getElementById('boot-text').textContent = 'Tuning the guitar…';
+          document.getElementById('boot-text').textContent = 'Loading…';
         }
       } catch (e) {}
     </script>

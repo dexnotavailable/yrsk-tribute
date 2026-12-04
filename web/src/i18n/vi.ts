@@ -6,10 +6,10 @@
 */
 export const vi = {
   // The opening
-  'boot.loading': 'Đang lên dây đàn…', // WAITING: candidate 1. Candidate 2: 'Chờ xíu, mây đang bay tới…'
+  'boot.loading': 'Chờ xíu…', // approved by Dex, 2 Dec 2026
   'opening.continue.tap': 'Chạm để tiếp tục',
   'opening.continue.click': 'Bấm để tiếp tục',
-  'opening.wait': 'Đang lên dây đàn…', // WAITING: same line as boot.loading
+  'opening.wait': 'Chờ xíu…', // same line as boot.loading
   'opening.lang': 'Ngôn ngữ',
   'opening.lang.en': 'English',
   'opening.lang.vi': 'Tiếng Việt',

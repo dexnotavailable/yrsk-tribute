@@ -5,10 +5,10 @@
 import type { MessageKey } from './vi';
 
 export const en: Record<MessageKey, string> = {
-  'boot.loading': 'Tuning the guitar…', // WAITING: candidate 1. Candidate 2: 'One sec, the clouds are drifting in…'
+  'boot.loading': 'Loading…', // approved by Dex, 2 Dec 2026
   'opening.continue.tap': 'Tap to continue',
   'opening.continue.click': 'Click to continue',
-  'opening.wait': 'Tuning the guitar…', // WAITING
+  'opening.wait': 'Loading…', // same line as boot.loading
   'opening.lang': 'Language',
   'opening.lang.en': 'English',
   'opening.lang.vi': 'Tiếng Việt',
