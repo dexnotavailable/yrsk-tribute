@@ -1,8 +1,12 @@
 // Every setting the bot reads. Values come from the environment or bot/.env (never committed).
-// bot/.env.example lists them with their defaults; bot/README.md says what each does.
+// bot/README.md says what each does. No secrets live here, only references (wincred:// or env://).
 import { parseClock } from './time.ts';
 
 export type Lang = 'vi' | 'en';
+export type SourceMode = 'fixture' | 'supabase';
+
+export const DEFAULT_SUPABASE_URL = 'https://mcrpmomjdmwayjolelni.supabase.co';
+export const DEFAULT_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_dIKZxOxr4mEv9rDk4Pwy-Q_glLXDclR';
 
 export interface Settings {
   tokenRef: string;
@@ -10,6 +14,7 @@ export interface Settings {
   guildId: string | null;
   kpiChannelId: string | null;
   salesChannelId: string | null;
+  fundChannelId: string | null;
   posting: boolean;
   kpiTimer: boolean;
   kpiEveryHours: number;
@@ -17,10 +22,16 @@ export interface Settings {
   quietEnd: number;
   salePing: boolean;
   salePollSeconds: number;
-  dataSource: 'fixture' | 'api';
+  fundPosting: boolean;
+  fundDataSource: SourceMode;
+  fundFixture: string;
+  fundPollSeconds: number;
+  dataSource: SourceMode;
   fixture: string;
-  apiUrl: string;
-  apiKeyRef: string;
+  supabaseUrl: string;
+  supabasePublishableKey: string;
+  botEmail: string | null;
+  botLoginRef: string;
   lang: Lang;
 }
 
@@ -50,10 +61,18 @@ function num(name: string, fallback: number): number {
   return n;
 }
 
+function sourceMode(name: string, fallback: SourceMode): SourceMode {
+  const raw = process.env[name]?.trim().toLowerCase();
+  if (!raw) return fallback;
+  if (raw === 'fixture') return 'fixture';
+  if (raw === 'supabase' || raw === 'api') return 'supabase';
+  throw new Error(`${name} must be fixture or supabase, got "${raw}"`);
+}
+
 export function loadSettings(): Settings {
   const [qs, qe] = text('QUIET_HOURS', '00:00-07:00').split('-');
-  const dataSource = text('DATA_SOURCE', 'fixture');
-  if (dataSource !== 'fixture' && dataSource !== 'api') throw new Error('DATA_SOURCE must be fixture or api');
+  const dataSource = sourceMode('DATA_SOURCE', 'fixture');
+  const fundDataSource = sourceMode('FUND_DATA_SOURCE', dataSource);
   const lang = text('BOT_LANG', 'vi');
   if (lang !== 'vi' && lang !== 'en') throw new Error('BOT_LANG must be vi or en');
   const kpiChannelId = optional('KPI_CHANNEL_ID');
@@ -63,6 +82,7 @@ export function loadSettings(): Settings {
     guildId: optional('DISCORD_GUILD_ID'),
     kpiChannelId,
     salesChannelId: optional('SALES_CHANNEL_ID') ?? kpiChannelId,
+    fundChannelId: optional('FUND_CHANNEL_ID'),
     posting: flag('POSTING', false),
     kpiTimer: flag('KPI_TIMER', false),
     kpiEveryHours: num('KPI_EVERY_HOURS', 5),
@@ -70,10 +90,16 @@ export function loadSettings(): Settings {
     quietEnd: parseClock(qe ?? '07:00'),
     salePing: flag('SALE_PING', false),
     salePollSeconds: num('SALE_POLL_SECONDS', 60),
+    fundPosting: flag('FUND_POSTING', false),
+    fundDataSource,
+    fundFixture: text('FUND_FIXTURE', 'update'),
+    fundPollSeconds: num('FUND_POLL_SECONDS', 300),
     dataSource,
     fixture: text('FIXTURE', 'behind'),
-    apiUrl: text('API_URL', 'http://localhost:8787'),
-    apiKeyRef: text('BOT_API_KEY_REF', 'wincred://yrsk-tribute-bot-api-key'),
+    supabaseUrl: text('SUPABASE_URL', DEFAULT_SUPABASE_URL),
+    supabasePublishableKey: text('SUPABASE_PUBLISHABLE_KEY', DEFAULT_SUPABASE_PUBLISHABLE_KEY),
+    botEmail: optional('BOT_EMAIL'),
+    botLoginRef: text('BOT_LOGIN_REF', 'wincred://yrsk-tribute-bot-login'),
     lang,
   };
 }

@@ -2,7 +2,7 @@
   "name": "yrsk-tribute-bot",
   "private": true,
   "version": "0.1.0",
-  "description": "Discord bot for the Yorushika tribute show: ticket KPI chart, sale pings.",
+  "description": "Discord bot for the Yorushika tribute show: ticket KPI chart, sale pings, SePay fund updates.",
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -12,6 +12,7 @@
     "check-login": "node --env-file-if-exists=.env src/main.ts --check-login",
     "list-channels": "node --env-file-if-exists=.env src/tools/list-channels.ts",
     "kpi": "node --env-file-if-exists=.env src/tools/kpi-once.ts",
+    "fund": "node --env-file-if-exists=.env src/tools/fund-once.ts",
     "samples": "node src/tools/make-samples.ts",
     "fixtures": "node src/tools/make-fixtures.ts",
     "register": "node --env-file-if-exists=.env src/tools/register-commands.ts",
@@ -20,6 +21,7 @@
   },
   "dependencies": {
     "@resvg/resvg-js": "^2.6.2",
+    "@supabase/supabase-js": "^2.120.0",
     "discord.js": "^14.28.1"
   },
   "devDependencies": {

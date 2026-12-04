@@ -10,7 +10,7 @@
   "_salesOpenAt_source": "docs/selling.md and server/config/tiers.json: Early Bird and Standard open Sat 9 Jan, 20:00 (proposed)",
 
   "capacity": 400,
-  "_capacity_source": "docs/spec.md: the goal is every seat; Đại Nam holds about 400. Change if the venue changes (Ngôi Sao is 336). With DATA_SOURCE=api the server's targetTickets wins",
+  "_capacity_source": "docs/spec.md: the goal is every seat; Đại Nam holds about 400. With DATA_SOURCE=supabase the backend's targetTickets wins",
 
   "totalCostVnd": 50000000,
   "_totalCostVnd_source": "docs/logistics/budget-draft.md: 40M is the floor, 50M and 60M the likelier totals. Assumed until quotes come in",
@@ -21,7 +21,7 @@
     { "name": "Standard, last weeks", "tierId": "standard", "priceVnd": 250000, "from": "2027-03-29T00:00:00+07:00" }
   ],
   "vip": { "tierId": "vip", "priceVnd": 400000, "packs": 40, "from": "2027-02-08T20:00:00+07:00" },
-  "_prices_source": "docs/selling.md: the price ladder (proposed). Early Bird is 60 to 100 there; 100 matches its money table. Used to price the tickets still to sell for the break-even line. tierId matches the ids in the server's GET /stats byTier",
+  "_prices_source": "docs/selling.md: the price ladder (proposed). Early Bird is 60 to 100 there; 100 matches its money table. Used to price the tickets still to sell for the break-even line. tierId matches the ids in Supabase rpc('stats') byTier",
 
   "target": [
     { "at": "2027-01-09T20:00:00+07:00", "sold": 0,   "why": "Early Bird opens, the night before Color Fiesta" },

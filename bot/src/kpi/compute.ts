@@ -1,4 +1,4 @@
-// Turns a GET /stats snapshot into the numbers the KPI post shows.
+// Turns a Supabase rpc('stats') snapshot into the numbers the KPI post shows.
 // Everything is recalculated at every post, so the pressure climbs by itself when sales stall.
 import { nextTicketPrice, targetAt, type Plan } from '../plan.ts';
 import type { DataKind, DayStat, Snapshot } from '../sources/types.ts';
@@ -171,13 +171,13 @@ function breakEvenOf(
     let tickets = 0;
     let money = 0;
     for (const d of days) {
-      if (money + d.moneyVnd >= cost && d.sold > 0) {
-        const avg = d.moneyVnd / d.sold;
+      if (money + d.valueVnd >= cost && d.sold > 0) {
+        const avg = d.valueVnd / d.sold;
         const within = Math.min(d.sold, Math.ceil((cost - money) / avg));
         return { tickets: tickets + within, reached: true, reachedOn: d.date, stillNeeded: 0 };
       }
       tickets += d.sold;
-      money += d.moneyVnd;
+      money += d.valueVnd;
     }
     return { tickets: sold, reached: true, reachedOn: days[days.length - 1]?.date ?? null, stillNeeded: 0 };
   }

@@ -4,5 +4,8 @@
   "allowed": [
     { "name": "general", "id": "1576959648534106182" },
     { "name": "thông-báo", "id": "1576939624599658617", "_note": "Dex said #announcements; the server has no channel by that name, and thông báo means announcements" }
+  ],
+  "_pending_approval": [
+    { "name": "finance", "id": "1577195668127227904", "_note": "Not allowed yet. Move to `allowed` only after Dex approves the fund update widget visual and personal-transaction filtering, and flips FUND_POSTING=on." }
   ]
 }

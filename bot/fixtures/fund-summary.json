@@ -1,0 +1,62 @@
+{
+  "_read_me": "MADE-UP NUMBERS for judging the #finance SePay fund statement widget (multi-tx summary with inflows and expenses). No personal data. Matches the canonical FundSnapshot contract in docs/api.md.",
+  "accountLabel": "Quỹ BTC · VPBank …2003",
+  "currency": "VND",
+  "balanceVnd": 29400000,
+  "totalInVnd": 48400000,
+  "totalOutVnd": 19000000,
+  "targetVnd": 50000000,
+  "txCount": 68,
+  "lastSyncedAt": "2027-02-10T13:00:00+00:00",
+  "latestTx": null,
+  "recent": [
+    {
+      "id": "sepay-95410",
+      "direction": "in",
+      "amountVnd": 800000,
+      "note": "YT482913 · 2 vé VIP mở bán Tết",
+      "category": "ticket",
+      "bankTime": "2027-02-10T12:41:00+00:00"
+    },
+    {
+      "id": "sepay-95392",
+      "direction": "out",
+      "amountVnd": 10000000,
+      "note": "Thanh toán cọc màn hình LED sân khấu Rạp Đại Nam đợt 1 theo hợp đồng thuê rạp",
+      "category": "expense",
+      "bankTime": "2027-02-09T08:15:00+00:00"
+    },
+    {
+      "id": "sepay-95360",
+      "direction": "in",
+      "amountVnd": 400000,
+      "note": "YT482890 · 2 vé Standard",
+      "category": "ticket",
+      "bankTime": "2027-02-09T04:50:00+00:00"
+    },
+    {
+      "id": "sepay-95318",
+      "direction": "out",
+      "amountVnd": 5000000,
+      "note": "Đặt lịch tổng duyệt âm thanh 1 buổi (sau Tết)",
+      "category": "expense",
+      "bankTime": "2027-02-08T10:20:00+00:00"
+    },
+    {
+      "id": "sepay-95275",
+      "direction": "in",
+      "amountVnd": 2000000,
+      "note": "Đóng quỹ BTC đợt 2 — nhóm Design & Merch",
+      "category": "fund",
+      "bankTime": "2027-02-07T14:12:00+00:00"
+    },
+    {
+      "id": "sepay-95201",
+      "direction": "out",
+      "amountVnd": 4000000,
+      "note": "Cọc dàn trống show 11/4 (Rạp Đại Nam)",
+      "category": "expense",
+      "bankTime": "2027-02-05T09:05:00+00:00"
+    }
+  ]
+}

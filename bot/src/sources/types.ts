@@ -1,20 +1,26 @@
 // What the bot needs from wherever the ticket numbers come from.
-// The shape is the server's GET /stats answer (docs/api.md), so the made-up files in
-// bot/fixtures/ and the real server are read the same way.
+// The shape is Supabase rpc('stats') (docs/api.md), so the made-up files in
+// bot/fixtures/ and the real backend are read the same way.
 
-export interface DayStat { date: string; sold: number; moneyVnd: number }
-export interface TierStat { id: string; sold: number; moneyVnd: number }
+export interface DayStat { date: string; sold: number; valueVnd: number }
+export interface TierStat { id: string; sold: number; valueVnd: number }
+export interface SourceStat { source: string | null; sold: number }
 
-/** The parts of GET /stats the bot reads. */
+/** The answer from Supabase rpc('stats') (docs/api.md). */
 export interface Stats {
   preview?: boolean;
+  showDate?: string;
+  salesOpen?: string;
   seatsTotal: number;
   targetTickets: number;
   ticketsSold: number;
+  ticketsHeld?: number;
   moneyInVnd: number;
   byTier: TierStat[];
-  /** Vietnam dates, YYYY-MM-DD, first sale to today. */
+  /** Vietnam dates, YYYY-MM-DD, days with sales. */
   byDay: DayStat[];
+  bySource?: SourceStat[];
+  queuedPayments?: number;
 }
 
 export type DataKind = 'fixture' | 'preview' | 'real';

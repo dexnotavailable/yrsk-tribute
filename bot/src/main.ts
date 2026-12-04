@@ -1,25 +1,30 @@
 // The bot. `npm start` runs it; `npm run check-login` logs in, lists its servers and exits.
 //
-// Safe by default: with POSTING=off (the default) nothing is ever sent to Discord. KPI posts and
-// sale pings are written to bot/outbox/ instead. The KPI timer and the sale ping are off until
-// switched on. Even with posting on, the bot only ever sends to the channels in
-// bot/config/channels.json; anything else is refused.
+// Safe by default: with POSTING=off (the default) nothing is ever sent to Discord. KPI posts,
+// fund updates and sale pings are written to bot/outbox/ instead. The KPI timer, sale ping
+// and fund watcher are all off until switched on. Even with posting on, the bot only ever
+// sends to the channels in bot/config/channels.json; anything else is refused.
 import { AttachmentBuilder, Client, Events, GatewayIntentBits } from 'discord.js';
 import { assertAllowed, isAllowed, loadChannelRules } from './channels.ts';
 import { WORDS } from './copy.ts';
+import { buildFundPost } from './fund/post.ts';
+import { makeFundSource } from './fund/source.ts';
+import type { FundRead } from './fund/types.ts';
 import { buildKpiPost } from './kpi/post.ts';
-import { appendSaleToOutbox, writeKpiToOutbox } from './outbox.ts';
+import { appendSaleToOutbox, writeFundToOutbox, writeKpiToOutbox } from './outbox.ts';
 import { loadPlan } from './plan.ts';
 import { newTicketNumbers, SalePinger } from './salePing.ts';
 import { isQuiet, startTimer, type ScheduleRule } from './schedule.ts';
 import { readSecretRef } from './secrets.ts';
 import { loadSettings } from './settings.ts';
-import { makeSource } from './sources/index.ts';
+import { makeSource, makeSupabaseRpc } from './sources/index.ts';
 import { pad2 } from './time.ts';
 
 const checkOnly = process.argv.includes('--check-login');
 const s = loadSettings();
-const source = makeSource(s);
+const sharedRpc = s.dataSource === 'supabase' || s.fundDataSource === 'supabase' ? makeSupabaseRpc(s) : undefined;
+const source = makeSource(s, sharedRpc);
+const fundSource = makeFundSource(s, sharedRpc);
 const rule: ScheduleRule = { everyHours: s.kpiEveryHours, quietStart: s.quietStart, quietEnd: s.quietEnd };
 const clock = (m: number) => `${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`;
 
@@ -30,11 +35,13 @@ function log(msg: string): void {
 const channels = loadChannelRules();
 const canPostKpi = () => s.posting && isAllowed(channels, s.kpiChannelId);
 const canPostSales = () => s.posting && isAllowed(channels, s.salesChannelId);
+const canPostFund = () => s.posting && s.fundPosting && isAllowed(channels, s.fundChannelId);
 
 log(
-  `settings: data=${source.label} lang=${s.lang} posting=${s.posting ? 'on' : 'off'} ` +
+  `settings: data=${source.label} fund=${fundSource.label} lang=${s.lang} posting=${s.posting ? 'on' : 'off'} ` +
     `kpiChannel=${s.kpiChannelId ?? 'none'} kpiTimer=${s.kpiTimer ? 'on' : 'off'} every=${s.kpiEveryHours}h ` +
-    `quiet=${clock(s.quietStart)}-${clock(s.quietEnd)} salePing=${s.salePing ? 'on' : 'off'}`,
+    `quiet=${clock(s.quietStart)}-${clock(s.quietEnd)} salePing=${s.salePing ? 'on' : 'off'} ` +
+    `fundPosting=${s.fundPosting ? 'on' : 'off'} fundChannel=${s.fundChannelId ?? 'none'}`,
 );
 log(`may post only in: ${channels.allowed.map((c) => `#${c.name}`).join(', ')} (${channels.guild.name})`);
 if (s.posting && !isAllowed(channels, s.kpiChannelId)) {
@@ -42,6 +49,9 @@ if (s.posting && !isAllowed(channels, s.kpiChannelId)) {
 }
 if (s.posting && !isAllowed(channels, s.salesChannelId)) {
   log(`POSTING is on but SALES_CHANNEL_ID ${s.salesChannelId ?? '(not set)'} is not an allowed channel: sale pings go to bot/outbox/.`);
+}
+if (s.posting && s.fundPosting && !isAllowed(channels, s.fundChannelId)) {
+  log(`FUND_POSTING is on but FUND_CHANNEL_ID ${s.fundChannelId ?? '(not set)'} is not an allowed channel: fund updates go to bot/outbox/.`);
 }
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
@@ -58,6 +68,20 @@ async function deliverKpi(when: Date): Promise<void> {
   if (!channel?.isSendable()) throw new Error(`KPI_CHANNEL_ID ${s.kpiChannelId} is not a channel the bot can post in`);
   await channel.send({ content: post.text, files: [new AttachmentBuilder(post.png, { name: 'kpi.png' })] });
   log(`KPI posted: ${post.kpi.sold}/${post.kpi.capacity}, ${post.kpi.status}`);
+}
+
+async function deliverFundUpdate(when: Date, read: FundRead): Promise<void> {
+  const live = canPostFund();
+  const post = buildFundPost(read.snapshot, s.lang, read.kind);
+  if (!live) {
+    log(`fund update written to ${writeFundToOutbox(when, post.text, post.png)} (fund posting is off)`);
+    return;
+  }
+  assertAllowed(channels, s.fundChannelId, 'Fund update');
+  const channel = await client.channels.fetch(s.fundChannelId!);
+  if (!channel?.isSendable()) throw new Error(`FUND_CHANNEL_ID ${s.fundChannelId} is not a channel the bot can post in`);
+  await channel.send({ content: post.text, files: [new AttachmentBuilder(post.png, { name: 'fund-update.png' })] });
+  log(`fund update posted: balance=${read.snapshot.balanceVnd}, tx=${read.snapshot.txCount}`);
 }
 
 async function sendSaleLine(line: string): Promise<void> {
@@ -93,6 +117,25 @@ async function startSalePing(): Promise<() => void> {
   return () => clearInterval(timer);
 }
 
+async function startFundWatcher(): Promise<() => void> {
+  const first = await fundSource.snapshot();
+  let lastTxId = first.snapshot.latestTx?.id ?? null; // never replay historical entries on start-up
+  log(`fund watcher on (lastTx=${lastTxId ?? 'none'}), checking every ${s.fundPollSeconds}s`);
+  const timer = setInterval(async () => {
+    try {
+      const read = await fundSource.snapshot();
+      const nextId = read.snapshot.latestTx?.id ?? null;
+      if (nextId && nextId !== lastTxId) {
+        lastTxId = nextId;
+        await deliverFundUpdate(new Date(), read);
+      }
+    } catch (err) {
+      log(`fund check failed: ${(err as Error).message}`);
+    }
+  }, s.fundPollSeconds * 1000);
+  return () => clearInterval(timer);
+}
+
 client.once(Events.ClientReady, async (c) => {
   const guilds = [...c.guilds.cache.values()];
   log(`logged in as ${c.user.tag}; in ${guilds.length} server(s)${guilds.length ? ': ' + guilds.map((g) => `${g.name} (${g.id})`).join(', ') : ''}`);
@@ -103,6 +146,7 @@ client.once(Events.ClientReady, async (c) => {
   if (s.kpiTimer) startTimer(rule, deliverKpi, log);
   else log('KPI timer is off (KPI_TIMER=off). `npm run kpi` writes one post to bot/outbox/.');
   if (s.salePing) startSalePing().catch((err) => log(`sale ping not started: ${(err as Error).message}`));
+  if (s.fundPosting) startFundWatcher().catch((err) => log(`fund watcher not started: ${(err as Error).message}`));
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {

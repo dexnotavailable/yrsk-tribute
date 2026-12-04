@@ -1,12 +1,19 @@
 // npm test
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { buildFundPost, formatFundMessage } from './fund/post.ts';
+import { FixtureFundSource, SupabaseFundSource } from './fund/source.ts';
+import type { FundSnapshot } from './fund/types.ts';
+import { fitText, FUND_W } from './fund/widget.ts';
 import { computeKpi } from './kpi/compute.ts';
+import { measure } from './kpi/render.ts';
 import { loadPlan, nextTicketPrice, targetAt } from './plan.ts';
 import { isQuiet, nextSlot, type ScheduleRule } from './schedule.ts';
-import { pickLine } from './copy.ts';
+import { pickLine, WORDS } from './copy.ts';
 import { newTicketNumbers, SalePinger } from './salePing.ts';
-import { WORDS } from './copy.ts';
+import { powershellEnv } from './secrets.ts';
+import { ApiSource } from './sources/api.ts';
+import { parseBotLogin, type RpcCaller } from './sources/supabase.ts';
 import type { Stats } from './sources/types.ts';
 
 const rule: ScheduleRule = { everyHours: 5, quietStart: 0, quietEnd: 7 * 60 };
@@ -43,23 +50,26 @@ test('price ladder: 100 Early Bird, then 200k, then 250k from 29 March', () => {
   assert.equal(targetAt(plan, Date.parse(plan.show.doorsAt)), plan.capacity);
 });
 
-function stats(byDay: { date: string; sold: number; moneyVnd: number }[], earlyBird: number): Stats {
+function stats(byDay: { date: string; sold: number; valueVnd: number }[], earlyBird: number): Stats {
   return {
     seatsTotal: 400,
     targetTickets: 400,
     ticketsSold: byDay.reduce((s, d) => s + d.sold, 0),
-    moneyInVnd: byDay.reduce((s, d) => s + d.moneyVnd, 0),
-    byTier: [{ id: 'early-bird', sold: earlyBird, moneyVnd: earlyBird * 150000 }],
+    ticketsHeld: 0,
+    moneyInVnd: byDay.reduce((s, d) => s + d.valueVnd, 0),
+    byTier: [{ id: 'early-bird', sold: earlyBird, valueVnd: earlyBird * 150000 }],
     byDay,
+    bySource: [{ source: 'vnrock', sold: 10 }],
+    queuedPayments: 0,
   };
 }
 
 test('KPI numbers: left, days, a day needed, today, break-even, profit', () => {
   const plan = loadPlan();
   const byDay = [
-    { date: '2027-02-09', sold: 100, moneyVnd: 15_000_000 },
-    { date: '2027-03-09', sold: 18, moneyVnd: 3_600_000 },
-    { date: '2027-03-10', sold: 2, moneyVnd: 400_000 },
+    { date: '2027-02-09', sold: 100, valueVnd: 15_000_000 },
+    { date: '2027-03-09', sold: 18, valueVnd: 3_600_000 },
+    { date: '2027-03-10', sold: 2, valueVnd: 400_000 },
   ];
   const k = computeKpi(plan, { now: vn('2027-03-10T12:00:00'), stats: stats(byDay, 100), kind: 'fixture' });
   assert.equal(k.sold, 120);
@@ -80,8 +90,8 @@ test('KPI numbers: left, days, a day needed, today, break-even, profit', () => {
 test('break-even reached: placed on the day the money passed the cost', () => {
   const plan = loadPlan();
   const byDay = [
-    { date: '2027-02-09', sold: 200, moneyVnd: 34_000_000 },
-    { date: '2027-03-01', sold: 100, moneyVnd: 20_000_000 },
+    { date: '2027-02-09', sold: 200, valueVnd: 34_000_000 },
+    { date: '2027-03-01', sold: 100, valueVnd: 20_000_000 },
   ];
   const k = computeKpi(plan, { now: vn('2027-03-10T12:00:00'), stats: stats(byDay, 100), kind: 'fixture' });
   // 16M short after day one; at 200k a ticket that is the 80th ticket of 1 March: ticket 280.
@@ -104,7 +114,7 @@ test('sale ping: one line per ticket, quiet-hour tickets rolled into one line', 
   assert.deepEqual(lines, ['vé #124 — còn 276', 'đêm qua: 3 vé (#125–#127) — còn 273']);
 });
 
-test('the bot may post only in the two channels Dex named', async () => {
+test('the bot may post only in the two channels Dex named (#finance remains blocked until approved)', async () => {
   const { loadChannelRules, isAllowed, assertAllowed } = await import('./channels.ts');
   const rules = loadChannelRules();
   assert.deepEqual(rules.allowed.map((c) => c.name).sort(), ['general', 'thông-báo']);
@@ -115,11 +125,148 @@ test('the bot may post only in the two channels Dex named', async () => {
   assert.throws(() => assertAllowed(rules, '1577195668127227904', 'KPI post'), /not one the bot may post in/); // #finance
 });
 
-test('nothing runs on its own by default: posting, timer and sale ping are off', async () => {
+test('nothing runs on its own by default: posting, timer, sale ping and fund posting are off', async () => {
   const { loadSettings } = await import('./settings.ts');
-  for (const k of ['POSTING', 'KPI_TIMER', 'SALE_PING']) delete process.env[k];
+  for (const k of ['POSTING', 'KPI_TIMER', 'SALE_PING', 'FUND_POSTING', 'DATA_SOURCE', 'BOT_LOGIN_REF']) delete process.env[k];
   const s = loadSettings();
   assert.equal(s.posting, false);
   assert.equal(s.kpiTimer, false);
   assert.equal(s.salePing, false);
+  assert.equal(s.fundPosting, false);
+  assert.equal(s.dataSource, 'fixture');
+  assert.equal(s.botLoginRef, 'wincred://yrsk-tribute-bot-login');
+  assert.match(s.supabaseUrl, /^https:\/\/mcrpmomjdmwayjolelni\.supabase\.co$/);
+});
+
+test('parseBotLogin handles BOT_EMAIL + password and combined credential formats without leaking secrets', () => {
+  assert.deepEqual(parseBotLogin('pass:with:colons', 'bot@yrsk.example'), {
+    email: 'bot@yrsk.example',
+    password: 'pass:with:colons',
+  });
+  assert.deepEqual(parseBotLogin('bot@yrsk.example:s3cr3t:extra', null), {
+    email: 'bot@yrsk.example',
+    password: 's3cr3t:extra',
+  });
+  assert.deepEqual(parseBotLogin('bot@yrsk.example\nlinepass', null), {
+    email: 'bot@yrsk.example',
+    password: 'linepass',
+  });
+  assert.deepEqual(parseBotLogin('{"email":"bot@yrsk.example","password":"jsonpass"}', null), {
+    email: 'bot@yrsk.example',
+    password: 'jsonpass',
+  });
+  assert.throws(
+    () => parseBotLogin('super-secret-only-pass', null),
+    (err: Error) => err.message.includes('BOT_EMAIL') && !err.message.includes('super-secret-only-pass'),
+  );
+});
+
+test('ApiSource calls Supabase rpc(server_time) and rpc(stats) with valueVnd fields', async () => {
+  const calls: string[] = [];
+  const mockRpc: RpcCaller = {
+    async rpc<T>(fn: string): Promise<T> {
+      calls.push(fn);
+      if (fn === 'server_time') return { now: '2027-02-08T13:05:00+00:00', preview: true } as T;
+      if (fn === 'stats') {
+        return {
+          preview: true,
+          showDate: '2027-04-11',
+          salesOpen: '2027-01-09T13:00:00+00:00',
+          seatsTotal: 400,
+          targetTickets: 400,
+          ticketsSold: 124,
+          ticketsHeld: 6,
+          moneyInVnd: 24_800_000,
+          byTier: [{ id: 'early-bird', sold: 100, valueVnd: 15_000_000 }],
+          byDay: [{ date: '2027-02-08', sold: 80, valueVnd: 12_000_000 }],
+          bySource: [{ source: 'vnrock', sold: 12 }, { source: null, sold: 40 }],
+          queuedPayments: 2,
+        } as T;
+      }
+      throw new Error(`unexpected rpc ${fn}`);
+    },
+  };
+  const src = new ApiSource(
+    { url: 'https://example.supabase.co', publishableKey: 'pub', email: 'bot@example.com', loginRef: 'wincred://test' },
+    mockRpc,
+  );
+  const snap = await src.snapshot();
+  assert.deepEqual(calls.sort(), ['server_time', 'stats']);
+  assert.equal(snap.kind, 'preview');
+  assert.equal(snap.now.toISOString(), '2027-02-08T13:05:00.000Z');
+  assert.equal(snap.stats.ticketsSold, 124);
+  assert.equal(snap.stats.ticketsHeld, 6);
+  assert.equal(snap.stats.byDay[0]?.valueVnd, 12_000_000);
+  assert.equal(snap.stats.bySource?.[0]?.source, 'vnrock');
+  assert.equal(snap.stats.queuedPayments, 2);
+});
+
+test('powershellEnv rewrites C:\\WINDOWS\\TEMP away to a writable temp directory', () => {
+  const fixed = powershellEnv({
+    ...process.env,
+    TEMP: 'C:\\WINDOWS\\TEMP',
+    TMP: 'C:\\Windows\\Temp',
+  });
+  assert.ok(fixed.TEMP, 'TEMP should be set');
+  assert.ok(fixed.TMP, 'TMP should be set');
+  assert.equal(fixed.TEMP, fixed.TMP);
+  assert.doesNotMatch(fixed.TEMP, /windows[\\/]temp/i);
+  assert.doesNotMatch(fixed.TMP, /windows[\\/]temp/i);
+});
+
+test('SePay fund widget: fixtures, Supabase rpc(fund_status), formatting, fitText and 2x PNG output', async () => {
+  const upd = await new FixtureFundSource('update').snapshot();
+  assert.equal(upd.kind, 'fixture');
+  assert.equal(upd.snapshot.currency, 'VND');
+  assert.ok(upd.snapshot.latestTx);
+
+  const updPost = buildFundPost(upd.snapshot, 'vi', upd.kind);
+  assert.match(updPost.text, /\+1\.500\.000đ/);
+  assert.match(updPost.text, /18\.500\.000đ/);
+  assert.equal(updPost.png.subarray(0, 4).toString('hex'), '89504e47'); // PNG signature
+  assert.equal(updPost.png.readUInt32BE(16), FUND_W * 2); // crisp 2x width = 2080px
+
+  const sum = await new FixtureFundSource('summary').snapshot();
+  assert.equal(sum.snapshot.latestTx, null);
+  const sumPost = buildFundPost(sum.snapshot, 'vi', sum.kind);
+  assert.match(sumPost.text, /Sao kê Quỹ BTC/);
+  assert.equal(sumPost.png.readUInt32BE(16), FUND_W * 2);
+
+  // Outflow formatting check
+  const outSnap: FundSnapshot = {
+    ...upd.snapshot,
+    latestTx: {
+      id: 'sepay-out-1',
+      direction: 'out',
+      amountVnd: 4_000_000,
+      note: 'Cọc dàn trống show 11/4',
+      category: 'expense',
+      bankTime: '2026-12-04T08:00:00+00:00',
+    },
+  };
+  assert.match(formatFundMessage(outSnap, 'vi'), /−4\.000\.000đ/);
+
+  // Pixel-exact truncation check on long Vietnamese note
+  const font = { family: 'Be Vietnam Pro', weight: 500, size: 15.5 };
+  const fitted = fitText(
+    'Thanh toán cọc màn hình LED sân khấu Rạp Đại Nam đợt 1 theo hợp đồng thuê rạp rất dài để kiểm tra cắt chuỗi',
+    font,
+    360,
+  );
+  assert.ok(fitted.endsWith('…'));
+  assert.ok(measure(fitted, font) <= 360.5);
+
+  // SupabaseFundSource calls rpc('fund_status')
+  const supaSrc = new SupabaseFundSource(
+    { url: 'https://example.supabase.co', publishableKey: 'pub', email: 'bot@example.com', loginRef: 'wincred://test' },
+    {
+      async rpc<T>(fn: string): Promise<T> {
+        assert.equal(fn, 'fund_status');
+        return { ...sum.snapshot, preview: false } as T;
+      },
+    },
+  );
+  const liveRead = await supaSrc.snapshot();
+  assert.equal(liveRead.kind, 'real');
+  assert.equal(liveRead.snapshot.balanceVnd, sum.snapshot.balanceVnd);
 });

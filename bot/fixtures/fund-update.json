@@ -1,0 +1,61 @@
+{
+  "_read_me": "MADE-UP NUMBERS for judging the #finance SePay fund update widget (fresh inflow). No personal data. Matches the canonical FundSnapshot contract in docs/api.md.",
+  "accountLabel": "Quỹ BTC · VPBank …2003",
+  "currency": "VND",
+  "balanceVnd": 18500000,
+  "totalInVnd": 22500000,
+  "totalOutVnd": 4000000,
+  "targetVnd": 34000000,
+  "txCount": 14,
+  "lastSyncedAt": "2026-12-04T07:25:00+00:00",
+  "latestTx": {
+    "id": "sepay-93108",
+    "direction": "in",
+    "amountVnd": 1500000,
+    "note": "Đóng quỹ BTC đợt 1 — nhóm Media",
+    "category": "fund",
+    "bankTime": "2026-12-04T07:22:00+00:00"
+  },
+  "recent": [
+    {
+      "id": "sepay-93108",
+      "direction": "in",
+      "amountVnd": 1500000,
+      "note": "Đóng quỹ BTC đợt 1 — nhóm Media",
+      "category": "fund",
+      "bankTime": "2026-12-04T07:22:00+00:00"
+    },
+    {
+      "id": "sepay-93094",
+      "direction": "in",
+      "amountVnd": 2000000,
+      "note": "Đóng quỹ BTC đợt 1 — nhóm Âm nhạc",
+      "category": "fund",
+      "bankTime": "2026-12-03T13:10:00+00:00"
+    },
+    {
+      "id": "sepay-93061",
+      "direction": "out",
+      "amountVnd": 4000000,
+      "note": "Cọc dàn trống show 11/4 (Rạp Đại Nam)",
+      "category": "expense",
+      "bankTime": "2026-12-02T09:45:00+00:00"
+    },
+    {
+      "id": "sepay-93012",
+      "direction": "in",
+      "amountVnd": 3000000,
+      "note": "Gop quy BTC dot 1 - nhom Hau can",
+      "category": "fund",
+      "bankTime": "2026-12-01T14:05:00+00:00"
+    },
+    {
+      "id": "sepay-92980",
+      "direction": "in",
+      "amountVnd": 1000000,
+      "note": "Hỗ trợ nội bộ in ấn poster mẫu",
+      "category": "other",
+      "bankTime": "2026-11-30T11:30:00+00:00"
+    }
+  ]
+}

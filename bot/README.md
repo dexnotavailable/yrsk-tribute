@@ -2,11 +2,11 @@
 
 The Discord bot. Owned by the Bot lane. What it does is in [docs/spec.md](../docs/spec.md) section 8.
 
-**What works (2 Dec 2026):** the ticket KPI post (picture and text), the one-line sale ping, the 5-hour timer with quiet hours, the `/kpi` command, and reading the server's `GET /stats`. The bot logs in and is in the TRIBUTE YRSK server.
+**What works (4 Dec 2026):** the ticket KPI post (picture and text), the one-line sale ping, the 5-hour timer with quiet hours, the `/kpi` command, the SePay funds ("sao kê") update widget for `#finance`, and reading Supabase `rpc('server_time')` / `rpc('stats')` / `rpc('fund_status')`. The bot logs in and is in the TRIBUTE YRSK server.
 
-**Where it may speak:** only #general and #thông-báo (the server's announcements channel), set by Dex on 2 Dec 2026 in [config/channels.json](config/channels.json). Every send is checked against that list in code; anything else is refused, whatever the settings say.
+**Where it may speak:** only #general and #thông-báo (the server's announcements channel), set by Dex on 2 Dec 2026 in [config/channels.json](config/channels.json). `#finance` (`1577195668127227904`) stays blocked until Dex approves the fund widget visual and personal-transaction filter. Every send is checked against that list in code; anything else is refused, whatever the settings say.
 
-**Nothing runs on its own.** Posting, the timer and the sale ping are all off, and stay off until Dex says exactly what runs on the clock and when. No test posts either, unless Dex asks for one.
+**Nothing runs on its own.** Posting, the KPI timer, the sale ping and fund posting are all off, and stay off until Dex says exactly what runs on the clock and when. No test posts either, unless Dex asks for one.
 
 ## Look at it
 
@@ -18,6 +18,8 @@ Sample posts from made-up numbers, in [samples/](samples/):
 | On track | [kpi-on-track.png](samples/kpi-on-track.png) | [kpi-on-track.md](samples/kpi-on-track.md) |
 | Far behind | [kpi-behind.png](samples/kpi-behind.png) | [kpi-behind.md](samples/kpi-behind.md) |
 | Sale pings | | [sale-pings.md](samples/sale-pings.md) |
+| Fund update (fresh inflow) | [fund-update.png](samples/fund-update.png) | [fund-update.md](samples/fund-update.md) |
+| Fund statement (multi-tx) | [fund-summary.png](samples/fund-summary.png) | [fund-summary.md](samples/fund-summary.md) |
 
 English versions sit beside them as `*-en.*`. The team's Discord gets the Vietnamese ones.
 
@@ -54,10 +56,11 @@ That logs in and runs the bot. With the defaults it posts nothing and the timer 
 | `npm run check-login` | Logs in, lists the servers the bot is in, and exits |
 | `npm run list-channels` | Logs in, lists every text channel with its id and whether the bot may send there, and exits |
 | `npm run kpi` | Writes one KPI post from the current data to `bot/outbox/`. Never posts |
-| `npm run samples` | Redraws `bot/samples/` from the three made-up files (`npm run samples -- en` for English) |
-| `npm run fixtures` | Remakes the three made-up files in `bot/fixtures/` |
+| `npm run fund` | Writes one SePay fund update post from the current fund data source to `bot/outbox/`. Never posts |
+| `npm run samples` | Redraws `bot/samples/` (KPI + SePay fund samples) from the made-up files (`npm run samples -- en` for English) |
+| `npm run fixtures` | Remakes the three made-up KPI files in `bot/fixtures/` |
 | `npm run register` | Shows the `/kpi` command it would register. With `-- --yes` it registers it, which makes `/kpi` appear in the server. Do that only once Dex names a channel |
-| `npm test` | The tests: timer slots, quiet hours, price ladder, today's quota, break-even, sale pings |
+| `npm test` | The tests: timer slots, quiet hours, price ladder, today's quota, break-even, sale pings, Supabase RPC, `TEMP` hygiene, fund widget |
 | `npm run typecheck` | Checks the TypeScript |
 
 ## Settings
@@ -68,6 +71,8 @@ Put them in `bot/.env` (never committed), or set them in the environment. Leavin
 POSTING=off
 KPI_CHANNEL_ID=
 KPI_TIMER=off
+FUND_POSTING=off
+FUND_CHANNEL_ID=
 DATA_SOURCE=fixture
 ```
 
@@ -76,23 +81,30 @@ DATA_SOURCE=fixture
 | `POSTING` | `off` | **The master switch.** Off: nothing is ever sent to Discord, and posts go to `bot/outbox/`. On: posts go to the channels below |
 | `KPI_CHANNEL_ID` | not set | The channel for the KPI post. Must be one of the channels in `config/channels.json`, or nothing is posted |
 | `SALES_CHANNEL_ID` | the KPI channel | The channel for sale pings |
+| `FUND_CHANNEL_ID` | not set | The channel for SePay fund ("sao kê") updates (`#finance` is `1577195668127227904`, not in `channels.json` allowlist yet) |
 | `KPI_TIMER` | `off` | Posts the KPI on the timer |
 | `KPI_EVERY_HOURS` | `5` | Hours between posts, counted from the end of quiet hours. 5 gives 07:00, 12:00, 17:00, 22:00 |
 | `QUIET_HOURS` | `00:00-07:00` | No posts and no pings in this window, Vietnam time. Sale pings that come in then are rolled into one line when it ends |
 | `SALE_PING` | `off` | The one-line ping on every sale ("vé #124 — còn 276"). `on` switches it on |
 | `SALE_POLL_SECONDS` | `60` | How often it checks for new sales |
-| `BOT_LANG` | `vi` | `vi` or `en`, for the picture and the text |
-| `DATA_SOURCE` | `fixture` | `fixture`: the made-up files. `api`: the server |
-| `FIXTURE` | `behind` | Which made-up file: `ahead`, `on-track` or `behind` |
-| `API_URL` | `http://localhost:8787` | The server. Changes when the domain arrives |
-| `BOT_API_KEY_REF` | `wincred://yrsk-tribute-bot-api-key` | The key that opens the server's `GET /stats` |
+| `FUND_POSTING` | `off` | Watches SePay fund updates (`rpc('fund_status')` or fixture). Needs `POSTING=on` and an allowed `FUND_CHANNEL_ID` to post to Discord |
+| `FUND_DATA_SOURCE` | `DATA_SOURCE` | `fixture` or `supabase` |
+| `FUND_FIXTURE` | `update` | Which made-up fund file: `update` or `summary` |
+| `FUND_POLL_SECONDS` | `300` | How often the fund watcher polls for a new transaction |
+| `BOT_LANG` | `vi` | `vi` or `en`, for the pictures and the text |
+| `DATA_SOURCE` | `fixture` | `fixture`: the made-up files. `supabase` (alias `api`): live Supabase RPCs |
+| `FIXTURE` | `behind` | Which made-up KPI file: `ahead`, `on-track` or `behind` |
+| `SUPABASE_URL` | `https://mcrpmomjdmwayjolelni.supabase.co` | The Supabase project URL (public; matches `deploy/settings.md`) |
+| `SUPABASE_PUBLISHABLE_KEY` | project publishable key | Public Supabase key (safe in repo; row-level security enforces permissions) |
+| `BOT_EMAIL` | not set | Email of the bot's `stats`-role Supabase account (optional if `BOT_LOGIN_REF` holds `email:password` or JSON) |
+| `BOT_LOGIN_REF` | `wincred://yrsk-tribute-bot-login` | Password (or `email:password`) for the bot's `stats`-role Supabase login |
 | `DISCORD_TOKEN_REF` | `wincred://yrsk-tribute-discord-bot` | The bot token |
 | `DISCORD_APP_ID` | `1577141918461198467` | The bot's public ID |
 | `DISCORD_GUILD_ID` | not set | The team's server. Set it to register `/kpi` there only, which shows up at once |
 
-When Dex says what should run: set `POSTING=on` and the channel for each kind of post (`KPI_CHANNEL_ID`, `SALES_CHANNEL_ID`, each one of #general or #thông-báo), then switch on only what he named (`KPI_TIMER`, `SALE_PING`). `npm run register -- --yes` makes `/kpi` appear in the server; it answers only in the allowed channels.
+When Dex says what should run: set `POSTING=on` and the channel for each kind of post (`KPI_CHANNEL_ID`, `SALES_CHANNEL_ID`, each one of #general or #thông-báo; and `#finance` once approved and added to `channels.json`), then switch on only what he named (`KPI_TIMER`, `SALE_PING`, `FUND_POSTING`). `npm run register -- --yes` makes `/kpi` appear in the server; it answers only in the allowed channels.
 
-The channel ids: #general `1576959648534106182`, #thông-báo `1576939624599658617`.
+The channel ids: #general `1576959648534106182`, #thông-báo `1576939624599658617`, #finance `1577195668127227904` (pending approval).
 
 ### The plan the chart measures against
 
@@ -103,21 +115,21 @@ The channel ids: #general `1576959648534106182`, #thông-báo `15769396245996586
 - **Total cost: 50M, assumed.** `docs/logistics/budget-draft.md` gives 40M as the floor and 50–60M as likelier. Change it when quotes come in.
 - **The plan line's shape is the Bot lane's proposal.** It follows the calendar and the U-shaped sales curve in `docs/selling.md`: 70 by the end of the opening weekend (Color Fiesta), Early Bird gone in the first week, a slow January, a jump when VIP opens at Tết, bumps at the reveals, 300 with ten days to go, a full hall on show day. Only the end point is agreed. Move the points and the next post follows.
 
-## Made-up data to the real server
+## Made-up data to Supabase
 
-Both data sources give the bot the same thing: the server's `GET /stats` answer (see [docs/api.md](../docs/api.md)).
+Both data sources give the bot the same shapes defined in [docs/api.md](../docs/api.md):
 
-- **Today:** `DATA_SOURCE=fixture`. The files in [fixtures/](fixtures/) are pretend `GET /stats` answers, plus the pretend "now" they describe (Wednesday 10 March 2027, noon).
-- **The server:** `DATA_SOURCE=api`. The bot calls `GET /health` for the server's clock, which preview mode can set to a pretend date, and `GET /stats` with the bot's key. The key is made on the server side (`server/README.md`) and stored as `wincred://yrsk-tribute-bot-api-key`. Sale pings come from the sold count going up between checks.
+- **Today:** `DATA_SOURCE=fixture` (and `FUND_DATA_SOURCE=fixture`). The files in [fixtures/](fixtures/) are pretend `rpc('stats')` and `rpc('fund_status')` answers.
+- **Supabase:** `DATA_SOURCE=supabase`. The bot signs in with its own `stats`-role Supabase account (`BOT_EMAIL` + `wincred://yrsk-tribute-bot-login`, see `server/README.md`) and calls `rpc('server_time')`, `rpc('stats')`, and `rpc('fund_status')`. Sale pings come from `ticketsSold` increasing between checks; fund updates trigger when `latestTx.id` changes.
 
 Nothing else changes between the two.
 
 ## How it is built
 
-- **Node 24, TypeScript run directly** (Node strips the types itself, so there is no build step). discord.js 14.28.
-- **The picture is hand-drawn SVG, turned into PNG by resvg** (`@resvg/resvg-js`). No browser and no system graphics libraries. Fonts ship in [assets/fonts/](assets/fonts/), so it looks the same on any PC: Bricolage Grotesque for numbers, Be Vietnam Pro for words, both from `docs/design.md`, both under the SIL Open Font License (texts beside them). Bricolage comes from Google Fonts' variable font, cut into two fixed weights.
-- Colours are the site's own: Night ground, Paper text, Sky for the plan, Alarm red for warnings, Leaf for ahead, Marker for "now". The logo is the band's own, with its plum letters turned cream so they show on the dark ground (`assets/kodomare-logo-wide-dark.png`).
-- **Secrets are read by reference, read-only.** `wincred://name` goes through [tools/read-wincred.ps1](tools/read-wincred.ps1), which only calls Windows' `CredRead` and hands the value back through a pipe. `env://NAME` reads an environment variable, for a host without Credential Manager. Nothing is printed or passed on a command line. **Do not use a keyring library here:** `@napi-rs/keyring` blanked the token on 1 Dec 2026 (see Token below).
+- **Node 24, TypeScript run directly** (Node strips the types itself, so there is no build step). discord.js 14.28, `@supabase/supabase-js` 2.
+- **The pictures are hand-drawn SVG, turned into PNG by resvg** (`@resvg/resvg-js`). No browser and no system graphics libraries. Fonts ship in [assets/fonts/](assets/fonts/), so it looks the same on any PC: Bricolage Grotesque for numbers, Be Vietnam Pro for words, both from `docs/design.md`, both under the SIL Open Font License (texts beside them). Bricolage comes from Google Fonts' variable font, cut into two fixed weights.
+- KPI cards use the site's high-contrast dark palette (Night ground, Paper text, Sky plan, Alarm red warnings, Leaf ahead). The SePay fund ("sao kê") card uses a calm editorial dark-slate ledger rendered at 2× scale. The logo is the band's own (`assets/kodomare-logo-wide-dark.png`).
+- **Secrets are read by reference, read-only.** `wincred://name` goes through [tools/read-wincred.ps1](tools/read-wincred.ps1), which only calls Windows' `CredRead` and hands the value back through a pipe (with a writable `TEMP`/`TMP` directory ensured in `src/secrets.ts` so PowerShell `Add-Type` works cleanly even when a shell inherits `C:\WINDOWS\TEMP`). `env://NAME` reads an environment variable, for a host without Credential Manager. Nothing is printed or passed on a command line. **Do not use a keyring library here:** `@napi-rs/keyring` blanked the token on 1 Dec 2026 (see Token below).
 
 ## Inviting it to a server
 

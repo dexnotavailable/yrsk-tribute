@@ -1,5 +1,5 @@
 // Made-up numbers from bot/fixtures/<name>.json, for judging the look before real sales exist.
-// Each file is a pretend GET /stats answer plus the pretend "now" it describes.
+// Each file is a pretend Supabase rpc('stats') answer plus the pretend "now" it describes.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { DataSource, Snapshot, Stats } from './types.ts';
