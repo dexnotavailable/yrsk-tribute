@@ -68,7 +68,7 @@ const ogHtml = `<!doctype html>
     width: 1200px;
     height: 630px;
     overflow: hidden;
-    background-color: #0A0A0A;
+    background: #080A19 linear-gradient(180deg, #080A19 0%, #191C33 50%, #080A19 100%);
     color: #FFFFFF;
     display: flex;
     flex-direction: column;
@@ -159,7 +159,7 @@ const iconHtml = `<!doctype html>
     width: 512px;
     height: 512px;
     overflow: hidden;
-    background-color: #0A0A0A;
+    background: #080A19 linear-gradient(180deg, #080A19 0%, #191C33 50%, #080A19 100%);
     display: flex;
     align-items: center;
     justify-content: center;

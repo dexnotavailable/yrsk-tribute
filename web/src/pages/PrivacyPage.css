@@ -1,14 +1,14 @@
 /*
   `/privacy`: quiet editorial Privacy & Data Deletion page.
-  Uses `data-ground="dark"` (#0A0A0A) when siteMode is 'teaser', and
+  Uses `data-ground="dark"` (#080A19 -> #191C33 -> #080A19) when siteMode is 'teaser', and
   `data-ground="light"` (Paper #F6F5F1) when siteMode is 'full'.
 */
 html:has(.privacy[data-ground='dark']) {
-  background: var(--black);
+  background: var(--teaser-edge);
 }
 
 html:has(.privacy[data-ground='dark']) body {
-  background: var(--black);
+  background: var(--teaser-edge);
   height: auto;
 }
 
@@ -27,11 +27,12 @@ html:has(.privacy[data-ground='dark']) body {
 }
 
 .privacy[data-ground='dark'] {
-  --p-bg: var(--black);
+  --p-bg: var(--teaser-bg);
   --p-fg: var(--cloud);
   --p-muted: color-mix(in srgb, var(--cloud) 68%, transparent);
   --p-rule: color-mix(in srgb, var(--cloud) 16%, transparent);
   --p-link: var(--marker);
+  background-color: var(--teaser-edge);
 }
 
 /* ---------- Top bar ---------- */

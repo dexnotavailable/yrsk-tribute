@@ -1,6 +1,7 @@
 .pin-gate {
   min-height: 100dvh;
-  background: var(--black);
+  background-color: var(--teaser-edge);
+  background-image: var(--teaser-bg);
   color: var(--cloud);
   display: grid;
   place-items: center;
@@ -16,7 +17,7 @@
   gap: var(--s4);
   padding: var(--s7) var(--s6);
   border: 1px solid color-mix(in srgb, var(--cloud) 16%, transparent);
-  background: color-mix(in srgb, var(--cloud) 3%, var(--black));
+  background: rgba(8, 10, 25, 0.56);
 }
 
 .pin-gate__logo {
@@ -53,7 +54,7 @@
   text-align: center;
   font-size: 1.5rem;
   font-weight: 700;
-  background: var(--black);
+  background: rgba(8, 10, 25, 0.72);
   color: var(--cloud);
   border: 2px solid color-mix(in srgb, var(--cloud) 28%, transparent);
   border-radius: 0;

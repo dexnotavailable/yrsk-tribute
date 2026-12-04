@@ -1,6 +1,6 @@
 /*
-  Split Gate: moody editorial dark split surface (#0A0A0A).
-  Flat, square corners, crisp 1px hairlines, subtle --marker top accent on the
+  Split Gate: moody editorial midnight split surface over #080A19 -> #191C33 -> #080A19.
+  Flat, square corners, crisp 1px hairlines, subtle bone-white top accent on the
   recommended login lane, quiet negative space around both options.
 */
 .split-gate {
@@ -38,7 +38,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   border: 1px solid rgba(246, 243, 234, 0.16);
-  background: var(--black);
+  background: rgba(8, 10, 25, 0.58);
 }
 
 .split-gate__col {
@@ -52,7 +52,7 @@
 /* Recommended login column carries a crisp 2px bone-white hairline across its top edge. */
 .split-gate__col--login {
   border-top: var(--line-strong) solid var(--bone);
-  background: #0f0f11;
+  background: rgba(25, 28, 51, 0.42);
 }
 
 .split-gate__col--anon {
@@ -119,12 +119,12 @@
   line-height: 1.5;
 }
 
-/* Accessible coral-tinted alert on #0A0A0A */
+/* Accessible coral-tinted alert on midnight dark surface */
 .split-gate__alert {
   width: 100%;
   padding: var(--s3) var(--s4);
   border-left: var(--line-strong) solid var(--coral);
-  background: color-mix(in srgb, var(--coral) 14%, var(--black));
+  background: color-mix(in srgb, var(--coral) 14%, var(--teaser-edge));
   color: color-mix(in srgb, var(--coral) 45%, var(--cloud));
   font-size: var(--text-xs);
   font-weight: 500;
@@ -267,7 +267,7 @@
   padding: 0 var(--s4);
   border: 1px solid rgba(246, 243, 234, 0.24);
   border-radius: 0;
-  background: #131314;
+  background: rgba(8, 10, 25, 0.72);
   color: var(--bone);
   font-family: var(--font-plain);
   font-size: 16px; /* >= 16px prevents iOS Safari zoom */
@@ -313,7 +313,7 @@
   border: 1px solid var(--bone);
   border-radius: 0;
   background: var(--bone);
-  color: var(--black);
+  color: var(--teaser-edge);
   font-family: var(--font-plain);
   font-size: 14px;
   font-weight: 700;
