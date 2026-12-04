@@ -316,12 +316,12 @@ A pretend incoming transfer for testing the queue, through the same matching as 
 
 ### `fund_status(p_limit)` — planned / drafted locally (not yet deployed) — admin, or the bot's account
 
-Live SePay fund ("sao kê") ledger snapshot for the team's `#finance` Discord widget. Optional `p_limit` (`1` to `50`, default `10`) controls how many items appear in `recent`. Migration (`20261204100000_fund_ledger.sql`) and local PG17 tests are written; **not deployed to hosted Supabase** until Dex confirms the `#finance` bank account and personal-transfer filtering rule.
+Live SePay fund ("sao kê") ledger snapshot for the team's `#finance` Discord widget. Optional `p_limit` (`1` to `50`, default `10`) controls how many items appear in `recent`. Migrations (`20261204100000_fund_ledger.sql` + `20261204130000_coupon_pct_and_dedicated_fund.sql`) and local PG17 tests are written; **not deployed to hosted Supabase** yet.
 
 ```json
 {
   "preview": true,
-  "accountLabel": "Quỹ BTC · VPBank …2003",
+  "accountLabel": "Quỹ sự kiện",
   "currency": "VND",
   "balanceVnd": 4000000,
   "totalInVnd": 4500000,
@@ -350,17 +350,16 @@ Live SePay fund ("sao kê") ledger snapshot for the team's `#finance` Discord wi
 }
 ```
 
-- `accountLabel` and `targetVnd` come from `public.settings` (`fund_account_label`, `fund_target_vnd`). Default for new settings rows is the neutral label `"Quỹ sự kiện"` so `#finance` can avoid exposing bank account details.
-- `balanceVnd` is the project fund balance (`totalInVnd - totalOutVnd`) across included project movements only — **never** SePay's raw `accumulated` bank balance, so a shared personal account's private balance never leaks into `#finance`. Raw `accumulated_vnd` is kept in `public.bank_transactions` for admin reconciliation only.
+- `accountLabel` and `targetVnd` come from `public.settings` (`fund_account_label`, `fund_target_vnd`). Default `fund_account_label` is `"Quỹ sự kiện"` so `#finance` exposes no bank account details.
+- `balanceVnd` is the project fund balance (`totalInVnd - totalOutVnd`) across included project movements only — **never** SePay's raw `accumulated` bank balance. Raw `accumulated_vnd` is kept in `public.bank_transactions` for admin reconciliation only.
 - `txCount`, `totalInVnd`, `totalOutVnd`, `latestTx`, and `recent` include only `category in ('fund', 'ticket', 'expense', 'other')` (`latestTx` is `null` and `recent` is `[]` when empty). `id` is SePay's transaction ID (`sepay_id`).
 - `lastSyncedAt` is the latest successful SePay pull (`sepay_last_ok_at`) or newest included transaction's `received_at` (`null` before first sync). Failed pulls and `personal_ignored` transfers never advance `lastSyncedAt`.
-- **Privacy & personal-transfer filtering (`public.bank_transactions`):** Every raw SePay movement (`amount_in`, `amount_out`, `accumulated`) is recorded once by `sepay_id` via `record_bank_tx` (`service_role` only) and tagged with `category` (`fund`, `ticket`, `expense`, `other`, or `personal_ignored`). `public.bank_transactions` has RLS enabled and no direct client reads.
-  - **Shared/personal account mode (`settings.fund_dedicated_account = false`, the safe default for VPBank `…2003`):**
+- **Classification & privacy (`public.bank_transactions`):** Every raw SePay movement (`amount_in`, `amount_out`, `accumulated`) is recorded once by `sepay_id` via `record_bank_tx` (`service_role` only) and tagged with `category` (`fund`, `ticket`, `expense`, `other`, or `personal_ignored`). `public.bank_transactions` has RLS enabled and no direct client reads.
+  - **Dedicated project account mode (`settings.fund_dedicated_account = true`, the default per Dex's 4 Dec confirmation that the linked account is Kodomare-only):**
     1. Incoming transfers matched to a ticket order (immediately or via `resolve_payment(..., 'attach', ...)`) auto-tag `ticket`; unless an admin sets `displayNote`, `fund_status()` masks the raw bank memo to `"Ticket <orderCode>"`.
-    2. Explicit project keywords in the transfer note auto-tag `fund` (`in` matching `YRSK`, `KODOMARE`, or `QUY BTC` / `QUỸ BTC`) or `expense` (`out` matching `YRSK`, `KODOMARE`, `CHI BTC`, or `QUY BTC` / `QUỸ BTC`).
-    3. Every other ambiguous/personal movement defaults to `personal_ignored` (excluded from `fund_status()`) so personal inflows/outflows stay private unless an admin promotes them.
-  - **Dedicated project account mode (`settings.fund_dedicated_account = true`):** Matched ticket payments auto-tag `ticket`; all other `in` movements auto-tag `fund` and `out` movements auto-tag `expense`.
-  - **Admin review RPCs (drafted locally, `admin` only):** `staff_bank_transactions(p_category, p_only_unreviewed)` inspects raw movements (including `personal_ignored` and `accumulatedVnd`), and `classify_bank_tx(p_tx_id, p_category, p_note, p_display_note)` promotes, hides, or tidies a movement's display note with a `staff_log` audit entry; duplicate SePay polls/webhooks never overwrite a manual classification.
+    2. All other `in` movements auto-tag `fund`, and `out` movements auto-tag `expense`.
+  - **Shared/personal account fallback (`settings.fund_dedicated_account = false`):** Only ticket-matched transfers and explicit project markers (`YRSK`, `KODOMARE`, `QUY BTC` / `QUỸ BTC`, `CHI BTC`) auto-include; every other movement defaults to `personal_ignored` until an admin promotes it.
+  - **Admin review RPCs (drafted locally, `admin` only):** `staff_bank_transactions(p_category, p_only_unreviewed)` inspects raw movements (including `personal_ignored` and `accumulatedVnd`), and `classify_bank_tx(p_tx_id, p_category, p_note, p_display_note)` promotes, hides (e.g. accidental non-project transfer), or tidies a movement's display note with a `staff_log` audit entry; duplicate SePay polls/webhooks never overwrite a manual classification.
 
 ## Teaser, Survey Wave 2 & Tracking Links
 
@@ -380,7 +379,7 @@ Records a unique visitor event for `/p/<code>`.
 
 Submits Survey Wave 2 (`p_survey_version` defaults to `'wave2'`). `p_answers` must be a non-empty JSON object; `p_link_code` is optional (unknown link codes are ignored quietly so submission never fails).
 
-- **Logged in:** upserts the account's response for `(survey_version, user_id)`, records `survey_complete` + `signup` link events when `p_link_code` is valid, and issues (or returns) the account's single coupon (`W2-` + 6 uppercase safe chars). Answers `{ "responseId": 12, "coupon": Coupon }`.
+- **Logged in:** upserts the account's response for `(survey_version, user_id)`, records `survey_complete` + `signup` link events when `p_link_code` is valid, and issues (or returns) the account's single coupon (`W2-` + 6 uppercase safe chars — bound directly to the account AND leniently shareable with a friend via code). Answers `{ "responseId": 12, "coupon": Coupon }`.
 - **Anonymous (`anon`):** inserts response with `user_id = null`, records `survey_complete` when `p_link_code` is valid, and answers `{ "responseId": 12, "coupon": null }`.
 
 ```json
@@ -388,10 +387,16 @@ Coupon = {
   "code": "W2-K7M9X2",
   "source": "wave2_survey",
   "discountVnd": null,
+  "discountPct": null,
+  "shareable": true,
+  "maxUses": 2,
+  "usesCount": 0,
   "status": "active",
   "createdAt": "2026-12-04T10:00:00+00:00"
 }
 ```
+
+`discountPct` (1–100, nullable until locked) supports percentage-off ticket discounts alongside `discountVnd`; `shareable` (`true`) and `maxUses` (`2`, with `usesCount` starting at `0`) support lenient dual account-bound + share-with-a-friend redemption.
 
 ### `claim_survey_coupon(p_response_id, p_visitor_id)` — drafted — logged in
 

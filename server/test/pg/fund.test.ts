@@ -85,11 +85,11 @@ describe('fund ledger and privacy filtering', () => {
   });
   after(async () => { await db.close(); });
 
-  test('starts empty with the exact Bot #finance widget shape', async () => {
+  test('starts empty with the exact Bot #finance widget shape (dedicated mode & neutral label)', async () => {
     const s = await db.call(bot, 'fund_status');
     assert.deepEqual(s, {
       preview: true,
-      accountLabel: 'Quỹ BTC · VPBank …2003',
+      accountLabel: 'Quỹ sự kiện',
       currency: 'VND',
       balanceVnd: 0,
       totalInVnd: 0,
@@ -104,7 +104,8 @@ describe('fund ledger and privacy filtering', () => {
     assert.equal((await refused(db.call(bot, 'fund_status', { p_limit: 51 }), 'bad_request')).details.field, 'limit');
   });
 
-  test('shared account defaults keep personal transfers private while auto-tagging explicit BTC/project rows', async () => {
+  test('shared account mode (when toggled off) keeps personal transfers private while auto-tagging explicit BTC/project rows', async () => {
+    await db.sql(`update public.settings set fund_dedicated_account = false`);
     // Explicit BTC fund inflow + explicit BTC expense + ambiguous personal inflow & outflow
     const r1 = await db.call('service', 'record_bank_tx', {
       p_sepay_id: '92708', p_source: 'poll', p_direction: 'in', p_amount_vnd: 2500000, p_accumulated_vnd: 50000000,
@@ -254,19 +255,15 @@ describe('fund ledger and privacy filtering', () => {
     assert.equal((await db.call(bot, 'fund_status')).latestTx.category, 'other', 'manual admin category is not overwritten by trigger');
   });
 
-  test('dedicated account mode includes untagged inflows as fund and outflows as expense', async () => {
+  test('dedicated account mode (default) includes untagged inflows as fund and outflows as expense', async () => {
     await db.sql(`update public.settings set fund_dedicated_account = true`);
-    try {
-      const i = await db.call('service', 'record_bank_tx', {
-        p_sepay_id: '92740', p_source: 'poll', p_direction: 'in', p_amount_vnd: 100000, p_content: 'plain transfer',
-      });
-      const o = await db.call('service', 'record_bank_tx', {
-        p_sepay_id: '92741', p_source: 'poll', p_direction: 'out', p_amount_vnd: 50000, p_content: 'plain spend',
-      });
-      assert.deepEqual([i.category, o.category], ['fund', 'expense']);
-    } finally {
-      await db.sql(`update public.settings set fund_dedicated_account = false`);
-    }
+    const i = await db.call('service', 'record_bank_tx', {
+      p_sepay_id: '92740', p_source: 'poll', p_direction: 'in', p_amount_vnd: 100000, p_content: 'plain transfer',
+    });
+    const o = await db.call('service', 'record_bank_tx', {
+      p_sepay_id: '92741', p_source: 'poll', p_direction: 'out', p_amount_vnd: 50000, p_content: 'plain spend',
+    });
+    assert.deepEqual([i.category, o.category], ['fund', 'expense']);
   });
 });
 
@@ -293,7 +290,7 @@ describe('hosted functions feed the fund ledger cleanly', () => {
   });
   after(async () => { await db.close(); });
 
-  test('sepay-pull and sepay-webhook record in/out/accumulated and advance lastSyncedAt only on ok pulls', async () => {
+  test('sepay-pull and sepay-webhook record in/out/accumulated in default dedicated mode and advance lastSyncedAt only on ok pulls', async () => {
     const pull = pullHandler(deps({ SEPAY_API_TOKEN: 'fake-token' }));
     const webhook = webhookHandler(deps({ SEPAY_WEBHOOK_KEY: KEY }));
     const pullReq = () => new Request('http://local/sepay-pull', { method: 'POST', headers: { 'x-pull-secret': secret } });
@@ -305,22 +302,18 @@ describe('hosted functions feed the fund ledger cleanly', () => {
       }));
     };
 
-    // Failed pull and ignored personal webhook must not advance lastSyncedAt
+    // Failed pull must not advance lastSyncedAt
     sepay.status = 500;
     let res = await pull(pullReq());
     assert.equal(res.status, 502);
-    assert.equal((await sendHook(JSON.stringify({
-      id: 95000, gateway: 'VPBank', transactionDate: '2026-12-04 14:55:00',
-      transferType: 'in', transferAmount: 50000, accumulated: 15000000, content: 'tien ca phe', referenceCode: 'FT0',
-    }))).status, 200);
-    assert.equal((await db.call(bot, 'fund_status')).lastSyncedAt, null, 'personal_ignored webhook does not leak timing into lastSyncedAt');
+    assert.equal((await db.call(bot, 'fund_status')).lastSyncedAt, null);
 
-    // Successful pull records fund inflow, expense outflow, and ignores personal transfer in fund_status
+    // Successful pull records all dedicated-account inflows as fund and outflows as expense
     sepay.status = 200;
     sepay.list = [
       { id: '95001', transaction_date: '2026-12-04 15:00:00', amount_in: '3000000.00', amount_out: '0.00', accumulated: '18000000.00', transaction_content: 'YRSK gop quy', reference_number: 'R1', code: null },
       { id: '95002', transaction_date: '2026-12-04 15:10:00', amount_in: '0.00', amount_out: '400000.00', accumulated: '17600000.00', transaction_content: 'Chi BTC in poster', reference_number: 'R2', code: null },
-      { id: '95003', transaction_date: '2026-12-04 15:15:00', amount_in: '0.00', amount_out: '35000.00', accumulated: '17565000.00', transaction_content: 'tra sua', reference_number: 'R3', code: null },
+      { id: '95003', transaction_date: '2026-12-04 15:15:00', amount_in: '0.00', amount_out: '35000.00', accumulated: '17565000.00', transaction_content: 'nuoc uong tap', reference_number: 'R3', code: null },
     ];
     await db.sql(`delete from private.meta where key = 'sepay_last_pull_at'`);
     res = await pull(pullReq());
@@ -339,13 +332,19 @@ describe('hosted functions feed the fund ledger cleanly', () => {
     assert.ok(status.lastSyncedAt !== null, 'successful pull updates lastSyncedAt');
     assert.ok(Math.abs(Date.parse(status.lastSyncedAt) - Date.now()) < 60_000, 'lastSyncedAt uses real wall-clock time, not preview clock_offset');
     assert.equal(status.totalInVnd, 3000000);
-    assert.equal(status.totalOutVnd, 500000);
-    assert.equal(status.balanceVnd, 2500000);
-    assert.equal(status.txCount, 3);
-    assert.deepEqual(status.recent.map((x: any) => x.id), ['95004', '95002', '95001']);
+    assert.equal(status.totalOutVnd, 535000);
+    assert.equal(status.balanceVnd, 2465000);
+    assert.equal(status.txCount, 4);
+    assert.deepEqual(status.recent.map((x: any) => x.id), ['95004', '95003', '95002', '95001']);
 
+    // Admin can still hide any accidental non-project transfer via personal_ignored
     const all = (await db.call(admin, 'staff_bank_transactions')).transactions;
-    assert.equal(all.length, 5);
-    assert.equal(all.find((x: any) => x.sepayId === '95003').accumulatedVnd, 17565000);
+    const mistake = all.find((x: any) => x.sepayId === '95003');
+    assert.equal(mistake.accumulatedVnd, 17565000);
+    await db.call(admin, 'classify_bank_tx', { p_tx_id: mistake.id, p_category: 'personal_ignored', p_note: 'accidental personal spend' });
+    const afterHide = await db.call(bot, 'fund_status');
+    assert.equal(afterHide.totalOutVnd, 500000);
+    assert.equal(afterHide.balanceVnd, 2500000);
+    assert.equal(afterHide.txCount, 3);
   });
 });

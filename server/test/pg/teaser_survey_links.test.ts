@@ -178,7 +178,24 @@ describe('teaser link tracking, survey wave 2, and coupons', () => {
     assert.match(sub1.coupon.code, /^W2-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/);
     assert.equal(sub1.coupon.source, 'wave2_survey');
     assert.equal(sub1.coupon.discountVnd, null);
+    assert.equal(sub1.coupon.discountPct, null);
+    assert.equal(sub1.coupon.shareable, true);
+    assert.equal(sub1.coupon.maxUses, 2);
+    assert.equal(sub1.coupon.usesCount, 0);
     assert.equal(sub1.coupon.status, 'active');
+
+    // Percentage bounds check on coupons.discount_pct (1..100)
+    await assert.rejects(
+      () => db.sql(`update public.coupons set discount_pct = 0 where code = $1`, [sub1.coupon.code]),
+      /discount_pct/,
+    );
+    await assert.rejects(
+      () => db.sql(`update public.coupons set discount_pct = 101 where code = $1`, [sub1.coupon.code]),
+      /discount_pct/,
+    );
+    await db.sql(`update public.coupons set discount_pct = 10 where code = $1`, [sub1.coupon.code]);
+    assert.equal((await db.call(fan1, 'my_coupons')).coupons[0].discountPct, 10);
+    await db.sql(`update public.coupons set discount_pct = null where code = $1`, [sub1.coupon.code]);
 
     // Resubmitting from a second device updates the same response and never duplicates coupon or metrics
     const sub1Again = await db.call(fan1, 'submit_survey', {
@@ -203,6 +220,10 @@ describe('teaser link tracking, survey wave 2, and coupons', () => {
     ]);
     assert.equal(claimA.coupon.code, claimB.coupon.code);
     assert.match(claimA.coupon.code, /^W2-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/);
+    assert.equal(claimA.coupon.discountPct, null);
+    assert.equal(claimA.coupon.shareable, true);
+    assert.equal(claimA.coupon.maxUses, 2);
+    assert.equal(claimA.coupon.usesCount, 0);
     assert.notEqual(claimA.coupon.code, sub1.coupon.code);
 
     // Another account trying to claim fan2's already-attached response gets 403 not_allowed
