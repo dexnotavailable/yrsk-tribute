@@ -51,10 +51,6 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
       vi: 'Tháng 4/2027 bạn có ở Hà Nội không?',
       en: 'Will you be in Hanoi in April 2027?',
     },
-    hint: {
-      vi: 'Để tụi mình ước lượng quy mô phòng diễn phù hợp.',
-      en: 'Helps us plan the right venue size and setup.',
-    },
     options: [
       { value: 'hanoi', label: { vi: 'Ở Hà Nội', en: 'Living in Hanoi' } },
       { value: 'travel', label: { vi: 'Từ tỉnh/TP khác ra Hà Nội xem', en: 'Traveling to Hanoi for the show' } },
@@ -70,10 +66,6 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
     prompt: {
       vi: 'Bạn mong muốn show được tổ chức ở khu vực nào?',
       en: 'Which area of Hanoi would you prefer for the show?',
-    },
-    hint: {
-      vi: 'Để tụi mình ưu tiên địa điểm thuận tiện di chuyển nhất.',
-      en: 'Helps us pick a venue area that is easiest to reach.',
     },
     options: [
       { value: 'tay_ho', label: { vi: 'Khu vực Tây Hồ', en: 'Tây Hồ area' } },
@@ -118,12 +110,8 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
     kind: 'single',
     required: true,
     prompt: {
-      vi: 'Bạn thích không gian đêm nhạc kiểu nào hơn?',
-      en: 'What kind of concert space do you prefer?',
-    },
-    hint: {
-      vi: 'Tụi mình đang khảo sát vài không gian khác nhau tại Hà Nội.',
-      en: 'We are currently scouting a few spaces in Hanoi.',
+      vi: 'Bạn thích show kiểu nào hơn?',
+      en: 'What kind of show do you prefer?',
     },
     options: [
       {
@@ -183,8 +171,8 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
     kind: 'single',
     required: true,
     prompt: {
-      vi: 'Mức chi phí bạn sẵn sàng chi trả cho live show này?',
-      en: 'What ticket price feels comfortable for this live show?',
+      vi: 'Mức chi phí bạn sẵn sàng chi trả cho show này?',
+      en: 'What ticket price feels comfortable for this show?',
     },
     hint: {
       vi: 'Bật mí: những "tier VIP" sẽ có quà~',
@@ -266,7 +254,6 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
       { value: 'charm', label: { vi: 'Móc khoá / charm acrylic', en: 'Acrylic charm / keychain' } },
       { value: 'postcard', label: { vi: 'Poster / bộ postcard art', en: 'Poster / art postcard set' } },
       { value: 'tote', label: { vi: 'Túi tote vải', en: 'Canvas tote bag' } },
-      { value: 'none', label: { vi: 'Không cần merch', en: 'No merch needed' }, exclusive: true },
     ],
   },
   {
