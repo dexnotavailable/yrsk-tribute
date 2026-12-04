@@ -2,6 +2,18 @@
 
 What we decided and why, newest first. One line each where possible. Add to the top.
 
+## 4 Dec 2026 — Discord sync: SePay fund updates approved; venue back to 3-way Plan A/B scout
+
+- **Bot gets SePay fund ("sao kê") updates** (Dex). `maanx` promised BTC transparent fund updates in `#finance` (`1577195668127227904`). Bot lane is building a clean visual update widget (preview samples first; all Discord posting stays OFF until Dex approves the visual, channel allowlist, and personal-transfer filter).
+- **Venue reopened for a 3-way Plan A / Plan B scout** (Discord `#thông-báo` & `#planning / Venue`, 2–4 Dec):
+  - **Rạp Đại Nam** raised prices since Sep 2026; the venue scheduled an in-person meeting **Mon 7 Dec noon** to give the new rate.
+  - **Hub Cổng Nối** (Số 2 Trịnh Công Sơn) scouted at ~20M list (10M hall + 5M sound + 5M light/LED; backline extra), rumored negotiable to ~15M, **200+ seated** / up to 400 standing.
+  - **Polygon Musik Complex 01** (Tây Sơn) scouted at 18–20M for 8h incl. rehearsal (projector only, no LED), max **120 seated** / ~250 standing.
+  - **Team meeting Sat 5 Dec, 21:00 VN** to settle Plan A/B venues, show name & concept, and comms timeline. Target show date remains **Sun 11 Apr 2027** (unconfirmed to team); announce target **28 Dec**; ticket open **9 Jan or 16 Jan**.
+- **Root `.gitignore` fixed (`data/` → `/data/`):** bare `data/` had been silently hiding `web/src/data/event.ts` and `standin.ts` from `main`.
+- **Supabase `Confirm email` is OFF** (Dex, 2 Dec) and **Server verified all 6 Web Supabase contract questions** (4 Dec): `seats`/`orders` Realtime + safe column grants, `update_me` null-preserving, `42501` mapping, `422 user_already_exists`, `error.hint` JSON on all `PTxxx` refusals; only open polish is bumping Auth Dashboard min password length from 6 to 8.
+- **Loading line set to `"Chờ xíu…"` / `"Loading…"`** (Dex, 2 Dec).
+
 ## 2 Dec 2026 — Ngôi Sao quoted; all art is the artist's
 
 - **Nhà hát Ngôi Sao quoted 60M** (Dex). Đại Nam's hall and screen together are 25M, so Đại Nam stays the venue.

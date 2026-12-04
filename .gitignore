@@ -6,8 +6,8 @@
 *.key
 
 # The live database and its backups never go to GitHub
-data/
-backups/
+/data/
+/backups/
 *.sqlite
 *.sqlite-*
 *.db
