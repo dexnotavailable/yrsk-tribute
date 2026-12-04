@@ -63,6 +63,7 @@ npm --prefix bot run samples   # redraw KPI & SePay fund preview PNGs in bot/sam
 
 | Read | What you'll find |
 |---|---|
+| [CONTRIBUTING.md](CONTRIBUTING.md) | **"Want to change X? Edit file Y"** guide for teammates & AI assistants, PR workflow, auto-deploy, and subdomains |
 | [docs/handoff.md](docs/handoff.md) | One-page project overview for new teammates (treasurer, comms, dev, art) |
 | [docs/board.md](docs/board.md) | Current status across all lanes and what's waiting on the team |
 | [docs/decisions.md](docs/decisions.md) | Chronological log of every settled decision and why |

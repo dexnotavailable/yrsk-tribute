@@ -1,0 +1,133 @@
+name: CI & Deploy (kodomare.com)
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preflight:
+    name: Secret & Placeholder Preflight
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check tracked files for forbidden secrets or placeholders
+        run: |
+          bad=$(git ls-files | grep -P '(^|/)\.env($|\.(?!example$))|\.pem$|\.key$|\.sqlite($|-)|^art/placeholders/(?!README\.md$|SOURCES\.md$)|^art/refs/(?!README\.md$)|^web/public/placeholders/|^bot/outbox/' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::Forbidden files tracked in git:"
+            echo "$bad"
+            exit 1
+          fi
+          echo "Preflight clean: zero forbidden files tracked."
+
+  web:
+    name: Web Build & Stand-In Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm --prefix web ci
+      - run: npm --prefix web run build
+        env:
+          VITE_SITE_MODE: teaser
+          VITE_BACKEND: supabase
+      - run: node web/scripts/check-standin.ts
+
+  server:
+    name: Server Typecheck & PG17 Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm --prefix server ci
+      - run: npm --prefix server run typecheck
+      - run: npm --prefix server test
+
+  bot:
+    name: Bot Typecheck & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: bot/package-lock.json
+      - run: npm --prefix bot ci
+      - run: npm --prefix bot run typecheck
+      - run: npm --prefix bot test
+
+  deploy:
+    name: Deploy kodomare.com & dev.kodomare.com
+    needs: [preflight, web]
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-kodomare
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Check Cloudflare deploy secret
+        id: cf
+        env:
+          HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        run: |
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "::notice::CLOUDFLARE_API_TOKEN secret is not set yet — skipping automatic deploy. Add CLOUDFLARE_API_TOKEN in repo Actions secrets to enable auto-deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install web dependencies
+        if: steps.cf.outputs.ready == 'true'
+        run: npm --prefix web ci
+
+      - name: Build & deploy production (kodomare.com)
+        if: steps.cf.outputs.ready == 'true'
+        working-directory: web
+        env:
+          VITE_SITE_MODE: ${{ vars.SITE_MODE || 'teaser' }}
+          VITE_BACKEND: supabase
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npm run build
+          npx --yes wrangler@4.171.0 deploy --config wrangler.jsonc --env=""
+
+      - name: Build & deploy preview (dev.kodomare.com)
+        if: steps.cf.outputs.ready == 'true'
+        working-directory: web
+        env:
+          VITE_SITE_MODE: full
+          VITE_BACKEND: supabase
+          VITE_PREVIEW_PIN_HASH: ${{ secrets.PREVIEW_PIN_HASH }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npm run build
+          npx --yes wrangler@4.171.0 deploy --config wrangler.jsonc --env dev
