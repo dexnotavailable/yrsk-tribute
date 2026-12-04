@@ -15,6 +15,18 @@ import { powershellEnv } from './secrets.ts';
 import { ApiSource } from './sources/api.ts';
 import { parseBotLogin, type RpcCaller } from './sources/supabase.ts';
 import type { Stats } from './sources/types.ts';
+import {
+  formatDigestMarkdown,
+  formatSyncSummary,
+  mergeLastMessageIds,
+  normalizeMessage,
+  parseSinceSpec,
+  parseSyncArgs,
+  readCursor,
+  syncDiscordGuild,
+  type DiscordApiGetResult,
+  type DiscordReader,
+} from './sync/discord.ts';
 
 const rule: ScheduleRule = { everyHours: 5, quietStart: 0, quietEnd: 7 * 60 };
 const vn = (s: string) => new Date(`${s}+07:00`);
@@ -291,4 +303,164 @@ test('SePay fund widget: fixtures, Supabase rpc(fund_status), formatting, fitTex
   const liveRead = await supaSrc.snapshot();
   assert.equal(liveRead.kind, 'real');
   assert.equal(liveRead.snapshot.balanceVnd, sum.snapshot.balanceVnd);
+});
+
+test('Discord sync CLI parsing: --since duration/ISO, --full, --out, --print and conflict errors', () => {
+  const ref = new Date('2026-12-04T10:00:00Z');
+  assert.equal(parseSinceSpec('24h', ref).toISOString(), '2026-12-03T10:00:00.000Z');
+  assert.equal(parseSinceSpec('12', ref).toISOString(), '2026-12-03T22:00:00.000Z');
+  assert.equal(parseSinceSpec('30m', ref).toISOString(), '2026-12-04T09:30:00.000Z');
+  assert.equal(parseSinceSpec('2026-12-03T00:00:00+07:00', ref).toISOString(), '2026-12-02T17:00:00.000Z');
+
+  const opts = parseSyncArgs(['--since', '24h', '--print', '--no-cursor'], ref);
+  assert.equal(opts.since?.toISOString(), '2026-12-03T10:00:00.000Z');
+  assert.equal(opts.print, true);
+  assert.equal(opts.updateCursor, false);
+
+  assert.throws(() => parseSyncArgs(['--full', '--since', '24h'], ref), /not both/);
+  assert.throws(() => parseSyncArgs(['--bogus'], ref), /Unknown option/);
+  assert.throws(() => parseSinceSpec('not-a-date', ref), /Invalid --since/);
+});
+
+test('Discord sync bridge: incremental cursor, active+archived threads, 403 skip, polls/attachments/reactions and digest', async () => {
+  assert.deepEqual(
+    mergeLastMessageIds({ c1: '200', c2: '50' }, { c1: '150', c2: '90', c3: '10' }),
+    { c1: '200', c2: '90', c3: '10' },
+  );
+
+  // Rich message normalization (attachments, embeds, poll, reactions, reply)
+  const msg = normalizeMessage({
+    id: '300',
+    timestamp: '2026-12-04T08:15:00+00:00',
+    content: 'Chốt giá Rạp Đại Nam 15tr + LED 10tr',
+    author: { id: 'u1', username: 'dex', global_name: 'Dex', bot: false },
+    message_reference: { message_id: '299' },
+    attachments: [{ id: 'a1', filename: 'quote.pdf', content_type: 'application/pdf', size: 20480, url: 'https://cdn.example/quote.pdf' }],
+    embeds: [{ title: 'Venue Quote', description: 'Hall + LED', url: 'https://example.com' }],
+    poll: {
+      question: { text: 'Chốt lịch họp?' },
+      answers: [
+        { answer_id: 1, poll_media: { text: 'Thứ 7 20:00' } },
+        { answer_id: 2, poll_media: { text: 'Chủ nhật 20:00' } },
+      ],
+      results: { is_finalized: false, answer_counts: [{ id: 1, count: 4 }, { id: 2, count: 1 }] },
+    },
+    reactions: [{ emoji: { name: '👍' }, count: 3 }],
+    pinned: true,
+  });
+  assert.equal(msg.vnTime, '2026-12-04 15:15 VN');
+  assert.equal(msg.poll?.answers[0]?.count, 4);
+  assert.equal(msg.reactions[0]?.emoji, '👍');
+
+  // Mock read-only Discord API with incremental cursor, 403 channel, and active thread
+  const pathsHit: string[] = [];
+  const mockReader: DiscordReader = {
+    async get<T>(path: string): Promise<DiscordApiGetResult<T>> {
+      pathsHit.push(path);
+      if (path === '/guilds/g1') return { ok: true, status: 200, data: { id: 'g1', name: 'TRIBUTE YRSK' } as T };
+      if (path === '/guilds/g1/channels') {
+        return {
+          ok: true,
+          status: 200,
+          data: [
+            { id: 'cat1', name: 'PLANNING', type: 4 },
+            { id: 'c1', name: 'general', type: 0, position: 1, parent_id: 'cat1' },
+            { id: 'c2', name: 'private-mod', type: 0, position: 2, parent_id: 'cat1' },
+          ] as T,
+        };
+      }
+      if (path === '/guilds/g1/threads/active') {
+        return {
+          ok: true,
+          status: 200,
+          data: { threads: [{ id: 't1', name: 'venue-quotes', type: 11, parent_id: 'c1', thread_metadata: { archived: false } }] } as T,
+        };
+      }
+      if (path.endsWith('/threads/archived/public?limit=100')) {
+        return { ok: true, status: 200, data: { threads: [], has_more: false } as T };
+      }
+      if (path === '/channels/c1/messages?limit=100&after=250') {
+        return {
+          ok: true,
+          status: 200,
+          data: [
+            {
+              id: '300',
+              timestamp: '2026-12-04T08:15:00+00:00',
+              content: 'Chốt giá Rạp Đại Nam',
+              author: { id: 'u1', username: 'dex', global_name: 'Dex' },
+            },
+          ] as T,
+        };
+      }
+      if (path === '/channels/c2/messages?limit=100') {
+        return { ok: false, status: 403, data: null };
+      }
+      if (path === '/channels/t1/messages?limit=100') {
+        return { ok: true, status: 200, data: [] as T };
+      }
+      throw new Error(`unexpected GET ${path}`);
+    },
+  };
+
+  const snap = await syncDiscordGuild(mockReader, 'g1', {
+    since: null,
+    full: false,
+    cursor: { guildId: 'g1', updatedAt: '2026-12-04T00:00:00Z', lastMessageIds: { c1: '250' } },
+    now: new Date('2026-12-04T10:00:00Z'),
+  });
+
+  assert.equal(snap.mode, 'incremental');
+  assert.equal(snap.totalNewMessages, 1);
+  assert.equal(snap.channelsWithNewMessages, 1);
+  assert.equal(snap.lastMessageIds.c1, '300');
+  assert.equal(snap.channels.find((c) => c.id === 'c2')?.skippedReason, 'no_access');
+  assert.ok(pathsHit.includes('/channels/c1/messages?limit=100&after=250'));
+
+  const digest = formatDigestMarkdown(snap);
+  assert.match(digest, /# Discord Digest — TRIBUTE YRSK/);
+  assert.match(digest, /## #general \(1\)/);
+  assert.match(digest, /Chốt giá Rạp Đại Nam/);
+  assert.match(digest, /Skipped \(no read access\): #private-mod/);
+  assert.doesNotMatch(digest, /venue-quotes/); // quiet thread omitted from active digest
+
+  const summary = formatSyncSummary(
+    snap,
+    { snapshotPath: 'out/discord-snapshot.json', digestPath: 'out/discord-digest.md', cursorPath: 'out/discord-cursor.json' },
+    null,
+  );
+  assert.match(summary, /1 message\(s\) across 1 channel\(s\)/);
+  assert.doesNotMatch(summary, /Chốt giá Rạp Đại Nam/); // stdout stays compact without message body spam
+
+  // Safe empty digest & missing cursor handling
+  const emptySnap = { ...snap, totalNewMessages: 0, channelsWithNewMessages: 0, channels: snap.channels.map((c) => ({ ...c, messageCount: 0, messages: [] })) };
+  assert.match(formatDigestMarkdown(emptySnap), /_No new messages\._/);
+  assert.equal(readCursor('A:\\definitely-nonexistent-outbox-path-yrsk', 'g1'), null);
+
+  // --since mode filters out older messages while still seeding cursor with the newest seen snowflake
+  const sinceReader: DiscordReader = {
+    async get<T>(path: string): Promise<DiscordApiGetResult<T>> {
+      if (path === '/guilds/g1') return { ok: true, status: 200, data: { id: 'g1', name: 'TRIBUTE YRSK' } as T };
+      if (path === '/guilds/g1/channels') return { ok: true, status: 200, data: [{ id: 'c1', name: 'general', type: 0 }] as T };
+      if (path === '/guilds/g1/threads/active') return { ok: true, status: 200, data: { threads: [] } as T };
+      if (path.endsWith('/threads/archived/public?limit=100')) return { ok: true, status: 200, data: { threads: [], has_more: false } as T };
+      if (path === '/channels/c1/messages?limit=100') {
+        return {
+          ok: true,
+          status: 200,
+          data: [{ id: '180', timestamp: '2026-12-01T08:00:00+00:00', content: 'old msg', author: { id: 'u1', username: 'dex' } }] as T,
+        };
+      }
+      throw new Error(`unexpected GET ${path}`);
+    },
+  };
+  const sinceSnap = await syncDiscordGuild(sinceReader, 'g1', {
+    since: new Date('2026-12-03T10:00:00Z'),
+    full: false,
+    cursor: null,
+    now: new Date('2026-12-04T10:00:00Z'),
+  });
+  assert.equal(sinceSnap.mode, 'since');
+  assert.equal(sinceSnap.totalNewMessages, 0);
+  assert.equal(sinceSnap.lastMessageIds.c1, '180');
 });

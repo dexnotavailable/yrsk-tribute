@@ -13,6 +13,7 @@
     "list-channels": "node --env-file-if-exists=.env src/tools/list-channels.ts",
     "kpi": "node --env-file-if-exists=.env src/tools/kpi-once.ts",
     "fund": "node --env-file-if-exists=.env src/tools/fund-once.ts",
+    "sync-discord": "node src/tools/sync-discord.ts",
     "samples": "node src/tools/make-samples.ts",
     "fixtures": "node src/tools/make-fixtures.ts",
     "register": "node --env-file-if-exists=.env src/tools/register-commands.ts",
