@@ -1,8 +1,8 @@
 /*
   Direction B — "Gallery Poster" Wave 2 audience survey (`SurveyPage` & `SurveyFlow`).
-  - Questions sit directly on the midnight gradient (#080A19 -> #191C33 -> #080A19)
+  - Questions sit directly on the matte #191B20 charcoal ground
   - 2px bone-white (#F6F3EA) top progress hairline
-  - Sharp 0px architectural tiles inverting cleanly to solid bone-white (#F6F3EA bg / #080A19 ink) when selected
+  - Sharp 0px architectural tiles inverting cleanly to solid bone-white (#F6F3EA bg / #191B20 ink) when selected
   - Seamless inline underline-only `Other` text input inside the active inverted tile
   - Be Vietnam Pro across all Vietnamese & English copy; ASCII monospace strictly for `[01]` & `04 / 10`
 */
@@ -10,11 +10,11 @@
 /* ---- Standalone /survey full-viewport shell (SurveyPage) ---- */
 
 html:has(.spage) {
-  background: var(--teaser-edge);
+  background: var(--teaser-bg);
 }
 
 html:has(.spage) body {
-  background: var(--teaser-edge);
+  background: var(--teaser-bg);
   height: auto;
 }
 
@@ -25,8 +25,7 @@ html:has(.spage) body {
 
   position: relative;
   min-height: 100dvh;
-  background-color: var(--teaser-edge);
-  background-image: var(--teaser-bg);
+  background-color: var(--teaser-bg);
   color: var(--gp-bone);
   display: flex;
   flex-direction: column;
@@ -124,8 +123,8 @@ html:has(.spage) body {
 
 .sflow {
   --sf-bone: #f6f3ea;
-  --sf-tile: rgba(8, 10, 25, 0.56);
-  --sf-tile-hover: rgba(25, 28, 51, 0.78);
+  --sf-tile: var(--teaser-surface);
+  --sf-tile-hover: var(--teaser-surface-hover);
   --sf-border: rgba(246, 243, 234, 0.16);
   --sf-border-hi: rgba(246, 243, 234, 0.42);
 
@@ -307,7 +306,7 @@ html:has(.spage) body {
 .sflow__option-item[data-selected='true'] {
   border-color: var(--sf-bone);
   background: var(--sf-bone);
-  color: var(--teaser-edge);
+  color: var(--teaser-bg);
 }
 
 @media (hover: hover) {
@@ -351,7 +350,7 @@ html:has(.spage) body {
 }
 
 .sflow__option-item[data-selected='true'] .sflow__key {
-  color: rgba(8, 10, 25, 0.62);
+  color: rgba(25, 27, 32, 0.62);
 }
 
 .sflow__opt-body {
@@ -382,7 +381,7 @@ html:has(.spage) body {
 }
 
 .sflow__option-item[data-selected='true'] .sflow__opt-sub {
-  color: rgba(8, 10, 25, 0.68);
+  color: rgba(25, 27, 32, 0.68);
 }
 
 .sflow__check {
@@ -399,8 +398,8 @@ html:has(.spage) body {
 }
 
 .sflow__option-item[data-selected='true'] .sflow__check {
-  background: var(--teaser-edge);
-  border-color: var(--teaser-edge);
+  background: var(--teaser-bg);
+  border-color: var(--teaser-bg);
   color: var(--sf-bone);
 }
 
@@ -409,7 +408,7 @@ html:has(.spage) body {
   width: 18px;
   height: 18px;
   margin-top: 5px;
-  color: var(--teaser-edge);
+  color: var(--teaser-bg);
   opacity: 0;
   transition: opacity 140ms var(--ease-out);
 }
@@ -432,9 +431,9 @@ html:has(.spage) body {
   min-height: 40px;
   padding: 6px 0 8px;
   border: 0;
-  border-bottom: 1px solid rgba(8, 10, 25, 0.38);
+  border-bottom: 1px solid rgba(25, 27, 32, 0.38);
   background: transparent;
-  color: var(--teaser-edge);
+  color: var(--teaser-bg);
   font-family: var(--font-plain);
   font-size: var(--text-body);
   font-weight: 500;
@@ -444,13 +443,13 @@ html:has(.spage) body {
 }
 
 .sflow__other-input::placeholder {
-  color: rgba(8, 10, 25, 0.48);
+  color: rgba(25, 27, 32, 0.48);
   font-weight: 400;
 }
 
 .sflow__other-input:focus {
   outline: none;
-  border-bottom: 2px solid var(--teaser-edge);
+  border-bottom: 2px solid var(--teaser-bg);
   padding-bottom: 7px;
 }
 
@@ -497,7 +496,7 @@ html:has(.spage) body {
 .sflow__textarea:focus {
   outline: none;
   border-color: var(--sf-bone);
-  background: rgba(8, 10, 25, 0.76);
+  background: var(--teaser-surface-hover);
 }
 
 .sflow__text-foot {
@@ -524,7 +523,7 @@ html:has(.spage) body {
 .sflow__error {
   padding: 12px 14px;
   border: 1px solid var(--coral);
-  background: color-mix(in srgb, var(--coral) 14%, var(--teaser-edge));
+  background: color-mix(in srgb, var(--coral) 14%, var(--teaser-bg));
   color: #f3a192;
   font-family: var(--font-plain);
   font-size: var(--text-sm);
@@ -604,7 +603,7 @@ html:has(.spage) body {
   margin-left: auto;
   border: 1px solid var(--sf-bone);
   background: var(--sf-bone);
-  color: var(--teaser-edge);
+  color: var(--teaser-bg);
   font-weight: 700;
   min-width: 148px;
 }

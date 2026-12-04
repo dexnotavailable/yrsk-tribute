@@ -3,10 +3,8 @@ import react from '@vitejs/plugin-react';
 
 function htmlMetaPlugin(isTeaser: boolean, hasPin: boolean): Plugin {
   const allowIndexing = isTeaser && !hasPin;
-  const themeColor = isTeaser ? '#080A19' : '#ffffff';
-  const bootBg = isTeaser
-    ? '#080A19 linear-gradient(180deg, #080A19 0%, #191C33 50%, #080A19 100%)'
-    : '#ffffff';
+  const themeColor = isTeaser ? '#191B20' : '#ffffff';
+  const bootBg = isTeaser ? '#191B20' : '#ffffff';
   const bootColor = isTeaser ? '#F6F5F1' : '#14224a';
   const robotsMeta = allowIndexing
     ? ''

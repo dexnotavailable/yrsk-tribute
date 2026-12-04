@@ -1,5 +1,5 @@
 /*
-  Direction B — "Gallery Poster" SurveyDone screen on the midnight gradient (#080A19 -> #191C33 -> #080A19).
+  Direction B — "Gallery Poster" SurveyDone screen on the matte #191B20 charcoal ground.
   Two crisp states:
     1. Account-bound discount + Viral Referral Boost Card (+5%/friend, up to 25% max)
        with 4-step architectural tier progress and inverted bone-white COPY LINK button.
@@ -8,7 +8,7 @@
 */
 .sdone {
   --sd-bone: #f6f3ea;
-  --sd-tile: rgba(8, 10, 25, 0.58);
+  --sd-tile: var(--teaser-surface);
   --sd-border: rgba(246, 243, 234, 0.16);
   --sd-border-hi: rgba(246, 243, 234, 0.38);
 
@@ -139,7 +139,7 @@
 
 .sdone__tier {
   border: 1px solid rgba(246, 243, 234, 0.16);
-  background: rgba(8, 10, 25, 0.52);
+  background: var(--teaser-bg);
   padding: 12px 8px;
   display: flex;
   flex-direction: column;
@@ -159,7 +159,7 @@
 .sdone__tier[data-current='true'] {
   border-color: var(--sd-bone);
   background: var(--sd-bone);
-  color: var(--teaser-edge);
+  color: var(--teaser-bg);
 }
 
 .sdone__tier-pct {
@@ -205,7 +205,7 @@
   min-height: 48px;
   padding: 0 14px;
   border: 1px solid rgba(246, 243, 234, 0.2);
-  background: rgba(8, 10, 25, 0.72);
+  background: var(--teaser-inset);
   color: var(--sd-bone);
   font-family: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
   font-size: 0.9rem;
@@ -236,7 +236,7 @@
   padding: 0 20px;
   border-radius: 0;
   background: var(--sd-bone);
-  color: var(--teaser-edge);
+  color: var(--teaser-bg);
   border: 1px solid var(--sd-bone);
   font-family: var(--font-plain);
   font-size: var(--text-xs);
@@ -385,7 +385,7 @@
 .sdone__error {
   padding: 12px 14px;
   border: 1px solid var(--coral);
-  background: color-mix(in srgb, var(--coral) 14%, var(--teaser-edge));
+  background: color-mix(in srgb, var(--coral) 14%, var(--teaser-bg));
   color: #f3a192;
   font-family: var(--font-plain);
   font-size: var(--text-sm);
@@ -557,7 +557,7 @@
   min-height: 44px;
   padding: 0 14px;
   border: 1px solid rgba(246, 243, 234, 0.24);
-  background: rgba(8, 10, 25, 0.72);
+  background: var(--teaser-inset);
   color: var(--sd-bone);
   font-family: var(--font-plain);
   font-size: 16px;
@@ -595,7 +595,7 @@
   min-height: 44px;
   padding: 0 20px;
   background: var(--sd-bone);
-  color: var(--teaser-edge);
+  color: var(--teaser-bg);
   border: 1px solid var(--sd-bone);
   font-family: var(--font-plain);
   font-size: 14px;

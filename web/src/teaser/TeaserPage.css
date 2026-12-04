@@ -1,16 +1,16 @@
 /*
   Direction B — "Gallery Poster" dark teaser landing page.
-  Midnight gradient canvas (#080A19 -> #191C33 -> #080A19) framed by a razor-thin 1px inset
-  editorial margin (rgba(246, 243, 234, 0.12)), bone-white #F6F3EA typography in Be Vietnam Pro,
+  Matte #191B20 charcoal canvas framed by a razor-thin 1px inset editorial margin
+  (rgba(246, 243, 234, 0.12)), bone-white #F6F3EA typography in Be Vietnam Pro,
   0px architectural corners, stark bone-white inverted actions, ultra-minimal post-survey state.
 */
 
 html:has(.teaser) {
-  background: var(--teaser-edge);
+  background: var(--teaser-bg);
 }
 
 html:has(.teaser) body {
-  background: var(--teaser-edge);
+  background: var(--teaser-bg);
   height: auto;
 }
 
@@ -24,8 +24,7 @@ html:has(.teaser) body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  background-color: var(--teaser-edge);
-  background-image: var(--teaser-bg);
+  background-color: var(--teaser-bg);
   color: var(--gp-bone);
   font-family: var(--font-plain);
 }
@@ -234,7 +233,7 @@ html:has(.teaser) body {
   border: 1px solid var(--gp-bone);
   border-radius: 0;
   background: var(--gp-bone);
-  color: var(--teaser-edge);
+  color: var(--teaser-bg);
   font-family: var(--font-plain);
   font-size: clamp(0.9375rem, 0.9rem + 0.2vw, 1.0625rem);
   font-weight: 700;
@@ -393,7 +392,7 @@ html:has(.teaser) body {
 .teaser__ref-icon-btn[data-copied='true'] {
   border-color: var(--gp-bone);
   background: var(--gp-bone);
-  color: var(--teaser-edge);
+  color: var(--teaser-bg);
 }
 
 .teaser__ref-svg {

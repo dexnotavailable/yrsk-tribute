@@ -21,9 +21,10 @@
   --marker: #f0dc82; /* "yours": chosen seats, your count. Soft afternoon yellow */
   --night: #0b1437; /* deep navy, kept for quiet panels on dark */
   --black: #0a0a0a; /* cinema bars, the main action button, the dark end screen (direction, 2 Dec 2026) */
-  --teaser-edge: #080a19; /* Phase 1 teaser/survey gradient top & bottom edge */
-  --teaser-mid: #191c33; /* Phase 1 teaser/survey gradient center */
-  --teaser-bg: linear-gradient(180deg, var(--teaser-edge) 0%, var(--teaser-mid) 50%, var(--teaser-edge) 100%);
+  --teaser-bg: #191b20; /* Phase 1 teaser/survey matte charcoal ground */
+  --teaser-surface: #202329; /* subtle elevated tiles/cards on #191B20 */
+  --teaser-surface-hover: #272b33; /* hover tiles on #191B20 */
+  --teaser-inset: #131519; /* recessed inputs/code boxes on #191B20 */
   --leaf: #2f7d5b; /* the paid stamp only */
   --coral: #c2503a; /* errors and time nearly out only */
   /* Hairlines that divide without shouting. */
