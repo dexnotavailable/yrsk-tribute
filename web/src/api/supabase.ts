@@ -13,6 +13,8 @@ import { createAuthFlag, type ApiClient, type SeatChange } from './client';
 import { ApiError } from './errors';
 import { ShapeError, shapes } from './shapes';
 import type {
+  AccountSummary,
+  AdminTicket,
   ApiErrorCode,
   AuthProviders,
   SeatState,
@@ -37,6 +39,17 @@ function normalizeLink(raw: StaffLink): StaffLink {
         ? (cb as { name: string }).name
         : null;
   return { ...raw, claimedBy };
+}
+
+function normalizeAccount(raw: AccountSummary): AccountSummary {
+  return { ...raw, email: raw.email ?? '' };
+}
+
+function normalizeAdminTicket(raw: AdminTicket): AdminTicket {
+  if (raw.checkedInAt && raw.status === 'valid') {
+    return { ...raw, status: 'checked_in' };
+  }
+  return raw;
 }
 
 const SEAT_STATES: ReadonlySet<string> = new Set<SeatState>(['free', 'held', 'sold', 'blocked', 'mine']);
@@ -471,47 +484,63 @@ export function createSupabaseClient(url: string, publishableKey: string): ApiCl
       }),
 
     // --- Admin Account Ledger, Ticket & Coupon Ops ---
-    staffListAccounts: (q = null, role = null, limit = 200) =>
-      rpc('staff_list_accounts', shapes.accountList, {
+    staffListAccounts: async (q = null, role = null, limit = 200) => {
+      const res = await rpc('staff_list_accounts', shapes.accountList, {
         p_q: q,
         p_role: role,
         p_limit: limit,
-      }),
+      });
+      return { ...res, accounts: res.accounts.map(normalizeAccount) };
+    },
 
-    staffAccountDetail: (userId) =>
-      rpc('staff_account_detail', shapes.accountDetail, { p_user_id: userId }),
+    staffAccountDetail: async (userId) => {
+      const res = await rpc('staff_account_detail', shapes.accountDetail, { p_user_id: userId });
+      return {
+        ...res,
+        account: normalizeAccount(res.account),
+        tickets: res.tickets.map(normalizeAdminTicket),
+      };
+    },
 
-    staffUpdateAccount: (input) =>
-      rpc('staff_update_account', shapes.staffUpdateAccount, {
+    staffUpdateAccount: async (input) => {
+      const res = await rpc('staff_update_account', shapes.staffUpdateAccount, {
         p_user_id: input.userId,
         p_name: input.name ?? null,
         p_phone: input.phone ?? null,
         p_role: input.role ?? null,
-      }),
+      });
+      return { account: normalizeAccount(res.account) };
+    },
 
-    staffGrantTicket: (input) =>
-      rpc('staff_grant_ticket', shapes.staffGrantTicket, {
+    staffGrantTicket: async (input) => {
+      const res = await rpc('staff_grant_ticket', shapes.staffGrantTicket, {
         p_user_id: input.userId,
         p_tier_id: input.tierId,
         p_seat_id: input.seatId,
         p_holder_name: input.holderName ?? null,
         p_price_vnd: input.priceVnd ?? null,
         p_reason: input.reason ?? 'manual',
-      }),
+      });
+      return { order: res.order, ticket: normalizeAdminTicket(res.ticket) };
+    },
 
-    staffUpdateTicket: (input) =>
-      rpc('staff_update_ticket', shapes.staffUpdateTicket, {
+    staffUpdateTicket: async (input) => {
+      const res = await rpc('staff_update_ticket', shapes.staffUpdateTicket, {
         p_ticket_id: input.ticketId,
         p_holder_name: input.holderName ?? null,
         p_seat_id: input.seatId ?? null,
         p_tier_id: input.tierId ?? null,
-      }),
+      });
+      return { ticket: normalizeAdminTicket(res.ticket) };
+    },
 
-    staffRevokeTicket: (ticketId, reason) =>
-      rpc('staff_revoke_ticket', shapes.staffRevokeTicket, {
+    staffRevokeTicket: async (ticketId, reason) => {
+      const res = await rpc('staff_revoke_ticket', shapes.staffRevokeTicket, {
         p_ticket_id: ticketId,
         p_reason: reason,
-      }),
+      });
+      return { ticket: normalizeAdminTicket(res.ticket), order: res.order };
+    },
 
     staffManageCoupon: (input) =>
       rpc('staff_manage_coupon', shapes.staffManageCoupon, {

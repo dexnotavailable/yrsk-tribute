@@ -505,7 +505,7 @@ export type AccountListResult = {
   accounts: AccountSummary[];
 };
 
-export type AdminTicketStatus = 'held' | 'valid' | 'checked_in' | 'cancelled';
+export type AdminTicketStatus = 'held' | 'valid' | 'released' | 'checked_in' | 'cancelled';
 
 export interface AdminTicket {
   id: number;

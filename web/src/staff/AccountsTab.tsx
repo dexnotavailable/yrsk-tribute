@@ -117,14 +117,20 @@ function providerChipClass(provider: string): string {
   }
 }
 
-function ticketStatusBadge(status: AdminTicketStatus): { cls: string; label: string } {
+function ticketStatusBadge(
+  status: AdminTicketStatus,
+  checkedInAt?: string | null,
+): { cls: string; label: string } {
+  if (checkedInAt || status === 'checked_in') {
+    return { cls: 'px-badge--sky', label: 'CHECKED IN' };
+  }
   switch (status) {
     case 'valid':
       return { cls: 'px-badge--emerald', label: 'VALID' };
-    case 'checked_in':
-      return { cls: 'px-badge--sky', label: 'CHECKED IN' };
     case 'held':
       return { cls: 'px-badge--amber', label: 'HELD' };
+    case 'released':
+      return { cls: 'px-badge--muted', label: 'RELEASED' };
     case 'cancelled':
     default:
       return { cls: 'px-badge--crimson', label: 'CANCELLED' };
@@ -833,21 +839,21 @@ function TicketRowCard({
     }
   }, [hall, seatId, ticket.seatId]);
 
-  const canMutate =
-    ticket.status !== 'cancelled' && ticket.status !== 'checked_in' && !ticket.checkedInAt;
+  const isCheckedIn = ticket.status === 'checked_in' || Boolean(ticket.checkedInAt);
+  const isClosed = ticket.status === 'cancelled' || ticket.status === 'released';
+  const canMutate = !isClosed && !isCheckedIn;
 
-  const badge = ticketStatusBadge(ticket.status);
+  const badge = ticketStatusBadge(ticket.status, ticket.checkedInAt);
 
-  const cardToneClass =
-    ticket.status === 'cancelled'
-      ? 'px-acc-ticket-card--cancelled'
-      : ticket.status === 'checked_in'
-        ? 'px-acc-ticket-card--checked'
-        : ticket.status === 'held'
-          ? 'px-acc-ticket-card--held'
-          : ticket.vip
-            ? 'px-acc-ticket-card--vip'
-            : '';
+  const cardToneClass = isClosed
+    ? 'px-acc-ticket-card--cancelled'
+    : isCheckedIn
+      ? 'px-acc-ticket-card--checked'
+      : ticket.status === 'held'
+        ? 'px-acc-ticket-card--held'
+        : ticket.vip
+          ? 'px-acc-ticket-card--vip'
+          : '';
 
   const openEdit = () => {
     setError(null);

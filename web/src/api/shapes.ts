@@ -389,7 +389,7 @@ const siteBanner = obj({
 
 const accountSummary = obj({
   id: str,
-  email: str,
+  email: nullable(str),
   name: nullable(str),
   phone: nullable(str),
   role: oneOf('buyer', 'marketing', 'door', 'admin', 'stats'),
@@ -419,7 +419,7 @@ const adminTicket = obj({
   vip: bool,
   priceVnd: int,
   holderName: str,
-  status: oneOf('held', 'valid', 'checked_in', 'cancelled'),
+  status: oneOf('held', 'valid', 'released', 'checked_in', 'cancelled'),
   checkedInAt: nullable(time),
 });
 
