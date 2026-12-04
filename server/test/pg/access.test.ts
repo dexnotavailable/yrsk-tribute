@@ -6,7 +6,7 @@ import { freshDb, refused, BUYER, DbError, type TestDb, type TestUser } from './
 // one fails this test until someone decides who may call it.
 const ACCESS: Record<string, 'everyone' | 'user' | 'door' | 'marketing' | 'admin' | 'stats' | 'service'> = {
   list_tiers: 'everyone', hall: 'everyone', progress: 'everyone', server_time: 'everyone',
-  record_link_event: 'everyone', submit_survey: 'everyone',
+  record_link_event: 'everyone', submit_survey: 'everyone', site_banner: 'everyone',
   me: 'user', update_me: 'user', place_order: 'user', get_order: 'user', cancel_order: 'user', test_pay: 'user',
   my_orders: 'user', my_tickets: 'user', rename_ticket: 'user', request_payment_check: 'user',
   claim_survey_coupon: 'user', my_coupons: 'user',
@@ -15,6 +15,9 @@ const ACCESS: Record<string, 'everyone' | 'user' | 'door' | 'marketing' | 'admin
   staff_update_link: 'marketing', staff_survey_summary: 'marketing',
   staff_orders: 'admin', staff_payments: 'admin', resolve_payment: 'admin', fake_payment: 'admin',
   staff_bank_transactions: 'admin', classify_bank_tx: 'admin',
+  staff_list_accounts: 'admin', staff_account_detail: 'admin', staff_update_account: 'admin',
+  staff_grant_ticket: 'admin', staff_update_ticket: 'admin', staff_revoke_ticket: 'admin', staff_manage_coupon: 'admin',
+  staff_set_banner: 'admin',
   stats: 'stats', fund_status: 'stats',
   record_payment: 'service', record_bank_tx: 'service', release_expired_holds: 'service', sepay_pull_begin: 'service', sepay_pull_done: 'service',
 };
@@ -30,6 +33,13 @@ const ARGS: Record<string, Record<string, unknown>> = {
   staff_claim_link: { p_code: 'missing' }, staff_update_link: { p_code: 'missing' },
   resolve_payment: { p_payment_id: 1, p_action: 'dismiss', p_note: 'x' },
   fake_payment: { p_amount_vnd: 1000 }, classify_bank_tx: { p_tx_id: 1, p_category: 'fund' },
+  staff_account_detail: { p_user_id: '00000000-0000-0000-0000-000000000000' },
+  staff_update_account: { p_user_id: '00000000-0000-0000-0000-000000000000', p_name: 'x' },
+  staff_grant_ticket: { p_user_id: '00000000-0000-0000-0000-000000000000', p_tier_id: 'vip', p_seat_id: 'S1' },
+  staff_update_ticket: { p_ticket_id: 1, p_holder_name: 'x' },
+  staff_revoke_ticket: { p_ticket_id: 1, p_reason: 'test' },
+  staff_manage_coupon: { p_action: 'revoke', p_coupon_code: 'W2-XXXXXX' },
+  staff_set_banner: { p_enabled: false, p_level: 'warning' },
   record_payment: { p_sepay_id: 'x', p_source: 'poll', p_amount_vnd: 1, p_content: '' },
   record_bank_tx: { p_sepay_id: 'x', p_source: 'poll', p_direction: 'in', p_amount_vnd: 1 },
   sepay_pull_done: { p_cursor: null }, sepay_pull_begin: { p_secret: 'x' },
