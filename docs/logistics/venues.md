@@ -1,23 +1,24 @@
 # Venues
 
-**Status (4 Dec 2026): 3-way Plan A / Plan B scout open** for **Sunday 11 April 2027** (target date, unconfirmed with venues). Rạp Đại Nam was initially chosen on 2 Dec, then reopened after the venue reported a price increase since Sep 2026 — an in-person quote meeting is set for **Monday 7 Dec at noon**. Active candidates going into the **Saturday 5 Dec 21:00 VN** team meeting are **Rạp Đại Nam**, **Hub Cổng Nối**, and **Polygon Musik Complex 01**. **Nhà hát Ngôi Sao (Star Galaxy)** is dropped (60M / 4h + 30M rehearsal).
+**Status (4 Dec 2026): 3-way Plan A / Plan B scout open — Hub Cổng Nối 20M all-in offer now on the table** for **Sunday 11 April 2027** (target date, unconfirmed with venues). Rạp Đại Nam was initially chosen on 2 Dec, then reopened after reporting a price increase since Sep 2026. On **Monday 7 Dec**, the team plans back-to-back visits: **Rạp Đại Nam at noon** for its new quote, followed immediately by an **in-person inspection of Hub Cổng Nối**. Active candidates for the **Saturday 5 Dec 21:00 VN** meeting are **Rạp Đại Nam**, **Hub Cổng Nối**, and **Polygon Musik Complex 01**. **Nhà hát Ngôi Sao (Star Galaxy)** is dropped (60M / 4h + 30M rehearsal).
 
 Three kinds of fact are kept apart here: what Dex and the team learned directly (experience, phone calls, Discord scout reports 1–4 Dec 2026), what each venue publishes itself, and what third parties say online. Numbers in square brackets point to the source list at the bottom.
 
 ## Active candidates — side by side
 
-| | Rạp Đại Nam | Hub Cổng Nối | Polygon Musik Complex 01 |
+| | Rạp Đại Nam | Hub Cổng Nối *(new 20M all-in offer, 4 Dec)* | Polygon Musik Complex 01 |
 |---|---|---|---|
 | Address | 89 Phố Huế [1][2] | Số 2 Trịnh Công Sơn | 29 ngách 31 ngõ 167 Tây Sơn |
 | Run by | Nhà hát Chèo Hà Nội [1][2] | Not recorded | Polygon Musik (Complex 01) |
 | Capacity | **~400–409 seated** (press reports [2][5][6]; venue site gives no number) | **200–400** (**200+ seated**, layout-dependent; up to ~400 standing; scout 4 Dec) | **Max 120 seated / ~250 standing** (scout; venue web claims 150–300) |
 | Levels / layout | Two tiers: floor 1 rows A–O, floor 2 rows P–S [8][9] | Flexible chair layout; photos shared 4 Dec | Single flexible live-music room |
-| Seat chart | **Not found online** (ask Mon 7 Dec) | Not yet received | Not yet received |
-| Current quote (team scout) | **Price raised since Sep 2026 — new quote Mon 7 Dec noon** (possibly negotiable). Prior baseline: 15M hall (3h) + 10M LED + 5M rehearsal = 30M, plus ~4M drums = **34M known** | **20M reference** (10M hall + 5M sound + 5M lighting & LED; backline quoted by config + extras). Rumored negotiable to **~15M** per a prior renter (unconfirmed) | **18–20M for 8 hours incl. rehearsal** (8M hall + 8M sound + 2M lighting + 0.5M HD or 2M 4K projector) |
-| Screen / LED | LED screen (was 10M extra) | LED included in 5M light & LED line | **No LED** (HD or 4K projector only) |
-| Sound & monitors | Solid PA; **weak stage monitors** (need ~2 rental monitors or IEMs; Kylain to pick 2 vs 4 sets) | Sound 5M in quote; backline quoted separately by config + extras | Sound 8M in quote; **sound specs pending** |
-| Rehearsal | Separate (was 5M / 3h with sound) | Not yet confirmed (ask) | **Included in 8h block** |
-| Deposit & terms | Not confirmed for new rate (previously deposit + balance paid after show) | Not yet confirmed | Not yet confirmed |
+| Seat chart | **Not found online** (ask Mon 7 Dec) | Inspect Mon 7 Dec (after Đại Nam) | Not yet received |
+| Current quote (team scout) | **Price raised since Sep 2026 — new quote Mon 7 Dec noon** (possibly negotiable). Prior baseline: 15M hall (3h) + 10M LED + 5M rehearsal = 30M, plus ~4M drums = **34M known** | **20.000.000đ all-in package** (4 Dec offer): full AV/lighting/LED, **free drumset + selected amps** (if compatible), **2 backstage staff**, **2 ATAS techs**, **free 2 security guards (Bảo An)**, **free ward clearance fee** *(earlier rumor: ~15M negotiable; check Mon 7 Dec)* | **18–20M for 8 hours incl. rehearsal** (8M hall + 8M sound + 2M lighting + 0.5M HD or 2M 4K projector) |
+| Screen / LED | LED screen (was 10M extra) | **LED included** in 20M all-in package | **No LED** (HD or 4K projector only) |
+| Sound & backline | Solid PA; **weak stage monitors** (~2 rentals or 2–4 IEMs needed); drums ~4M extra; lighting extra | **Full ATAS AV/lighting/LED** ([gear list](https://docs.google.com/spreadsheets/d/1K29Il7sOLocTk7GfF1HxIDam816jOMdrHnTvCGBHvvo/htmlview)) + **free drumset & selected amps** if compatible (eliminates ~4M drum hire; verify Mon 7 Dec) | Sound 8M in quote; **sound & backline specs pending** |
+| Staff, security & ward fee | Venue crew handles setup; security/extras unconfirmed | **2 backstage staff + 2 ATAS sound/light techs + 2 free Bảo An guards + free local ward fee (Phường)** | Not yet confirmed |
+| Rehearsal | Separate (was 5M / 3h with sound) | **Check Mon 7 Dec** (hours & rehearsal inclusion) | **Included in 8h block** |
+| Deposit & terms | Not confirmed for new rate (previously deposit + balance paid after show) | **Check Mon 7 Dec** | Not yet confirmed |
 | Team has run a show there | Yes (Dex) | No | No (Ukiyo Ch. 7 played here Jan 2025; see [similar-shows.md](similar-shows.md)) |
 
 ## Scout notes by active venue (1–4 Dec 2026)
@@ -36,10 +37,16 @@ Three kinds of fact are kept apart here: what Dex and the team learned directly 
   - Public numbers on the theatre's own site: 091 8918894, 090 4163977, 091 5118064, 0903467333 [1].
 
 ### Hub Cổng Nối (Số 2 Trịnh Công Sơn)
-- **Scout report (4 Dec):** Capacity **200–400** (**200+ seated** depending on chair layout). Reference quote is **20M** broken down as **10M hall + 5M sound + 5M lighting & LED**, with backline quoted separately by configuration plus extras.
-- **Negotiation lead:** Rumored negotiable down to **~15M** according to a prior renter — treat as unconfirmed until quoted directly.
-- **Photos:** Shared in Discord on 4 Dec 2026.
-- **Still needed:** Exact hours included in the 20M quote, rehearsal cost and scheduling, confirmed chair-layout seated capacity, full sound & backline spec/price, deposit & post-show balance terms, lobby space, and merch/drinks/filming rules.
+- **New 20M all-in offer (4 Dec 16:14 scout, `tookya chan`):** Total **20.000.000đ all-in** (originally referenced as 10M hall + 5M sound + 5M lighting & LED, now expanded into a bundled deal):
+  - Full AV, lighting, and LED system — gear sheet: *"Hệ thống ATAS Cổng Nối"* (`https://docs.google.com/spreadsheets/d/1K29Il7sOLocTk7GfF1HxIDam816jOMdrHnTvCGBHvvo/htmlview`).
+  - **FREE drumset + selected instrument amps** (if compatible with the bands' setup — removes the ~4M drum rental line).
+  - **2 backstage staff** + **2 ATAS sound/lighting technicians**.
+  - **FREE 2 security guards (Bảo An)**.
+  - **FREE local ward clearance fee (`chi phí luật với cơ quan địa phương / Phường`)**.
+- **Capacity & photos:** **200–400** (**200+ seated** depending on chair layout; up to ~400 standing). Photos shared in Discord on 4 Dec 2026.
+- **Prior negotiation note:** Earlier rumor from a prior renter suggested negotiation down to ~15M — clarify on Monday whether 20M is the firm bundled floor.
+- **Scheduled visit:** Team strongly positive on the deal; `maanx` asked `tookya chan` to book an **in-person visit on Mon 7 Dec right after Rạp Đại Nam**.
+- **Still needed (verify Mon 7 Dec):** Exact seated chair count & sightlines (and chair inclusion), total hours included, rehearsal block/fee, physical compatibility & condition of the free drumset and amps (plus monitor/IEM routing on the ATAS rig), deposit % & post-show balance terms, lobby space, and merch/drinks/filming rules.
 
 ### Polygon Musik Complex 01 (29 ngách 31 ngõ 167 Tây Sơn)
 - **Scout report (3–4 Dec):** **18–20M for 8 hours including rehearsal**: **8M hall + 8M sound + 2M lighting + 0.5M HD projector or 2M 4K projector**. **No LED wall.**
@@ -88,13 +95,13 @@ The "Ukiyo" anime-music concerts with a live band, run by a professional company
 ## To ask each venue
 
 - Which Sundays in April 2027 are free (confirm **Sun 11 April 2027** first).
-- Exact itemized quote for show + rehearsal (hours included, LED or projector, lighting, sound, backline, overtime, and every extra fee).
+- Exact itemized quote for show + rehearsal (hours included, LED or projector, lighting, sound, backline, security/ward clearance, overtime, and every extra fee).
 - Deposit amount/percentage, due date, whether the balance (and LED fee) can be paid after the show, and cancellation/reschedule terms.
 - Current row-by-row seating chart (Đại Nam) or exact seated-chair vs standing layout and capacity (Hub Cổng Nối, Polygon), plus any broken/blocked/bad-view seats.
 - Stage width, depth, and height (fits full rock band + drum riser + guest band changeovers?).
 - Load-in time, soundcheck window (can VIP enter for the last 1–2 songs?), and the hour the hall must be empty.
-- Full sound gear list, stage monitors / IEM support, drum kit & amps available in-house vs extra fee to bring outside rentals.
-- Whether an outside sound/lighting engineer is allowed.
+- Full sound gear list, stage monitors / IEM support, and **compatibility/condition of in-house drumset & amps** (especially Hub Cổng Nối's free gear) vs extra fee to bring outside rentals.
+- Whether an outside sound/lighting engineer is allowed alongside in-house techs.
 - Dressing rooms: how many, whether they lock, and instrument storage.
 - Lobby layout (backdrop, check-in, merch table) and audience parking capacity/fees.
 - Whether selling merch, drinks/pins, and filming are allowed, and whether the venue takes a cut or enforces exclusive F&B.
@@ -120,5 +127,6 @@ The "Ukiyo" anime-music concerts with a live band, run by a professional company
 20. https://muave.stargalaxy.vn/huong-dan-dat-ve
 21. https://ticketgo.vn/event/liveshow-hong-nhung-lam-truong-cho-em-den
 24. https://www.foody.vn/ha-noi/star-galaxy-theter-convention-lang-ha
+25. Hub Cổng Nối ATAS gear list ("Hệ thống ATAS Cổng Nối", shared 4 Dec 2026): https://docs.google.com/spreadsheets/d/1K29Il7sOLocTk7GfF1HxIDam816jOMdrHnTvCGBHvvo/htmlview
 
 Source numbers follow the researcher's original list, so some are skipped.

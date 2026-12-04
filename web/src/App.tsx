@@ -10,6 +10,7 @@ import { TeaserPage } from './teaser/TeaserPage';
 import { SurveyPage } from './survey/SurveyPage';
 import { PreviewPanel } from './preview/PreviewPanel';
 import { PinGate } from './preview/PinGate';
+import { EmergencyBanner } from './components/EmergencyBanner';
 import { useDocumentLang } from './i18n';
 import { ROUTES } from './data/event';
 import { useSiteMode } from './state/siteMode';
@@ -56,6 +57,7 @@ export function App() {
       {/* reducedMotion="user": people who asked their device for less motion get no movement, only fades. */}
       <LazyMotion features={domAnimation} strict>
         <MotionConfig reducedMotion="user">
+          {!isStaff ? <EmergencyBanner /> : null}
           <Routes>
             <Route path={ROUTES.home}>
               {siteMode === 'teaser' ? <TeaserPage /> : <Home />}

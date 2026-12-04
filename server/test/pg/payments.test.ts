@@ -1,6 +1,7 @@
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { freshDb, refused, BUYER, type TestDb, type TestUser } from './db.ts';
 import { fromListItem, fromWebhook, verifySepaySignature, listUrl, maxId } from '../../supabase/functions/_shared/sepay.ts';
 
@@ -143,6 +144,114 @@ describe('payments', () => {
       await refused(db.call(admin, 'fake_payment', { p_amount_vnd: 1000 }), 'not_found');
       assert.equal((await db.call(null, 'progress')).preview, false);
     } finally { await db.sql(`update public.settings set preview_mode = true`); }
+  });
+
+  test('no-code inflows auto-file to project fund when no open or recent (<2h) ticket hold exists, and queue when one does', async () => {
+    const clean = await freshDb();
+    try {
+      await clean.setClock('2027-02-08T14:00:00.000Z');
+      const a = await clean.user('a@example.test', 'admin');
+      const b = await clean.user('b@example.test', 'stats');
+      const u = await clean.user('u@example.test');
+
+      // 1. Dedicated account + zero open/recent holds -> no_code auto-dismisses and syncs directly to BTC fund ledger
+      await clean.call('service', 'record_payment', {
+        p_sepay_id: '980001', p_source: 'poll', p_amount_vnd: 858000,
+        p_content: 'Chuyen khoan gop quy', p_bank_time: '2026-12-01T18:42:00+07:00',
+      });
+      assert.equal((await clean.call(a, 'staff_payments', { p_status: 'queued' })).payments.length, 0, 'no nag in payment queue');
+      const dismissed = (await clean.call(a, 'staff_payments', { p_status: 'dismissed' })).payments;
+      assert.equal(dismissed.length, 1);
+      assert.equal(dismissed[0].sepayId, '980001');
+      assert.equal(dismissed[0].reason, 'no_code');
+      assert.match(dismissed[0].resolutionNote, /Auto-filed to project fund/);
+
+      const fund = await clean.call(b, 'fund_status');
+      assert.equal(fund.balanceVnd, 858000);
+      assert.equal(fund.totalInVnd, 858000);
+      assert.equal(fund.txCount, 1);
+      assert.equal(fund.latestTx.id, '980001');
+      assert.equal(fund.latestTx.category, 'fund');
+
+      // Coded mismatch (unknown_code) STILL queues even when no ticket hold exists
+      await clean.call('service', 'record_payment', {
+        p_sepay_id: '980002', p_source: 'poll', p_amount_vnd: 200000, p_content: 'CK YT999999',
+      });
+      assert.equal((await clean.call(a, 'staff_payments', { p_status: 'queued' })).payments[0].reason, 'unknown_code');
+
+      // 2. Active held order -> no_code stays queued so staff can catch a buyer who forgot YTxxxxxx
+      const o = (await clean.call(u, 'place_order', { p_buyer: BUYER, p_items: [{ seatId: 'F1', tierId: 'vip' }] })).order;
+      await clean.call('service', 'record_payment', {
+        p_sepay_id: '980003', p_source: 'poll', p_amount_vnd: o.totalVnd, p_content: 'quen ghi ma',
+      });
+      let q = (await clean.call(a, 'staff_payments', { p_status: 'queued' })).payments;
+      assert.equal(q.some((p: any) => p.sepayId === '980003' && p.reason === 'no_code'), true);
+
+      // 3. Recently-expired (<2h) order -> no_code STILL queues
+      await clean.advanceMinutes(30); // hold was 15m -> expired 15m ago (<2h)
+      await clean.call('service', 'record_payment', {
+        p_sepay_id: '980004', p_source: 'poll', p_amount_vnd: o.totalVnd, p_content: 'chuyen tre quen ma',
+      });
+      q = (await clean.call(a, 'staff_payments', { p_status: 'queued' })).payments;
+      assert.equal(q.some((p: any) => p.sepayId === '980004' && p.reason === 'no_code'), true);
+
+      // 4. Once expired hold is >2h old -> no_code auto-files again
+      await clean.advanceMinutes(120); // now expired 2h15m ago (>2h)
+      await clean.call('service', 'record_payment', {
+        p_sepay_id: '980005', p_source: 'poll', p_amount_vnd: 500000, p_content: 'gop quy dot 2',
+      });
+      q = (await clean.call(a, 'staff_payments', { p_status: 'queued' })).payments;
+      assert.equal(q.some((p: any) => p.sepayId === '980005'), false);
+
+      // 5. Shared-account mode (fund_dedicated_account = false) ALWAYS queues no_code even with zero open holds
+      await clean.sql(`update public.settings set fund_dedicated_account = false`);
+      await clean.call('service', 'record_payment', {
+        p_sepay_id: '980006', p_source: 'poll', p_amount_vnd: 100000, p_content: 'personal transfer',
+      });
+      q = (await clean.call(a, 'staff_payments', { p_status: 'queued' })).payments;
+      assert.equal(q.some((p: any) => p.sepayId === '980006' && p.reason === 'no_code'), true);
+
+      // 6. Preview test_pay / fake_payment (source = 'test') never pollutes bank_transactions
+      const o2 = (await clean.call(u, 'place_order', { p_buyer: BUYER, p_items: [{ seatId: 'F2', tierId: 'vip' }] })).order;
+      await clean.call(u, 'test_pay', { p_code: o2.code });
+      const testBt = await clean.sql(`select count(*)::int n from public.bank_transactions where source = 'test'`);
+      assert.equal(testBt[0].n, 0, 'preview test payments stay out of real BTC fund ledger');
+    } finally { await clean.close(); }
+  });
+
+  test('20261204160000 backfill is idempotent and converts legacy queued no_code rows into BTC fund entries cleanly', async () => {
+    const clean = await freshDb();
+    try {
+      await clean.setClock('2027-02-08T14:00:00.000Z');
+      const a = await clean.user('a@example.test', 'admin');
+      const b = await clean.user('b@example.test', 'stats');
+
+      // Simulate pre-migration state: legacy transfer queued in payments with future preview received_at, absent from bank_transactions
+      await clean.sql(`
+        insert into public.payments (sepay_id, source, amount_vnd, content, code, bank_time, received_at, status, reason, preview)
+        values ('980099', 'poll', 858000, 'Legacy 01 Dec transfer', null, '2026-12-01T18:42:00+07:00', '2027-02-08T14:00:00+00:00', 'queued', 'no_code', true)
+      `);
+      assert.equal((await clean.call(a, 'staff_payments', { p_status: 'queued' })).payments.length, 1);
+      assert.equal((await clean.call(b, 'fund_status')).balanceVnd, 0);
+
+      // Re-run migration SQL twice to prove full idempotency
+      const sql = readFileSync(new URL('../../supabase/migrations/20261204160000_auto_fund_and_backfill.sql', import.meta.url), 'utf8');
+      await clean.sql(sql);
+      await clean.sql(sql);
+
+      assert.equal((await clean.call(a, 'staff_payments', { p_status: 'queued' })).payments.length, 0);
+      const dismissed = (await clean.call(a, 'staff_payments', { p_status: 'dismissed' })).payments;
+      assert.equal(dismissed.length, 1);
+      assert.equal(dismissed[0].sepayId, '980099');
+      assert.match(dismissed[0].resolutionNote, /Auto-filed to project fund/);
+
+      const fund = await clean.call(b, 'fund_status');
+      assert.equal(fund.balanceVnd, 858000);
+      assert.equal(fund.txCount, 1);
+      assert.equal(fund.latestTx.id, '980099');
+      assert.equal(fund.latestTx.category, 'fund');
+      assert.ok(Date.parse(fund.lastSyncedAt) <= Date.now() + 5000, 'backfilled received_at clamped out of preview future clock');
+    } finally { await clean.close(); }
   });
 });
 

@@ -350,12 +350,23 @@ await check('opaque link attribution records visit, survey_start, and signup eve
   assert.equal(unknown.recorded, false);
 });
 
-await check('anonymous survey submit returns null coupon; logging in rescues & claims W2 coupon', async () => {
+await check('anonymous survey submit returns null coupon; logging in rescues & claims W2 10% shareable coupon', async () => {
   await api.logout();
   const vid = 'vid-anon-rescue-1';
   const submitted = shapes.submitSurvey(
     await api.submitSurvey({
-      answers: { location: 'hanoi', venue_vibe: 'seated_theater', group_size: 'pair', price_comfort: '200k_300k' },
+      answers: {
+        location: 'hanoi',
+        hanoi_area: 'central',
+        venue_vibe: 'seated_theater',
+        date_fit: ['2027-04-11'],
+        group_size: 'pair',
+        price_comfort: '250k_300k',
+        vip_interest: 'vip',
+        other_acts: ['j_pop_rock', 'other'],
+        other_acts_other: 'ZUTOMAYO',
+        staff_note: 'Looking forward to the show!',
+      },
       visitorId: vid,
       linkCode: 'k7m9x2',
       surveyVersion: 'wave2',
@@ -367,17 +378,25 @@ await check('anonymous survey submit returns null coupon; logging in rescues & c
   await asDex();
   const claimed = shapes.claimCoupon(await api.claimSurveyCoupon(submitted.responseId, vid), 'claimSurveyCoupon');
   assert.match(claimed.coupon.code, /^W2-[0-9A-HJKMNP-TV-Z]{6}$/);
-  assert.equal(claimed.coupon.discountVnd, 20000);
+  assert.equal(claimed.coupon.discountPct, 10);
+  assert.equal(claimed.coupon.discountVnd, null);
+  assert.equal(claimed.coupon.shareable, true);
+  assert.equal(claimed.coupon.maxUses, 2);
   const mine = await api.myCoupons();
   shapes.coupons({ coupons: mine }, 'myCoupons');
   assert.ok(mine.some((c) => c.code === claimed.coupon.code));
 });
 
-await check('authenticated survey submit issues coupon immediately and counts toward link funnel', async () => {
+await check('authenticated survey submit issues 10% coupon immediately and counts toward link funnel', async () => {
   await asLan();
   const res = shapes.submitSurvey(
     await api.submitSurvey({
-      answers: { location: 'remote', remote_note: 'online_merch' },
+      answers: {
+        location: 'remote',
+        remote_note: 'online_merch',
+        other_acts: ['other_genres'],
+        staff_note: 'Hope for a livestream!',
+      },
       visitorId: 'vid-auth-lan',
       linkCode: 'k7m9x2',
       surveyVersion: 'wave2',
@@ -386,6 +405,10 @@ await check('authenticated survey submit issues coupon immediately and counts to
   );
   assert.ok(res.coupon !== null);
   assert.match(res.coupon.code, /^W2-[0-9A-HJKMNP-TV-Z]{6}$/);
+  assert.equal(res.coupon.discountPct, 10);
+  assert.equal(res.coupon.discountVnd, null);
+  assert.equal(res.coupon.shareable, true);
+  assert.equal(res.coupon.maxUses, 2);
 });
 
 await check('buyer role is refused on staff RPCs', async () => {
@@ -477,6 +500,233 @@ await check('door role searches tickets and checks in valid, already_used, and i
 
   const badScan = shapes.checkInResult(await api.checkIn({ code: 'NOTAREALCODE1234' }), 'checkIn(invalid)');
   assert.equal(badScan.result, 'invalid');
+});
+
+await check('emergency banner: site_banner hides disabled drafts from anon/buyers, exposes to admin, and staff_set_banner publishes warning/critical', async () => {
+  await api.logout();
+  const initial = shapes.siteBanner(await api.siteBanner(), 'siteBanner(anon off)');
+  assert.equal(initial.enabled, false);
+  assert.deepEqual(initial.message, { vi: '', en: '' });
+
+  await rejects(() => api.staffSetBanner({ enabled: true, level: 'warning', messageVi: 'Test' }), 'login_needed');
+  await asLan();
+  await rejects(() => api.staffSetBanner({ enabled: true, level: 'warning', messageVi: 'Test' }), 'not_allowed');
+
+  await api.logout();
+  setStandInRole('admin');
+  await rejects(() => api.staffSetBanner({ enabled: true, level: 'warning', messageVi: '   ', messageEn: '' }), 'bad_request');
+
+  const yellow = shapes.siteBanner(
+    await api.staffSetBanner({
+      enabled: true,
+      level: 'warning',
+      messageVi: 'Hệ thống đang bảo trì nhẹ 10 phút.',
+      messageEn: 'Brief 10-minute maintenance window.',
+    }),
+    'staffSetBanner(warning)',
+  );
+  assert.equal(yellow.enabled, true);
+  assert.equal(yellow.level, 'warning');
+  assert.ok(yellow.updatedAt);
+
+  const red = shapes.siteBanner(
+    await api.staffSetBanner({
+      enabled: true,
+      level: 'critical',
+      messageVi: 'Khẩn: Đổi giờ mở cổng 18:30.',
+      messageEn: '',
+    }),
+    'staffSetBanner(critical)',
+  );
+  assert.equal(red.level, 'critical');
+  assert.equal(red.message.en, '');
+
+  // Disabling preserves draft for admin while hiding message from anon/non-admin
+  const disabledAdmin = shapes.siteBanner(
+    await api.staffSetBanner({ enabled: false }),
+    'staffSetBanner(disable)',
+  );
+  assert.equal(disabledAdmin.enabled, false);
+  assert.equal(disabledAdmin.message.vi, 'Khẩn: Đổi giờ mở cổng 18:30.');
+
+  await api.logout();
+  const disabledAnon = shapes.siteBanner(await api.siteBanner(), 'siteBanner(anon disabled)');
+  assert.equal(disabledAnon.enabled, false);
+  assert.deepEqual(disabledAnon.message, { vi: '', en: '' });
+});
+
+await check('admin accounts ledger: list, filter, detail, contact/role update, and self-demote guard', async () => {
+  await asLan();
+  await rejects(() => api.staffListAccounts(), 'not_allowed');
+
+  await api.logout();
+  setStandInRole('admin');
+  const meAdmin = await api.me();
+  const all = shapes.accountList(await api.staffListAccounts(), 'staffListAccounts(all)');
+  assert.ok(all.total >= 7, 'seeded accounts + test accounts present');
+  assert.equal(all.accounts.length, all.total);
+
+  const mktgOnly = shapes.accountList(await api.staffListAccounts(null, 'marketing'), 'staffListAccounts(marketing)');
+  assert.ok(mktgOnly.accounts.length >= 1 && mktgOnly.accounts.every((a) => a.role === 'marketing'));
+
+  const searchMinh = shapes.accountList(await api.staffListAccounts('minh.anh'), 'staffListAccounts(q)');
+  assert.equal(searchMinh.accounts.length, 1);
+  const targetUser = searchMinh.accounts[0]!;
+
+  const detail = shapes.accountDetail(await api.staffAccountDetail(targetUser.id), 'staffAccountDetail');
+  assert.equal(detail.account.email, 'minh.anh@example.vn');
+  assert.ok(detail.tickets.length >= 1);
+  assert.ok(detail.coupons.length >= 1);
+  assert.ok(detail.survey !== null);
+
+  // Admin cannot demote themselves
+  await rejects(
+    () => api.staffUpdateAccount({ userId: meAdmin.id, role: 'buyer' }),
+    'cannot_demote_self',
+  );
+
+  // Admin can update another user's contact & role
+  const updated = shapes.staffUpdateAccount(
+    await api.staffUpdateAccount({ userId: targetUser.id, name: 'Nguyễn Minh Anh (VIP)', phone: '0912345999', role: 'door' }),
+    'staffUpdateAccount',
+  );
+  assert.equal(updated.account.name, 'Nguyễn Minh Anh (VIP)');
+  assert.equal(updated.account.phone, '0912345999');
+  assert.equal(updated.account.role, 'door');
+  // Restore buyer role
+  await api.staffUpdateAccount({ userId: targetUser.id, role: 'buyer' });
+});
+
+await check('admin live-tier ticket grant, edit (rename/move/tier), checked-in guard, and revoke update hall & tier caps', async () => {
+  setStandInRole('admin');
+  const accounts = await api.staffListAccounts('ngoc.mai');
+  const target = accounts.accounts[0]!;
+  const tiersBefore = await api.tiers();
+  const hallBefore = await api.hall();
+  const vipBefore = tiersBefore.find((t) => t.id === 'vip')!;
+  const ebBefore = tiersBefore.find((t) => t.id === 'early-bird')!;
+  const blockedSeat = hallBefore.seats.find((s) => s.state === 'blocked')!;
+  const soldSeat = hallBefore.seats.find((s) => s.state === 'sold')!;
+  const freePool = hallBefore.seats.filter((s) => s.state === 'free').map((s) => s.id);
+  const seatA = freePool[0]!;
+  const seatB = freePool[1]!;
+
+  await rejects(
+    () => api.staffGrantTicket({ userId: target.id, tierId: 'vip', seatId: blockedSeat.id }),
+    'seat_blocked',
+  );
+  await rejects(
+    () => api.staffGrantTicket({ userId: target.id, tierId: 'vip', seatId: soldSeat.id }),
+    'seat_taken',
+  );
+
+  const granted = shapes.staffGrantTicket(
+    await api.staffGrantTicket({
+      userId: target.id,
+      tierId: 'vip',
+      seatId: seatA,
+      holderName: 'Phạm Ngọc Mai',
+      priceVnd: 0,
+      reason: 'comp',
+    }),
+    'staffGrantTicket',
+  );
+  assert.equal(granted.ticket.seatId, seatA);
+  assert.equal(granted.ticket.tierId, 'vip');
+  assert.equal(granted.ticket.priceVnd, 0);
+  assert.equal(granted.ticket.status, 'valid');
+  assert.ok(granted.ticket.code && granted.ticket.code.length === 16);
+
+  // Hall seat is now sold and VIP left decremented by 1
+  const hallAfterGrant = await api.hall();
+  assert.equal(hallAfterGrant.seats.find((s) => s.id === seatA)?.state, 'sold');
+  const vipAfterGrant = (await api.tiers()).find((t) => t.id === 'vip')!;
+  assert.equal(vipAfterGrant.left, (vipBefore.left ?? 0) - 1);
+
+  // Edit ticket: rename holder, move seatA -> seatB, switch vip -> early-bird
+  const edited = shapes.staffUpdateTicket(
+    await api.staffUpdateTicket({
+      ticketId: granted.ticket.id,
+      holderName: 'Ngọc Mai (Guest)',
+      seatId: seatB,
+      tierId: 'early-bird',
+    }),
+    'staffUpdateTicket',
+  );
+  assert.equal(edited.ticket.holderName, 'Ngọc Mai (Guest)');
+  assert.equal(edited.ticket.seatId, seatB);
+  assert.equal(edited.ticket.tierId, 'early-bird');
+
+  const hallAfterMove = await api.hall();
+  assert.equal(hallAfterMove.seats.find((s) => s.id === seatA)?.state, 'free');
+  assert.equal(hallAfterMove.seats.find((s) => s.id === seatB)?.state, 'sold');
+  const tiersAfterMove = await api.tiers();
+  assert.equal(tiersAfterMove.find((t) => t.id === 'vip')!.left, vipBefore.left);
+  assert.equal(tiersAfterMove.find((t) => t.id === 'early-bird')!.left, (ebBefore.left ?? 0) - 1);
+
+  // Checked-in ticket cannot be edited (seeded ticket 9003 is already checked in)
+  await rejects(
+    () => api.staffUpdateTicket({ ticketId: 9003, holderName: 'Nope' }),
+    'checked_in',
+  );
+
+  // Revoke ticket frees seatB & restores early-bird cap, and second revoke rejects already_cancelled
+  await rejects(() => api.staffRevokeTicket(granted.ticket.id, '   '), 'bad_request');
+  const revoked = shapes.staffRevokeTicket(
+    await api.staffRevokeTicket(granted.ticket.id, 'Comp cancelled by admin'),
+    'staffRevokeTicket',
+  );
+  assert.equal(revoked.ticket.status, 'cancelled');
+  assert.equal(revoked.order.status, 'cancelled');
+  await rejects(() => api.staffRevokeTicket(granted.ticket.id, 'Again'), 'already_cancelled');
+
+  const hallAfterRevoke = await api.hall();
+  assert.equal(hallAfterRevoke.seats.find((s) => s.id === seatB)?.state, 'free');
+  assert.equal((await api.tiers()).find((t) => t.id === 'early-bird')!.left, ebBefore.left);
+});
+
+await check('admin coupon management: grant, update, and revoke', async () => {
+  setStandInRole('admin');
+  const target = (await api.staffListAccounts('hoang.nam')).accounts[0]!;
+
+  const granted = shapes.staffManageCoupon(
+    await api.staffManageCoupon({
+      action: 'grant',
+      userId: target.id,
+      couponCode: 'VIP-FRIEND-15',
+      discountPct: 15,
+      discountVnd: null,
+      maxUses: 3,
+      reason: 'community_partner',
+    }),
+    'staffManageCoupon(grant)',
+  );
+  assert.equal(granted.coupon.code, 'VIP-FRIEND-15');
+  assert.equal(granted.coupon.discountPct, 15);
+  assert.equal(granted.coupon.maxUses, 3);
+  assert.equal(granted.coupon.status, 'active');
+
+  const updated = shapes.staffManageCoupon(
+    await api.staffManageCoupon({
+      action: 'update',
+      couponCode: 'VIP-FRIEND-15',
+      discountPct: 20,
+      maxUses: 5,
+    }),
+    'staffManageCoupon(update)',
+  );
+  assert.equal(updated.coupon.discountPct, 20);
+  assert.equal(updated.coupon.maxUses, 5);
+
+  const revoked = shapes.staffManageCoupon(
+    await api.staffManageCoupon({
+      action: 'revoke',
+      couponCode: 'VIP-FRIEND-15',
+      reason: 'Ended',
+    }),
+    'staffManageCoupon(revoke)',
+  );
+  assert.equal(revoked.coupon.status, 'revoked');
 });
 
 console.log(`All ${step} checks passed.`);

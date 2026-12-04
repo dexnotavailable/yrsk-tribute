@@ -6,6 +6,7 @@
 
 /** "The basics": text shown to buyers comes in both languages. "[copy needed]" means nobody has written it yet. */
 export type LocalText = { vi: string; en: string };
+export type LocalizedText = LocalText;
 
 /** "me()": `stats` is the bot's account. Every registered person is a buyer; staff roles are given by hand. */
 export type Role = 'buyer' | 'marketing' | 'door' | 'admin' | 'stats';
@@ -458,6 +459,122 @@ export type SearchTicketResult = DoorTicket & {
 };
 
 // ---------------------------------------------------------------------------
+// Emergency Site Banner
+// ---------------------------------------------------------------------------
+
+export type SiteBannerLevel = 'warning' | 'critical';
+
+export type SiteBanner = {
+  enabled: boolean;
+  level: SiteBannerLevel;
+  message: LocalText;
+  updatedAt: string | null;
+};
+
+export type SetSiteBannerInput = {
+  enabled: boolean;
+  level?: SiteBannerLevel;
+  messageVi?: string | null;
+  messageEn?: string | null;
+};
+
+// ---------------------------------------------------------------------------
+// Admin Account Ledger, Ticket & Coupon Ops (/staff/accounts)
+// ---------------------------------------------------------------------------
+
+export interface AccountSummary {
+  id: string;
+  email: string;
+  name: string | null;
+  phone: string | null;
+  role: 'buyer' | 'marketing' | 'door' | 'admin' | 'stats';
+  providers: string[];
+  firstSource: string | null;
+  lastSource: string | null;
+  createdAt: string;
+  lastSignInAt: string | null;
+  surveyCompleted: boolean;
+  activeCoupons: number;
+  ticketsValid: number;
+  ticketsHeld: number;
+  totalPaidVnd: number;
+}
+
+export type AccountListResult = {
+  total: number;
+  accounts: AccountSummary[];
+};
+
+export type AdminTicketStatus = 'held' | 'valid' | 'released' | 'checked_in' | 'cancelled';
+
+export interface AdminTicket {
+  id: number;
+  code: string | null;
+  orderCode: string;
+  orderStatus: string;
+  seatId: string;
+  level: string;
+  row: string;
+  number: number;
+  tierId: string;
+  tierName: LocalizedText;
+  vip: boolean;
+  priceVnd: number;
+  holderName: string;
+  status: AdminTicketStatus;
+  checkedInAt: string | null;
+}
+
+export type AccountSurveyDetail = {
+  id: number | string;
+  version: string;
+  answers: Record<string, unknown>;
+  linkCode: string | null;
+  createdAt: string;
+};
+
+export type AccountDetail = {
+  account: AccountSummary;
+  orders: Order[];
+  tickets: AdminTicket[];
+  coupons: Coupon[];
+  survey: AccountSurveyDetail | null;
+};
+
+export type StaffUpdateAccountInput = {
+  userId: string;
+  name?: string | null;
+  phone?: string | null;
+  role?: AccountSummary['role'] | null;
+};
+
+export type StaffGrantTicketInput = {
+  userId: string;
+  tierId: string;
+  seatId: string;
+  holderName?: string | null;
+  priceVnd?: number | null;
+  reason?: string;
+};
+
+export type StaffUpdateTicketInput = {
+  ticketId: number;
+  holderName?: string | null;
+  seatId?: string | null;
+  tierId?: string | null;
+};
+
+export type StaffManageCouponInput = {
+  action: 'grant' | 'update' | 'revoke';
+  userId?: string | null;
+  couponCode?: string | null;
+  discountPct?: number | null;
+  discountVnd?: number | null;
+  maxUses?: number | null;
+  reason?: string | null;
+};
+
+// ---------------------------------------------------------------------------
 // Errors
 // ---------------------------------------------------------------------------
 
@@ -480,6 +597,8 @@ export type ApiErrorCode =
   | 'not_queued'
   | 'code_taken'
   | 'already_claimed'
+  | 'cannot_demote_self'
+  | 'already_cancelled'
   /** The site's own, from Supabase's login: wrong email or password. */
   | 'wrong_login'
   /** The site's own, from Supabase's login: that email already has an account. */

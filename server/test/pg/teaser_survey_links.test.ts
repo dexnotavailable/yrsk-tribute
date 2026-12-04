@@ -3,6 +3,7 @@
 // + post-signup coupon rescue), duplicate coupon prevention, and paid-order attribution roll-ups.
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { freshDb, refused, BUYER, type TestDb, type TestUser } from './db.ts';
 
 describe('teaser link tracking, survey wave 2, and coupons', () => {
@@ -178,13 +179,13 @@ describe('teaser link tracking, survey wave 2, and coupons', () => {
     assert.match(sub1.coupon.code, /^W2-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/);
     assert.equal(sub1.coupon.source, 'wave2_survey');
     assert.equal(sub1.coupon.discountVnd, null);
-    assert.equal(sub1.coupon.discountPct, null);
+    assert.equal(sub1.coupon.discountPct, 10);
     assert.equal(sub1.coupon.shareable, true);
     assert.equal(sub1.coupon.maxUses, 2);
     assert.equal(sub1.coupon.usesCount, 0);
     assert.equal(sub1.coupon.status, 'active');
 
-    // Percentage bounds check on coupons.discount_pct (1..100)
+    // Percentage bounds check on coupons.discount_pct (1..100) and idempotent 10% backfill
     await assert.rejects(
       () => db.sql(`update public.coupons set discount_pct = 0 where code = $1`, [sub1.coupon.code]),
       /discount_pct/,
@@ -193,9 +194,20 @@ describe('teaser link tracking, survey wave 2, and coupons', () => {
       () => db.sql(`update public.coupons set discount_pct = 101 where code = $1`, [sub1.coupon.code]),
       /discount_pct/,
     );
-    await db.sql(`update public.coupons set discount_pct = 10 where code = $1`, [sub1.coupon.code]);
-    assert.equal((await db.call(fan1, 'my_coupons')).coupons[0].discountPct, 10);
     await db.sql(`update public.coupons set discount_pct = null where code = $1`, [sub1.coupon.code]);
+    const pctSql = readFileSync(new URL('../../supabase/migrations/20261205000000_wave2_coupon_10pct.sql', import.meta.url), 'utf8');
+    await db.sql(pctSql);
+    await db.sql(pctSql);
+    assert.equal((await db.call(fan1, 'my_coupons')).coupons[0].discountPct, 10, 'backfill restores 10% idempotently');
+
+    // Non-wave2 survey versions keep discountPct null until explicitly configured
+    const w3 = await db.call(fan3, 'submit_survey', {
+      p_answers: { q: 'hi' }, p_visitor_id: 'vis-f3-wave3', p_survey_version: 'wave3',
+    });
+    assert.equal(w3.coupon.source, 'wave3_survey');
+    assert.equal(w3.coupon.discountPct, null);
+    await db.sql(`delete from public.coupons where code = $1`, [w3.coupon.code]);
+    await db.sql(`delete from public.survey_responses where id = $1`, [w3.responseId]);
 
     // Resubmitting from a second device updates the same response and never duplicates coupon or metrics
     const sub1Again = await db.call(fan1, 'submit_survey', {
@@ -220,7 +232,8 @@ describe('teaser link tracking, survey wave 2, and coupons', () => {
     ]);
     assert.equal(claimA.coupon.code, claimB.coupon.code);
     assert.match(claimA.coupon.code, /^W2-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/);
-    assert.equal(claimA.coupon.discountPct, null);
+    assert.equal(claimA.coupon.discountVnd, null);
+    assert.equal(claimA.coupon.discountPct, 10);
     assert.equal(claimA.coupon.shareable, true);
     assert.equal(claimA.coupon.maxUses, 2);
     assert.equal(claimA.coupon.usesCount, 0);

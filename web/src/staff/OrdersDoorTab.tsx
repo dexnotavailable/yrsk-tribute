@@ -108,10 +108,11 @@ function OrdersView() {
         <div>
           <div className="px-section-title">
             <span className="px-led px-led--sky" />
-            ORDERS LEDGER ({orders.length})
+            <span>ORDERS LEDGER</span>
+            <span className="px-count">({orders.length})</span>
           </div>
           <div className="px-section-sub">
-            {totalSeats} seats in view · Paid sum: <span className="px-emerald">{formatVnd(paidVnd)}</span>
+            {totalSeats} seats in view · Paid sum: <strong className="px-emerald">{formatVnd(paidVnd)}</strong>
           </div>
         </div>
 
@@ -204,7 +205,7 @@ function OrdersView() {
               {orders.map((order) => (
                 <tr key={order.code}>
                   <td style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
-                    <span className="px-sky">{order.code}</span>
+                    <span className="px-sky px-code">{order.code}</span>
                   </td>
 
                   <td>
@@ -378,7 +379,7 @@ function DoorView() {
             </div>
           </div>
 
-          <span className="px-badge px-badge--emerald">SESSION PASSES: {sessionCount}</span>
+          <span className="px-badge px-badge--emerald px-badge--num">SESSION PASSES: {sessionCount}</span>
         </div>
 
         <form className="px-door-scan-form" onSubmit={handleScanSubmit}>
@@ -420,7 +421,7 @@ function DoorView() {
         {/* Dev Stand-In Quick-Test Chips */}
         {isStandIn && (
           <div className="px-sample-chips">
-            <span className="px-pixel px-amber" style={{ fontSize: '10px' }}>
+            <span className="px-pixel px-amber" style={{ fontSize: '11px' }}>
               DEV QUICK TEST:
             </span>
             {STANDIN_SAMPLE_CODES.map((sample) => (
@@ -470,7 +471,7 @@ function DoorView() {
                   </span>
                   <span>·</span>
                   <span>
-                    ORDER: <strong>{result.ticket.orderCode}</strong>
+                    ORDER: <strong className="px-code">{result.ticket.orderCode}</strong>
                   </span>
                   <span>·</span>
                   <span>
@@ -510,7 +511,7 @@ function DoorView() {
                   </span>
                   <span>·</span>
                   <span>
-                    ORDER: <strong>{result.ticket.orderCode}</strong>
+                    ORDER: <strong className="px-code">{result.ticket.orderCode}</strong>
                   </span>
                 </div>
               </div>
@@ -599,7 +600,7 @@ function DoorView() {
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
                     <span
-                      className={`px-badge ${item.tier.vip ? 'px-badge--amber' : 'px-badge--sky'}`}
+                      className={`px-badge px-badge--num ${item.tier.vip ? 'px-badge--amber' : 'px-badge--sky'}`}
                       style={{ fontSize: '13px', padding: '5px 10px' }}
                     >
                       {item.seat.id}
@@ -611,14 +612,14 @@ function DoorView() {
                         {item.tier.vip && <span className="px-badge px-badge--amber">★ VIP</span>}
                       </div>
                       <div className="px-dim" style={{ fontSize: '12px' }}>
-                        {item.orderCode} · {item.buyerPhone} · {item.tier.name.en}
+                        <span className="px-code">{item.orderCode}</span> · {item.buyerPhone} · {item.tier.name.en}
                       </div>
                     </div>
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     {checked ? (
-                      <span className="px-badge px-badge--crimson">
+                      <span className="px-badge px-badge--crimson px-badge--num">
                         USED {formatDateTime(item.checkedInAt)}
                       </span>
                     ) : (
@@ -698,7 +699,7 @@ export function OrdersDoorTab({ mode, role, onNavigate }: OrdersDoorTabProps) {
             )}
           </div>
 
-          <span className="px-muted px-pixel" style={{ fontSize: '10px' }}>
+          <span className="px-muted px-mono" style={{ fontSize: '11px' }}>
             ROUTE: {effectiveMode === 'orders' ? '/staff/orders' : '/staff/door'}
           </span>
         </div>

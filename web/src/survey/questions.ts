@@ -256,21 +256,66 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
     ],
   },
   {
-    id: 'song_note',
+    id: 'other_acts',
+    kind: 'multi',
+    required: false,
+    prompt: {
+      vi: 'Ngoài Yorushika, bạn muốn thưởng thức thêm những nghệ sĩ hay thể loại nào khác trong đêm nhạc?',
+      en: 'Besides Yorushika, what else would you like to see at the show?',
+    },
+    hint: {
+      vi: 'Có thể chọn nhiều đáp án hoặc bỏ qua nếu bạn chỉ muốn nghe Yorushika.',
+      en: "Select all that apply, or skip if you're here purely for Yorushika.",
+    },
+    options: [
+      {
+        value: 'v_rock',
+        label: { vi: 'V-Rock', en: 'V-Rock' },
+        sub: { vi: 'Rock Việt / Indie Rock Việt', en: 'Vietnamese rock / indie rock' },
+      },
+      {
+        value: 'j_pop_rock',
+        label: { vi: 'Các nghệ sĩ J-Pop / J-Rock khác', en: 'Other J-Pop / J-Rock artists' },
+        sub: {
+          vi: 'ZUTOMAYO, YOASOBI, Eve, RADWIMPS, Official HIGE DANDism…',
+          en: 'ZUTOMAYO, YOASOBI, Eve, RADWIMPS, Official HIGE DANDism…',
+        },
+      },
+      {
+        value: 'other_genres',
+        label: { vi: 'Thể loại khác (không chỉ riêng rock)', en: 'Other genres (not just rock)' },
+        sub: {
+          vi: 'Acoustic, city pop, ballad, jazz, anime soundtrack…',
+          en: 'Acoustic, city pop, ballad, jazz, anime soundtrack…',
+        },
+      },
+      {
+        value: 'other',
+        label: { vi: 'Khác / gợi ý cụ thể', en: 'Other / specific suggestion' },
+        otherText: true,
+        otherPlaceholder: {
+          vi: 'Nhập tên nghệ sĩ, band hoặc thể loại bạn muốn xem…',
+          en: "Type specific artists, bands, or genres you'd like to see…",
+        },
+      },
+    ],
+  },
+  {
+    id: 'staff_note',
     kind: 'text',
     required: false,
-    maxLength: 300,
+    maxLength: 500,
     prompt: {
-      vi: 'Bài Yorushika nào bạn muốn nghe live nhất, hoặc lời nhắn cho Kodomare?',
-      en: 'Which Yorushika song do you most want live, or any note for Kodomare?',
+      vi: 'Bạn còn muốn góp ý, nhắn gửi hay đề xuất thêm điều gì với tụi mình (BTC) không?',
+      en: "Anything else you'd like to add, suggest, or send to the staff team?",
     },
     hint: {
       vi: 'Không bắt buộc — viết ngắn hay dài đều được.',
-      en: 'Optional — a song title or quick note.',
+      en: 'Optional — short or long, anything helps.',
     },
     placeholder: {
-      vi: 'Ví dụ: Hana ni Bourei, Haru Dorobou…',
-      en: 'e.g. Hana ni Bourei, Haru Dorobou…',
+      vi: 'Mọi ý tưởng về địa điểm, quà tặng, bài hát hay lời nhắn cho Kodomare…',
+      en: 'Any ideas on venue, gifts, setlist, or a message for the Kodomare crew…',
     },
   },
 ];

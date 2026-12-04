@@ -5,6 +5,10 @@
   are allowed; missing or wrongly typed required ones are not.
 */
 import type {
+  AccountDetail,
+  AccountListResult,
+  AccountSummary,
+  AdminTicket,
   CheckInResult,
   ClaimCouponResult,
   Coupon,
@@ -17,6 +21,7 @@ import type {
   ResolvePaymentResult,
   SearchTicketResult,
   ServerTime,
+  SiteBanner,
   StaffBankTx,
   StaffLink,
   StaffPayment,
@@ -375,6 +380,65 @@ const searchTicketResult = obj({
   buyerPhone: str,
 });
 
+const siteBanner = obj({
+  enabled: bool,
+  level: oneOf('warning', 'critical'),
+  message: localText,
+  updatedAt: nullable(time),
+});
+
+const accountSummary = obj({
+  id: str,
+  email: nullable(str),
+  name: nullable(str),
+  phone: nullable(str),
+  role: oneOf('buyer', 'marketing', 'door', 'admin', 'stats'),
+  providers: list(str),
+  firstSource: nullable(str),
+  lastSource: nullable(str),
+  createdAt: time,
+  lastSignInAt: nullable(time),
+  surveyCompleted: bool,
+  activeCoupons: int,
+  ticketsValid: int,
+  ticketsHeld: int,
+  totalPaidVnd: int,
+});
+
+const adminTicket = obj({
+  id: int,
+  code: nullable(str),
+  orderCode: str,
+  orderStatus: str,
+  seatId: str,
+  level: str,
+  row: str,
+  number: int,
+  tierId: str,
+  tierName: localText,
+  vip: bool,
+  priceVnd: int,
+  holderName: str,
+  status: oneOf('held', 'valid', 'released', 'checked_in', 'cancelled'),
+  checkedInAt: nullable(time),
+});
+
+const accountSurveyDetail = obj({
+  id: strOrInt,
+  version: str,
+  answers: anyObj,
+  linkCode: nullable(str),
+  createdAt: time,
+});
+
+const accountDetail = obj({
+  account: accountSummary,
+  orders: list(order),
+  tickets: list(adminTicket),
+  coupons: list(coupon),
+  survey: nullable(accountSurveyDetail),
+});
+
 function checker<T>(check: Check): (value: unknown, at: string) => T {
   return (value, at) => {
     check(value, at);
@@ -409,5 +473,13 @@ export const shapes = {
   staffBankTx: checker<{ transaction: StaffBankTx }>(obj({ transaction: staffBankTx })),
   checkInResult: checker<CheckInResult>(checkInResult),
   searchTickets: checker<{ tickets: SearchTicketResult[] }>(obj({ tickets: list(searchTicketResult) })),
+  siteBanner: checker<SiteBanner>(siteBanner),
+  accountList: checker<AccountListResult>(obj({ total: int, accounts: list(accountSummary) })),
+  accountDetail: checker<AccountDetail>(accountDetail),
+  staffUpdateAccount: checker<{ account: AccountSummary }>(obj({ account: accountSummary })),
+  staffGrantTicket: checker<{ order: Order; ticket: AdminTicket }>(obj({ order, ticket: adminTicket })),
+  staffUpdateTicket: checker<{ ticket: AdminTicket }>(obj({ ticket: adminTicket })),
+  staffRevokeTicket: checker<{ ticket: AdminTicket; order: Order }>(obj({ ticket: adminTicket, order })),
+  staffManageCoupon: checker<{ coupon: Coupon }>(obj({ coupon })),
   optional,
 };

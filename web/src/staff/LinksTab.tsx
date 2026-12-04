@@ -319,7 +319,7 @@ function LinkRow({ link, registerPostUrlRef, onUpdated, onError }: LinkRowProps)
 
       <td className="px-num">
         <div>{doneTotal.toLocaleString('en-US')}</div>
-        <div style={{ fontSize: '10px' }} className="px-muted">
+        <div style={{ fontSize: '11px', fontWeight: 600 }} className="px-muted">
           <span className="px-sky">{link.metrics.surveyCompletedAuth}A</span> /{' '}
           <span>{link.metrics.surveyCompletedAnon}U</span>
         </div>
@@ -331,7 +331,7 @@ function LinkRow({ link, registerPostUrlRef, onUpdated, onError }: LinkRowProps)
 
       <td className="px-num">
         <div>{link.metrics.ticketsSold}</div>
-        <div style={{ fontSize: '10px' }} className="px-emerald">
+        <div style={{ fontSize: '11px', fontWeight: 600 }} className="px-emerald">
           {formatVnd(link.metrics.revenueVnd)}
         </div>
       </td>
@@ -518,7 +518,7 @@ export function LinksTab() {
                 <span className="px-led px-led--emerald" />
                 NEXT READY LINK
               </span>
-              {readyLink && <span className="px-muted px-pixel" style={{ fontSize: '10px' }}>#{readyLink.seq}</span>}
+              {readyLink && <span className="px-muted px-count" style={{ fontSize: '12px' }}>#{readyLink.seq}</span>}
               {claimFlash && <span className="px-badge px-badge--emerald">{claimFlash}</span>}
             </div>
 
@@ -643,7 +643,10 @@ export function LinksTab() {
       <div className="px-panel">
         <div className="px-section-head">
           <div>
-            <div className="px-section-title">ATTRIBUTION LINKS LEDGER ({sortedLinks.length})</div>
+            <div className="px-section-title">
+              <span>ATTRIBUTION LINKS LEDGER</span>
+              <span className="px-count">({sortedLinks.length})</span>
+            </div>
             <div className="px-section-sub">
               Inline edit Post URL or Label (saves on blur or Enter) · {totalVisits.toLocaleString('en-US')} total visits ·{' '}
               {totalTickets} tickets attributed

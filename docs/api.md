@@ -60,6 +60,8 @@ A refused call comes back as `{ data: null, error }` from supabase-js, with the 
 | 409 | `not_queued` | Resolving a payment that is not in the queue any more |
 | 409 | `code_taken` | Custom tracking link code is already in use. `code` names it |
 | 409 | `already_claimed` | Tracking link is already claimed by another staff member. `claimedBy` names them |
+| 409 | `cannot_demote_self` | Admin attempted to change their own role away from `admin` |
+| 409 | `already_cancelled` | Revoking a ticket that is already `cancelled` or `released` |
 
 ## Logging in
 
@@ -142,6 +144,17 @@ The seats-sold bar: `{ "seatsTotal": 400, "ticketsSold": 124, "preview": true }`
 ### `server_time()` — built
 
 `{ "now": "...", "preview": true }`. The database's clock, pretend or real.
+
+### `site_banner()` — drafted — everyone (`anon`, `authenticated`)
+
+Site-wide emergency announcement banner (migration `20261204151000_emergency_banner.sql`, not yet deployed).
+
+```json
+{ "enabled": false, "level": "warning", "message": { "vi": "", "en": "" }, "updatedAt": null }
+```
+
+- `level`: `"warning"` (yellow) or `"critical"` (red).
+- While `enabled` is `false`, non-admin callers always receive `message: { "vi": "", "en": "" }` and `updatedAt: null` so unpublished drafts stay private; logged-in `admin` callers receive the saved draft text so `/staff` remembers the last message.
 
 ## Booking
 
@@ -276,7 +289,7 @@ Payment = { "id": 5, "sepayId": "92704", "source": "poll", "amountVnd": 500000, 
 
 | `reason` | Meaning |
 |---|---|
-| `no_code` | No order code in the transfer note |
+| `no_code` | No order code in the transfer note. On a dedicated project account (`settings.fund_dedicated_account = true`), if no ticket hold is currently `held` or expired within the last 2 hours, `no_code` transfers are auto-resolved (`status = 'dismissed'`, `resolutionNote = 'Auto-filed to project fund (no open ticket hold)'`) and recorded straight into the BTC fund ledger instead of nagging the payment queue |
 | `unknown_code` | A code that is not an order |
 | `wrong_amount` | Not the order's total. No ticket is issued |
 | `already_paid` | A second payment for a paid order: give it back |
@@ -316,7 +329,7 @@ A pretend incoming transfer for testing the queue, through the same matching as 
 
 ### `fund_status(p_limit)` — planned / drafted locally (not yet deployed) — admin, or the bot's account
 
-Live SePay fund ("sao kê") ledger snapshot for the team's `#finance` Discord widget. Optional `p_limit` (`1` to `50`, default `10`) controls how many items appear in `recent`. Migrations (`20261204100000_fund_ledger.sql` + `20261204130000_coupon_pct_and_dedicated_fund.sql`) and local PG17 tests are written; **not deployed to hosted Supabase** yet.
+Live SePay fund ("sao kê") ledger snapshot for the team's `#finance` Discord widget. Optional `p_limit` (`1` to `50`, default `10`) controls how many items appear in `recent`. Migrations (`20261204100000_fund_ledger.sql`, `20261204130000_coupon_pct_and_dedicated_fund.sql`, `20261204160000_auto_fund_and_backfill.sql`) and local PG17 tests are written. Real SePay inflows arriving through `record_payment` also sync directly into `public.bank_transactions` (belt-and-suspenders, never including preview `source = 'test'` rows), and `no_code` inflows auto-file to the fund when no ticket hold is open or expired within the last 2 hours.
 
 ```json
 {
@@ -387,7 +400,7 @@ Coupon = {
   "code": "W2-K7M9X2",
   "source": "wave2_survey",
   "discountVnd": null,
-  "discountPct": null,
+  "discountPct": 10,
   "shareable": true,
   "maxUses": 2,
   "usesCount": 0,
@@ -396,7 +409,7 @@ Coupon = {
 }
 ```
 
-`discountPct` (1–100, nullable until locked) supports percentage-off ticket discounts alongside `discountVnd`; `shareable` (`true`) and `maxUses` (`2`, with `usesCount` starting at `0`) support lenient dual account-bound + share-with-a-friend redemption.
+Wave 2 survey coupons (`source = "wave2_survey"`) mint at **`discountPct = 10`** (`discountVnd = null`, `shareable = true`, `maxUses = 2`, `usesCount = 0`) for lenient dual account-bound + share-with-a-friend redemption (migration `20261205000000_wave2_coupon_10pct.sql`).
 
 ### `claim_survey_coupon(p_response_id, p_visitor_id)` — drafted — logged in
 
@@ -467,6 +480,80 @@ Roll-up of Survey Wave 2 responses (`p_survey_version` defaults to `'wave2'`). `
 }
 ```
 
+## Admin Accounts, Ticket Controls & Emergency Banner
+
+Migrations (`20261204150000_admin_accounts_and_tickets.sql` + `20261204151000_emergency_banner.sql`) and local PG17 tests are written; **drafted locally (not yet deployed to hosted Supabase)**. Every RPC below is strictly **`admin` only** (`authenticated` grant, `private.require_role(array['admin'])`, zero `anon` access) and logs every mutation to `public.staff_log`.
+
+### `staff_list_accounts(p_q, p_role, p_limit)` — drafted — admin
+
+Searches and filters all accounts (`auth.users` + `profiles` + `staff` + orders/tickets + active coupons + Wave 2 survey). `p_q` matches email, name, phone, order code, or ticket code (case-insensitive substring). `p_role` filters by `buyer`, `marketing`, `door`, `admin`, or `stats`. `p_limit` is clamped `1..500` (default `100`). Ordered newest `createdAt desc`.
+
+```json
+{
+  "total": 42,
+  "accounts": [
+    {
+      "id": "uuid",
+      "email": "user@example.com",
+      "name": "Nguyen A",
+      "phone": "0912345678",
+      "role": "buyer",
+      "providers": ["google"],
+      "firstSource": "k7m9x2",
+      "lastSource": "k7m9x2",
+      "createdAt": "...",
+      "lastSignInAt": "...",
+      "surveyCompleted": true,
+      "activeCoupons": 1,
+      "ticketsValid": 2,
+      "ticketsHeld": 0,
+      "totalPaidVnd": 400000
+    }
+  ]
+}
+```
+
+### `staff_account_detail(p_user_id)` — drafted — admin
+
+Full detail for one account (`404 not_found` if absent). Answers `{ "account": AccountSummary, "orders": [ Order ], "tickets": [ AdminTicket ], "coupons": [ Coupon ], "survey": SurveySummary | null }`.
+
+```json
+AdminTicket = {
+  "id": 31, "code": "K7Q2M9XD4HJ3PA8T", "orderCode": "YT482913", "orderStatus": "paid",
+  "seatId": "A12", "level": "downstairs", "row": "A", "number": 12,
+  "tierId": "standard", "tierName": { "vi": "Standard", "en": "Standard" }, "vip": false,
+  "priceVnd": 200000, "holderName": "Nguyen A", "status": "valid", "checkedInAt": null
+}
+```
+
+### `staff_update_account(p_user_id, p_name, p_phone, p_role)` — drafted — admin
+
+Partial profile/role update. `null` leaves a field unchanged; an empty string on `p_name` or `p_phone` clears that column to `null`. `p_role = 'buyer'` removes the user from `public.staff`; `'marketing' | 'door' | 'admin' | 'stats'` upserts `public.staff`. Refuses self-demotion with `409 cannot_demote_self`. Audits `'update_account'` in `public.staff_log`. Answers `{ "account": AccountSummary }`.
+
+### `staff_grant_ticket(p_user_id, p_tier_id, p_seat_id, p_holder_name, p_price_vnd, p_reason)` — drafted — admin
+
+Grants one paid ticket strictly from live `public.tiers` and `public.seats` under the booking advisory lock (`409 tier_sold_out`, `409 seat_blocked`, `409 seat_taken`). `p_price_vnd` defaults to the tier's current live price (`0` allowed for comps/guests); `p_reason` defaults to `'grant'` (`orders.source = 'staff:' || reason`). Syncs `seats.state = 'sold'` and audits `'grant_ticket'` in `public.staff_log`. Answers `{ "order": Order, "ticket": AdminTicket }`.
+
+### `staff_update_ticket(p_ticket_id, p_holder_name, p_seat_id, p_tier_id)` — drafted — admin
+
+Edits a live ticket's holder name, seat (freeing the old seat and marking the new seat taken via trigger), or live tier (checking tier cap). Refuses cancelled/released tickets (`409 order_not_held`) and scanned tickets (`409 checked_in`). Audits `'update_ticket'` in `public.staff_log`. Answers `{ "ticket": AdminTicket }`.
+
+### `staff_revoke_ticket(p_ticket_id, p_reason)` — drafted — admin
+
+Revokes a live ticket (`p_reason` required, `409 already_cancelled` if already cancelled/released): sets `tickets.status = 'cancelled'` (so `check_in` returns `invalid`), frees the seat, and cancels the parent order if no live tickets remain. Audits `'revoke_ticket'` in `public.staff_log`. Answers `{ "ticket": AdminTicket, "order": Order }`.
+
+### `staff_manage_coupon(p_action, p_user_id, p_coupon_code, p_discount_pct, p_discount_vnd, p_max_uses, p_reason)` — drafted — admin
+
+- `p_action = 'grant'`: requires `p_user_id`; creates a unique shareable `'ST-'` + 6-char coupon (`source = 'staff:' || code`, `maxUses` default `2`).
+- `p_action = 'update'`: requires `p_coupon_code`; updates non-null `discountPct` (1–100), `discountVnd`, and/or `maxUses`.
+- `p_action = 'revoke'`: requires `p_coupon_code`; sets `status = 'revoked'`.
+
+Audits `'manage_coupon'` in `public.staff_log`. Answers `{ "coupon": Coupon }`.
+
+### `staff_set_banner(p_enabled, p_level, p_message_vi, p_message_en)` — drafted — admin
+
+Controls the site-wide emergency banner returned by `site_banner()`. `p_level` is `'warning'` or `'critical'`. `null` on `p_message_vi` / `p_message_en` preserves existing draft text when toggling on/off. Enabling (`p_enabled = true`) requires at least one non-empty message (`400 bad_request`, `field: "message"`). Audits `'set_banner'` in `public.staff_log` and answers the updated `SiteBanner` JSON.
+
 ## SePay
 
 ### `sepay-webhook` — built, not switched on
@@ -487,8 +574,7 @@ Roll-up of Survey Wave 2 responses (`p_survey_version` defaults to `'wave2'`). `
 | `place_order` gains merch | 10 | Items to collect at the show, on the same bill |
 | `remind_me(...)` | 10 | "Nhắc tôi" sign-ups before a drop |
 | `progress()` gains marks | 10 | The reward marks on the seats-sold bar |
-| staff seat calls | 11 | Clear, block, unblock, move a ticket |
-| `grant_ticket(...)` | 11 | Guest, sponsor, door sale, comp |
+| staff seat calls | 11 | Clear, block, unblock a seat |
 | tier editing | 11 | Tiers, price steps, drop times |
 | `staff_log()` | 11 | Every staff action |
 | `door_ticket_list()` | 11 | The ticket list the scan page keeps for when the signal drops |

@@ -280,11 +280,35 @@ html:has(.teaser) body {
 .teaser__foot-link {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   min-height: 44px;
   padding: 0 var(--s1);
   color: color-mix(in srgb, var(--cloud) 56%, transparent);
   text-decoration: none;
+  font-family: inherit;
+  font-size: inherit;
   transition: color var(--t-fade) var(--ease-out);
+}
+
+.teaser__foot-copy {
+  cursor: pointer;
+}
+
+.teaser__foot-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  opacity: 0.78;
+}
+
+.teaser__foot-copied {
+  margin-left: 2px;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--marker) 55%, transparent);
+  color: var(--marker);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 @media (hover: hover) {

@@ -178,11 +178,11 @@ export function SurveyTab() {
     [summary],
   );
 
-  const songNotes = useMemo(() => {
+  const fanNotes = useMemo(() => {
     if (!summary) return [];
     return summary.recent
       .map((item) => {
-        const raw = item.answers.song_note;
+        const raw = item.answers.staff_note ?? item.answers.song_note ?? item.answers.song_wish;
         const text = typeof raw === 'string' ? raw.trim() : '';
         return text ? { item, text } : null;
       })
@@ -327,7 +327,7 @@ export function SurveyTab() {
               <div className="px-section-title">SIGNED-UP VS ANONYMOUS</div>
               <div className="px-section-sub">Account conversion inside the survey funnel</div>
             </div>
-            <span className="px-badge px-badge--sky">{authPct.toFixed(1)}% AUTH</span>
+            <span className="px-badge px-badge--sky px-badge--num">{authPct.toFixed(1)}% AUTH</span>
           </div>
 
           <div className="px-meter px-meter--lg" aria-label="Signed up vs anonymous ratio">
@@ -375,7 +375,7 @@ export function SurveyTab() {
               <div className="px-section-title">DAILY RESPONSES</div>
               <div className="px-section-sub">Stacked by Auth (sky) + Anon (slate)</div>
             </div>
-            <span className="px-badge px-badge--muted">{summary?.byDay.length ?? 0} DAYS</span>
+            <span className="px-badge px-badge--muted px-badge--num">{summary?.byDay.length ?? 0} DAYS</span>
           </div>
 
           {!summary || summary.byDay.length === 0 ? (
@@ -439,14 +439,14 @@ export function SurveyTab() {
                     }}
                   >
                     <div>
-                      <div className="px-pixel" style={{ fontSize: '11px', color: 'var(--px-text)' }}>
+                      <div style={{ fontSize: '13.5px', fontWeight: 700, lineHeight: 1.35, color: 'var(--px-text)' }}>
                         {b.question.prompt.en}
                       </div>
-                      <div className="px-muted" style={{ fontSize: '10px', marginTop: '3px' }}>
+                      <div className="px-muted" style={{ fontSize: '11px', marginTop: '3px', fontWeight: 600 }}>
                         {b.question.kind === 'multi' ? 'MULTI-SELECT (% OF RESPONDENTS)' : 'SINGLE CHOICE'}
                       </div>
                     </div>
-                    <span className="px-badge px-badge--muted">n={b.answeredCount}</span>
+                    <span className="px-badge px-badge--muted px-badge--num">n={b.answeredCount}</span>
                   </div>
 
                   <div className="px-breakdown-list">
@@ -471,20 +471,23 @@ export function SurveyTab() {
         )}
       </div>
 
-      {/* Free-Text Song Requests & Notes Highlight */}
+      {/* Free-Text Staff Notes & Fan Suggestions Highlight */}
       <div className="px-panel px-panel--accent-amber">
         <div className="px-section-head">
           <div>
-            <div className="px-section-title">SONG REQUESTS & FAN NOTES ({songNotes.length})</div>
-            <div className="px-section-sub">Free-text responses from the song_note field</div>
+            <div className="px-section-title">
+              <span>FAN NOTES &amp; SUGGESTIONS</span>
+              <span className="px-count">({fanNotes.length})</span>
+            </div>
+            <div className="px-section-sub">Free-text notes from staff_note (and any legacy song_note responses)</div>
           </div>
         </div>
 
-        {songNotes.length === 0 ? (
-          <div className="px-empty">No song requests or notes submitted yet.</div>
+        {fanNotes.length === 0 ? (
+          <div className="px-empty">No fan notes or suggestions submitted yet.</div>
         ) : (
           <div className="px-quotes-grid">
-            {songNotes.map(({ item, text }) => (
+            {fanNotes.map(({ item, text }) => (
               <div key={item.id} className="px-quote">
                 <div className="px-quote__text">“{text}”</div>
                 <div className="px-quote__meta">
@@ -492,8 +495,8 @@ export function SurveyTab() {
                     <span className={`px-badge ${item.authenticated ? 'px-badge--sky' : 'px-badge--muted'}`}>
                       {item.authenticated ? 'AUTH' : 'ANON'}
                     </span>
-                    {item.linkCode && <span className="px-sky">/p/{item.linkCode}</span>}
-                    {item.couponCode && <span className="px-lavender">{item.couponCode}</span>}
+                    {item.linkCode && <span className="px-sky px-code">/p/{item.linkCode}</span>}
+                    {item.couponCode && <span className="px-lavender px-code">{item.couponCode}</span>}
                   </div>
                   <span>{formatDateTime(item.createdAt)}</span>
                 </div>
@@ -507,7 +510,10 @@ export function SurveyTab() {
       <div className="px-panel">
         <div className="px-section-head">
           <div>
-            <div className="px-section-title">RECENT RESPONSES ({summary?.recent.length ?? 0})</div>
+            <div className="px-section-title">
+              <span>RECENT RESPONSES</span>
+              <span className="px-count">({summary?.recent.length ?? 0})</span>
+            </div>
             <div className="px-section-sub">Click any row to inspect full Q&A answers</div>
           </div>
         </div>
@@ -557,7 +563,7 @@ export function SurveyTab() {
                         </td>
                         <td>
                           {row.couponCode ? (
-                            <span className="px-badge px-badge--lavender">{row.couponCode}</span>
+                            <span className="px-badge px-badge--lavender px-badge--code">{row.couponCode}</span>
                           ) : (
                             <span className="px-muted">—</span>
                           )}
@@ -602,13 +608,32 @@ export function SurveyTab() {
                                       padding: '8px 10px',
                                     }}
                                   >
-                                    <div className="px-muted px-pixel" style={{ fontSize: '9px' }}>
+                                    <div className="px-muted px-mono" style={{ fontSize: '10.5px' }}>
                                       {q.id}
                                     </div>
                                     <div style={{ marginTop: '4px', color: 'var(--px-text)' }}>
                                       {formatAnswerHuman(q.id, val)}
                                       {otherText ? ` — ${otherText}` : ''}
                                     </div>
+                                  </div>
+                                );
+                              })}
+                              {(['song_note', 'song_wish'] as const).map((legacyKey) => {
+                                const val = row.answers[legacyKey];
+                                if (typeof val !== 'string' || !val.trim()) return null;
+                                return (
+                                  <div
+                                    key={legacyKey}
+                                    style={{
+                                      border: '1px solid var(--px-divider)',
+                                      background: 'var(--px-surface)',
+                                      padding: '8px 10px',
+                                    }}
+                                  >
+                                    <div className="px-muted px-mono" style={{ fontSize: '10.5px' }}>
+                                      {legacyKey} (legacy)
+                                    </div>
+                                    <div style={{ marginTop: '4px', color: 'var(--px-text)' }}>{val.trim()}</div>
                                   </div>
                                 );
                               })}

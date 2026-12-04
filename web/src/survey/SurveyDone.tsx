@@ -14,6 +14,7 @@ import { useT } from '../i18n';
 import { dur, ease, spring } from '../motion/springs';
 import { clearPendingSurveyRescue, getVisitorId, savePendingSurveyRescue } from '../state/attribution';
 import { refreshSession, useSession } from '../state/session';
+import { isInAppBrowser } from '../teaser/inAppBrowser';
 import { OAuthButtons } from '../teaser/OAuthButtons';
 import './SurveyDone.css';
 
@@ -342,6 +343,12 @@ export function SurveyDone({ responseId, initialCoupon, onExit }: SurveyDoneProp
 
             {!session.user ? (
               <>
+                {isInAppBrowser() ? (
+                  <p className="sdone__inapp" role="note">
+                    {t('gate.inapp.notice')}
+                  </p>
+                ) : null}
+
                 <OAuthButtons
                   theme="dark"
                   redirectPath={redirectPath}

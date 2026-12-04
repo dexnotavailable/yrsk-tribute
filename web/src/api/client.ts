@@ -7,6 +7,10 @@
   screens without touching the hosted project). index.ts picks one.
 */
 import type {
+  AccountDetail,
+  AccountListResult,
+  AccountSummary,
+  AdminTicket,
   AuthProviders,
   CheckInResult,
   ClaimCouponResult,
@@ -25,16 +29,23 @@ import type {
   RegisterInput,
   ResolvePaymentInput,
   ResolvePaymentResult,
+  Role,
   SearchTicketResult,
   SeatState,
   ServerTime,
+  SetSiteBannerInput,
+  SiteBanner,
   StaffBankTx,
   StaffCreateLinkInput,
+  StaffGrantTicketInput,
   StaffLink,
+  StaffManageCouponInput,
   StaffPayment,
   StaffStats,
   StaffSurveySummary,
+  StaffUpdateAccountInput,
   StaffUpdateLinkPatch,
+  StaffUpdateTicketInput,
   SubmitSurveyInput,
   SubmitSurveyResult,
   Ticket,
@@ -139,6 +150,28 @@ export interface ApiClient {
   checkIn(input: { code?: string; ticketId?: number }): Promise<CheckInResult>;
   /** `search_tickets(p_q)` — door, admin */
   searchTickets(q: string): Promise<SearchTicketResult[]>;
+
+  // --- Emergency Site Banner ---
+  /** `site_banner()` — anon, authenticated (returns draft message for admins when disabled) */
+  siteBanner(): Promise<SiteBanner>;
+  /** `staff_set_banner(p_enabled, p_level?, p_message_vi?, p_message_en?)` — admin */
+  staffSetBanner(input: SetSiteBannerInput): Promise<SiteBanner>;
+
+  // --- Admin Account Ledger, Ticket & Coupon Ops ---
+  /** `staff_list_accounts(p_q?, p_role?, p_limit?)` — admin */
+  staffListAccounts(q?: string | null, role?: Role | null, limit?: number): Promise<AccountListResult>;
+  /** `staff_account_detail(p_user_id)` — admin */
+  staffAccountDetail(userId: string): Promise<AccountDetail>;
+  /** `staff_update_account(p_user_id, p_name?, p_phone?, p_role?)` — admin */
+  staffUpdateAccount(input: StaffUpdateAccountInput): Promise<{ account: AccountSummary }>;
+  /** `staff_grant_ticket(p_user_id, p_tier_id, p_seat_id, p_holder_name?, p_price_vnd?, p_reason?)` — admin */
+  staffGrantTicket(input: StaffGrantTicketInput): Promise<{ order: Order; ticket: AdminTicket }>;
+  /** `staff_update_ticket(p_ticket_id, p_holder_name?, p_seat_id?, p_tier_id?)` — admin */
+  staffUpdateTicket(input: StaffUpdateTicketInput): Promise<{ ticket: AdminTicket }>;
+  /** `staff_revoke_ticket(p_ticket_id, p_reason)` — admin */
+  staffRevokeTicket(ticketId: number, reason: string): Promise<{ ticket: AdminTicket; order: Order }>;
+  /** `staff_manage_coupon(p_action, ...)` — admin */
+  staffManageCoupon(input: StaffManageCouponInput): Promise<{ coupon: Coupon }>;
 }
 
 /** A logged-in flag with listeners, for a back to keep its auth state in. */

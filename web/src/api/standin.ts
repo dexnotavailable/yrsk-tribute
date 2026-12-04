@@ -12,6 +12,11 @@
 import { createAuthFlag, type ApiClient, type SeatChange } from './client';
 import { ApiError } from './errors';
 import type {
+  AccountDetail,
+  AccountListResult,
+  AccountSummary,
+  AdminTicket,
+  AdminTicketStatus,
   ApiErrorCode,
   AuthProviders,
   BankTxCategory,
@@ -33,6 +38,7 @@ import type {
   SearchTicketResult,
   Seat,
   SeatState,
+  SiteBanner,
   StaffBankTx,
   StaffLink,
   StaffPayment,
@@ -53,7 +59,7 @@ const DEFAULT_CLOCK = '2027-02-08T13:05:00.000Z';
 const DEFAULT_HOLD_SECONDS = 15 * 60;
 const MAX_SEATS_PER_ORDER = 10;
 const ORDER_PREFIX = 'YT';
-const STATE_KEY = 'yrsk.standin.v3';
+const STATE_KEY = 'yrsk.standin.v4';
 const PAYMENT_CHECK_GAP_MS = 5000;
 const SEEDED_HOLD_UNTIL = '2028-02-08T13:05:00.000Z';
 
@@ -203,7 +209,13 @@ const SEEDED = seedSales();
 // Seeded staff / survey / link data (for rich stand-in console previews)
 // ---------------------------------------------------------------------------
 
-type StoredUser = User & { passwordHash: string };
+type StoredUser = User & {
+  passwordHash: string;
+  providers?: string[];
+  firstSource?: string | null;
+  lastSource?: string | null;
+  lastSignInAt?: string | null;
+};
 
 type StoredTicket = {
   id: number;
@@ -292,11 +304,12 @@ type DemoDoorTicket = {
 };
 
 type State = {
-  v: 3;
+  v: 4;
   clockOffsetMs: number;
   holdSeconds: number;
   nextTicketId: number;
   nextLinkSeq: number;
+  banner: SiteBanner;
   users: StoredUser[];
   currentUserId: string | null;
   orders: StoredOrder[];
@@ -397,7 +410,8 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
         price_comfort: '250k_300k',
         vip_interest: 'vip',
         merch_interest: ['lightstick', 'postcard', 'charm'],
-        song_note: 'Hana ni Bourei & Haru Dorobou please!!',
+        other_acts: ['j_pop_rock'],
+        staff_note: 'Mong âm thanh vocal rõ và có khu check-in chụp ảnh đẹp nha BTC!',
       },
       couponCode: 'W2-7K4M9Q',
       createdAt: '2026-12-04T06:20:00.000Z',
@@ -418,7 +432,8 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
         price_comfort: '300k_450k',
         vip_interest: 'vip',
         merch_interest: ['tshirt', 'lightstick'],
-        song_note: 'Dakara Boku wa Ongaku wo Yameta',
+        other_acts: ['j_pop_rock', 'v_rock'],
+        staff_note: 'Đặt lịch ngay từ bây giờ luôn, tụi mình kéo cả nhóm đi!',
       },
       couponCode: 'W2-3P8V2N',
       createdAt: '2026-12-04T03:45:00.000Z',
@@ -439,7 +454,8 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
         price_comfort: '150k_200k',
         vip_interest: 'standard_only',
         merch_interest: ['postcard'],
-        song_note: 'Tada Kimi ni Hare',
+        other_acts: ['other_genres'],
+        staff_note: 'Hy vọng show kết thúc trước 21h30 để kịp chuyến xe về.',
       },
       couponCode: null,
       createdAt: '2026-12-03T16:10:00.000Z',
@@ -460,7 +476,9 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
         price_comfort: '300k_450k',
         vip_interest: 'depends',
         merch_interest: ['tshirt', 'tote', 'charm'],
-        song_note: 'Itte.',
+        other_acts: ['j_pop_rock', 'other'],
+        other_acts_other: 'ZUTOMAYO & n-buna acoustic',
+        staff_note: 'Ủng hộ Kodomare hết mình!',
       },
       couponCode: 'W2-9X2H5C',
       createdAt: '2026-12-03T11:30:00.000Z',
@@ -479,7 +497,7 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
         price_comfort: '200k_250k',
         vip_interest: 'depends',
         merch_interest: ['postcard', 'charm'],
-        song_note: 'Mong sau nay co show Sai Gon!',
+        staff_note: 'Mong sau này có show Sài Gòn!',
       },
       couponCode: null,
       createdAt: '2026-12-02T19:05:00.000Z',
@@ -501,7 +519,8 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
         price_comfort: '200k_250k',
         vip_interest: 'standard_only',
         merch_interest: ['lightstick', 'tote'],
-        song_note: 'Nautilus & Elma',
+        other_acts: ['other_genres'],
+        staff_note: 'Có bán lightstick tại cửa luôn thì tiện lắm ạ.',
       },
       couponCode: 'W2-5R6D8M',
       createdAt: '2026-12-02T14:50:00.000Z',
@@ -522,7 +541,8 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
         price_comfort: 'any_price',
         vip_interest: 'tribute',
         merch_interest: ['tshirt', 'lightstick', 'charm', 'postcard'],
-        song_note: 'Ame to Cappuccino',
+        other_acts: ['j_pop_rock', 'v_rock'],
+        staff_note: 'Hạng TRIBUTE nếu có poster ký tên band thì cháy luôn!',
       },
       couponCode: 'W2-4B9T7K',
       createdAt: '2026-12-02T09:15:00.000Z',
@@ -715,17 +735,189 @@ function makeSeededDoorTickets(): DemoDoorTicket[] {
   ];
 }
 
+function makeSeededUsers(): StoredUser[] {
+  return [
+    {
+      id: 'u-seed-1',
+      email: 'minh.anh@example.vn',
+      role: 'buyer',
+      name: 'Nguyễn Minh Anh',
+      phone: '0912345001',
+      createdAt: '2026-12-04T06:15:00.000Z',
+      passwordHash: hashPassword('minh.anh@example.vn', 'previewpass'),
+      providers: ['google'],
+      firstSource: 'n4v8q3',
+      lastSource: 'n4v8q3',
+      lastSignInAt: '2026-12-04T06:22:00.000Z',
+    },
+    {
+      id: 'u-seed-2',
+      email: 'khanh.linh@example.vn',
+      role: 'buyer',
+      name: 'Trần Khánh Linh',
+      phone: '0987654002',
+      createdAt: '2026-12-04T03:40:00.000Z',
+      passwordHash: hashPassword('khanh.linh@example.vn', 'previewpass'),
+      providers: ['discord'],
+      firstSource: 'r2p6w9',
+      lastSource: 'r2p6w9',
+      lastSignInAt: '2026-12-04T03:48:00.000Z',
+    },
+    {
+      id: 'u-seed-4',
+      email: 'tuan.kiet@example.vn',
+      role: 'buyer',
+      name: 'Lê Tuấn Kiệt',
+      phone: '0901122003',
+      createdAt: '2026-12-03T11:20:00.000Z',
+      passwordHash: hashPassword('tuan.kiet@example.vn', 'previewpass'),
+      providers: ['google', 'email'],
+      firstSource: 't8h3c5',
+      lastSource: 't8h3c5',
+      lastSignInAt: '2026-12-03T11:35:00.000Z',
+    },
+    {
+      id: 'u-seed-6',
+      email: 'ngoc.mai@example.vn',
+      role: 'buyer',
+      name: 'Phạm Ngọc Mai',
+      phone: '0938112244',
+      createdAt: '2026-12-02T14:40:00.000Z',
+      passwordHash: hashPassword('ngoc.mai@example.vn', 'previewpass'),
+      providers: ['email'],
+      firstSource: 'm5d2z7',
+      lastSource: 'm5d2z7',
+      lastSignInAt: '2026-12-02T14:55:00.000Z',
+    },
+    {
+      id: 'u-seed-7',
+      email: 'hoang.nam@example.vn',
+      role: 'buyer',
+      name: 'Đỗ Hoàng Nam',
+      phone: null,
+      createdAt: '2026-12-02T09:05:00.000Z',
+      passwordHash: hashPassword('hoang.nam@example.vn', 'previewpass'),
+      providers: ['google'],
+      firstSource: 'n4v8q3',
+      lastSource: 'n4v8q3',
+      lastSignInAt: '2026-12-02T09:18:00.000Z',
+    },
+    {
+      id: 'u-staff-mktg',
+      email: 'marketing@kodomare.preview',
+      role: 'marketing',
+      name: 'Maanx (Marketing)',
+      phone: '0911002200',
+      createdAt: '2026-12-01T08:00:00.000Z',
+      passwordHash: hashPassword('marketing@kodomare.preview', 'previewpass'),
+      providers: ['discord'],
+      firstSource: null,
+      lastSource: null,
+      lastSignInAt: '2026-12-04T09:00:00.000Z',
+    },
+    {
+      id: 'u-staff-door',
+      email: 'door@kodomare.preview',
+      role: 'door',
+      name: 'Kylain (Door)',
+      phone: '0911003300',
+      createdAt: '2026-12-01T08:05:00.000Z',
+      passwordHash: hashPassword('door@kodomare.preview', 'previewpass'),
+      providers: ['discord'],
+      firstSource: null,
+      lastSource: null,
+      lastSignInAt: '2026-12-04T08:30:00.000Z',
+    },
+  ];
+}
+
+function makeSeededCoupons(): StoredCoupon[] {
+  return [
+    {
+      code: 'W2-7K4M9Q',
+      source: 'survey_wave2',
+      discountVnd: null,
+      discountPct: 10,
+      shareable: true,
+      maxUses: 2,
+      usesCount: 0,
+      status: 'active',
+      createdAt: '2026-12-04T06:20:00.000Z',
+      userId: 'u-seed-1',
+      responseId: 'resp-seed-1',
+    },
+    {
+      code: 'W2-3P8V2N',
+      source: 'survey_wave2',
+      discountVnd: null,
+      discountPct: 10,
+      shareable: true,
+      maxUses: 2,
+      usesCount: 0,
+      status: 'active',
+      createdAt: '2026-12-04T03:45:00.000Z',
+      userId: 'u-seed-2',
+      responseId: 'resp-seed-2',
+    },
+    {
+      code: 'W2-9X2H5C',
+      source: 'survey_wave2',
+      discountVnd: null,
+      discountPct: 10,
+      shareable: true,
+      maxUses: 2,
+      usesCount: 0,
+      status: 'active',
+      createdAt: '2026-12-03T11:30:00.000Z',
+      userId: 'u-seed-4',
+      responseId: 'resp-seed-4',
+    },
+    {
+      code: 'W2-5R6D8M',
+      source: 'survey_wave2',
+      discountVnd: null,
+      discountPct: 10,
+      shareable: true,
+      maxUses: 2,
+      usesCount: 0,
+      status: 'active',
+      createdAt: '2026-12-02T14:50:00.000Z',
+      userId: 'u-seed-6',
+      responseId: 'resp-seed-6',
+    },
+    {
+      code: 'W2-4B9T7K',
+      source: 'survey_wave2',
+      discountVnd: null,
+      discountPct: 10,
+      shareable: true,
+      maxUses: 2,
+      usesCount: 0,
+      status: 'active',
+      createdAt: '2026-12-02T09:15:00.000Z',
+      userId: 'u-seed-7',
+      responseId: 'resp-seed-7',
+    },
+  ];
+}
+
 function freshState(): State {
   return {
-    v: 3,
+    v: 4,
     clockOffsetMs: Date.parse(DEFAULT_CLOCK) - Date.now(),
     holdSeconds: DEFAULT_HOLD_SECONDS,
     nextTicketId: 1,
     nextLinkSeq: 6,
-    users: [],
+    banner: {
+      enabled: false,
+      level: 'warning',
+      message: { vi: '', en: '' },
+      updatedAt: null,
+    },
+    users: makeSeededUsers(),
     currentUserId: null,
     orders: [],
-    coupons: [],
+    coupons: makeSeededCoupons(),
     surveyResponses: makeSeededSurveyResponses(),
     links: makeSeededLinks(),
     linkEvents: [],
@@ -748,7 +940,7 @@ function load(): State {
     const raw = session()?.getItem(STATE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as State;
-      if (saved && saved.v === 3 && Array.isArray(saved.users) && Array.isArray(saved.orders)) return saved;
+      if (saved && saved.v === 4 && Array.isArray(saved.users) && Array.isArray(saved.orders) && saved.banner) return saved;
     }
   } catch {
     // Unreadable or refused: start fresh.
@@ -794,6 +986,8 @@ const STATUS_OF: Record<ApiErrorCode, number> = {
   not_queued: 409,
   code_taken: 409,
   already_claimed: 409,
+  cannot_demote_self: 409,
+  already_cancelled: 409,
   wrong_login: 400,
   email_taken: 422,
   too_many_attempts: 429,
@@ -911,7 +1105,128 @@ function detectPlatform(url: string | null | undefined): string | null {
   return null;
 }
 
-const publicUser = ({ passwordHash: _hidden, ...user }: StoredUser): User => user;
+const publicUser = (u: StoredUser): User => ({
+  id: u.id,
+  email: u.email,
+  role: u.role,
+  name: u.name,
+  phone: u.phone,
+  createdAt: u.createdAt,
+});
+
+const publicCoupon = ({ userId: _uid, responseId: _rid, ...coupon }: StoredCoupon): Coupon => coupon;
+
+function adminTicketStatus(status: TicketStatus, checkedInAt: string | null | undefined): AdminTicketStatus {
+  if (checkedInAt) return 'checked_in';
+  if (status === 'released' || status === 'cancelled') return 'cancelled';
+  return status;
+}
+
+function adminTicketFromOrder(order: StoredOrder, t: StoredTicket): AdminTicket {
+  const seat = SEAT_BY_ID.get(t.seatId);
+  const tier = TIER_DEFS.find((d) => d.id === t.tierId);
+  return {
+    id: t.id,
+    code: t.status === 'valid' ? t.code : null,
+    orderCode: order.code,
+    orderStatus: order.status,
+    seatId: t.seatId,
+    level: seat?.level ?? '',
+    row: seat?.row ?? '',
+    number: seat?.number ?? 0,
+    tierId: t.tierId,
+    tierName: tier?.name ?? { vi: t.tierId, en: t.tierId },
+    vip: tier?.vip ?? false,
+    priceVnd: t.priceVnd,
+    holderName: t.holderName,
+    status: adminTicketStatus(t.status, t.checkedInAt),
+    checkedInAt: t.checkedInAt ?? null,
+  };
+}
+
+function adminTicketFromDemo(d: DemoDoorTicket): AdminTicket {
+  return {
+    id: d.id,
+    code: d.status === 'valid' ? d.code : null,
+    orderCode: d.orderCode,
+    orderStatus: d.status === 'cancelled' ? 'cancelled' : 'paid',
+    seatId: d.seat.id,
+    level: d.seat.level,
+    row: d.seat.row,
+    number: d.seat.number,
+    tierId: d.tier.id,
+    tierName: d.tier.name,
+    vip: d.tier.vip,
+    priceVnd: d.priceVnd,
+    holderName: d.holderName,
+    status: adminTicketStatus(d.status, d.checkedInAt),
+    checkedInAt: d.checkedInAt,
+  };
+}
+
+function orderFromDemo(d: DemoDoorTicket): Order {
+  return {
+    code: d.orderCode,
+    status: d.status === 'cancelled' ? 'cancelled' : 'paid',
+    buyer: { name: d.holderName, phone: d.buyerPhone, email: d.buyerEmail },
+    totalVnd: d.status === 'cancelled' ? 0 : d.priceVnd,
+    createdAt: '2027-02-01T10:00:00.000Z',
+    holdExpiresAt: '2027-02-01T10:15:00.000Z',
+    paidAt: '2027-02-01T10:04:00.000Z',
+    payment: null,
+    tickets: [
+      {
+        id: d.id,
+        orderCode: d.orderCode,
+        seat: d.seat,
+        tier: d.tier,
+        priceVnd: d.priceVnd,
+        holderName: d.holderName,
+        status: d.status,
+        code: d.status === 'valid' ? d.code : null,
+        checkedInAt: d.checkedInAt,
+      },
+    ],
+  };
+}
+
+function accountSummaryOf(u: StoredUser): AccountSummary {
+  const emailLower = u.email.toLowerCase();
+  const userOrders = state.orders.filter((o) => o.userId === u.id);
+  const demoTickets = state.demoDoorTickets.filter((d) => d.buyerEmail.toLowerCase() === emailLower);
+  const userTickets = [
+    ...userOrders.flatMap((o) => o.tickets.map((t) => adminTicketFromOrder(o, t))),
+    ...demoTickets.map(adminTicketFromDemo),
+  ];
+  const ticketsValid = userTickets.filter((t) => t.status === 'valid' || t.status === 'checked_in').length;
+  const ticketsHeld = userTickets.filter((t) => t.status === 'held').length;
+  const paidOrdersVnd = userOrders
+    .filter((o) => o.status === 'paid')
+    .reduce((sum, o) => sum + o.tickets.filter((t) => t.status === 'valid').reduce((s, t) => s + t.priceVnd, 0), 0);
+  const demoPaidVnd = demoTickets.filter((d) => d.status === 'valid').reduce((sum, d) => sum + d.priceVnd, 0);
+  const surveyCompleted = state.surveyResponses.some(
+    (r) => r.userId === u.id || (r.userEmail !== null && r.userEmail.toLowerCase() === emailLower),
+  );
+  const activeCoupons = state.coupons.filter((c) => c.userId === u.id && c.status === 'active').length;
+
+  return {
+    id: u.id,
+    email: u.email,
+    name: u.name,
+    phone: u.phone,
+    role: u.role,
+    providers: u.providers && u.providers.length > 0 ? [...u.providers] : ['email'],
+    firstSource: u.firstSource ?? null,
+    lastSource: u.lastSource ?? null,
+    createdAt: u.createdAt,
+    lastSignInAt: u.lastSignInAt ?? u.createdAt,
+    surveyCompleted,
+    activeCoupons,
+    ticketsValid,
+    ticketsHeld,
+    totalPaidVnd: paidOrdersVnd + demoPaidVnd,
+  };
+}
 
 // ---------------------------------------------------------------------------
 // The rules
@@ -1554,8 +1869,8 @@ export const standIn: ApiClient = {
           const created: StoredCoupon = {
             code: newCouponCode(),
             source: `survey:${version}`,
-            discountVnd: 20000,
-            discountPct: null,
+            discountVnd: null,
+            discountPct: 10,
             shareable: true,
             maxUses: 2,
             usesCount: 0,
@@ -1615,8 +1930,8 @@ export const standIn: ApiClient = {
       const created: StoredCoupon = {
         code: newCouponCode(),
         source: `survey:${resp.surveyVersion}`,
-        discountVnd: 20000,
-        discountPct: null,
+        discountVnd: null,
+        discountPct: 10,
         shareable: true,
         maxUses: 2,
         usesCount: 0,
@@ -2034,6 +2349,473 @@ export const standIn: ApiClient = {
       }
 
       return results.slice(0, 50);
+    }),
+
+  // --- Emergency Site Banner ---
+  siteBanner: () =>
+    run('siteBanner', (): SiteBanner => {
+      const isAdmin = currentUser()?.role === 'admin';
+      if (state.banner.enabled || isAdmin) {
+        return {
+          enabled: state.banner.enabled,
+          level: state.banner.level,
+          message: { ...state.banner.message },
+          updatedAt: state.banner.updatedAt,
+        };
+      }
+      return {
+        enabled: false,
+        level: state.banner.level,
+        message: { vi: '', en: '' },
+        updatedAt: state.banner.updatedAt,
+      };
+    }),
+
+  staffSetBanner: (input) =>
+    run('staffSetBanner', (): SiteBanner => {
+      requireRole('admin');
+      const level = input.level ?? state.banner.level;
+      if (level !== 'warning' && level !== 'critical') {
+        throw badRequest('Banner level must be warning or critical', 'level');
+      }
+      const nextVi = input.messageVi !== undefined ? (input.messageVi ?? '').trim() : state.banner.message.vi;
+      const nextEn = input.messageEn !== undefined ? (input.messageEn ?? '').trim() : state.banner.message.en;
+      if (input.enabled && !nextVi && !nextEn) {
+        throw badRequest('Enter at least one message before enabling the banner', 'messageVi');
+      }
+      state.banner = {
+        enabled: Boolean(input.enabled),
+        level,
+        message: { vi: nextVi, en: nextEn },
+        updatedAt: new Date().toISOString(),
+      };
+      return {
+        enabled: state.banner.enabled,
+        level: state.banner.level,
+        message: { ...state.banner.message },
+        updatedAt: state.banner.updatedAt,
+      };
+    }),
+
+  // --- Admin Account Ledger, Ticket & Coupon Ops ---
+  staffListAccounts: (q = null, role = null, limit = 200) =>
+    run('staffListAccounts', (): AccountListResult => {
+      requireRole('admin');
+      const needle = q?.trim().toLowerCase() || '';
+      const maxRows = Math.max(1, Math.min(500, Math.round(limit || 200)));
+
+      let list = state.users.map((u) => ({ user: u, summary: accountSummaryOf(u) }));
+
+      if (role) {
+        list = list.filter((entry) => entry.summary.role === role);
+      }
+
+      if (needle) {
+        list = list.filter(({ user, summary }) => {
+          if (summary.email.toLowerCase().includes(needle)) return true;
+          if (summary.name && summary.name.toLowerCase().includes(needle)) return true;
+          if (summary.phone && summary.phone.toLowerCase().includes(needle)) return true;
+          if (summary.firstSource && summary.firstSource.toLowerCase().includes(needle)) return true;
+          if (summary.lastSource && summary.lastSource.toLowerCase().includes(needle)) return true;
+          // Also match order/ticket codes or seats
+          const orders = state.orders.filter((o) => o.userId === user.id);
+          for (const o of orders) {
+            if (o.code.toLowerCase().includes(needle)) return true;
+            for (const t of o.tickets) {
+              if (t.seatId.toLowerCase().includes(needle)) return true;
+              if (t.code && t.code.toLowerCase().includes(needle)) return true;
+              if (t.holderName.toLowerCase().includes(needle)) return true;
+            }
+          }
+          const demos = state.demoDoorTickets.filter(
+            (d) => d.buyerEmail.toLowerCase() === user.email.toLowerCase(),
+          );
+          for (const d of demos) {
+            if (d.orderCode.toLowerCase().includes(needle)) return true;
+            if (d.code.toLowerCase().includes(needle)) return true;
+            if (d.seat.id.toLowerCase().includes(needle)) return true;
+          }
+          return false;
+        });
+      }
+
+      list.sort((a, b) => Date.parse(b.summary.createdAt) - Date.parse(a.summary.createdAt));
+
+      return {
+        total: list.length,
+        accounts: list.slice(0, maxRows).map((entry) => entry.summary),
+      };
+    }),
+
+  staffAccountDetail: (userId) =>
+    run('staffAccountDetail', (): AccountDetail => {
+      requireRole('admin');
+      const user = state.users.find((u) => u.id === userId);
+      if (!user) throw fail('not_found', 'Account not found');
+
+      const emailLower = user.email.toLowerCase();
+      const userOrders = state.orders.filter((o) => o.userId === user.id);
+      const demoTickets = state.demoDoorTickets.filter((d) => d.buyerEmail.toLowerCase() === emailLower);
+
+      const orders: Order[] = [
+        ...userOrders.map(orderView),
+        ...demoTickets.map(orderFromDemo),
+      ].sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+
+      const tickets: AdminTicket[] = [
+        ...userOrders.flatMap((o) => o.tickets.map((t) => adminTicketFromOrder(o, t))),
+        ...demoTickets.map(adminTicketFromDemo),
+      ];
+
+      const coupons: Coupon[] = state.coupons
+        .filter((c) => c.userId === user.id)
+        .map(publicCoupon)
+        .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+
+      const resp =
+        state.surveyResponses
+          .filter((r) => r.userId === user.id || (r.userEmail !== null && r.userEmail.toLowerCase() === emailLower))
+          .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0] ?? null;
+
+      return {
+        account: accountSummaryOf(user),
+        orders,
+        tickets,
+        coupons,
+        survey: resp
+          ? {
+              id: resp.id,
+              version: resp.surveyVersion,
+              answers: resp.answers,
+              linkCode: resp.linkCode,
+              createdAt: resp.createdAt,
+            }
+          : null,
+      };
+    }),
+
+  staffUpdateAccount: (input) =>
+    run('staffUpdateAccount', () => {
+      const admin = requireRole('admin');
+      const user = state.users.find((u) => u.id === input.userId);
+      if (!user) throw fail('not_found', 'Account not found');
+
+      if (input.role !== undefined && input.role !== null) {
+        const validRoles: Role[] = ['buyer', 'marketing', 'door', 'admin', 'stats'];
+        if (!validRoles.includes(input.role)) {
+          throw badRequest('Invalid role', 'role');
+        }
+        if (user.id === admin.id && input.role !== 'admin') {
+          throw fail('cannot_demote_self', 'You cannot demote your own admin account');
+        }
+        user.role = input.role;
+      }
+
+      if (input.name !== undefined) {
+        if (input.name === null || input.name.trim() === '') {
+          user.name = null;
+        } else {
+          user.name = cleanName(input.name, 'name');
+        }
+      }
+
+      if (input.phone !== undefined) {
+        if (input.phone === null || input.phone.trim() === '') {
+          user.phone = null;
+        } else {
+          user.phone = cleanPhone(input.phone, 'phone');
+        }
+      }
+
+      return { account: accountSummaryOf(user) };
+    }),
+
+  staffGrantTicket: (input) =>
+    run('staffGrantTicket', () => {
+      requireRole('admin');
+      const user = state.users.find((u) => u.id === input.userId);
+      if (!user) throw fail('not_found', 'Account not found');
+
+      const tier = TIER_DEFS.find((t) => t.id === input.tierId);
+      if (!tier) throw badRequest('Unknown ticket tier', 'tierId');
+
+      const seatId = input.seatId.trim().toUpperCase();
+      if (!SEAT_BY_ID.has(seatId)) throw badRequest(`Unknown seat: ${seatId}`, 'seatId');
+      if (SEEDED.blocked.has(seatId)) throw fail('seat_blocked', `Seat ${seatId} is blocked`, { seats: [seatId] });
+
+      const live = liveTickets();
+      if (live.has(seatId)) throw fail('seat_taken', `Seat ${seatId} is already taken`, { seats: [seatId] });
+
+      const states = tierStates(live);
+      const tState = states.get(tier.id)!;
+      if (tState.left !== null && tState.left <= 0) {
+        throw fail('tier_sold_out', `Tier ${tier.id} is sold out`, { tierId: tier.id, left: 0 });
+      }
+
+      const finalPrice =
+        input.priceVnd !== undefined && input.priceVnd !== null
+          ? Math.max(0, Math.round(input.priceVnd))
+          : tState.priceVnd;
+      if (!Number.isFinite(finalPrice) || finalPrice < 0) {
+        throw badRequest('Invalid ticket price', 'priceVnd');
+      }
+
+      const rawHolder = input.holderName?.trim() || user.name || user.email.split('@')[0] || 'Guest';
+      const holderName = cleanName(rawHolder, 'holderName');
+      const now = nowIso();
+      const ticket: StoredTicket = {
+        id: state.nextTicketId++,
+        seatId,
+        tierId: tier.id,
+        priceVnd: finalPrice,
+        holderName,
+        status: 'valid',
+        code: newTicketCode(),
+        checkedInAt: null,
+        checkedInBy: null,
+      };
+      const order: StoredOrder = {
+        code: newOrderCode(),
+        userId: user.id,
+        status: 'paid',
+        buyer: {
+          name: user.name || holderName,
+          phone: user.phone || '0000000000',
+          email: user.email,
+        },
+        totalVnd: finalPrice,
+        source: cleanSource(input.reason ?? 'manual') ?? 'manual',
+        createdAt: now,
+        holdExpiresAt: now,
+        paidAt: now,
+        tickets: [ticket],
+      };
+      state.orders.push(order);
+
+      return {
+        order: orderView(order),
+        ticket: adminTicketFromOrder(order, ticket),
+      };
+    }),
+
+  staffUpdateTicket: (input) =>
+    run('staffUpdateTicket', () => {
+      requireRole('admin');
+      // 1. Check real orders first
+      for (const order of state.orders) {
+        const ticket = order.tickets.find((t) => t.id === input.ticketId);
+        if (!ticket) continue;
+
+        if (ticket.checkedInAt) throw fail('checked_in', 'Cannot edit a ticket that has already been checked in');
+        if (ticket.status === 'cancelled' || ticket.status === 'released') {
+          throw fail('already_cancelled', 'Cannot edit a cancelled ticket');
+        }
+
+        if (input.seatId !== undefined && input.seatId !== null && input.seatId.trim() !== '') {
+          const nextSeat = input.seatId.trim().toUpperCase();
+          if (nextSeat !== ticket.seatId) {
+            if (!SEAT_BY_ID.has(nextSeat)) throw badRequest(`Unknown seat: ${nextSeat}`, 'seatId');
+            if (SEEDED.blocked.has(nextSeat)) {
+              throw fail('seat_blocked', `Seat ${nextSeat} is blocked`, { seats: [nextSeat] });
+            }
+            const live = liveTickets();
+            if (live.has(nextSeat)) {
+              throw fail('seat_taken', `Seat ${nextSeat} is already taken`, { seats: [nextSeat] });
+            }
+            ticket.seatId = nextSeat;
+          }
+        }
+
+        if (input.tierId !== undefined && input.tierId !== null && input.tierId.trim() !== '') {
+          const nextTierId = input.tierId.trim();
+          if (nextTierId !== ticket.tierId) {
+            const tier = TIER_DEFS.find((t) => t.id === nextTierId);
+            if (!tier) throw badRequest('Unknown ticket tier', 'tierId');
+            const states = tierStates();
+            const tState = states.get(tier.id)!;
+            if (tState.left !== null && tState.left <= 0) {
+              throw fail('tier_sold_out', `Tier ${tier.id} is sold out`, { tierId: tier.id, left: 0 });
+            }
+            ticket.tierId = tier.id;
+          }
+        }
+
+        if (input.holderName !== undefined && input.holderName !== null && input.holderName.trim() !== '') {
+          ticket.holderName = cleanName(input.holderName, 'holderName');
+        }
+
+        return { ticket: adminTicketFromOrder(order, ticket) };
+      }
+
+      // 2. Also support editing seeded demo door tickets
+      const demo = state.demoDoorTickets.find((d) => d.id === input.ticketId);
+      if (demo) {
+        if (demo.checkedInAt) throw fail('checked_in', 'Cannot edit a ticket that has already been checked in');
+        if (demo.status === 'cancelled' || demo.status === 'released') {
+          throw fail('already_cancelled', 'Cannot edit a cancelled ticket');
+        }
+        if (input.seatId !== undefined && input.seatId !== null && input.seatId.trim() !== '') {
+          const nextSeatId = input.seatId.trim().toUpperCase();
+          if (nextSeatId !== demo.seat.id) {
+            const seatObj = SEAT_BY_ID.get(nextSeatId);
+            if (!seatObj) throw badRequest(`Unknown seat: ${nextSeatId}`, 'seatId');
+            if (SEEDED.blocked.has(nextSeatId)) {
+              throw fail('seat_blocked', `Seat ${nextSeatId} is blocked`, { seats: [nextSeatId] });
+            }
+            if (liveTickets().has(nextSeatId)) {
+              throw fail('seat_taken', `Seat ${nextSeatId} is already taken`, { seats: [nextSeatId] });
+            }
+            demo.seat = { id: seatObj.id, level: seatObj.level, row: seatObj.row, number: seatObj.number };
+          }
+        }
+        if (input.tierId !== undefined && input.tierId !== null && input.tierId.trim() !== '') {
+          const nextTierId = input.tierId.trim();
+          if (nextTierId !== demo.tier.id) {
+            const tier = TIER_DEFS.find((t) => t.id === nextTierId);
+            if (!tier) throw badRequest('Unknown ticket tier', 'tierId');
+            const states = tierStates();
+            const tState = states.get(tier.id)!;
+            if (tState.left !== null && tState.left <= 0) {
+              throw fail('tier_sold_out', `Tier ${tier.id} is sold out`, { tierId: tier.id, left: 0 });
+            }
+            demo.tier = { id: tier.id, name: tier.name, vip: tier.vip };
+          }
+        }
+        if (input.holderName !== undefined && input.holderName !== null && input.holderName.trim() !== '') {
+          demo.holderName = cleanName(input.holderName, 'holderName');
+        }
+        return { ticket: adminTicketFromDemo(demo) };
+      }
+
+      throw fail('not_found', 'Ticket not found');
+    }),
+
+  staffRevokeTicket: (ticketId, reason) =>
+    run('staffRevokeTicket', () => {
+      requireRole('admin');
+      if (!reason || !reason.trim()) {
+        throw badRequest('Revoke reason is required', 'reason');
+      }
+      for (const order of state.orders) {
+        const ticket = order.tickets.find((t) => t.id === ticketId);
+        if (!ticket) continue;
+        if (ticket.status === 'cancelled' || ticket.status === 'released') {
+          throw fail('already_cancelled', 'Ticket is already cancelled');
+        }
+        ticket.status = 'cancelled';
+        ticket.code = null;
+        if (order.tickets.every((t) => t.status === 'cancelled' || t.status === 'released')) {
+          order.status = 'cancelled';
+        }
+        return {
+          ticket: adminTicketFromOrder(order, ticket),
+          order: orderView(order),
+        };
+      }
+
+      const demo = state.demoDoorTickets.find((d) => d.id === ticketId);
+      if (demo) {
+        if (demo.status === 'cancelled' || demo.status === 'released') {
+          throw fail('already_cancelled', 'Ticket is already cancelled');
+        }
+        demo.status = 'cancelled';
+        return {
+          ticket: adminTicketFromDemo(demo),
+          order: orderFromDemo(demo),
+        };
+      }
+
+      throw fail('not_found', 'Ticket not found');
+    }),
+
+  staffManageCoupon: (input) =>
+    run('staffManageCoupon', () => {
+      requireRole('admin');
+      if (input.action === 'grant') {
+        if (!input.userId) throw badRequest('User is required to grant a coupon', 'userId');
+        const user = state.users.find((u) => u.id === input.userId);
+        if (!user) throw fail('not_found', 'Account not found');
+
+        const rawCode = input.couponCode?.trim().toUpperCase();
+        let code = rawCode || '';
+        if (code) {
+          if (!/^[A-Z0-9_-]{3,32}$/.test(code)) {
+            throw badRequest('Coupon code must be 3–32 chars (A–Z, 0–9, -, _)', 'couponCode');
+          }
+          if (state.coupons.some((c) => c.code.toUpperCase() === code)) {
+            throw fail('code_taken', `Coupon code ${code} already exists`);
+          }
+        } else {
+          do {
+            code = `ADM-${newCouponCode().slice(3)}`;
+          } while (state.coupons.some((c) => c.code === code));
+        }
+
+        const pct = input.discountPct !== undefined && input.discountPct !== null ? Number(input.discountPct) : null;
+        const vnd =
+          input.discountVnd !== undefined && input.discountVnd !== null
+            ? Math.round(Number(input.discountVnd))
+            : pct === null
+              ? 20000
+              : null;
+        if (pct !== null && (!Number.isFinite(pct) || pct <= 0 || pct > 100)) {
+          throw badRequest('Discount % must be between 1 and 100', 'discountPct');
+        }
+        if (vnd !== null && (!Number.isFinite(vnd) || vnd < 0)) {
+          throw badRequest('Discount VND must be >= 0', 'discountVnd');
+        }
+        const maxUses = Math.max(1, Math.round(input.maxUses ?? 1));
+        const created: StoredCoupon = {
+          code,
+          source: input.reason?.trim() || 'staff_grant',
+          discountVnd: vnd,
+          discountPct: pct,
+          shareable: maxUses > 1,
+          maxUses,
+          usesCount: 0,
+          status: 'active',
+          createdAt: new Date().toISOString(),
+          userId: user.id,
+          responseId: null,
+        };
+        state.coupons.push(created);
+        return { coupon: publicCoupon(created) };
+      }
+
+      const wantedCode = input.couponCode?.trim().toUpperCase();
+      if (!wantedCode) throw badRequest('Coupon code is required', 'couponCode');
+      const found = state.coupons.find((c) => c.code.toUpperCase() === wantedCode);
+      if (!found) throw fail('not_found', `Coupon ${wantedCode} not found`);
+
+      if (input.action === 'revoke') {
+        found.status = 'revoked';
+        return { coupon: publicCoupon(found) };
+      }
+
+      if (input.action === 'update') {
+        if (input.discountPct !== undefined) {
+          const pct = input.discountPct === null ? null : Number(input.discountPct);
+          if (pct !== null && (!Number.isFinite(pct) || pct <= 0 || pct > 100)) {
+            throw badRequest('Discount % must be between 1 and 100', 'discountPct');
+          }
+          found.discountPct = pct;
+        }
+        if (input.discountVnd !== undefined) {
+          const vnd = input.discountVnd === null ? null : Math.round(Number(input.discountVnd));
+          if (vnd !== null && (!Number.isFinite(vnd) || vnd < 0)) {
+            throw badRequest('Discount VND must be >= 0', 'discountVnd');
+          }
+          found.discountVnd = vnd;
+        }
+        if (input.maxUses !== undefined && input.maxUses !== null) {
+          const maxUses = Math.max(1, Math.round(input.maxUses));
+          found.maxUses = maxUses;
+          found.shareable = maxUses > 1;
+        }
+        return { coupon: publicCoupon(found) };
+      }
+
+      throw badRequest('Unknown coupon action', 'action');
     }),
 };
 

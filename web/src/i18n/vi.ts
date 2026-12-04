@@ -224,10 +224,12 @@ export const vi = {
   'teaser.cta': 'Làm khảo sát',
   'teaser.cta_sub': 'Nhận ưu đãi vé khi mở bán',
   'teaser.privacy': 'Quyền riêng tư',
+  'teaser.discord_copied': 'Đã chép',
   'teaser.signed_in_as': 'Đã đăng nhập: {email}',
   'teaser.back': 'Quay lại',
 
   'gate.kicker': 'Khảo sát khán giả',
+  'gate.inapp.notice': 'Bạn đang mở trong trình duyệt Facebook/Zalo — hãy dùng Email bên dưới, hoặc bấm ⋯ → Mở bằng Safari/Chrome để đăng nhập Google nhanh nhất.',
   'gate.login.title': 'Đăng nhập để nhận mã giảm giá khi mở bán vé',
   'gate.login.body': 'Mã ưu đãi sẽ lưu sẵn trong tài khoản của bạn để áp dụng ngay khi mở bán.',
   'gate.login.email_toggle': 'Dùng email',
