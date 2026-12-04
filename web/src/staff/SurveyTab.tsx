@@ -321,7 +321,7 @@ export function SurveyTab() {
               <div className="px-section-title">SIGNED-UP VS ANONYMOUS</div>
               <div className="px-section-sub">Account conversion inside the survey funnel</div>
             </div>
-            <span className="px-badge px-badge--sky">{authPct.toFixed(1)}% AUTH</span>
+            <span className="px-badge px-badge--sky px-badge--num">{authPct.toFixed(1)}% AUTH</span>
           </div>
 
           <div className="px-meter px-meter--lg" aria-label="Signed up vs anonymous ratio">
@@ -369,7 +369,7 @@ export function SurveyTab() {
               <div className="px-section-title">DAILY RESPONSES</div>
               <div className="px-section-sub">Stacked by Auth (sky) + Anon (slate)</div>
             </div>
-            <span className="px-badge px-badge--muted">{summary?.byDay.length ?? 0} DAYS</span>
+            <span className="px-badge px-badge--muted px-badge--num">{summary?.byDay.length ?? 0} DAYS</span>
           </div>
 
           {!summary || summary.byDay.length === 0 ? (
@@ -440,7 +440,7 @@ export function SurveyTab() {
                         {b.question.kind === 'multi' ? 'MULTI-SELECT (% OF RESPONDENTS)' : 'SINGLE CHOICE'}
                       </div>
                     </div>
-                    <span className="px-badge px-badge--muted">n={b.answeredCount}</span>
+                    <span className="px-badge px-badge--muted px-badge--num">n={b.answeredCount}</span>
                   </div>
 
                   <div className="px-breakdown-list">
@@ -469,7 +469,10 @@ export function SurveyTab() {
       <div className="px-panel px-panel--accent-amber">
         <div className="px-section-head">
           <div>
-            <div className="px-section-title">SONG REQUESTS & FAN NOTES ({songNotes.length})</div>
+            <div className="px-section-title">
+              <span>SONG REQUESTS & FAN NOTES</span>
+              <span className="px-count">({songNotes.length})</span>
+            </div>
             <div className="px-section-sub">Free-text responses from the song_note field</div>
           </div>
         </div>
@@ -486,8 +489,8 @@ export function SurveyTab() {
                     <span className={`px-badge ${item.authenticated ? 'px-badge--sky' : 'px-badge--muted'}`}>
                       {item.authenticated ? 'AUTH' : 'ANON'}
                     </span>
-                    {item.linkCode && <span className="px-sky">/p/{item.linkCode}</span>}
-                    {item.couponCode && <span className="px-lavender">{item.couponCode}</span>}
+                    {item.linkCode && <span className="px-sky px-code">/p/{item.linkCode}</span>}
+                    {item.couponCode && <span className="px-lavender px-code">{item.couponCode}</span>}
                   </div>
                   <span>{formatDateTime(item.createdAt)}</span>
                 </div>
@@ -501,7 +504,10 @@ export function SurveyTab() {
       <div className="px-panel">
         <div className="px-section-head">
           <div>
-            <div className="px-section-title">RECENT RESPONSES ({summary?.recent.length ?? 0})</div>
+            <div className="px-section-title">
+              <span>RECENT RESPONSES</span>
+              <span className="px-count">({summary?.recent.length ?? 0})</span>
+            </div>
             <div className="px-section-sub">Click any row to inspect full Q&A answers</div>
           </div>
         </div>
@@ -551,7 +557,7 @@ export function SurveyTab() {
                         </td>
                         <td>
                           {row.couponCode ? (
-                            <span className="px-badge px-badge--lavender">{row.couponCode}</span>
+                            <span className="px-badge px-badge--lavender px-badge--code">{row.couponCode}</span>
                           ) : (
                             <span className="px-muted">—</span>
                           )}

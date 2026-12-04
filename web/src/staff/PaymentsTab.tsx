@@ -146,7 +146,7 @@ function PaymentQueueCard({ payment, onResolved }: PaymentQueueCardProps) {
     <div className={`px-pay-card ${cardStatusClass}`}>
       <div className="px-pay-card__top">
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <span className="px-badge px-badge--muted">SEPAY #{payment.sepayId}</span>
+          <span className="px-badge px-badge--muted px-badge--code">SEPAY #{payment.sepayId}</span>
           <span className="px-badge px-badge--sky">{payment.source}</span>
           <span
             className={`px-badge ${
@@ -179,7 +179,7 @@ function PaymentQueueCard({ payment, onResolved }: PaymentQueueCardProps) {
             EXTRACTED CODE:
           </span>
           {payment.code ? (
-            <span className="px-badge px-badge--sky">{payment.code}</span>
+            <span className="px-badge px-badge--sky px-badge--code">{payment.code}</span>
           ) : (
             <span className="px-badge px-badge--muted">NONE</span>
           )}
@@ -254,7 +254,7 @@ function PaymentQueueCard({ payment, onResolved }: PaymentQueueCardProps) {
           <span>At: {formatDateTime(payment.resolvedAt)}</span>
           {payment.orderCode && (
             <span>
-              Order: <strong className="px-emerald">{payment.orderCode}</strong>
+              Order: <strong className="px-emerald px-code">{payment.orderCode}</strong>
             </span>
           )}
           {payment.resolutionNote && <span>Note: “{payment.resolutionNote}”</span>}
@@ -317,8 +317,8 @@ function BankTxRow({ tx, onSaved, onError }: BankTxRowProps) {
   return (
     <tr className={category === 'personal_ignored' ? 'px-row--dim' : undefined}>
       <td style={{ whiteSpace: 'nowrap' }}>
-        <div style={{ fontWeight: 700 }}>#{tx.sepayId}</div>
-        <div className="px-muted" style={{ fontSize: '10px' }}>
+        <div className="px-code" style={{ fontWeight: 700 }}>#{tx.sepayId}</div>
+        <div className="px-muted" style={{ fontSize: '11px' }}>
           {formatDateTime(tx.bankTime)}
         </div>
       </td>
@@ -342,7 +342,7 @@ function BankTxRow({ tx, onSaved, onError }: BankTxRowProps) {
           {tx.rawNote}
         </div>
         {tx.orderCode && (
-          <span className="px-badge px-badge--sky" style={{ marginTop: '4px' }}>
+          <span className="px-badge px-badge--sky px-badge--code" style={{ marginTop: '4px' }}>
             {tx.orderCode}
           </span>
         )}
@@ -505,10 +505,11 @@ export function PaymentsTab() {
           <div>
             <div className="px-section-title">
               <span className={`px-led ${payments.length > 0 && payFilter === 'queued' ? 'px-led--amber' : 'px-led--emerald'}`} />
-              SEPAY UNMATCHED PAYMENT QUEUE ({payments.length})
+              <span>PAYMENT QUEUE // UNMATCHED</span>
+              <span className="px-count">({payments.length})</span>
             </div>
             <div className="px-section-sub">
-              Transfers that arrived with wrong amount, unknown/missing order code, or late hold
+              Matched <span className="px-code">YTxxxxxx</span> ticket payments confirm automatically — this queue only holds transfers with no matching ticket code (BTC fund inflows, buyer typos, or wrong amount) to attach or dismiss.
             </div>
           </div>
 
@@ -607,7 +608,7 @@ export function PaymentsTab() {
             <div className="px-kpi-grid">
               <div className="px-kpi px-kpi--emerald">
                 <div className="px-kpi__label">PROJECT FUND BALANCE</div>
-                <div className="px-kpi__val px-emerald" style={{ fontSize: '20px' }}>
+                <div className="px-kpi__val px-kpi__val--vnd px-emerald">
                   {formatVnd(fund.balanceVnd)}
                 </div>
                 <div className="px-kpi__sub">
@@ -618,7 +619,7 @@ export function PaymentsTab() {
 
               <div className="px-kpi px-kpi--sky">
                 <div className="px-kpi__label">TOTAL INFLOWS</div>
-                <div className="px-kpi__val px-emerald" style={{ fontSize: '18px' }}>
+                <div className="px-kpi__val px-kpi__val--vnd px-emerald">
                   +{formatVnd(fund.totalInVnd)}
                 </div>
                 <div className="px-kpi__sub">
@@ -628,7 +629,7 @@ export function PaymentsTab() {
 
               <div className="px-kpi px-kpi--crimson">
                 <div className="px-kpi__label">TOTAL OUTFLOWS</div>
-                <div className="px-kpi__val px-crimson" style={{ fontSize: '18px' }}>
+                <div className="px-kpi__val px-kpi__val--vnd px-crimson">
                   -{formatVnd(fund.totalOutVnd)}
                 </div>
                 <div className="px-kpi__sub">
@@ -638,7 +639,7 @@ export function PaymentsTab() {
 
               <div className="px-kpi px-kpi--amber">
                 <div className="px-kpi__label">TARGET BUDGET</div>
-                <div className="px-kpi__val px-amber" style={{ fontSize: '18px' }}>
+                <div className="px-kpi__val px-kpi__val--vnd px-amber">
                   {formatVnd(fund.targetVnd)}
                 </div>
                 <div className="px-kpi__sub">

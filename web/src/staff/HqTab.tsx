@@ -295,7 +295,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
               <div className="px-kpi__label">
                 <span>VIP PACK REMINDER</span>
               </div>
-              <div className="px-kpi__val px-amber" style={{ fontSize: '16px' }}>
+              <div className="px-kpi__val px-amber px-pixel" style={{ fontSize: '15px' }}>
                 WATCH AMBER BANNER
               </div>
               <div className="px-kpi__sub">
@@ -323,7 +323,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
               {links.error ? (
                 <span className="px-badge px-badge--crimson">OFFLINE</span>
               ) : (
-                <span className="px-badge px-badge--sky">{claimedLinksCount} LIVE</span>
+                <span className="px-badge px-badge--sky px-badge--num">{claimedLinksCount} LIVE</span>
               )}
             </div>
             <div className="px-kpi__val px-sky">
@@ -373,7 +373,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
           <div className="px-kpi px-kpi--lavender">
             <div className="px-kpi__label">
               <span>COUPONS ISSUED</span>
-              <span className="px-badge px-badge--lavender">20K VND</span>
+              <span className="px-badge px-badge--lavender px-badge--num">20K VND</span>
             </div>
             <div className="px-kpi__val">
               {survey.loading && !survey.data ? '…' : couponsIssued.toLocaleString('en-US')}
@@ -392,10 +392,10 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                   {fund.error ? (
                     <span className="px-badge px-badge--crimson">OFFLINE</span>
                   ) : (
-                    <span className="px-badge px-badge--emerald">{fundPct.toFixed(0)}%</span>
+                    <span className="px-badge px-badge--emerald px-badge--num">{fundPct.toFixed(0)}%</span>
                   )}
                 </div>
-                <div className="px-kpi__val px-emerald" style={{ fontSize: '20px' }}>
+                <div className="px-kpi__val px-kpi__val--vnd px-emerald">
                   {fund.loading && !fund.data ? '…' : fund.data ? formatVnd(fund.data.balanceVnd) : '—'}
                 </div>
                 <div className="px-meter" aria-label="Fund progress toward target">
@@ -420,7 +420,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                       : '—'}
                 </div>
                 <div className="px-kpi__sub">
-                  <span className="px-emerald">
+                  <span className="px-emerald" style={{ fontWeight: 700 }}>
                     {stats.data ? formatVnd(stats.data.moneyInVnd) : '—'}
                   </span>
                   <span>{stats.data ? `${stats.data.ticketsHeld} held` : ''}</span>
@@ -435,13 +435,13 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                 onClick={() => onNavigate('/staff/payments')}
               >
                 <div className="px-kpi__label">
-                  <span>PAYMENT QUEUE</span>
+                  <span>UNMATCHED QUEUE</span>
                   {stats.error ? (
                     <span className="px-badge px-badge--crimson">OFFLINE</span>
                   ) : queuedCount > 0 ? (
                     <span className="px-badge px-badge--crimson">
                       <span className="px-led px-led--crimson" />
-                      ACTION NEEDED
+                      REVIEW
                     </span>
                   ) : (
                     <span className="px-badge px-badge--emerald">CLEAR</span>
@@ -450,8 +450,11 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                 <div className={`px-kpi__val ${queuedCount > 0 ? 'px-crimson' : 'px-emerald'}`}>
                   {stats.loading && !stats.data ? '…' : queuedCount}
                 </div>
+                <div className="px-kpi__hint">
+                  <span className="px-code">YTxxxxxx</span> tickets match auto — only unmatched transfers (fund, typos) wait here.
+                </div>
                 <div className="px-kpi__sub">
-                  <span>{queuedCount > 0 ? 'Unmatched transfers waiting' : 'No unmatched transfers'}</span>
+                  <span>{queuedCount > 0 ? 'Attach or dismiss' : 'All clear'}</span>
                   <span className="px-amber px-pixel">OPEN →</span>
                 </div>
               </button>
@@ -546,8 +549,8 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                     fontSize: '12px',
                   }}
                 >
-                  <span className="px-emerald">IN: +{formatVnd(fund.data.totalInVnd)}</span>
-                  <span className="px-crimson">OUT: -{formatVnd(fund.data.totalOutVnd)}</span>
+                  <span className="px-emerald" style={{ fontWeight: 700 }}>IN: +{formatVnd(fund.data.totalInVnd)}</span>
+                  <span className="px-crimson" style={{ fontWeight: 700 }}>OUT: -{formatVnd(fund.data.totalOutVnd)}</span>
                   <span className="px-dim">
                     TIERS:{' '}
                     {stats.data?.byTier.map((t) => `${t.id.toUpperCase()} ${t.sold}`).join(' · ') || '—'}
