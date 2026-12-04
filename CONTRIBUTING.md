@@ -1,6 +1,15 @@
 # Contributing to `yrsk-tribute` (`kodomare.com`)
 
-Anyone on the team — **human or AI assistant** — can propose edits to colors, wording, survey questions, docs, or features via a Pull Request. Automated CI checks every PR, and merging to `main` automatically deploys **`kodomare.com`** and **`dev.kodomare.com`** on Cloudflare Workers.
+Anyone on the team — **human or AI assistant** — can freely iterate on colors, wording, survey questions, docs, or features on the **`dev` branch**, which auto-deploys to **`https://dev.kodomare.com`**. Only **Dex** merges `dev` → `main` to ship live to **`https://kodomare.com`**.
+
+---
+
+## Branch & Deploy Flow
+
+| Branch | Who can push / merge | Auto-deploys to |
+|---|---|---|
+| **`dev`** | Team & teammates' agents (experiment freely!) | **`https://dev.kodomare.com`** *(PIN-gated preview)* |
+| **`main`** | **Dex only** (after reviewing `dev` live) | **`https://kodomare.com`** *(live public site — mode set by GitHub variable `SITE_MODE`)* |
 
 ---
 
@@ -23,11 +32,11 @@ Anyone on the team — **human or AI assistant** — can propose edits to colors
 
 ## How to Make a Change (Human or Agent)
 
-1. **Pull latest `main` and create a short branch:**
+1. **Pull latest `dev` (or branch off `dev`):**
    ```bash
-   git checkout main && git pull
-   git checkout -b edit/your-change
+   git checkout dev && git pull
    ```
+   *(Collaborators can push directly to `dev` or open a PR into `dev` to test live on `dev.kodomare.com` right away without affecting `kodomare.com`!)*
 2. **Make your edit** (stay inside the folder your change needs).
 3. **Preview & test locally** (requires Node.js 24+):
    - **Web:** `npm --prefix web install && npm --prefix web run dev` (open `http://localhost:5173/teaser`, `/survey`, `/staff`, or `/?mode=full`). Before pushing, run:
@@ -37,11 +46,11 @@ Anyone on the team — **human or AI assistant** — can propose edits to colors
      ```
    - **Server:** `npm --prefix server run typecheck && npm --prefix server test`
    - **Bot:** `npm --prefix bot run typecheck && npm --prefix bot test`
-4. **Open a Pull Request against `main`.**
-   - GitHub Actions automatically runs **Web build + 32 checks**, **Server 56 PG17 tests**, **Bot tests**, and a **secret/placeholder preflight check** on every PR.
-   - Once green and merged to `main`, GitHub Actions automatically deploys:
-     - **`https://kodomare.com`** (live site — controlled by GitHub repo variable `SITE_MODE`, currently `teaser`; flipping to `full` launches the full site with zero code edits)
-     - **`https://dev.kodomare.com`** (full preview site behind the staff preview PIN)
+4. **Push to `dev` (or open a PR into `dev`):**
+   - GitHub Actions runs **Web build + 32 checks**, **Server 56 PG17 tests**, **Bot tests**, and **secret/placeholder preflight**.
+   - Every push to **`dev`** auto-deploys **`https://dev.kodomare.com`** (~25 seconds) so the team can poke it live with zero risk to **`kodomare.com`**.
+5. **Going live on `kodomare.com`:**
+   - Open a PR from **`dev` → `main`** (or ping Dex in `#backend`). Only Dex reviews and merges to **`main`**, which auto-deploys **`https://kodomare.com`**.
 
 ---
 
