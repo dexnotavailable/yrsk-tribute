@@ -262,6 +262,16 @@ html:has(.spage) body {
   text-align: left;
 }
 
+.sflow__option--single {
+  /* The tick needs less room than the box, so long answers can use the width. */
+  padding-right: 12px;
+  gap: var(--s2);
+}
+
+.sflow__option--single .sflow__mark {
+  width: 18px;
+}
+
 .sflow__option:focus-visible {
   outline: 2px solid var(--sf-bone);
   outline-offset: 2px;

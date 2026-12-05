@@ -49,10 +49,18 @@ export const REWARD_BEAT = {
 } as const;
 
 const COPY_HOLD_MS = 2000;
+/** Seconds the incoming copy label overlaps the outgoing one. */
+const COPY_OVERLAP = 0.06;
 const SEEN_KEY = 'yrsk.reward.seen.v1';
+
+// Values whose count-up has started in this page load. A block mounted again a moment later
+// (its host swapped it) starts from here rather than counting from 0 a second time.
+const startedThisLoad = new Map<string, number>();
 
 function readSeen(userId: string | null): number | null {
   if (!userId || typeof window === 'undefined') return null;
+  const started = startedThisLoad.get(userId);
+  if (started !== undefined) return started;
   try {
     const all = JSON.parse(window.localStorage.getItem(SEEN_KEY) || '{}') as Record<string, number>;
     const v = all[userId];
@@ -122,6 +130,7 @@ export function RewardSummary({ reward, variant = 'page', className }: RewardSum
       writeSeen(userId, pct);
       return;
     }
+    if (userId) startedThisLoad.set(userId, pct);
     const start = first ? REWARD_BEAT.number : 0;
     const controls = animate(count, pct, {
       duration: REWARD_BEAT.count,
@@ -211,6 +220,18 @@ export function RewardSummary({ reward, variant = 'page', className }: RewardSum
         transition: { duration: reduced ? dur.fade : dur.enter, ease: ease.settle, delay: reduced ? 0 : REWARD_BEAT.number },
       };
 
+  // "Attached to {email} · …": the address may break anywhere, the rest wraps normally.
+  const attachedTo = (email: string) => {
+    const [before, after = ''] = t('survey.done.attached_to', { email: '\u0000' }).split('\u0000');
+    return (
+      <>
+        {before}
+        <span className="reward__email">{email}</span>
+        {after}
+      </>
+    );
+  };
+
   const meter = (
     <div className="reward__meter-wrap">
       <div className="reward__meter" role="img" aria-label={`${pct}% / ${reward.maxPct}%`}>
@@ -240,12 +261,18 @@ export function RewardSummary({ reward, variant = 'page', className }: RewardSum
 
   const copyButton = code ? (
     <button type="button" className="reward__copy u-pop" onClick={() => void copy()}>
-      <AnimatePresence mode="wait" initial={false}>
+      {/* Both faces share one grid cell: the new label starts about 60 ms before the old one
+          has gone, so the button never sits blank. */}
+      <AnimatePresence initial={false}>
         <m.span
           key={copied ? 'copied' : 'copy'}
           className="reward__copy-face"
           initial={reduced ? { opacity: 0 } : { opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0, transition: reduced ? { duration: dur.fade } : spring.snappy }}
+          animate={{
+            opacity: 1,
+            y: 0,
+            transition: reduced ? { duration: dur.fade } : { ...spring.snappy, delay: dur.press - COPY_OVERLAP },
+          }}
           exit={{ opacity: 0, transition: { duration: dur.press } }}
         >
           <Icon name={copied ? 'check' : 'copy'} />
@@ -281,24 +308,17 @@ export function RewardSummary({ reward, variant = 'page', className }: RewardSum
           <m.span>{shown}</m.span>%
         </m.p>
         {!home ? (
-          <m.div className="reward__note" {...part(0)}>
-            <p>{t('survey.done.attached_note')}</p>
-            {session.user ? <p className="reward__account">{t('teaser.signed_in_as', { email: session.user.email })}</p> : null}
-          </m.div>
+          <m.p className="reward__note" {...part(0)}>
+            {session.user?.email ? attachedTo(session.user.email) : t('survey.done.attached_note')}
+          </m.p>
         ) : null}
       </div>
 
       <m.div className="reward__boost" {...part(1)}>
-        {!home ? (
-          <div className="reward__boost-head">
-            <h2 className="reward__boost-title">{t('survey.done.ref.kicker')}</h2>
-            <span className="reward__count">{countLabel}</span>
-          </div>
-        ) : null}
+        {!home ? <h2 className="reward__boost-title">{t('survey.done.ref.kicker')}</h2> : null}
         {meter}
+        <p className="reward__count">{countLabel}</p>
         <p className="reward__desc">
-          {home ? <strong className="reward__count">{countLabel}</strong> : null}
-          {home ? ' · ' : null}
           {maxed
             ? t('survey.done.ref.maxed', { max: reward.maxPct, maxRef: reward.maxReferrals })
             : t('survey.done.ref.desc')}

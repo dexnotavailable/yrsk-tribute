@@ -46,18 +46,14 @@
 }
 
 .reward__note {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s1);
   margin-top: var(--s1);
   font-size: var(--text-sm);
   line-height: 1.55;
   color: rgba(246, 243, 234, 0.78);
 }
 
-.reward__account {
-  font-size: var(--text-xs);
-  color: rgba(246, 243, 234, 0.56);
+.reward__email {
+  color: var(--rw-bone);
   overflow-wrap: anywhere;
 }
 
@@ -71,13 +67,6 @@
   border-top: 1px solid var(--rw-line);
 }
 
-.reward__boost-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--s4);
-}
-
 .reward__boost-title {
   margin: 0;
   font-family: var(--font-loud);
@@ -88,7 +77,6 @@
 }
 
 .reward__count {
-  flex-shrink: 0;
   font-size: var(--text-xs);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -132,6 +120,7 @@
 
 .reward__ticks {
   display: grid;
+  text-align: center;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   font-size: var(--text-xs);
@@ -180,9 +169,8 @@
 
 /* The button keeps its bone fill when copied; only the icon and label swap. */
 .reward__copy {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-grid;
+  place-items: center;
   min-height: 48px;
   min-width: 168px;
   padding: 0 20px;
@@ -206,6 +194,7 @@
 }
 
 .reward__copy-face {
+  grid-area: 1 / 1;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -260,10 +249,6 @@
 
 .reward--home .reward__desc {
   font-size: var(--text-xs);
-}
-
-.reward--home .reward__desc .reward__count {
-  color: var(--rw-bone);
 }
 
 .reward--home .reward__link {

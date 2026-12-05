@@ -24,6 +24,7 @@ import { subscribeRewardUpdates } from '../teaser/referral';
 import { SurveyDone } from './SurveyDone';
 import { SurveyFlow } from './SurveyFlow';
 import './SurveyFlow.css';
+import { dismissBoot } from '../motion/boot';
 
 function hasViewSurveyQuery(): boolean {
   if (typeof window === 'undefined') return false;
@@ -51,7 +52,7 @@ export function SurveyPage(): JSX.Element {
   const [checkedUserId, setCheckedUserId] = useState<string | null>(null);
 
   useEffect(() => {
-    document.getElementById('boot')?.remove();
+    dismissBoot();
   }, []);
 
   const userId = session.user?.id ?? null;

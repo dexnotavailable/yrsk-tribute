@@ -37,6 +37,11 @@ const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
 const REWARD_POLL_MS = 60_000;
 
+// Finish screens whose entrance has already played in this page load. If a host swaps one
+// SurveyDone for another (for instance when a reward refresh says "completed"), the new one
+// arrives at rest instead of replaying the entrance.
+const entrancePlayed = new Set<string>();
+
 function fallbackRewardFromCoupon(coupon: Coupon | null): SurveyReward | null {
   if (!coupon) return null;
   const pct = typeof coupon.discountPct === 'number' && coupon.discountPct > 0 ? coupon.discountPct : 10;
@@ -80,9 +85,15 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
   const passwordInputRef = useRef<HTMLInputElement>(null);
 
   const [inApp] = useState(isInAppBrowser);
+  const entranceKey = session.user?.id ?? (responseId ? `r:${responseId}` : '');
+  const [atRest] = useState(() => Boolean(entranceKey) && entrancePlayed.has(entranceKey));
+  useEffect(() => {
+    if (entranceKey) entrancePlayed.add(entranceKey);
+  }, [entranceKey]);
   // The way home arrives after everything else: after the reward's beat the first time it plays,
   // after the sign-in offer for anonymous visitors, at once on a revisit.
   const [footerDelay] = useState<number>(() => {
+    if (atRest) return 0;
     if (!hasBoundReward) return 0.6 + stagger.items;
     const pct = (initialReward ?? fallbackRewardFromCoupon(initialCoupon))?.discountPct ?? 0;
     return rewardIntroPending(session.user?.id ?? null, pct) ? REWARD_BEAT.rest + 3 * stagger.items : 0;
@@ -270,7 +281,7 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
     <m.section
       className="sdone on-dark"
       aria-labelledby={`${formId}-title`}
-      initial={{ opacity: 0 }}
+      initial={atRest ? false : { opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: reduced ? dur.fade : dur.enter, ease: ease.settle }}
     >
@@ -488,7 +499,7 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
 
       <m.footer
         className="sdone__footer"
-        initial={{ opacity: 0 }}
+        initial={atRest ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: reduced ? dur.fade : dur.enter, ease: ease.settle, delay: reduced ? 0 : footerDelay }}
       >

@@ -20,16 +20,18 @@
 
 .sdone__head {
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
   gap: var(--s3);
 }
 
-/* Anonymous finish: a small check draws itself beside the thanks. */
+/* Anonymous finish: a small check draws itself on its own line above the thanks,
+   so every line starts at the column edge. */
 .sdone__check {
-  flex-shrink: 0;
-  width: 26px;
-  height: 26px;
-  margin-top: 0.35em;
+  display: block;
+  width: 28px;
+  height: 28px;
+  margin-left: -4px; /* the stroke starts 4px inside its box; this puts the ink on the edge */
   color: var(--sd-bone);
 }
 
