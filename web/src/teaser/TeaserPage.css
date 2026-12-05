@@ -161,8 +161,24 @@ html:has(.teaser) body {
 }
 
 @media (min-width: 768px) {
+  /*
+    Computers (round 4): the artwork steps down to ~340 px so the signature gets room: at least
+    56 px from the reward block to the logo and ~32 px from the logo to the footer's text
+    (the footer's 44 px tap row adds ~15 px above its text, hence 16 px of padding here).
+  */
   .teaser[data-state='done'] .teaser__title {
-    width: min(100%, 420px, calc(var(--art-h) * 1600 / 1058));
+    /* follows the screen height so the artwork keeps air under the header (~318 px at 900 tall) */
+    --art-h: max(150px, min(30dvh, 100dvh - 690px));
+    width: min(100%, 340px, calc(var(--art-h) * 1600 / 1058));
+  }
+
+  .teaser[data-state='done'] .teaser__thanks {
+    margin-top: 20px;
+  }
+
+  .teaser[data-state='done'] .teaser__sign {
+    padding-top: 56px;
+    padding-bottom: var(--s4);
   }
 }
 
