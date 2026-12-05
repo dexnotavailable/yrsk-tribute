@@ -255,8 +255,6 @@ export const vi = {
   'survey.error': 'Chưa gửi được khảo sát. Thử lại nhé.',
   'survey.done.title': 'Cảm ơn bạn đã góp ý cho\u00a0Kodomare',
   'survey.done.attached_to': 'Đã gắn vào tài khoản · tự áp dụng khi mở bán.',
-  'survey.done.ref.kicker': 'Tăng ưu đãi lên đến 25%',
-  'survey.done.ref.desc': '+5% cho mỗi người bạn đăng nhập và làm khảo sát qua link của bạn.',
   'survey.done.ref.copy': 'Sao chép link',
   'survey.done.ref.copied': 'Đã sao chép',
   'survey.done.ref.maxed': 'Đã đạt mức ưu đãi tối đa {max}%. Cảm ơn bạn!',
