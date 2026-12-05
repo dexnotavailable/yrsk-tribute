@@ -234,6 +234,9 @@ export const vi = {
   'teaser.privacy': 'Quyền riêng tư',
   'teaser.discord_copied': 'Đã chép',
   'teaser.signed_in_as': 'Đã đăng nhập: {email}',
+  'teaser.admin.reset': 'Reset khảo sát',
+  'teaser.admin.reset_again': 'Bấm lần nữa',
+  'teaser.admin.reset_failed': 'Chưa được, thử lại',
   'teaser.back': 'Quay lại',
 
   'gate.kicker': 'Khảo sát khán giả',

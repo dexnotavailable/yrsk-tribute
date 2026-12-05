@@ -111,6 +111,21 @@ html:has(.teaser) body {
   }
 }
 
+/* Admin only: reset my own survey. Set a little apart from "Đăng xuất"; bright once armed. */
+.teaser__reset {
+  margin-left: var(--s2);
+}
+
+.teaser__reset[data-step='armed'],
+.teaser__reset[data-step='failed'] {
+  color: var(--gp-bone);
+  text-decoration-color: currentColor;
+}
+
+.teaser__reset:disabled {
+  opacity: 0.5;
+}
+
 @media (min-width: 768px) {
   .teaser__account-icon {
     display: none;

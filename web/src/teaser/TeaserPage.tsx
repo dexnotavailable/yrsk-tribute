@@ -42,7 +42,7 @@ import { TITLE_LOCKUP } from '../assets/titleLockup';
 import { Icon } from '../components/icons';
 import { LangSwitch } from '../components/LangSwitch';
 import { LOGO_REVEAL, LogoReveal } from '../components/LogoReveal';
-import { RewardSummary } from '../components/RewardSummary';
+import { RewardSummary, forgetRewardSeen } from '../components/RewardSummary';
 import { TitleLockup, type TitleLockupHandle } from '../components/TitleLockup';
 import { EVENT, ROUTES } from '../data/event';
 import { useT } from '../i18n';
@@ -57,7 +57,7 @@ import { SurveyDone } from '../survey/SurveyDone';
 import { SurveyFlow } from '../survey/SurveyFlow';
 import { prefetchAuthProviders } from './OAuthButtons';
 import { SplitGate } from './SplitGate';
-import { copyTextToClipboard, subscribeRewardUpdates } from './referral';
+import { copyTextToClipboard, notifyRewardUpdated, subscribeRewardUpdates } from './referral';
 import './TeaserPage.css';
 
 export type TeaserView = 'landing' | 'gate' | 'survey';
@@ -309,6 +309,50 @@ export function TeaserPage(props?: TeaserPageProps) {
   );
   const showCompletedHome = Boolean(session.user && reward?.completed);
 
+  /* ---- Admin only: put my own account back to "survey not done" ---- */
+
+  // For walking the flow again (Dex, 6 Dec 2026). Same server call as RESET SURVEY in
+  // /staff/accounts, which refuses anyone who is not an admin; the button is only shown to one.
+  // Two presses, so a slip next to "Đăng xuất" does not wipe a survey.
+  const [resetStep, setResetStep] = useState<'idle' | 'armed' | 'busy' | 'failed'>('idle');
+  const resetTimerRef = useRef<number | null>(null);
+  const canResetOwnSurvey = session.user?.role === 'admin' && showCompletedHome;
+  const settleReset = (step: 'armed' | 'failed') => {
+    setResetStep(step);
+    if (resetTimerRef.current !== null) window.clearTimeout(resetTimerRef.current);
+    resetTimerRef.current = window.setTimeout(() => setResetStep('idle'), 4000);
+  };
+  const resetOwnSurvey = async () => {
+    const uid = session.user?.id;
+    if (!uid || resetStep === 'busy') return;
+    if (resetStep !== 'armed') {
+      settleReset('armed');
+      return;
+    }
+    if (resetTimerRef.current !== null) window.clearTimeout(resetTimerRef.current);
+    setResetStep('busy');
+    try {
+      await api.staffResetSurvey({
+        userId: uid,
+        reason: 'Self reset from the teaser',
+        revokeCoupon: true,
+        clearEarnedReferrals: false,
+        surveyVersion: 'wave2',
+      });
+      forgetRewardSeen(uid);
+      notifyRewardUpdated();
+      setResetStep('idle');
+    } catch {
+      settleReset('failed');
+    }
+  };
+  useEffect(
+    () => () => {
+      if (resetTimerRef.current !== null) window.clearTimeout(resetTimerRef.current);
+    },
+    [],
+  );
+
   /* ---- The opening ---- */
 
   // Leaving the landing ends the opening for this session.
@@ -520,6 +564,21 @@ export function TeaserPage(props?: TeaserPageProps) {
                   <button type="button" className="teaser__signout" onClick={() => void logOut()}>
                     {t('header.logout')}
                   </button>
+                  {canResetOwnSurvey ? (
+                    <button
+                      type="button"
+                      className="teaser__signout teaser__reset"
+                      data-step={resetStep}
+                      disabled={resetStep === 'busy'}
+                      onClick={() => void resetOwnSurvey()}
+                    >
+                      {resetStep === 'armed'
+                        ? t('teaser.admin.reset_again')
+                        : resetStep === 'failed'
+                          ? t('teaser.admin.reset_failed')
+                          : t('teaser.admin.reset')}
+                    </button>
+                  ) : null}
                 </div>
               </m.div>
             ) : null}

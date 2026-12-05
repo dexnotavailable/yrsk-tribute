@@ -215,6 +215,9 @@ export const en: Record<MessageKey, string> = {
   'teaser.privacy': 'Privacy',
   'teaser.discord_copied': 'Copied',
   'teaser.signed_in_as': 'Signed in as {email}',
+  'teaser.admin.reset': 'Reset survey',
+  'teaser.admin.reset_again': 'Tap again',
+  'teaser.admin.reset_failed': 'Failed, try again',
   'teaser.back': 'Back',
 
   'gate.kicker': 'Audience survey',

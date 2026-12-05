@@ -2,6 +2,10 @@
 
 What we decided and why, newest first. One line each where possible. Add to the top.
 
+## 6 Dec 2026 — Admin reset on the teaser (REQ-010)
+
+- **An admin can reset their own survey from the homepage** (Dex). A small "Reset khảo sát" link beside "Đăng xuất", shown only to an admin who has done the survey. Two presses, so a slip does not wipe a survey. It calls the same admin-only server function as `RESET SURVEY` in `/staff/accounts`: the admin's own answer and unused discount are deleted, the friends they referred are kept, and the ticket's first-sight moment plays again on the next run. For walking the flow; nobody else sees it.
+
 ## 5 Dec 2026 (evening) — Second polish pass (REQ-009)
 
 Dex went through the live teaser after REQ-006 and gave five notes, then one more on the ticket.

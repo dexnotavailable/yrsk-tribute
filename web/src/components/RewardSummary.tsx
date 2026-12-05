@@ -103,6 +103,20 @@ function writeSeen(userId: string | null, pct: number): void {
   }
 }
 
+/** Forget that this visitor has seen their ticket, so its first-sight moment plays again.
+    Used when an admin resets their own survey from the teaser to walk the flow again. */
+export function forgetRewardSeen(userId: string | null): void {
+  if (!userId || typeof window === 'undefined') return;
+  startedThisLoad.delete(userId);
+  try {
+    const all = JSON.parse(window.localStorage.getItem(SEEN_KEY) || '{}') as Record<string, number>;
+    delete all[userId];
+    window.localStorage.setItem(SEEN_KEY, JSON.stringify(all));
+  } catch {
+    // storage blocked: nothing was remembered there either
+  }
+}
+
 /** True when the finish screen will play the full first-sight moment for this visitor. */
 export function rewardIntroPending(userId: string | null, pct: number): boolean {
   return (readSeen(userId) ?? 0) === 0 && pct > 0;
