@@ -7,15 +7,18 @@
   - Listens for cross-tab/same-tab reward updates (`subscribeRewardUpdates`) so
     an admin `RESET SURVEY` click in `/staff/accounts` immediately unlocks `/survey`
     for a fresh run!
+  - Moves between its screens exactly like the survey embedded in the homepage (TeaserPage):
+    camera travel through layers (DepthStage). Opened directly, the first screen arrives from
+    depth and the corner mark comes in from the left edge with the logo whip (SwingMark).
 */
-import { useCallback, useEffect, useState, type JSX } from 'react';
-import { AnimatePresence, m, useReducedMotion } from 'motion/react';
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import { Link, useLocation } from 'wouter';
 import { api, type SurveyReward } from '../api';
 import { LangSwitch } from '../components/LangSwitch';
 import { ROUTES } from '../data/event';
 import { useT } from '../i18n';
-import { dur, spring } from '../motion/springs';
+import { DepthStage } from '../motion/DepthStage';
+import { SwingMark } from '../motion/SwingMark';
 import { KodomareLogo } from '../poster/KodomareLogo';
 import { getPendingSurveyRescue } from '../state/attribution';
 import { useSession } from '../state/session';
@@ -25,6 +28,9 @@ import { SurveyDone } from './SurveyDone';
 import { SurveyFlow } from './SurveyFlow';
 import './SurveyFlow.css';
 import { dismissBoot } from '../motion/boot';
+
+type Screen = 'loading' | 'gate' | 'flow' | 'done';
+const SCREEN_DEPTH: Record<Screen, number> = { loading: 0, gate: 1, flow: 2, done: 2 };
 
 function hasViewSurveyQuery(): boolean {
   if (typeof window === 'undefined') return false;
@@ -38,7 +44,6 @@ function hasViewSurveyQuery(): boolean {
 export function SurveyPage(): JSX.Element {
   const t = useT();
   const session = useSession();
-  const reduced = useReducedMotion() ?? false;
   const [, navigate] = useLocation();
 
   const [directQuery] = useState<boolean>(() => hasViewSurveyQuery());
@@ -117,72 +122,57 @@ export function SurveyPage(): JSX.Element {
     }
   };
 
-  const stageInitial = reduced ? { opacity: 0 } : { opacity: 0, y: 12 };
-  const stageAnimate = { opacity: 1, y: 0, transition: reduced ? { duration: dur.fade } : spring.settle };
-  const stageExit = { opacity: 0, transition: { duration: dur.exit } };
+  // The screens in order: deeper is forward, as in TeaserPage.
+  const screen: Screen = waitingAuth || waitingRewardCheck ? 'loading' : alreadyCompleted && reward ? 'done' : showSurvey ? 'flow' : 'gate';
+  const lastScreen = useRef(screen);
+  const travel = useRef<1 | -1>(1);
+  if (lastScreen.current !== screen) {
+    travel.current = SCREEN_DEPTH[screen] >= SCREEN_DEPTH[lastScreen.current] ? 1 : -1;
+    lastScreen.current = screen;
+  }
 
   return (
     <div className="spage on-dark">
       <header className="spage__bar">
-        <Link href={ROUTES.home} className="spage__brand" aria-label={t('header.home')}>
-          <KodomareLogo className="spage__logo" onDark />
-        </Link>
+        <SwingMark>
+          <Link href={ROUTES.home} className="spage__brand" aria-label={t('header.home')}>
+            <KodomareLogo className="spage__logo" onDark />
+          </Link>
+        </SwingMark>
 
         <LangSwitch ground="dark" />
       </header>
 
       <main className="spage__main">
-        {waitingAuth || waitingRewardCheck ? (
-          <div className="spage__loading" role="status" aria-live="polite">
-            <span className="spage__loading-dot" aria-hidden="true" />
-            <span>{t('boot.loading')}</span>
-          </div>
-        ) : (
-          <AnimatePresence mode="wait">
-            {alreadyCompleted && reward ? (
-              <m.div
-                key="already-done"
-                initial={stageInitial}
-                animate={stageAnimate}
-                exit={stageExit}
-              >
-                <SurveyDone
-                  responseId=""
-                  initialCoupon={null}
-                  initialReward={reward}
-                  onExit={() => navigate(ROUTES.home)}
-                />
-              </m.div>
-            ) : showSurvey ? (
-              <m.div
-                key="flow"
-                initial={stageInitial}
-                animate={stageAnimate}
-                exit={stageExit}
-              >
-                <SurveyFlow
-                  onBack={handleFlowBack}
-                  onFinished={() => setFinishedHere(true)}
-                  onDoneExit={() => navigate(ROUTES.home)}
-                />
-              </m.div>
-            ) : (
-              <m.div
-                key="gate"
-                initial={stageInitial}
-                animate={stageAnimate}
-                exit={stageExit}
-              >
-                <SplitGate
-                  onAuthenticated={() => setEnteredSurvey(true)}
-                  onAnonymous={() => setEnteredSurvey(true)}
-                  onBack={() => navigate(ROUTES.home)}
-                  redirectPath={`${ROUTES.survey}?view=survey`}
-                />
-              </m.div>
-            )}
-          </AnimatePresence>
-        )}
+        <DepthStage screenKey={screen} direction={travel.current} layout="flex" initialEnter scrollToTop>
+          {screen === 'loading' ? (
+            <div className="spage__loading" role="status" aria-live="polite">
+              <span className="spage__loading-dot" aria-hidden="true" />
+              <span>{t('boot.loading')}</span>
+            </div>
+          ) : screen === 'done' && reward ? (
+            <div className="spage__screen">
+              <SurveyDone responseId="" initialCoupon={null} initialReward={reward} onExit={() => navigate(ROUTES.home)} />
+            </div>
+          ) : screen === 'flow' ? (
+            <div className="spage__screen">
+              <SurveyFlow
+                onBack={handleFlowBack}
+                onFinished={() => setFinishedHere(true)}
+                onDoneExit={() => navigate(ROUTES.home)}
+              />
+            </div>
+          ) : (
+            <div className="spage__screen">
+              <SplitGate
+                onAuthenticated={() => setEnteredSurvey(true)}
+                onAnonymous={() => setEnteredSurvey(true)}
+                onBack={() => navigate(ROUTES.home)}
+                redirectPath={`${ROUTES.survey}?view=survey`}
+              />
+            </div>
+          )}
+        </DepthStage>
       </main>
     </div>
   );
