@@ -81,6 +81,14 @@ html:has(.spage) body {
     max(var(--gp-pad), env(safe-area-inset-left, 0px));
 }
 
+/* Short phones (360×640): at full bottom padding the finish screen for an anonymous visitor is
+   6px taller than the screen, and a page that scrolls by a hair feels broken. */
+@media (max-height: 660px) {
+  .spage__main {
+    padding-bottom: calc(var(--s6) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 /* Computer: the column's top sits on a fixed line a little above centre, so the eye
    lands in the same place on every question and nothing jumps between screens. */
 @media (min-width: 768px) and (min-height: 640px) {

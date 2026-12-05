@@ -20,8 +20,10 @@
 
   Pieces: elements matched by `data-depth-select` (a selector on any element in the screen) or
   marked `data-depth-piece` (optionally `data-depth="0..1"`); otherwise found by walking down
-  from the screen through big containers. `data-depth-swing="left"` marks the one piece that
-  whips off the left edge instead (the logo).
+  from the screen through big containers. `data-depth-whole` stops that walk: the element flies
+  as one piece however tall it is (the discount ticket, which must not come apart at its cut
+  line). `data-depth-swing="left"` marks the one piece that whips off the left edge instead
+  (the logo).
 
   The screen container itself is never transformed, only faded: a phone's pinned button bar
   (position: fixed) inside it has to keep the viewport as its containing block.
@@ -170,7 +172,8 @@ function collectPieces(screen: HTMLElement, fine: boolean): HTMLElement[] {
       }
       const kids = child.children.length;
       const big = r.height > bigH || (kids >= 3 && r.height > 150) || (kids === 1 && r.height > 80);
-      if (EXPANDABLE.has(child.tagName) && kids > 0 && big && level < 8 && out.length < MAX_PIECES) {
+      const whole = child.hasAttribute('data-depth-whole');
+      if (!whole && EXPANDABLE.has(child.tagName) && kids > 0 && big && level < 8 && out.length < MAX_PIECES) {
         walk(child, level + 1);
       } else {
         out.push(child);
