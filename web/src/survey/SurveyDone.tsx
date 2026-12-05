@@ -283,9 +283,9 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
     <m.section
       className="sdone on-dark"
       aria-labelledby={`${formId}-title`}
-      initial={atRest ? false : { opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: reduced ? dur.fade : dur.enter, ease: ease.settle }}
+      // No fade of its own: the screen is brought in by the camera move around it (DepthStage),
+      // and a fade on top of that left the screen empty for the first beat of the arrival.
+      initial={false}
     >
       <div className="sdone__head">
         {!hasBoundReward ? (
