@@ -219,7 +219,7 @@ export const vi = {
   // ---- Teaser, Split Gate & Survey ----
   'teaser.location': 'HÀ NỘI · 2027',
   'teaser.cta': 'Làm khảo sát',
-  'teaser.cta_hint.before': 'Đăng ký và làm khảo sát để được giảm ',
+  'teaser.cta_hint.before': 'Đăng nhập và làm khảo sát để được giảm ',
   'teaser.cta_hint.pct': '10%',
   'teaser.cta_hint.after': '',
   'teaser.done.thanks': 'Cảm ơn bạn đã làm khảo sát',
@@ -251,8 +251,7 @@ export const vi = {
   'survey.submitting': 'Đang gửi…',
   'survey.error': 'Chưa gửi được khảo sát. Thử lại nhé.',
   'survey.done.title': 'Cảm ơn bạn đã góp ý cho\u00a0Kodomare',
-  'survey.done.attached_note': 'Ưu đãi vé đã gắn vào tài khoản, tự áp dụng khi mở bán.',
-  'survey.done.attached_to': 'Đã gắn vào tài khoản {email} · tự áp dụng khi mở bán.',
+  'survey.done.attached_to': 'Đã gắn vào tài khoản · tự áp dụng khi mở bán.',
   'survey.done.ref.kicker': 'Tăng ưu đãi lên đến 25%',
   'survey.done.ref.desc': '+5% cho mỗi người bạn đăng nhập và làm khảo sát qua link của bạn.',
   'survey.done.ref.copy': 'Sao chép link',

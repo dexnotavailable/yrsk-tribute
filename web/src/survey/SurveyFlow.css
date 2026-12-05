@@ -142,6 +142,10 @@ html:has(.spage) body {
 
 .sflow__back {
   flex-shrink: 0;
+  /* Fixed width (fits "Quay lại" with room to spare) so the progress line starts at the same x
+     in every language. */
+  box-sizing: border-box;
+  width: 7em;
   display: inline-flex;
   align-items: center;
   gap: 6px;

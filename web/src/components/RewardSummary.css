@@ -47,14 +47,24 @@
 
 .reward__note {
   margin-top: var(--s1);
-  font-size: var(--text-sm);
+  /* Two lines at every width: the sentence, then the address. On the narrowest phones the
+     sentence steps down a little so it stays on one line. */
+  font-size: min(var(--text-sm), 3.7vw);
   line-height: 1.55;
   color: rgba(246, 243, 234, 0.78);
 }
 
+/* The address in one piece, in the same ink as the line above; an ellipsis if it cannot fit. */
 .reward__email {
-  color: var(--rw-bone);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Finish screen: the friend count sits clear of the meter, so it does not read as a caption
+   of one segment. */
+.reward--page .reward__count {
+  margin-top: var(--s4);
 }
 
 /* ---- Raising it ---- */
