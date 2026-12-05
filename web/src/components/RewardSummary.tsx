@@ -173,6 +173,7 @@ export function RewardSummary({ reward, variant = 'page', revealDelay = REWARD_B
   const [stamped, setStamped] = useState<boolean>(() => maxed && (still || punched >= friends));
   const [stampLive, setStampLive] = useState(false);
   const [sheen, setSheen] = useState(0);
+  const [sheenDone, setSheenDone] = useState(0);
   const [feeding, setFeeding] = useState(intro && !reduced);
 
   const count = useMotionValue(still ? pct : from);
@@ -571,13 +572,15 @@ export function RewardSummary({ reward, variant = 'page', revealDelay = REWARD_B
             </div>
 
             <span className="reward__sheen-clip" aria-hidden="true">
-              {sheen > 0 ? (
+              {/* Only while it crosses: its blend needs a surface of its own, so it does not stay. */}
+              {sheen > 0 && sheenDone !== sheen ? (
                 <m.span
                   key={sheen}
                   className="reward__sheen"
                   initial={{ x: '-100%' }}
                   animate={{ x: '100%' }}
                   transition={{ duration: 0.85, ease: ease.inOut }}
+                  onAnimationComplete={() => setSheenDone(sheen)}
                 />
               ) : null}
             </span>

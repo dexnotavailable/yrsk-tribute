@@ -171,12 +171,35 @@ const fromOf = (snap: Snapshot | null, fallback: string) =>
 const EXPANDABLE = new Set(['DIV', 'SECTION', 'MAIN', 'FORM', 'HEADER', 'FOOTER', 'UL', 'OL', 'ARTICLE', 'NAV', 'FIELDSET']);
 const MAX_PIECES = 28;
 
+/**
+ * Screens whose pieces do not cover everything they draw (a container the walk opened up has a
+ * border, a fill or text of its own): those fade as a whole. Every other screen fades piece by
+ * piece, which needs no screen-sized offscreen surface while it flies.
+ */
+const BOX_FADE = new WeakMap<HTMLElement, boolean>();
+
+const TRANSPARENT = /^(transparent|rgba\(0, 0, 0, 0\))$/;
+function paintsItself(el: HTMLElement): boolean {
+  const cs = getComputedStyle(el);
+  if (!TRANSPARENT.test(cs.backgroundColor) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none') return true;
+  for (const side of ['Top', 'Right', 'Bottom', 'Left'] as const) {
+    if (parseFloat(cs[`border${side}Width`]) > 0 && cs[`border${side}Style`] !== 'none' && !TRANSPARENT.test(cs[`border${side}Color`])) return true;
+  }
+  for (const pseudo of ['::before', '::after']) {
+    const c = getComputedStyle(el, pseudo).content;
+    if (c && c !== 'none' && c !== 'normal') return true;
+  }
+  for (const n of Array.from(el.childNodes)) if (n.nodeType === 3 && n.textContent?.trim()) return true;
+  return false;
+}
+
 function collectPieces(screen: HTMLElement, fine: boolean): HTMLElement[] {
   // A screen can name its pieces with a selector (data-depth-select on any element in it).
   const host = screen.querySelector<HTMLElement>('[data-depth-select]');
   const explicit = host?.dataset.depthSelect
     ? Array.from(host.querySelectorAll<HTMLElement>(host.dataset.depthSelect))
     : Array.from(screen.querySelectorAll<HTMLElement>('[data-depth-piece]'));
+  BOX_FADE.set(screen, false);
   if (explicit.length > 0) return explicit.filter((el) => el.getClientRects().length > 0);
 
   const vh = window.innerHeight;
@@ -196,7 +219,11 @@ function collectPieces(screen: HTMLElement, fine: boolean): HTMLElement[] {
       const kids = child.children.length;
       const big = r.height > bigH || (kids >= 3 && r.height > 150) || (kids === 1 && r.height > 80);
       const whole = child.hasAttribute('data-depth-whole');
-      if (!whole && EXPANDABLE.has(child.tagName) && kids > 0 && big && level < 8 && out.length < MAX_PIECES) {
+      // A container with a border or fill of its own flies whole unless it is really big (opened
+      // up, its own paint would be left behind, and the screen would have to fade as a whole).
+      const paints = !whole && big && paintsItself(child);
+      if (!whole && EXPANDABLE.has(child.tagName) && kids > 0 && big && level < 8 && out.length < MAX_PIECES && (!paints || r.height > vh * 0.5)) {
+        if (paints) BOX_FADE.set(screen, true);
         walk(child, level + 1);
       } else {
         out.push(child);
@@ -216,6 +243,58 @@ function piecesOf(screen: HTMLElement, fine: boolean): HTMLElement[] {
   return fresh;
 }
 
+/*
+  A screen flying piece by piece hides its own box (visibility) and shows only its pieces: its
+  box then draws nothing, so the browser does not give it a screen-sized layer of its own when it
+  has to be stacked over the other screen's moving pieces. Only for screens whose pieces cover
+  everything they draw (BOX_FADE false).
+*/
+const SHOWN = new WeakMap<HTMLElement, HTMLElement[]>();
+function piecesOnly(screen: HTMLElement, pieces: HTMLElement[]): void {
+  if (BOX_FADE.get(screen) !== false) return;
+  boxBack(screen);
+  screen.style.visibility = 'hidden';
+  for (const el of pieces) el.style.visibility = 'visible';
+  SHOWN.set(screen, pieces);
+}
+function boxBack(screen: HTMLElement): void {
+  const shown = SHOWN.get(screen);
+  if (!shown) return;
+  SHOWN.delete(screen);
+  screen.style.visibility = '';
+  for (const el of shown) el.style.visibility = '';
+}
+
+/* ---- Getting ready on intent ---- */
+
+// Pieces promoted to their own layers because a move is likely (the pointer is on a control):
+// the first frame of the move then does not wait on painting them. Released if nothing moved.
+const PRIMED = new WeakMap<HTMLElement, { els: HTMLElement[]; timer: number }>();
+const PRIME_HOLD_MS = 1600;
+
+/** The pointer is on a control of this screen at rest: get its pieces ready to fly. */
+export function prime(screen: HTMLElement, fine: boolean): void {
+  if (screen.dataset.depthArriving !== undefined || screen.dataset.depthPinned === '1') return;
+  const had = PRIMED.get(screen);
+  if (had) {
+    window.clearTimeout(had.timer);
+    had.timer = window.setTimeout(() => release(screen), PRIME_HOLD_MS);
+    return;
+  }
+  const els = collectPieces(screen, fine);
+  for (const el of els) el.style.willChange = 'transform';
+  PRIMED.set(screen, { els, timer: window.setTimeout(() => release(screen), PRIME_HOLD_MS) });
+}
+
+/** Drops the layers `prime` asked for. */
+export function release(screen: HTMLElement): void {
+  const had = PRIMED.get(screen);
+  if (!had) return;
+  window.clearTimeout(had.timer);
+  PRIMED.delete(screen);
+  for (const el of had.els) el.style.willChange = '';
+}
+
 /* ---- Geometry ---- */
 
 type Geo = { cx: number; cy: number; w: number; h: number; right: number };
@@ -229,6 +308,17 @@ function depthOf(el: HTMLElement, g: Geo): number {
   const set = el.dataset.depth;
   const d = set !== undefined ? Number(set) : 0.25 + g.h / 300;
   return Math.min(1, Math.max(0.15, Number.isFinite(d) ? d : 0.5));
+}
+
+/**
+ * How much a piece may grow as it flies past. A layer animated toward a scale is rastered at
+ * that scale for the whole flight, so a big piece grown 2x costs four times its texture (and
+ * nine times that again on a 3x phone screen). Big pieces (the title, the ticket) grow less;
+ * past the edge nobody sees the difference.
+ */
+function growthCap(g: Geo): number {
+  const big = g.h > 180 || g.w > window.innerWidth * 0.75;
+  return big ? 1.3 : 1.55;
 }
 
 /**
@@ -248,7 +338,7 @@ function pastOf(
 ): { tx: number; ty: number; s: number } {
   const vh = window.innerHeight;
   const down = g.cy >= split - 2;
-  const s = down ? p.downScale0 + depth * p.downScaleK : p.upScale0 + depth * p.upScaleK;
+  const s = Math.min(down ? p.downScale0 + depth * p.downScaleK : p.upScale0 + depth * p.upScaleK, growthCap(g));
   const tx = (g.cx - focal.x) * (s - 1) * p.spreadK;
   const margin = returning ? 8 : 24;
   const k = returning ? 1 : p.clearK;
@@ -392,6 +482,7 @@ export function prepareLeave(screen: HTMLElement, scrollCompensation: number): P
 /** Step 2 of leaving: fly. Calls `done` once everything has left (not if it was retargeted). */
 export function leave(prep: Prepared, o: FlightOptions, done: () => void): void {
   const { screen } = prep;
+  delete screen.dataset.depthArriving;
   const token = bumpToken(screen);
   const anims: Animation[] = [];
 
@@ -405,6 +496,7 @@ export function leave(prep: Prepared, o: FlightOptions, done: () => void): void 
 
   const p = PARAMS[o.strength];
   const pieces = piecesOf(screen, o.strength === 'step');
+  piecesOnly(screen, pieces);
   const geos = pieces.map((el) => geoOf(el));
   const snapOf = (el: HTMLElement) => prep.pieces.get(el) ?? null;
   const split = o.split ?? o.focal.y;
@@ -499,21 +591,34 @@ export function leave(prep: Prepared, o: FlightOptions, done: () => void): void 
             [0.3, 0.07],
             [0.45, 0],
           ];
-    anims.push(
-      play(
-        screen,
-        [{ opacity: op0 }, ...fade.map(([offset, k]) => ({ offset, opacity: op0 * k })), { opacity: 0 }],
-        { duration: p.past * MS, easing: 'linear' },
-      ),
-    );
+    const fadeOf = (from: number): Keyframe[] => [
+      { opacity: from },
+      ...fade.map(([offset, k]) => ({ offset, opacity: from * k })),
+      { opacity: 0 },
+    ];
+    if (BOX_FADE.get(screen) !== false) {
+      anims.push(play(screen, fadeOf(op0), { duration: p.past * MS, easing: 'linear' }));
+    } else {
+      // Piece by piece: no screen-sized offscreen surface while it flies.
+      pieces.forEach((el) => {
+        anims.push(play(el, fadeOf(op0 * (snapOf(el)?.opacity ?? 1)), { duration: p.past * MS, easing: 'linear' }));
+      });
+    }
   }
   whenAllFinished(screen, token, anims, done);
 }
 
 /** A screen arriving (or one that was leaving, coming back). */
 export function arrive(screen: HTMLElement, o: FlightOptions & { swingDelay?: number }): void {
-  HIDDEN.get(screen)?.forEach((a) => a.cancel());
+  HIDDEN.get(screen)?.forEach((el) => {
+    el.style.visibility = '';
+  });
   HIDDEN.delete(screen);
+  release(screen);
+  boxBack(screen);
+  // Takes no pointer while it moves (DepthStage passes a tap on to the control under it), so a
+  // resting cursor does not flip hover states on controls sliding under it.
+  screen.dataset.depthArriving = '';
   const taken = takeOverScreen(screen);
   unpin(screen);
   const token = bumpToken(screen);
@@ -537,20 +642,32 @@ export function arrive(screen: HTMLElement, o: FlightOptions & { swingDelay?: nu
       known.length > 0 && known.every((el) => el.isConnected && screen.contains(el)) ? known : piecesOf(screen, o.strength === 'step');
     SCREEN_PIECES.set(screen, pieces);
     const geos = pieces.map((el) => geoOf(el));
+    piecesOnly(screen, pieces);
     const split = o.split ?? o.focal.y;
     const topLine = o.topLine ?? 0;
 
     if (o.direction > 0) {
       // Forward: on screen from the first frame, far away (small and dim); it grows around the
       // focal point and is at full brightness by about half-way.
-      const ramp: Keyframe[] = taken.box
-        ? [{ offset: 0, opacity: taken.box.opacity }, { offset: 0.4, opacity: 1 }]
-        : p.ramp.map(([offset, opacity]) => ({ offset, opacity }));
-      anims.push(play(screen, [...ramp, { offset: 1, opacity: 1 }], { duration: p.arrive * MS, easing: 'linear' }));
+      const rampFrom = (from: number | null): Keyframe[] => [
+        ...(from !== null
+          ? [{ offset: 0, opacity: from }, { offset: 0.4, opacity: 1 }]
+          : p.ramp.map(([offset, opacity]) => ({ offset, opacity }))),
+        { offset: 1, opacity: 1 },
+      ];
+      // Piece by piece where the pieces cover everything (no screen-sized offscreen surface);
+      // otherwise the screen as a whole.
+      const perPiece = BOX_FADE.get(screen) === false;
+      if (!perPiece || (taken.box && taken.box.opacity < 1)) {
+        anims.push(play(screen, rampFrom(perPiece ? (taken.box?.opacity ?? 1) : (taken.box?.opacity ?? null)), { duration: p.arrive * MS, easing: 'linear' }));
+      }
       pieces.forEach((el, i) => {
         const g = geos[i] as Geo;
         const snap = taken.pieces.get(el) ?? null;
         if (carryFrom(el, g, o.carry, snap, anims)) return;
+        if (perPiece) {
+          anims.push(play(el, rampFrom(snap ? snap.opacity : null), { duration: p.arrive * MS, easing: 'linear' }));
+        }
         const depth = depthOf(el, g);
         // Near pieces start a touch deeper, so even the arrival has a little parallax.
         const s = p.far - (depth - 0.5) * 0.04;
@@ -560,7 +677,7 @@ export function arrive(screen: HTMLElement, o: FlightOptions & { swingDelay?: nu
             easing: EASE_CAMERA,
           }),
         );
-        if (snap && snap.opacity < 1) {
+        if (!perPiece && snap && snap.opacity < 1) {
           anims.push(play(el, [{ opacity: snap.opacity }, { opacity: 1 }], { duration: 220, easing: EASE_OUT }));
         }
       });
@@ -638,6 +755,8 @@ export function arrive(screen: HTMLElement, o: FlightOptions & { swingDelay?: nu
 
   // At rest: drop every effect, so the page is exactly as if nothing had moved.
   whenAllFinished(screen, token, anims, () => {
+    delete screen.dataset.depthArriving;
+    boxBack(screen);
     anims.forEach((a) => a.cancel());
     const known = SCREEN_PIECES.get(screen);
     if (known) known.forEach((el) => RUNNING.delete(el));
@@ -649,7 +768,8 @@ export function arrive(screen: HTMLElement, o: FlightOptions & { swingDelay?: nu
 /* ---- Carried pieces: the same thing on both screens (the discount ticket) ---- */
 
 const CONTROL = 'button, [role="radio"], [role="checkbox"], input, textarea, select';
-const HIDDEN = new WeakMap<HTMLElement, Animation[]>();
+// Leaving copies of carried pieces, hidden (visibility, so they hold no layer) per leaving screen.
+const HIDDEN = new WeakMap<HTMLElement, HTMLElement[]>();
 
 const carriedIn = (screen: HTMLElement) =>
   Array.from(screen.querySelectorAll<HTMLElement>('[data-depth-carry]')).filter((el) => el.getClientRects().length > 0);
@@ -668,10 +788,10 @@ export function takeCarried(leaving: HTMLElement[], arriving: HTMLElement): Map<
       const name = el.dataset.depthCarry as string;
       if (!wanted.has(name) || out.has(name)) continue;
       out.set(name, el.getBoundingClientRect());
-      const a = el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1, fill: 'forwards' });
+      el.style.visibility = 'hidden';
       const list = HIDDEN.get(screen);
-      if (list) list.push(a);
-      else HIDDEN.set(screen, [a]);
+      if (list) list.push(el);
+      else HIDDEN.set(screen, [el]);
     }
   }
   return out;

@@ -12,8 +12,11 @@
   position: relative;
 }
 
-/* A leaving screen can never take a tap: the arriving one's controls work at once. */
-.depth-screen[data-leaving] {
+/* A leaving screen can never take a tap. An arriving one takes no pointer until it has settled,
+   so nothing under a resting cursor flips its hover state while it slides past; a tap on it is
+   passed on to the control under it (DepthStage onClick), so its controls still work at once. */
+.depth-screen[data-leaving],
+.depth-screen[data-depth-arriving] {
   pointer-events: none;
 }
 
