@@ -14,7 +14,9 @@
   - Back, the same in reverse: the current screen visibly shrinks away (to ~0.7) toward the
     focal point and is nearly dark by a third of the move; a beat later the previous screen's
     pieces come back in from just beyond the edges (a question's prompt from under the clip
-    line, its answers from below) and settle.
+    line, its answers from below) and settle. A whole screen's pieces travel as two blocks (one
+    from above, one from below), and a whole screen's upward leavers go as one block too, so their
+    spacing is kept and no line slides over another on the way.
 
   Everything is a transform or opacity, played with the Web Animations API on the compositor, so
   a busy main thread (the next screen mounting) does not stall it. Every start reads where a piece
@@ -417,6 +419,29 @@ export function leave(prep: Prepared, o: FlightOptions, done: () => void): void 
     const swingAt = pieces.findIndex((el) => el.dataset.depthSwing === 'left');
     const swingGeo = swingAt >= 0 ? (geos[swingAt] as Geo) : null;
     const swingTop = swingGeo ? swingGeo.cy - swingGeo.h / 2 : null;
+    // A whole screen with a swinging logo under its column (the homepage): everything above the
+    // logo leaves upward, so nothing crosses the logo's row while it whips away (a bone button
+    // drawn under the white logo read as a smear; drawn over it, it hid the stretch).
+    const fwdSplit = o.strength === 'screen' && swingTop !== null ? Math.max(split, swingTop - 1) : split;
+    // A whole screen's upward pieces leave as one block: one scale, spacing kept, so no line
+    // slides over another on its way out (each one aiming just past the line bunched them up).
+    const block = new Map<HTMLElement, { tx: number; ty: number; s: number }>();
+    if (o.strength === 'screen') {
+      const ups = pieces
+        .map((el, i) => ({ el, g: geos[i] as Geo }))
+        .filter(({ el, g }) => !el.dataset.depthSwing && g.cy < fwdSplit - 2);
+      if (ups.length > 1) {
+        const edge = Math.max(...ups.map(({ g }) => g.cy + g.h / 2));
+        const s = p.upScale0;
+        for (const { el, g } of ups) {
+          block.set(el, {
+            s,
+            tx: (g.cx - o.focal.x) * (s - 1) * p.spreadK,
+            ty: (g.cy - edge) * (s - 1) + (topLine - edge - 24) * p.clearK,
+          });
+        }
+      }
+    }
     pieces.forEach((el, i) => {
       const g = geos[i] as Geo;
       const snap = snapOf(el);
@@ -424,10 +449,10 @@ export function leave(prep: Prepared, o: FlightOptions, done: () => void): void 
         anims.push(swingOut(el, { from: snap }));
         return;
       }
-      const to = pastOf(g, depthOf(el, g), o.focal, split, topLine, p);
+      const to = block.get(el) ?? pastOf(g, depthOf(el, g), o.focal, fwdSplit, topLine, p);
       // Pieces going up have only a short way to the line: they leave at once, so the old
       // question is gone before the new one is bright enough to read.
-      const up = g.cy < split - 2;
+      const up = g.cy < fwdSplit - 2;
       // Pieces that have to cross the swinging logo on their way down (the tapped control and
       // what sits between it and the logo) leave quickly too: they are past its row before the
       // logo's stretch builds, so the stretch is seen.
@@ -435,7 +460,9 @@ export function leave(prep: Prepared, o: FlightOptions, done: () => void): void 
       const quick = up || crossing;
       anims.push(
         play(el, [{ transform: fromOf(snap, REST) }, { transform: pastTransform(to) }], {
-          duration: (quick ? p.past * (o.strength === 'step' ? 0.7 : 0.8) : p.past) * MS,
+          // The upward block has the farthest to go and the arriving screen is brightening
+          // behind it: it is gone before that screen is readable.
+          duration: (block.has(el) ? p.past * 0.55 : quick ? p.past * (o.strength === 'step' ? 0.7 : 0.8) : p.past) * MS,
           easing: quick ? EASE_PAST_UP : EASE_PAST,
         }),
       );
@@ -458,16 +485,24 @@ export function leave(prep: Prepared, o: FlightOptions, done: () => void): void 
       );
     });
     const op0 = prep.box?.opacity ?? 1;
+    // A whole screen is longer in time: it goes dark on a faster curve, so it is gone (under a
+    // twentieth) before the returning column, or a carried ticket, has come over its lines.
+    const fade: [number, number][] =
+      o.strength === 'screen'
+        ? [
+            [0.08, 0.42],
+            [0.2, 0.06],
+            [0.3, 0],
+          ]
+        : [
+            [0.1, 0.5],
+            [0.3, 0.07],
+            [0.45, 0],
+          ];
     anims.push(
       play(
         screen,
-        [
-          { opacity: op0 },
-          { offset: 0.1, opacity: op0 * 0.5 },
-          { offset: 0.3, opacity: op0 * 0.07 },
-          { offset: 0.45, opacity: 0 },
-          { opacity: 0 },
-        ],
+        [{ opacity: op0 }, ...fade.map(([offset, k]) => ({ offset, opacity: op0 * k })), { opacity: 0 }],
         { duration: p.past * MS, easing: 'linear' },
       ),
     );
@@ -545,6 +580,36 @@ export function arrive(screen: HTMLElement, o: FlightOptions & { swingDelay?: nu
         });
         if (tops.length > 0) backSplit = Math.min(...tops) + 1;
       }
+      const outs = pieces.map((el, i) => {
+        const g = geos[i] as Geo;
+        return { down: g.cy >= backSplit - 2, ...pastOf(g, depthOf(el, g), o.focal, backSplit, topLine, p, true) };
+      });
+      if (o.strength === 'screen') {
+        // A whole screen comes back as two columns, one from above and one from below, each in
+        // one block: every piece starts as far out as the farthest one needs, so their spacing
+        // is kept and no returning line slides over another on its way in. (Each one starting
+        // just beyond the edge bunched them up there and the lower ones crossed the upper.)
+        // The column is grown as one about its inner edge (one scale for all), so pieces of
+        // different depths do not grow into each other either.
+        const vh = window.innerHeight;
+        const s = p.upScale0;
+        const movers = pieces.map((el, i) => ({ el, g: geos[i] as Geo, t: outs[i] as (typeof outs)[number] }))
+          .filter(({ el }) => !el.dataset.depthSwing && !el.dataset.depthCarry);
+        const ups = movers.filter((m) => !m.t.down);
+        const downs = movers.filter((m) => m.t.down);
+        const upEdge = Math.max(...ups.map((m) => m.g.cy + m.g.h / 2));
+        const downEdge = Math.min(...downs.map((m) => m.g.cy - m.g.h / 2));
+        for (const { g, t } of ups) {
+          t.s = s;
+          t.tx = (g.cx - o.focal.x) * (s - 1);
+          t.ty = (g.cy - upEdge) * (s - 1) + (topLine - upEdge - 8);
+        }
+        for (const { g, t } of downs) {
+          t.s = s;
+          t.tx = (g.cx - o.focal.x) * (s - 1);
+          t.ty = (g.cy - downEdge) * (s - 1) + (vh - downEdge + 8);
+        }
+      }
       pieces.forEach((el, i) => {
         const g = geos[i] as Geo;
         const snap = taken.pieces.get(el) ?? null;
@@ -556,7 +621,7 @@ export function arrive(screen: HTMLElement, o: FlightOptions & { swingDelay?: nu
           }
           return;
         }
-        const out = pastOf(g, depthOf(el, g), o.focal, backSplit, topLine, p, true);
+        const out = outs[i] as { tx: number; ty: number; s: number };
         anims.push(
           play(el, [{ transform: fromOf(snap, pastTransform(out)) }, { transform: REST }], {
             duration: p.arrive * MS,

@@ -445,7 +445,7 @@ export function RewardSummary({ reward, variant = 'page', revealDelay = REWARD_B
 
       {/* One piece for the screen-to-screen camera move (motion/depth.ts): split at the cut line,
           the stub's rings showed below the slot before the ticket had fed out. */}
-      <div className="reward__slot" data-depth-whole="" data-feeding={feeding || undefined}>
+      <div className="reward__slot" data-depth-whole="" data-depth-carry="ticket" data-feeding={feeding || undefined}>
         <m.div className="reward__ticket" {...ticketMotion}>
           <div ref={paperRef} className="reward__paper">
             <div className="reward__main">
@@ -586,7 +586,7 @@ export function RewardSummary({ reward, variant = 'page', revealDelay = REWARD_B
       </div>
 
       {code ? (
-        <m.div className="reward__actions" {...part(0)}>
+        <m.div className="reward__actions" data-depth-carry="copy" {...part(0)}>
           {copyButton}
           {shareButton}
         </m.div>

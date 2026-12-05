@@ -193,6 +193,7 @@ export function DepthStage({
     <div
       ref={root}
       className={['depth-stage', `depth-stage--${layout}`, className].filter(Boolean).join(' ')}
+      data-clip-top={clipTop || undefined}
       onPointerDownCapture={onPointerDown}
     >
       {entries.current.map((e) => (

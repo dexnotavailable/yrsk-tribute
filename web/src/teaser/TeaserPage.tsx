@@ -267,8 +267,10 @@ export function TeaserPage(props?: TeaserPageProps) {
   }, [initialView]);
 
   // Finished in this visit: keep the flow's own finish screen. The reward refresh that follows
-  // must not swap in the "already done" one, which would replay the whole screen.
-  const [finishedHere, setFinishedHere] = useState(false);
+  // must not swap in the "already done" one, which would replay the whole screen. Landing back
+  // from a sign-in started on the finish screen counts too: that finish screen claims the reward
+  // itself and must stay.
+  const [finishedHere, setFinishedHere] = useState(() => getPendingSurveyRescue() !== null);
 
   const goToLanding = useCallback(() => {
     clearViewQueryParam();
@@ -302,8 +304,11 @@ export function TeaserPage(props?: TeaserPageProps) {
   // Arriving straight on the survey (a sign-in redirect lands on /?view=survey): wait for the
   // account and its reward before choosing between the questions and the finish screen, so a
   // visitor who already finished never sees a question flash by first.
+  // Not once this visit's own finish screen is up: signing in there (the email form) must not
+  // swap it for the waiting screen and back.
   const waitingSurveyRewardCheck = Boolean(
     view === 'survey' &&
+      !finishedHere &&
       !getPendingSurveyRescue() &&
       (waitingAuth || (session.user && rewardCheckedUserId !== session.user.id)),
   );
@@ -590,11 +595,11 @@ export function TeaserPage(props?: TeaserPageProps) {
         </m.div>
       </header>
 
-      <DepthStage screenKey={screen} direction={travel.current} layout="flex" className="teaser__stage" scrollToTop>
+      <DepthStage screenKey={screen} direction={travel.current} layout="flex" className="teaser__stage" scrollToTop clipTop>
         {screen === 'landing' ? (
           <m.div
             className="teaser__landing"
-            data-depth-select=".teaser__title, .teaser__meta, .teaser__thanks, .teaser__reward, .teaser__cta, .teaser__cta-hint, .teaser__sign .logo-reveal, .teaser__foot"
+            data-depth-select=".teaser__title, .teaser__meta, .teaser__thanks, .teaser__reward .reward__slot, .teaser__reward .reward__actions, .teaser__reward .reward__boost, .teaser__cta, .teaser__cta-hint, .teaser__sign .logo-reveal, .teaser__foot"
             {...landingEnter}
           >
             {landingReady ? (
@@ -618,7 +623,9 @@ export function TeaserPage(props?: TeaserPageProps) {
                       <m.p className="teaser__thanks" data-depth="0.5" {...rise(AT.action, 10)}>
                         {t('teaser.done.thanks')}
                       </m.p>
-                      <m.div className="teaser__reward" data-depth="0.8" data-depth-carry="ticket" {...rise(AT.hint, 12)}>
+                      {/* The block rises as one in the opening; in a camera move its parts are pieces of their own,
+                          so the ticket and its copy row can be carried while the line under them moves with the screen. */}
+                      <m.div className="teaser__reward" {...rise(AT.hint, 12)}>
                         {/* During the opening the block itself only rises at AT.hint: the ticket waits for it. */}
                         <RewardSummary
                           reward={reward}

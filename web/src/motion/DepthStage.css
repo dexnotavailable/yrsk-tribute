@@ -31,3 +31,10 @@
   flex-direction: column;
   min-height: 0;
 }
+
+/* clipTop: pieces leaving upward (and pieces coming back from above) pass under the stage's top
+   edge, which is the bottom of the bar above it, instead of across the bar. Sideways and downward
+   nothing is cut. */
+.depth-stage[data-clip-top] {
+  clip-path: inset(0 -100vw -200vh -100vw);
+}

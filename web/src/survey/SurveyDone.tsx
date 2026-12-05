@@ -7,7 +7,7 @@
   - Inside social in-app browsers Google is not offered (it refuses to sign in there).
   - One way home.
 */
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type JSX, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type JSX, type KeyboardEvent } from 'react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { Link } from 'wouter';
 import { api, isApiError, type Coupon, type SurveyReward } from '../api';
@@ -16,7 +16,7 @@ import { useT } from '../i18n';
 import { Icon } from '../components/icons';
 import { REWARD_BEAT, RewardSummary, rewardIntroPending } from '../components/RewardSummary';
 import { dur, ease, stagger } from '../motion/springs';
-import { clearPendingSurveyRescue, getVisitorId, savePendingSurveyRescue } from '../state/attribution';
+import { clearPendingSurveyRescue, getPendingSurveyRescue, getVisitorId, savePendingSurveyRescue } from '../state/attribution';
 import { refreshSession, useSession } from '../state/session';
 import { isInAppBrowser } from '../teaser/inAppBrowser';
 import { OAuthButtons } from '../teaser/OAuthButtons';
@@ -71,6 +71,14 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
   const hasBoundReward = Boolean(activeReward?.completed || activeCoupon !== null);
 
   const [claiming, setClaiming] = useState(false);
+  // Opened before the reward was attached (an anonymous finish, or the reload back from a
+  // sign-in): the check stays when the reward arrives, so the heading never jumps and the check
+  // never just vanishes.
+  const [startedAnon] = useState(() => !hasBoundReward);
+  // Landing back from a sign-in started here: the claiming line shows from the first frame,
+  // not the sign-in buttons for the moment before the session is known.
+  const [rescueAtMount] = useState(() => getPendingSurveyRescue() !== null);
+  const waitingClaim = Boolean(session.user) || (!session.ready && rescueAtMount);
   const [rescueError, setRescueError] = useState('');
 
   // Collapsible email/password auth inside rescue card
@@ -101,6 +109,24 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
       : 0;
   });
   const claimInFlightRef = useRef(false);
+  // The way home moves once, smoothly (a transform from where it stood), when the offer turns
+  // into the reward: where it stood is read just before the claimed reward is set.
+  const footerRef = useRef<HTMLElement>(null);
+  const footerFrom = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const from = footerFrom.current;
+    footerFrom.current = null;
+    const el = footerRef.current;
+    if (from === null || !el || reduced || !hasBoundReward) return;
+    const dy = from - el.getBoundingClientRect().top;
+    if (Math.abs(dy) < 1) return;
+    const a = el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0px)' }], {
+      duration: dur.camera * 1000,
+      easing: `cubic-bezier(${ease.camera.join(', ')})`,
+      fill: 'backwards',
+    });
+    void a.finished.then(() => a.cancel()).catch(() => {});
+  }, [hasBoundReward, reduced]);
   const autoAttemptedUserRef = useRef<string | null>(null);
 
   const refreshReward = useCallback(async () => {
@@ -154,6 +180,7 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
       if (session.user?.id) {
         autoAttemptedUserRef.current = session.user.id;
       }
+      footerFrom.current = footerRef.current?.getBoundingClientRect().top ?? null;
       setClaimedCoupon(res.coupon);
       if (res.reward) {
         setReward(res.reward);
@@ -288,7 +315,7 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
       initial={false}
     >
       <div className="sdone__head">
-        {!hasBoundReward ? (
+        {!hasBoundReward || startedAnon ? (
           <svg className="sdone__check" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <m.path
               d="M4.5 12.5l4.8 4.8L19.5 7"
@@ -310,10 +337,17 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
         </h1>
       </div>
 
-      <AnimatePresence mode="wait">
+      {/* popLayout: the offer fades out where it stands while the reward takes its place in the
+          same moment, so the ticket starts printing as the claiming line clears (no empty beat)
+          and the way home moves once, smoothly, to where it ends up. */}
+      <AnimatePresence mode="popLayout">
         {hasBoundReward && activeReward ? (
-          <m.div key="reward" className="sdone__reward" data-depth-carry="ticket" exit={{ opacity: 0, transition: { duration: dur.exit } }}>
-            <RewardSummary reward={activeReward} variant="page" />
+          <m.div key="reward" className="sdone__reward" exit={{ opacity: 0, transition: { duration: dur.exit } }}>
+            <RewardSummary
+              reward={activeReward}
+              variant="page"
+              revealDelay={startedAnon && !reduced ? dur.exit * 0.6 : undefined}
+            />
           </m.div>
         ) : (
           <m.div
@@ -330,13 +364,6 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
               <p className="sdone__rescue-body">{t('survey.done.rescue.body')}</p>
             </div>
 
-            {claiming ? (
-              <div className="sdone__claiming" role="status" aria-live="polite">
-                <span className="sdone__pulse" aria-hidden="true" />
-                <span>{t('survey.done.rescue.claiming')}</span>
-              </div>
-            ) : null}
-
             {rescueError ? (
               <div className="sdone__error" role="alert">
                 <span>{rescueError}</span>
@@ -348,8 +375,17 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
               </div>
             ) : null}
 
-            {!session.user ? (
-              <div className="sdone__rescue-auth">
+            {/* Signed in, the sign-in block keeps its place (hidden) under the claiming line until
+                the reward replaces the whole offer, so nothing below it jumps. */}
+            {!session.user || !rescueError ? (
+              <div className="sdone__rescue-auth" data-held={waitingClaim ? '' : undefined}>
+                {waitingClaim ? (
+                  <div className="sdone__claiming" role="status" aria-live="polite">
+                    <span className="sdone__pulse" aria-hidden="true" />
+                    <span>{t('survey.done.rescue.claiming')}</span>
+                  </div>
+                ) : null}
+                <div className="sdone__rescue-held" inert={waitingClaim}>
                 <OAuthButtons
                   theme="dark"
                   redirectPath={redirectPath}
@@ -494,6 +530,7 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
                     </m.div>
                   ) : null}
                 </AnimatePresence>
+                </div>
               </div>
             ) : null}
           </m.div>
@@ -502,10 +539,15 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
 
       <m.footer
         className="sdone__footer"
+        ref={footerRef}
         // Anonymous: travels in with the rest of the screen. Signed in: waits for the reward's beat.
         initial={atRest || (!hasBoundReward && !reduced) ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ duration: reduced ? dur.fade : dur.enter, ease: ease.settle, delay: reduced ? 0 : footerDelay }}
+        transition={{
+          duration: reduced ? dur.fade : dur.enter,
+          ease: ease.settle,
+          delay: reduced ? 0 : footerDelay,
+        }}
       >
         {onExit ? (
           <button

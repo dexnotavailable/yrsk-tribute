@@ -85,6 +85,36 @@
   gap: 10px;
 }
 
+.sdone__rescue-held {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Signed in, waiting for the claim: the sign-in block holds its place, hidden, and the claiming
+   line sits where its first button was. */
+.sdone__rescue-auth[data-held] {
+  position: relative;
+}
+
+.sdone__rescue-auth[data-held] > .sdone__rescue-held {
+  opacity: 0;
+  transition: opacity var(--t-exit, 0.24s) ease-out;
+}
+
+.sdone__rescue-auth[data-held] > .sdone__claiming {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 1;
+  animation: sdone-claim-in var(--t-fade, 0.28s) ease-out both;
+}
+
+@keyframes sdone-claim-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .sdone__claiming {
   display: flex;
   align-items: center;
