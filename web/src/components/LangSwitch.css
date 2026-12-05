@@ -56,9 +56,39 @@
   transition: border-color var(--t-fade) var(--ease-out);
 }
 
-/* On black or over a picture: solid white, no frame. */
+/*
+  On the dark matte ground (polish round, 5 Dec 2026): framed, not a white
+  block. A bone hairline box, bone code, the flag the only colour. Quieter on
+  #191B20 and of a piece with the sign-in buttons' hairlines.
+*/
+.ls[data-ground='dark'] {
+  background: transparent;
+  color: var(--bone);
+  transition:
+    background-color var(--t-hover) var(--ease-settle),
+    color var(--t-hover) var(--ease-settle);
+}
+
 .ls[data-ground='dark']::after {
-  border-color: transparent;
+  border-width: 1px;
+  border-color: color-mix(in srgb, var(--bone) 30%, transparent);
+  transition: border-color var(--t-hover) var(--ease-settle);
+}
+
+@media (hover: hover) {
+  .ls[data-ground='dark']:hover {
+    background: color-mix(in srgb, var(--bone) 5%, transparent);
+  }
+  .ls[data-ground='dark']:hover::after {
+    border-color: color-mix(in srgb, var(--bone) 62%, transparent);
+  }
+  .ls[data-ground='light']:hover {
+    background: var(--paper);
+  }
+}
+
+.ls[data-ground='dark']:active::after {
+  border-color: var(--bone);
 }
 
 /* The art panel's variants (preview only; see src/preview/previewState.ts). */
@@ -74,13 +104,14 @@
   border-color: transparent;
 }
 
-:root[data-ls-look='framed'] .ls[data-ground='dark'] {
-  background: transparent;
-  color: #fff;
+/* 'solid' on dark brings back the white block of the first build. */
+:root[data-ls-look='solid'] .ls[data-ground='dark'] {
+  background: #fff;
+  color: var(--ink);
 }
 
-:root[data-ls-look='framed'] .ls[data-ground='dark']::after {
-  border-color: #fff;
+:root[data-ls-look='solid'] .ls[data-ground='dark']::after {
+  border-color: transparent;
 }
 
 /* The code, centred in the half the flag is not in. */

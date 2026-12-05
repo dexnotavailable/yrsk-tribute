@@ -66,7 +66,7 @@ export function LangSwitch({ ground = 'light', showLabel = false, className }: L
         aria-labelledby={showLabel ? labelId : undefined}
         aria-label={showLabel ? undefined : label}
         aria-describedby={nowId}
-        className="ls"
+        className="ls u-pop"
         data-ground={ground}
         data-lang={lang}
         onClick={onClick}

@@ -77,7 +77,7 @@ export function SpeakerButton({ deferStart = false, className }: SpeakerButtonPr
   return (
     <button
       type="button"
-      className={['speaker', className].filter(Boolean).join(' ')}
+      className={['speaker', 'u-pop', className].filter(Boolean).join(' ')}
       aria-pressed={music}
       aria-label={t('opening.music')}
       data-on={music}
