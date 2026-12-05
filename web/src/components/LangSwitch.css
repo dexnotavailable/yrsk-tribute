@@ -228,3 +228,44 @@
     animation: none;
   }
 }
+
+/*
+  The quiet switch on dark matte pages: text only, "VN / EN". The chosen code in bone,
+  the other at 45%; under the pointer the other brightens to say it can be picked.
+*/
+.ls-quiet {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  min-height: 44px;
+  padding: 0 2px;
+  color: var(--bone);
+  font-family: var(--font-plain);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ls-quiet__code {
+  color: color-mix(in srgb, var(--bone) 45%, transparent);
+  transition: color var(--t-hover) var(--ease-settle);
+}
+
+.ls-quiet__code[data-on='true'] {
+  color: var(--bone);
+}
+
+.ls-quiet__sep {
+  color: color-mix(in srgb, var(--bone) 28%, transparent);
+  font-weight: 400;
+}
+
+@media (hover: hover) {
+  .ls-quiet:hover .ls-quiet__code[data-on='false'] {
+    color: color-mix(in srgb, var(--bone) 78%, transparent);
+  }
+}

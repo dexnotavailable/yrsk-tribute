@@ -36,8 +36,8 @@ export const spring = {
   progress: { type: 'spring', stiffness: 170, damping: 26 },
   /** One thing arriving on a screen, at the site's deliberate pace. */
   settle: { type: 'spring', visualDuration: 0.6, bounce: 0 },
-  /** A hero moment: a logo letter, the title. A little bounce is allowed here. */
-  hero: { type: 'spring', visualDuration: 0.78, bounce: 0.26 },
+  /** A hero moment: a logo letter landing. The one place with a visible bounce (2-3 px at the signature size). */
+  hero: { type: 'spring', visualDuration: 0.7, bounce: 0.4 },
   /** A control answering the pointer: a small lift or pop on hover. */
   hover: { type: 'spring', visualDuration: 0.3, bounce: 0.14 },
   /** Fades and colour. Never overshoots. */

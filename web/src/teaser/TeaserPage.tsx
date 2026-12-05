@@ -1,39 +1,50 @@
 /*
-  Direction B — "Gallery Poster" dark teaser landing page (`/` when siteMode === 'teaser',
-  or `/teaser`, `/r/:code`).
-  - Pure #0A0A0A obsidian stillness framed by a crisp 1px inset gallery margin
-  - Opens like a short title sequence, once per visit (polish round, 5 Dec 2026): the logo's
-    glyphs land one by one with a little bounce, a light crosses the mark, then the rule, the
-    title, the place, the button, the discount line and the footer arrive in reading order.
-    The button is in place within ~1.6 s and can be tapped at any moment. Coming back from the
-    gate shows the page at rest with a plain settle. Less motion: one plain fade.
-  - Directional depth transitions between Landing -> SplitGate -> SurveyFlow
-  - Pre-survey: bone-white `Làm khảo sát →` CTA + crisp 1-line 10% incentive below
-  - Post-survey (logged in): minimal Gallery Poster checkmark + live `X%` thank-you line
-    + quiet single-line referral subtitle with crisp inline copy-link icon button
+  The teaser (`/` when siteMode === 'teaser', `/teaser`, `/r/:code`), and the survey path real
+  visitors take from it: landing -> gate -> survey -> finish, all inside this page.
+
+  Landing (polish round 2, 5 Dec 2026): the team artist's drawn title is the hero. Under it the
+  city line, the main button and the discount line; the Kodomare logo signs off at the bottom as
+  the band's signature; one quiet footer line. A visitor who already did the survey sees a
+  thanks line and their reward block (RewardSummary) in place of the button.
+
+  Opening, once per browser session (sessionStorage), times from first paint:
+    0.15 s   the title starts drawing (~3.5 s), once its two files have loaded. Its box is
+             reserved from the first frame. Not loaded by 2.5 s: it simply shows finished.
+    1.0 s    city line, button, discount line rise in, one --t-stagger apart. The button can be
+             tapped from the first frame and never waits for the drawing.
+    2.0 s    language switch, account control and footer fade in.
+    ~3.0 s   the logo signs off glyph by glyph as "Tribute" is being written; at rest ~4 s,
+             then one soft light crosses it.
+  Any tap, key or scroll during the opening brings everything to rest within 300 ms.
+  Seen this session, or less motion: everything at rest with one ~300 ms fade.
+
+  Gate, survey and finish views use the very same shell as `/survey` (SurveyPage): its header
+  (small logo top-left back to the landing, language switch right) and its top-aligned main
+  column (`spage__bar`, `spage__main` from survey/SurveyFlow.css), so the embedded flow looks
+  exactly like `/survey` and nothing re-centres between questions. The header stays mounted
+  across every view; the landing leaves as one piece, so nothing re-lays out during its exit.
 */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { Link } from 'wouter';
 import { api, type SurveyReward } from '../api';
+import { TITLE_LOCKUP } from '../assets/titleLockup';
+import { Icon } from '../components/icons';
 import { LangSwitch } from '../components/LangSwitch';
+import { LOGO_REVEAL, LogoReveal } from '../components/LogoReveal';
+import { RewardSummary } from '../components/RewardSummary';
+import { TitleLockup, type TitleLockupHandle } from '../components/TitleLockup';
 import { EVENT, ROUTES } from '../data/event';
 import { useT } from '../i18n';
-import { Icon } from '../components/icons';
-import { LOGO_REVEAL, LogoReveal } from '../components/LogoReveal';
 import { dismissBoot } from '../motion/boot';
 import { dur, ease, spring, stagger } from '../motion/springs';
+import { KodomareLogo } from '../poster/KodomareLogo';
 import { getPendingSurveyRescue } from '../state/attribution';
 import { logOut, useSession } from '../state/session';
 import { SurveyDone } from '../survey/SurveyDone';
 import { SurveyFlow } from '../survey/SurveyFlow';
 import { SplitGate } from './SplitGate';
-import {
-  buildReferralUrl,
-  copyTextToClipboard,
-  normalizeReferralCode,
-  subscribeRewardUpdates,
-} from './referral';
+import { copyTextToClipboard, subscribeRewardUpdates } from './referral';
 import './TeaserPage.css';
 
 export type TeaserView = 'landing' | 'gate' | 'survey';
@@ -44,30 +55,55 @@ export type TeaserPageProps = {
 
 const REWARD_POLL_MS = 60_000;
 
-/*
-  The opening sequence, in seconds from the first paint. The text column hangs off TEXT_AT,
-  one --t-stagger apart, so the order reads as one deliberate line.
-
-  The logo and the column are timed independently on purpose: LOGO_AT can move (round 2
-  puts the hand-drawn TitleLockup first and the logo after it as the band's signature)
-  without ever holding back the button, which must stay usable within ~2 s of load.
-  The logo glyphs are at rest ~1.1 s after LOGO_AT; the light across it ends ~2.4 s after.
-*/
-const LOGO_AT = 0.15;
-const TEXT_AT = 0.8;
+/* ---- The opening sequence (seconds from first paint unless noted) ---- */
+const DRAW_AT_MS = 150;
+/** The artwork's files not loaded by then: show it finished instead of drawing it. */
+const DRAW_FALLBACK_MS = 2500;
+/** ms into the drawing when the logo starts signing: "Tribute" is being written (2640-3480 ms). */
+const SIGN_INTO_DRAW_MS = 2850;
+const TEXT_AT = 1.0;
 const AT = {
-  rule: TEXT_AT - stagger.items,
-  title: TEXT_AT,
-  meta: TEXT_AT + 2 * stagger.items,
-  cta: TEXT_AT + 4 * stagger.items,
-  hint: TEXT_AT + 5 * stagger.items,
-  chrome: TEXT_AT + 7 * stagger.items,
+  meta: TEXT_AT,
+  action: TEXT_AT + stagger.items,
+  hint: TEXT_AT + 2 * stagger.items,
+  chrome: 2.0,
 } as const;
-/** After this the sequence counts as seen for the rest of the visit. */
-const INTRO_DONE_MS = Math.max(AT.chrome + dur.enter, LOGO_AT + LOGO_REVEAL.settled) * 1000;
+/** A tap during the opening brings everything to rest in this long. */
+const RUSH_S = 0.3;
+/** The plain fade for a visitor who has seen the opening, or asked for less motion. */
+const STILL_FADE_S = 0.3;
+const SEEN_KEY = 'yrsk.teaser.opening-seen';
 
-/** Once per visit (per page load): coming back from the gate, or remounting, does not replay it. */
-let introPlayedThisVisit = false;
+const assetBase = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+function preloadImage(src: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve();
+    img.onerror = () => reject(new Error(src));
+    img.src = src;
+  });
+}
+
+function openingSeen(): boolean {
+  try {
+    return sessionStorage.getItem(SEEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markOpeningSeen(): void {
+  try {
+    sessionStorage.setItem(SEEN_KEY, '1');
+  } catch {
+    // private mode: it simply plays again next time
+  }
+}
+
+function prefersLessMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+}
 
 function resolveInitialView(initialView?: TeaserView): TeaserView {
   if (getPendingSurveyRescue()) return 'survey';
@@ -110,20 +146,24 @@ export function TeaserPage(props?: TeaserPageProps) {
   const session = useSession();
   const reduced = useReducedMotion() ?? false;
   const [view, setView] = useState<TeaserView>(() => resolveInitialView(initialView));
-  const [intro, setIntro] = useState(() => !introPlayedThisVisit && view === 'landing');
   const [reward, setReward] = useState<SurveyReward | null>(null);
   const [rewardCheckedUserId, setRewardCheckedUserId] = useState<string | null>(null);
-  const [refCopied, setRefCopied] = useState(false);
   const [discordCopied, setDiscordCopied] = useState(false);
 
-  const refTimerRef = useRef<number | null>(null);
+  // The opening: decided once per mount.
+  const [intro, setIntro] = useState(() => view === 'landing' && !openingSeen() && !prefersLessMotion());
+  const [drawPlay, setDrawPlay] = useState(false);
+  const [drawInstant, setDrawInstant] = useState(() => !intro);
+  const [signHold, setSignHold] = useState(() => intro);
+  const [rushed, setRushed] = useState(false);
+  const lockupRef = useRef<TitleLockupHandle>(null);
+
   const discordTimerRef = useRef<number | null>(null);
   const prevInitialRef = useRef(initialView);
 
   useEffect(() => {
     dismissBoot();
     return () => {
-      if (refTimerRef.current !== null) window.clearTimeout(refTimerRef.current);
       if (discordTimerRef.current !== null) window.clearTimeout(discordTimerRef.current);
     };
   }, []);
@@ -184,30 +224,6 @@ export function TeaserPage(props?: TeaserPageProps) {
     discordTimerRef.current = window.setTimeout(() => setDiscordCopied(false), 1800);
   };
 
-  const safeReferralCode = normalizeReferralCode(reward?.referralCode);
-
-  const handleCopyReferral = async () => {
-    if (!safeReferralCode) return;
-    await copyTextToClipboard(buildReferralUrl(safeReferralCode));
-    setRefCopied(true);
-    if (refTimerRef.current !== null) window.clearTimeout(refTimerRef.current);
-    refTimerRef.current = window.setTimeout(() => setRefCopied(false), 2000);
-  };
-
-  // The sequence plays once: leaving the landing, or letting it finish, marks it as seen.
-  useEffect(() => {
-    if (view !== 'landing') {
-      introPlayedThisVisit = true;
-      if (intro) setIntro(false);
-      return;
-    }
-    if (!intro) return;
-    const timer = window.setTimeout(() => {
-      introPlayedThisVisit = true;
-    }, INTRO_DONE_MS);
-    return () => window.clearTimeout(timer);
-  }, [view, intro]);
-
   useEffect(() => {
     if (prevInitialRef.current !== initialView) {
       prevInitialRef.current = initialView;
@@ -231,279 +247,320 @@ export function TeaserPage(props?: TeaserPageProps) {
     }
   };
 
+  // Whether the landing knows yet which version to show (new visitor or finished visitor).
+  // Until it does, the landing waits rather than showing the button and swapping it out.
+  const waitingAuth = !session.ready && api.isLoggedIn();
+  const waitingReward = Boolean(session.user && rewardCheckedUserId !== session.user.id);
+  const landingReady = !waitingAuth && !waitingReward;
+
   const waitingSurveyRewardCheck = Boolean(
-    view === 'survey' &&
-      session.user &&
-      !getPendingSurveyRescue() &&
-      rewardCheckedUserId !== session.user.id,
+    view === 'survey' && session.user && !getPendingSurveyRescue() && rewardCheckedUserId !== session.user.id,
   );
   const showCompletedHome = Boolean(session.user && reward?.completed);
-  const isMaxed = Boolean(
-    reward && (reward.discountPct >= reward.maxPct || reward.referralCount >= reward.maxReferrals),
-  );
 
-  // Moving between landing, gate and survey: settle in at the shared pace, leave quicker.
-  const stageInitial = reduced ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.99 };
-  const stageAnimate = { opacity: 1, y: 0, scale: 1, transition: { duration: dur.enter, ease: ease.settle } };
-  const stageExit = reduced
-    ? { opacity: 0, transition: { duration: dur.exit } }
-    : { opacity: 0, y: -12, scale: 0.99, transition: { duration: dur.exit, ease: ease.out } };
+  /* ---- The opening ---- */
 
-  // One step of the opening sequence. Not playing: already at rest (the landing settles in as a whole).
-  const reveal = (delay: number, y = 12, duration: number = dur.enter) =>
+  // Leaving the landing ends the opening for this session.
+  useEffect(() => {
+    if (view === 'landing') return;
+    markOpeningSeen();
+    if (intro) {
+      setIntro(false);
+      setDrawInstant(true);
+      setSignHold(false);
+    }
+  }, [view, intro]);
+
+  // Start the drawing once its files are in (never before 0.15 s); fall back to the finished art at 2.5 s.
+  useEffect(() => {
+    if (!intro || !landingReady) return;
+    let alive = true;
+    let started = false;
+    const timers: number[] = [];
+    const t0 = performance.now();
+    timers.push(
+      window.setTimeout(() => {
+        if (!alive || started) return;
+        started = true;
+        setDrawInstant(true);
+        setSignHold(false);
+      }, DRAW_FALLBACK_MS),
+    );
+    Promise.all([preloadImage(assetBase + TITLE_LOCKUP.art), preloadImage(assetBase + TITLE_LOCKUP.timeMap)])
+      .then(() => {
+        if (!alive || started) return;
+        started = true;
+        const wait = Math.max(0, DRAW_AT_MS - (performance.now() - t0));
+        timers.push(
+          window.setTimeout(() => {
+            if (!alive) return;
+            setDrawPlay(true);
+            timers.push(window.setTimeout(() => alive && setSignHold(false), SIGN_INTO_DRAW_MS));
+          }, wait),
+        );
+      })
+      .catch(() => {
+        if (!alive || started) return;
+        started = true;
+        setDrawInstant(true);
+        setSignHold(false);
+      });
+    return () => {
+      alive = false;
+      timers.forEach((id) => window.clearTimeout(id));
+    };
+  }, [intro, landingReady]);
+
+  // The opening counts as seen once the logo has signed and settled.
+  useEffect(() => {
+    if (!intro || signHold) return;
+    const id = window.setTimeout(markOpeningSeen, (LOGO_REVEAL.settled + 0.2) * 1000);
+    return () => window.clearTimeout(id);
+  }, [intro, signHold]);
+
+  // Any tap, key or scroll during the opening: everything to rest within 300 ms.
+  useEffect(() => {
+    if (!intro || rushed) return;
+    const rush = () => {
+      lockupRef.current?.finish();
+      setRushed(true);
+      setSignHold(false);
+      markOpeningSeen();
+    };
+    const opts = { passive: true, capture: true } as const;
+    window.addEventListener('pointerdown', rush, opts);
+    window.addEventListener('keydown', rush, opts);
+    window.addEventListener('wheel', rush, opts);
+    window.addEventListener('touchmove', rush, opts);
+    window.addEventListener('scroll', rush, opts);
+    return () => {
+      window.removeEventListener('pointerdown', rush, opts);
+      window.removeEventListener('keydown', rush, opts);
+      window.removeEventListener('wheel', rush, opts);
+      window.removeEventListener('touchmove', rush, opts);
+      window.removeEventListener('scroll', rush, opts);
+    };
+  }, [intro, rushed]);
+
+  /*
+    One step of the opening. Three named states so a tap can retarget mid-way: 'hidden' ->
+    'shown' (its own delay, the shared pace) or 'rest' (now, 300 ms). Outside the opening: at rest.
+    'rest' must differ in value from 'shown' or motion treats the switch as no change and keeps
+    the delayed animation: hence y '0px' (not 0) and opacity 0.9999, both invisible differences.
+  */
+  const rise = (delay: number, y = 12) =>
     !intro
       ? { initial: false as const }
-      : reduced
-        ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: dur.fade } }
-        : {
-            initial: { opacity: 0, y },
-            animate: { opacity: 1, y: 0 },
-            transition: { duration, delay, ease: ease.settle },
-          };
-  // The frame, the top bar and the footer: a plain fade, last, so the eye starts on the logo.
+      : {
+          initial: 'hidden',
+          animate: rushed ? 'rest' : 'shown',
+          variants: {
+            hidden: { opacity: 0, y },
+            shown: { opacity: 1, y: 0, transition: { duration: dur.enter, delay, ease: ease.settle } },
+            rest: { opacity: 0.9999, y: '0px', transition: { duration: RUSH_S, ease: ease.settle } },
+          },
+        };
   const chromeFade = (delay: number) =>
     !intro
       ? { initial: false as const }
       : {
-          initial: { opacity: 0 },
-          animate: { opacity: 1 },
-          transition: { duration: reduced ? dur.fade : dur.enterSlow, delay: reduced ? 0 : delay, ease: ease.settle },
+          initial: 'hidden',
+          animate: rushed ? 'rest' : 'shown',
+          variants: {
+            hidden: { opacity: 0 },
+            shown: { opacity: 1, transition: { duration: dur.enterSlow, delay, ease: ease.settle } },
+            rest: { opacity: 0.9999, transition: { duration: RUSH_S } },
+          },
         };
 
+  // Whole screens: the landing leaves as one piece (no re-layout), the flow arrives as on /survey.
+  const landingEnter = intro
+    ? { initial: { opacity: 1 }, animate: { opacity: 1 } }
+    : { initial: { opacity: 0 }, animate: { opacity: 1, transition: { duration: STILL_FADE_S, ease: ease.settle } } };
+  const screenExit = reduced
+    ? { opacity: 0, transition: { duration: dur.exit } }
+    : { opacity: 0, y: -8, transition: { duration: dur.exit, ease: ease.out } };
+  // Same as SurveyPage, so the embedded flow moves exactly like /survey.
+  const stageInitial = reduced ? { opacity: 0 } : { opacity: 0, y: 12 };
+  const stageAnimate = { opacity: 1, y: 0, transition: reduced ? { duration: dur.fade } : spring.settle };
+  const stageExit = { opacity: 0, transition: { duration: dur.exit } };
+
+  const onLanding = view === 'landing';
+  const signedInLabel = session.user ? t('teaser.signed_in_as', { email: session.user.email }) : '';
+
   return (
-    <div className="teaser on-dark" data-view={view}>
-      <m.div className="teaser__frame" aria-hidden="true" {...chromeFade(0)} />
-
-      <m.header className="teaser__bar" {...chromeFade(AT.chrome)}>
-        <div className="teaser__bar-left">
-          {view !== 'landing' ? (
-            <button type="button" className="teaser__back" onClick={goToLanding}>
-              <span aria-hidden="true">←</span>
-              <span>{t('teaser.back')}</span>
-            </button>
-          ) : session.user ? (
-            <div className="teaser__account">
-              <span className="teaser__account-email" title={session.user.email}>
-                {t('teaser.signed_in_as', { email: session.user.email })}
-              </span>
-              <button
-                type="button"
-                className="teaser__signout"
-                onClick={() => void logOut()}
-              >
-                {t('header.logout')}
-              </button>
-            </div>
-          ) : null}
-        </div>
-
-        <div className="teaser__bar-right">
-          <LangSwitch ground="dark" />
-        </div>
-      </m.header>
-
-      <main className="teaser__main">
+    <div className="teaser on-dark" data-view={view} data-state={showCompletedHome ? 'done' : 'new'}>
+      <header className="spage__bar teaser__bar">
         <AnimatePresence mode="wait">
-          {view === 'landing' ? (
+          {!onLanding ? (
             <m.div
-              key="landing"
-              className="teaser__landing"
-              initial={intro ? { opacity: 1 } : stageInitial}
-              animate={stageAnimate}
-              exit={stageExit}
+              key="brand"
+              className="teaser__bar-left"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: { duration: dur.enter, ease: ease.settle } }}
+              exit={{ opacity: 0, transition: { duration: dur.exit } }}
             >
-              <div className="teaser__brand">
-                <LogoReveal className="teaser__logo" play={intro} delay={LOGO_AT} />
-              </div>
-
-              <m.span
-                className="teaser__rule"
-                aria-hidden="true"
-                {...(!intro
-                  ? { initial: false as const }
-                  : {
-                      initial: reduced ? { opacity: 0 } : { opacity: 0, scaleX: 0 },
-                      animate: { opacity: 1, scaleX: 1 },
-                      transition: reduced
-                        ? { duration: dur.fade }
-                        : { duration: dur.enterSlow, delay: AT.rule, ease: ease.settle },
-                    })}
-              />
-
-              {/* Typeset title: one element, one entrance. Swapped for TitleLockup in round 2. */}
-              <m.h1 className="teaser__masthead" {...reveal(AT.title, 14, dur.enterSlow)}>
-                {t('teaser.title.full')}
-              </m.h1>
-
-              <m.p className="teaser__meta" {...reveal(AT.meta, 10)}>
-                {t('teaser.location')}
-              </m.p>
-
-              <div className="teaser__action">
-                {showCompletedHome && reward ? (
-                  <m.div className="teaser__completed" {...reveal(AT.cta, 12)}>
-                    <m.div
-                      className="teaser__done-badge"
-                      initial={reduced ? false : { opacity: 0, scale: 0.94 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={spring.tactile}
-                    >
-                      <svg className="teaser__done-check" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                        <path
-                          d="M3 8.5L6.4 11.8L13 4.5"
-                          stroke="currentColor"
-                          strokeWidth="1.9"
-                          strokeLinecap="square"
-                        />
-                      </svg>
-                      <span>{t('teaser.done.badge')}</span>
-                    </m.div>
-
-                    <p className="teaser__done-sub">
-                      {t('teaser.done.thank_you', { pct: reward.discountPct })}
-                    </p>
-
-                    {isMaxed ? (
-                      <p className="teaser__ref-inline teaser__ref-inline--maxed">
-                        {t('teaser.ref.maxed', { max: reward.maxPct, maxRef: reward.maxReferrals })}
-                      </p>
-                    ) : safeReferralCode ? (
-                      <div className="teaser__ref-inline">
-                        <span className="teaser__ref-text">
-                          {t('teaser.ref.minimal')}
-                          {reward.referralCount > 0 ? (
-                            <span className="teaser__ref-pill">
-                              {Math.min(reward.referralCount, reward.maxReferrals)}/{reward.maxReferrals}
-                            </span>
-                          ) : null}
-                        </span>
-
-                        <m.button
-                          type="button"
-                          className="teaser__ref-icon-btn"
-                          data-copied={refCopied || undefined}
-                          aria-label={t('teaser.ref.copy_label')}
-                          title={buildReferralUrl(safeReferralCode)}
-                          whileTap={reduced ? undefined : { scale: 0.92 }}
-                          transition={spring.tactile}
-                          onClick={() => void handleCopyReferral()}
-                        >
-                          {refCopied ? (
-                            <>
-                              <svg className="teaser__ref-svg" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                                <path d="M3 8.5L6.4 11.8L13 4.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="square" />
-                              </svg>
-                              <span className="teaser__ref-copied-tag">{t('teaser.discord_copied')}</span>
-                            </>
-                          ) : (
-                            <svg className="teaser__ref-svg" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                              <rect x="5.5" y="5.5" width="8" height="8" stroke="currentColor" strokeWidth="1.4" />
-                              <path d="M10.5 5.5V2.5H2.5V10.5H5.5" stroke="currentColor" strokeWidth="1.4" />
-                            </svg>
-                          )}
-                        </m.button>
-                        <span className="sr-only" aria-live="polite">
-                          {refCopied ? t('teaser.ref.copied') : ''}
-                        </span>
-                      </div>
-                    ) : null}
-                  </m.div>
-                ) : (
-                  <div className="teaser__cta-wrap">
-                    {/* Clickable from the first frame: an arriving button never blocks a tap. */}
-                    <m.button
-                      type="button"
-                      className="teaser__cta u-pop"
-                      onClick={handleStart}
-                      {...reveal(AT.cta, 12)}
-                    >
-                      <span>{t('teaser.cta')}</span>
-                      <Icon name="arrow-right" size={18} className="teaser__cta-arrow" />
-                    </m.button>
-                    <m.p className="teaser__cta-hint" {...reveal(AT.hint, 8)}>
-                      {t('teaser.cta_hint.before')}
-                      <strong className="teaser__cta-pct">{t('teaser.cta_hint.pct')}</strong>
-                      {t('teaser.cta_hint.after')}
-                    </m.p>
-                  </div>
-                )}
-              </div>
+              <button type="button" className="spage__brand teaser__brand-link" aria-label={t('header.home')} onClick={goToLanding}>
+                <KodomareLogo className="spage__logo" onDark />
+              </button>
             </m.div>
-          ) : view === 'gate' ? (
+          ) : session.user ? (
             <m.div
-              key="gate"
-              className="teaser__stage"
-              initial={stageInitial}
-              animate={stageAnimate}
-              exit={stageExit}
+              key="account"
+              className="teaser__bar-left"
+              exit={{ opacity: 0, transition: { duration: dur.exit } }}
+              {...(landingReady ? chromeFade(AT.chrome) : { initial: false as const })}
             >
-              <SplitGate
-                onAuthenticated={() => setView('survey')}
-                onAnonymous={() => setView('survey')}
-                redirectPath={buildSurveyRedirectPath()}
-              />
+              <div className="teaser__account" title={signedInLabel}>
+                <Icon name="user" className="teaser__account-icon" />
+                <span className="teaser__account-email" aria-hidden="true">
+                  {session.user.email}
+                </span>
+                <span className="sr-only">{signedInLabel}</span>
+                <button type="button" className="teaser__signout" onClick={() => void logOut()}>
+                  {t('header.logout')}
+                </button>
+              </div>
             </m.div>
           ) : (
-            <m.div
-              key="survey"
-              className="teaser__stage"
-              initial={stageInitial}
-              animate={stageAnimate}
-              exit={stageExit}
-            >
-              {waitingSurveyRewardCheck ? (
-                <div className="spage__loading" role="status" aria-live="polite">
-                  <span className="spage__loading-dot" aria-hidden="true" />
-                  <span>{t('boot.loading')}</span>
-                </div>
-              ) : showCompletedHome && reward && !getPendingSurveyRescue() ? (
-                <SurveyDone
-                  responseId=""
-                  initialCoupon={null}
-                  initialReward={reward}
-                  onExit={goToLanding}
-                />
-              ) : (
-                <SurveyFlow onBack={goToLanding} onDoneExit={goToLanding} />
-              )}
-            </m.div>
+            <span key="empty" />
           )}
         </AnimatePresence>
-      </main>
 
-      {view === 'landing' ? (
-        <m.footer
-          className="teaser__foot"
-          {...(intro
-            ? chromeFade(AT.chrome)
-            : { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: dur.enter, ease: ease.settle } })}
-        >
-          <button
-            type="button"
-            className="teaser__foot-link teaser__foot-copy"
-            onClick={() => void handleCopyDiscord()}
-            title="Discord: dexnotavailable"
-          >
-            <svg className="teaser__foot-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
-            </svg>
-            <span>Discord: dexnotavailable</span>
-            {discordCopied ? (
-              <span className="teaser__foot-copied" role="status" aria-live="polite">
-                {t('teaser.discord_copied')}
-              </span>
+        <m.div className="teaser__bar-right" {...chromeFade(AT.chrome)}>
+          <LangSwitch ground="dark" />
+        </m.div>
+      </header>
+
+      <AnimatePresence mode="wait" onExitComplete={() => window.scrollTo(0, 0)}>
+        {onLanding ? (
+          <m.div key="landing" className="teaser__landing" {...landingEnter} exit={screenExit}>
+            {landingReady ? (
+              <>
+                <main className="teaser__hero">
+                  <TitleLockup
+                    ref={lockupRef}
+                    className="teaser__title"
+                    play={drawPlay}
+                    instant={drawInstant}
+                    onDone={() => setSignHold(false)}
+                  />
+
+                  <m.p className="teaser__meta" {...rise(AT.meta, 10)}>
+                    {t('teaser.location')}
+                  </m.p>
+
+                  {showCompletedHome && reward ? (
+                    <>
+                      <m.p className="teaser__thanks" {...rise(AT.action, 10)}>
+                        {t('teaser.done.thanks')}
+                      </m.p>
+                      <m.div className="teaser__reward" {...rise(AT.hint, 12)}>
+                        <RewardSummary reward={reward} variant="home" />
+                      </m.div>
+                    </>
+                  ) : (
+                    <div className="teaser__cta-wrap">
+                      {/* Clickable from the first frame: an arriving button never blocks a tap. */}
+                      <m.button type="button" className="teaser__cta u-pop" onClick={handleStart} {...rise(AT.action, 12)}>
+                        <span>{t('teaser.cta')}</span>
+                        <Icon name="arrow-right" size={18} className="teaser__cta-arrow" />
+                      </m.button>
+                      <m.p className="teaser__cta-hint" {...rise(AT.hint, 8)}>
+                        {t('teaser.cta_hint.before')}
+                        <strong className="teaser__cta-pct">{t('teaser.cta_hint.pct')}</strong>
+                        {t('teaser.cta_hint.after')}
+                      </m.p>
+                    </div>
+                  )}
+                </main>
+
+                <div className="teaser__sign">
+                  <LogoReveal className="teaser__logo" play={intro} hold={signHold} rush={rushed} />
+                </div>
+
+                <m.footer className="teaser__foot" {...chromeFade(AT.chrome)}>
+                  <span className="teaser__foot-item">
+                    <button
+                      type="button"
+                      className="teaser__foot-link"
+                      onClick={() => void handleCopyDiscord()}
+                      aria-label="Discord: dexnotavailable"
+                      title="Discord: dexnotavailable"
+                    >
+                      <Icon name="discord" className="teaser__foot-icon" />
+                      <span className="teaser__foot-text" aria-hidden="true">
+                        Discord: dexnotavailable
+                      </span>
+                    </button>
+                    {discordCopied ? (
+                      <span className="teaser__foot-copied" role="status" aria-live="polite">
+                        {t('teaser.discord_copied')}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span className="teaser__foot-sep" aria-hidden="true">
+                    ·
+                  </span>
+                  <a
+                    href={`mailto:${EVENT.supportEmail}`}
+                    className="teaser__foot-link"
+                    aria-label={EVENT.supportEmail}
+                    title={EVENT.supportEmail}
+                  >
+                    <Icon name="mail" className="teaser__foot-icon" />
+                    <span className="teaser__foot-text" aria-hidden="true">
+                      {EVENT.supportEmail}
+                    </span>
+                  </a>
+                  <span className="teaser__foot-sep" aria-hidden="true">
+                    ·
+                  </span>
+                  <Link href={ROUTES.privacy} className="teaser__foot-link">
+                    {t('teaser.privacy')}
+                  </Link>
+                </m.footer>
+              </>
             ) : null}
-          </button>
-          <span className="teaser__foot-sep" aria-hidden="true">·</span>
-          <a href={`mailto:${EVENT.supportEmail}`} className="teaser__foot-link">
-            {EVENT.supportEmail}
-          </a>
-          <span className="teaser__foot-sep" aria-hidden="true">·</span>
-          <Link href={ROUTES.privacy} className="teaser__foot-link">
-            {t('teaser.privacy')}
-          </Link>
-        </m.footer>
-      ) : null}
+          </m.div>
+        ) : (
+          <m.main
+            key="flow"
+            className="spage__main teaser__flow"
+            initial={{ opacity: 1 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: dur.exit } }}
+          >
+            {waitingSurveyRewardCheck ? (
+              <div className="spage__loading" role="status" aria-live="polite">
+                <span className="spage__loading-dot" aria-hidden="true" />
+                <span>{t('boot.loading')}</span>
+              </div>
+            ) : (
+              <AnimatePresence mode="wait">
+                {view === 'gate' ? (
+                  <m.div key="gate" initial={stageInitial} animate={stageAnimate} exit={stageExit}>
+                    <SplitGate
+                      onAuthenticated={() => setView('survey')}
+                      onAnonymous={() => setView('survey')}
+                      onBack={goToLanding}
+                      redirectPath={buildSurveyRedirectPath()}
+                    />
+                  </m.div>
+                ) : showCompletedHome && reward && !getPendingSurveyRescue() ? (
+                  <m.div key="done" initial={stageInitial} animate={stageAnimate} exit={stageExit}>
+                    <SurveyDone responseId="" initialCoupon={null} initialReward={reward} onExit={goToLanding} />
+                  </m.div>
+                ) : (
+                  <m.div key="survey" initial={stageInitial} animate={stageAnimate} exit={stageExit}>
+                    <SurveyFlow onBack={goToLanding} onDoneExit={goToLanding} />
+                  </m.div>
+                )}
+              </AnimatePresence>
+            )}
+          </m.main>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
