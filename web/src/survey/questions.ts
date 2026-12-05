@@ -80,11 +80,10 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
       {
         value: 'other',
         label: { vi: 'Khác', en: 'Other' },
-        sub: { vi: 'Tự điền khu vực bạn mong muốn', en: 'Type your preferred area' },
         otherText: true,
         otherPlaceholder: {
-          vi: 'Nhập khu vực bạn mong muốn (vd: Đống Đa, Thanh Xuân…)',
-          en: 'Type your preferred area (e.g. Đống Đa, Thanh Xuân…)',
+          vi: 'vd: Đống Đa, Thanh Xuân…',
+          en: 'e.g. Đống Đa, Thanh Xuân…',
         },
       },
     ],
@@ -136,12 +135,12 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
     required: true,
     showIf: (answers) => answers.location !== 'remote',
     prompt: {
-      vi: 'Bạn mong muốn show được tổ chức vào ngày nào? (có thể chọn nhiều đáp án)',
-      en: 'Which dates would you prefer for the show? (select all that apply)',
+      vi: 'Bạn mong muốn show được tổ chức vào ngày nào?',
+      en: 'Which dates would you prefer for the show?',
     },
     hint: {
-      vi: 'LƯU Ý: Sự kiện chỉ diễn ra trong 1 ngày.',
-      en: 'Note: The show takes place on one day only.',
+      vi: 'Sự kiện chỉ diễn ra trong 1 ngày.',
+      en: 'The show takes place on one day only.',
     },
     options: [
       { value: '2027-04-10', label: { vi: 'Thứ 7, ngày 10/04/2027', en: 'Saturday, 10 Apr 2027' } },
@@ -195,8 +194,8 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
       en: 'If we offer limited-edition keepsake gift bundles with tickets, what budget feels comfortable for you?',
     },
     hint: {
-      vi: 'Quà do chính team chuẩn bị riêng cho đêm nhạc, không bán lẻ bên ngoài - chất lượng tương xứng với những gì bạn bỏ ra.',
-      en: 'Prepared by our team exclusively for the show, never sold separately — quality that matches what you spend.',
+      vi: 'Quà do team chuẩn bị riêng cho đêm nhạc, không bán lẻ bên ngoài.',
+      en: 'Prepared by our team for the show only, never sold separately.',
     },
     options: [
       {
@@ -244,10 +243,6 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
       vi: 'Bạn muốn thấy món merch kỷ niệm nào tại show?',
       en: 'Which keepsake merch items would you want at the show?',
     },
-    hint: {
-      vi: 'Chọn nhiều mục hoặc bỏ qua nếu chưa cần.',
-      en: 'Pick as many as you like, or skip.',
-    },
     options: [
       { value: 'tshirt', label: { vi: 'Áo thun tribute', en: 'Tribute T-shirt' } },
       { value: 'lightstick', label: { vi: 'Lightstick / vòng tay', en: 'Lightstick / wristband' } },
@@ -263,10 +258,6 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
     prompt: {
       vi: 'Ngoài Yorushika, bạn muốn thưởng thức thêm những nghệ sĩ hay thể loại nào khác trong đêm nhạc?',
       en: 'Besides Yorushika, what else would you like to see at the show?',
-    },
-    hint: {
-      vi: 'Có thể chọn nhiều đáp án hoặc bỏ qua nếu bạn chỉ muốn nghe Yorushika.',
-      en: "Select all that apply, or skip if you're here purely for Yorushika.",
     },
     options: [
       {
@@ -295,8 +286,8 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
         label: { vi: 'Khác / gợi ý cụ thể', en: 'Other / specific suggestion' },
         otherText: true,
         otherPlaceholder: {
-          vi: 'Nhập tên nghệ sĩ, band hoặc thể loại bạn muốn xem…',
-          en: "Type specific artists, bands, or genres you'd like to see…",
+          vi: 'Nghệ sĩ, band hoặc thể loại…',
+          en: 'Artists, bands or genres…',
         },
       },
     ],
@@ -309,10 +300,6 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
     prompt: {
       vi: 'Bạn còn muốn góp ý, nhắn gửi hay đề xuất thêm điều gì với tụi mình (BTC) không?',
       en: "Anything else you'd like to add, suggest, or send to the staff team?",
-    },
-    hint: {
-      vi: 'Không bắt buộc — viết ngắn hay dài đều được.',
-      en: 'Optional — short or long, anything helps.',
     },
     placeholder: {
       vi: 'Mọi ý tưởng về địa điểm, quà tặng, bài hát hay lời nhắn cho Kodomare…',
