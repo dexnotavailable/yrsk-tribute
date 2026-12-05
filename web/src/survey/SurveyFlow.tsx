@@ -20,7 +20,7 @@ import { pick } from '../booking/format';
 import { useLang, useT } from '../i18n';
 import { Icon } from '../components/icons';
 import { DepthStage } from '../motion/DepthStage';
-import { dur, spring } from '../motion/springs';
+import { dur, ease, spring } from '../motion/springs';
 import {
   clearPendingSurveyRescue,
   getActiveLinkCode,
@@ -113,6 +113,27 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
   const [answers, setAnswers] = useState<SurveyAnswers>({});
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState<1 | -1>(1);
+  // Back: the main button comes in with the returning answers (up from below the bottom edge,
+  // on their timing), not ahead of them. Read by the bar's ref when it mounts.
+  const barBack = useRef(false);
+  barBack.current = direction < 0 && !reduced;
+  const barRef = useCallback((el: HTMLDivElement | null) => {
+    if (!el || !barBack.current) return;
+    const r = el.getBoundingClientRect();
+    if (r.height === 0) return;
+    const vh = window.innerHeight;
+    // Starts beyond the bottom edge and a bar's height behind the last answer, so it never
+    // overtakes them.
+    const dy = Math.max(0, vh - r.top) + r.height + 8;
+    const arrive = dur.cameraStep * 1.05 * 1000;
+    const a = el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0px)' }], {
+      duration: arrive,
+      delay: arrive * 0.14,
+      easing: `cubic-bezier(${ease.cameraReturn.join(', ')})`,
+      fill: 'backwards',
+    });
+    void a.finished.then(() => a.cancel()).catch(() => {});
+  }, []);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
@@ -582,6 +603,7 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
           {showPrimary ? (
             <m.div
               key={current.id}
+              ref={barRef}
               className="sflow__actions"
               // The pinned bar flies as one piece (its fill with it), not just the button inside.
               data-depth-whole=""

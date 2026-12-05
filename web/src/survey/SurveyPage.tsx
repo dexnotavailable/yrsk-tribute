@@ -54,7 +54,7 @@ export function SurveyPage(): JSX.Element {
   const [reward, setReward] = useState<SurveyReward | null>(null);
   // Finished here, this visit: keep showing the flow's own finish screen rather than swapping in
   // the "already done" one when the reward refresh arrives (that would replay the screen).
-  const [finishedHere, setFinishedHere] = useState(false);
+  const [finishedHere, setFinishedHere] = useState(hasRescue);
   const [checkedUserId, setCheckedUserId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -111,7 +111,8 @@ export function SurveyPage(): JSX.Element {
 
   const showSurvey = enteredSurvey || session.user !== null || directQuery || hasRescue;
   const waitingAuth = !showSurvey && !session.ready && api.isLoggedIn();
-  const waitingRewardCheck = Boolean(userId && !hasRescue && checkedUserId !== userId);
+  // Not once this visit's own finish screen is up (signing in there must not swap it out and back).
+  const waitingRewardCheck = Boolean(userId && !hasRescue && !finishedHere && checkedUserId !== userId);
   const alreadyCompleted = Boolean(
     userId && !hasRescue && !finishedHere && checkedUserId === userId && reward?.completed,
   );
@@ -146,7 +147,7 @@ export function SurveyPage(): JSX.Element {
       </header>
 
       <main className="spage__main">
-        <DepthStage screenKey={screen} direction={travel.current} layout="flex" initialEnter scrollToTop>
+        <DepthStage screenKey={screen} direction={travel.current} layout="flex" initialEnter scrollToTop clipTop>
           {screen === 'loading' ? (
             <div className="spage__loading" role="status" aria-live="polite">
               <span className="spage__loading-dot" aria-hidden="true" />
