@@ -13,8 +13,8 @@
     1.0 s    city line, button, discount line rise in, one --t-stagger apart. The button can be
              tapped from the first frame and never waits for the drawing.
     2.0 s    language switch, account control and footer fade in.
-    ~3.7 s   the pen lifts; then the logo signs off glyph by glyph, the only thing moving,
-             at rest ~4.8 s, then one soft light crosses it.
+    ~3.7 s   the pen lifts; ~3.8 s the logo signs off glyph by glyph, the only thing moving;
+             last glyph at rest ~4.9-5.0 s (measured), then one soft light crosses it.
   Any tap, key or scroll during the opening settles everything within ~260 ms: the unfinished ink
   fades in (TitleLockup settleMs), the logo and text come to rest; never a one-frame cut.
   Seen this session, or less motion: everything at rest with one ~300 ms fade.
@@ -71,6 +71,8 @@ const AT = {
 } as const;
 /** A tap during the opening brings everything to rest in this long. */
 const RUSH_S = 0.26;
+/** A tap mid-drawing: the unfinished ink fades in over this long, on the shared in-and-out curve. */
+const INK_SETTLE_MS = 300;
 /** The plain fade for a visitor who has seen the opening, or asked for less motion. */
 const STILL_FADE_S = 0.3;
 const SEEN_KEY = 'yrsk.teaser.opening-seen';
@@ -464,7 +466,7 @@ export function TeaserPage(props?: TeaserPageProps) {
                     play={drawPlay}
                     instant={drawInstant}
                     onDone={() => setSignHold(false)}
-                    settleMs={RUSH_S * 1000}
+                    settleMs={INK_SETTLE_MS}
                   />
 
                   <m.p className="teaser__meta" {...rise(AT.meta, 10)}>

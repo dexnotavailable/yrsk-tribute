@@ -89,6 +89,8 @@ type Props = {
 
 /** Seconds to come to rest when rushed. */
 const RUSH_S = 0.26;
+/** Even when rushed the glyphs keep a short cascade, so they never land as one block. */
+const RUSH_CASCADE_S = 0.04;
 
 /*
   The glyphs rise about a third of the picture's height (34%) from 85% size and land with
@@ -130,7 +132,7 @@ export function LogoReveal({ className, play = true, delay = 0, hold = false, ru
   const wordmarkVariants = {
     hidden: WORDMARK_HIDDEN,
     shown: { ...WORDMARK_REST, transition: { duration: dur.enter, ease: ease.settle, delay: delay + LOGO_REVEAL.wordmark } },
-    rest: { ...WORDMARK_RUSHED, transition: { duration: RUSH_S, ease: ease.out } },
+    rest: { ...WORDMARK_RUSHED, transition: { duration: RUSH_S, ease: ease.out, delay: 4 * RUSH_CASCADE_S } },
   };
 
   return (
@@ -162,7 +164,7 @@ export function LogoReveal({ className, play = true, delay = 0, hold = false, ru
               opacity: { duration: dur.enter * 0.6, ease: ease.settle, delay: at },
             },
           },
-          rest: { ...GLYPH_RUSHED, transition: { duration: RUSH_S, ease: ease.out } },
+          rest: { ...GLYPH_RUSHED, transition: { duration: RUSH_S, ease: ease.out, delay: i * RUSH_CASCADE_S } },
         };
         return (
           <m.img

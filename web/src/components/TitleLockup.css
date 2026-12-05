@@ -34,9 +34,13 @@
   pointer-events: none;
 }
 
-/* A skip mid-drawing (settleMs): the unfinished ink fades in over the frozen pen, never a cut. */
+/*
+  A skip mid-drawing (settleMs): the unfinished ink fades in over the frozen pen, never a cut.
+  In-and-out, not ease-out: an ease-out puts ~90% of the ink there in the first frames, which
+  still reads as a cut.
+*/
 .title-lockup__art--settle {
-  animation: title-lockup-settle var(--title-lockup-settle, 260ms) var(--ease-out) both;
+  animation: title-lockup-settle var(--title-lockup-settle, 300ms) var(--ease-in-out) both;
 }
 
 @keyframes title-lockup-settle {
