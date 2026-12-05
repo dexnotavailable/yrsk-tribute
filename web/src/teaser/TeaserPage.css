@@ -69,25 +69,34 @@ html:has(.teaser) body {
   white-space: nowrap;
 }
 
+/* Muted and regular: it must not be the second-loudest thing above the artwork. */
 .teaser__signout {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   padding: 0 2px;
-  color: var(--gp-bone);
+  color: inherit;
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 400;
   white-space: nowrap;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.25em;
-  text-decoration-color: color-mix(in srgb, var(--gp-bone) 40%, transparent);
-  transition: text-decoration-color var(--t-hover) var(--ease-settle);
+  text-decoration-color: transparent;
+  transition:
+    color var(--t-hover) var(--ease-settle),
+    text-decoration-color var(--t-hover) var(--ease-settle);
+}
+
+.teaser__signout:focus-visible {
+  color: var(--gp-bone);
+  text-decoration-color: currentColor;
 }
 
 @media (hover: hover) {
   .teaser__signout:hover {
-    text-decoration-color: var(--gp-bone);
+    color: var(--gp-bone);
+    text-decoration-color: currentColor;
   }
 }
 
@@ -124,8 +133,15 @@ html:has(.teaser) body {
   align-items: center;
   justify-content: center;
   width: 100%;
-  padding: var(--s3) max(28px, 7.2vw) 0;
+  padding: var(--s3) max(28px, 7.2vw) var(--hero-lift, 0px);
   text-align: center;
+}
+
+/* Upright phones, new visitor: the group sits ~32 px higher (bottom padding = twice the lift). */
+@media (max-width: 767px) and (min-height: 720px) {
+  .teaser[data-state='new'] .teaser__hero {
+    --hero-lift: 64px;
+  }
 }
 
 /*
@@ -316,9 +332,27 @@ html:has(.teaser) body {
   flex-shrink: 0;
 }
 
-/* Phones: Discord and email are icons (labelled for screen readers); computers add the text. */
+/*
+  Phones: Discord and email are icons (labelled for screen readers), no dot separators; the 44 px
+  tap boxes sit edge to edge, which leaves ~28 px of air between the drawn icons.
+  Computers add the text beside the icons, with quiet dots between the items.
+*/
 .teaser__foot-text {
   display: none;
+}
+
+@media (max-width: 639px) {
+  .teaser__foot {
+    gap: 0;
+  }
+
+  .teaser__foot-sep {
+    display: none;
+  }
+
+  .teaser__foot > a:last-child {
+    margin-left: var(--s2);
+  }
 }
 
 @media (min-width: 640px) {

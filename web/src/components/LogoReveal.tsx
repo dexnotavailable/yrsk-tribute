@@ -88,7 +88,7 @@ type Props = {
 };
 
 /** Seconds to come to rest when rushed. */
-const RUSH_S = 0.3;
+const RUSH_S = 0.26;
 
 /*
   The glyphs rise about a third of the picture's height (34%) from 85% size and land with
@@ -130,7 +130,7 @@ export function LogoReveal({ className, play = true, delay = 0, hold = false, ru
   const wordmarkVariants = {
     hidden: WORDMARK_HIDDEN,
     shown: { ...WORDMARK_REST, transition: { duration: dur.enter, ease: ease.settle, delay: delay + LOGO_REVEAL.wordmark } },
-    rest: { ...WORDMARK_RUSHED, transition: { duration: RUSH_S, ease: ease.settle } },
+    rest: { ...WORDMARK_RUSHED, transition: { duration: RUSH_S, ease: ease.out } },
   };
 
   return (
@@ -162,7 +162,7 @@ export function LogoReveal({ className, play = true, delay = 0, hold = false, ru
               opacity: { duration: dur.enter * 0.6, ease: ease.settle, delay: at },
             },
           },
-          rest: { ...GLYPH_RUSHED, transition: { duration: RUSH_S, ease: ease.settle } },
+          rest: { ...GLYPH_RUSHED, transition: { duration: RUSH_S, ease: ease.out } },
         };
         return (
           <m.img

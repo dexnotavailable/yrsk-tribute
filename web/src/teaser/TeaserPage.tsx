@@ -13,9 +13,10 @@
     1.0 s    city line, button, discount line rise in, one --t-stagger apart. The button can be
              tapped from the first frame and never waits for the drawing.
     2.0 s    language switch, account control and footer fade in.
-    ~3.0 s   the logo signs off glyph by glyph as "Tribute" is being written; at rest ~4 s,
-             then one soft light crosses it.
-  Any tap, key or scroll during the opening brings everything to rest within 300 ms.
+    ~3.7 s   the pen lifts; then the logo signs off glyph by glyph, the only thing moving,
+             at rest ~4.8 s, then one soft light crosses it.
+  Any tap, key or scroll during the opening settles everything within ~260 ms: the unfinished ink
+  fades in (TitleLockup settleMs), the logo and text come to rest; never a one-frame cut.
   Seen this session, or less motion: everything at rest with one ~300 ms fade.
 
   Gate, survey and finish views use the very same shell as `/survey` (SurveyPage): its header
@@ -59,8 +60,8 @@ const REWARD_POLL_MS = 60_000;
 const DRAW_AT_MS = 150;
 /** The artwork's files not loaded by then: show it finished instead of drawing it. */
 const DRAW_FALLBACK_MS = 2500;
-/** ms into the drawing when the logo starts signing: "Tribute" is being written (2640-3480 ms). */
-const SIGN_INTO_DRAW_MS = 2850;
+/** Seconds after the pen lifts before the logo signs, so it is the only thing moving when it plays. */
+const SIGN_AFTER_PEN_S = 0.12;
 const TEXT_AT = 1.0;
 const AT = {
   meta: TEXT_AT,
@@ -69,7 +70,7 @@ const AT = {
   chrome: 2.0,
 } as const;
 /** A tap during the opening brings everything to rest in this long. */
-const RUSH_S = 0.3;
+const RUSH_S = 0.26;
 /** The plain fade for a visitor who has seen the opening, or asked for less motion. */
 const STILL_FADE_S = 0.3;
 const SEEN_KEY = 'yrsk.teaser.opening-seen';
@@ -156,6 +157,14 @@ export function TeaserPage(props?: TeaserPageProps) {
   const [drawInstant, setDrawInstant] = useState(() => !intro);
   const [signHold, setSignHold] = useState(() => intro);
   const [rushed, setRushed] = useState(false);
+  /*
+    Whether this mount played the opening. Never changes, so the header and footer always keep an
+    animate target. (Round 3 bug: they used to lose it when the visitor left the landing early,
+    which froze a still-pending 2 s fade at ~8% opacity for the rest of the visit.)
+  */
+  const [opened] = useState(intro);
+  /** The visitor left the landing: header and footer go to full opacity at once, no fade. */
+  const [left, setLeft] = useState(false);
   const lockupRef = useRef<TitleLockupHandle>(null);
 
   const discordTimerRef = useRef<number | null>(null);
@@ -264,6 +273,8 @@ export function TeaserPage(props?: TeaserPageProps) {
   useEffect(() => {
     if (view === 'landing') return;
     markOpeningSeen();
+    setLeft(true);
+    setRushed(true);
     if (intro) {
       setIntro(false);
       setDrawInstant(true);
@@ -295,7 +306,6 @@ export function TeaserPage(props?: TeaserPageProps) {
           window.setTimeout(() => {
             if (!alive) return;
             setDrawPlay(true);
-            timers.push(window.setTimeout(() => alive && setSignHold(false), SIGN_INTO_DRAW_MS));
           }, wait),
         );
       })
@@ -360,16 +370,21 @@ export function TeaserPage(props?: TeaserPageProps) {
             rest: { opacity: 0.9999, y: '0px', transition: { duration: RUSH_S, ease: ease.settle } },
           },
         };
+  /*
+    The header and footer. Once this mount has played the opening, they always carry an animate
+    target ('shown' or 'rest'); nothing may ever drop it while a delayed fade is pending.
+    Skipping goes to 'rest' in RUSH_S; leaving the landing goes to 'rest' at once.
+  */
   const chromeFade = (delay: number) =>
-    !intro
+    !opened
       ? { initial: false as const }
       : {
-          initial: 'hidden',
+          initial: rushed ? (false as const) : 'hidden',
           animate: rushed ? 'rest' : 'shown',
           variants: {
             hidden: { opacity: 0 },
             shown: { opacity: 1, transition: { duration: dur.enterSlow, delay, ease: ease.settle } },
-            rest: { opacity: 0.9999, transition: { duration: RUSH_S } },
+            rest: { opacity: 0.9999, transition: { duration: left ? 0 : RUSH_S, ease: ease.out } },
           },
         };
 
@@ -444,6 +459,7 @@ export function TeaserPage(props?: TeaserPageProps) {
                     play={drawPlay}
                     instant={drawInstant}
                     onDone={() => setSignHold(false)}
+                    settleMs={RUSH_S * 1000}
                   />
 
                   <m.p className="teaser__meta" {...rise(AT.meta, 10)}>
@@ -476,7 +492,7 @@ export function TeaserPage(props?: TeaserPageProps) {
                 </main>
 
                 <div className="teaser__sign">
-                  <LogoReveal className="teaser__logo" play={intro} hold={signHold} rush={rushed} />
+                  <LogoReveal className="teaser__logo" play={intro} hold={signHold} rush={rushed} delay={rushed ? 0 : SIGN_AFTER_PEN_S} />
                 </div>
 
                 <m.footer className="teaser__foot" {...chromeFade(AT.chrome)}>
