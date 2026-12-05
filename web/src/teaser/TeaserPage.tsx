@@ -240,9 +240,14 @@ export function TeaserPage(props?: TeaserPageProps) {
     }
   }, [initialView]);
 
+  // Finished in this visit: keep the flow's own finish screen. The reward refresh that follows
+  // must not swap in the "already done" one, which would replay the whole screen.
+  const [finishedHere, setFinishedHere] = useState(false);
+
   const goToLanding = useCallback(() => {
     clearViewQueryParam();
     setView('landing');
+    setFinishedHere(false);
     if (session.user) {
       void fetchReward();
     }
@@ -563,13 +568,17 @@ export function TeaserPage(props?: TeaserPageProps) {
                       redirectPath={buildSurveyRedirectPath()}
                     />
                   </m.div>
-                ) : showCompletedHome && reward && !getPendingSurveyRescue() ? (
+                ) : showCompletedHome && !finishedHere && reward && !getPendingSurveyRescue() ? (
                   <m.div key="done" initial={stageInitial} animate={stageAnimate} exit={stageExit}>
                     <SurveyDone responseId="" initialCoupon={null} initialReward={reward} onExit={goToLanding} />
                   </m.div>
                 ) : (
                   <m.div key="survey" initial={stageInitial} animate={stageAnimate} exit={stageExit}>
-                    <SurveyFlow onBack={goToLanding} onDoneExit={goToLanding} />
+                    <SurveyFlow
+                      onBack={session.user ? goToLanding : () => setView('gate')}
+                      onFinished={() => setFinishedHere(true)}
+                      onDoneExit={goToLanding}
+                    />
                   </m.div>
                 )}
               </AnimatePresence>
