@@ -112,6 +112,17 @@
   --t-release: 220ms;
   --t-fade: 200ms;
 
+  /*
+    Shared pacing (polish round, 5 Dec 2026). Screens use these names and never their own numbers,
+    so the whole site can be retimed from here. Deliberate, a touch slow, never snappy.
+  */
+  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1); /* things arriving and coming to rest */
+  --t-hover: 180ms; /* a control answering the pointer */
+  --t-enter: 520ms; /* one thing arriving */
+  --t-enter-slow: 900ms; /* a hero moment: the title, the logo */
+  --t-exit: 220ms; /* leaving is quicker than arriving */
+  --t-stagger: 70ms; /* gap between neighbours arriving one by one */
+
   /* Stacking order */
   --z-header: 30;
   --z-opening: 80;

@@ -26,6 +26,12 @@ export const spring = {
   tactile: { type: 'spring', stiffness: 420, damping: 34, mass: 0.8 },
   /** Smooth damped glide for top survey progress hairline. */
   progress: { type: 'spring', stiffness: 280, damping: 30 },
+  /** One thing arriving on a screen, at the site's deliberate pace (polish round, 5 Dec 2026). */
+  settle: { type: 'spring', visualDuration: 0.55, bounce: 0 },
+  /** A hero moment: a logo letter, the title. A little bounce is allowed here. */
+  hero: { type: 'spring', visualDuration: 0.7, bounce: 0.22 },
+  /** A control answering the pointer: a small lift or pop on hover. */
+  hover: { type: 'spring', visualDuration: 0.22, bounce: 0.18 },
   /** Fades and colour. Never overshoots. */
   calm: { type: 'spring', visualDuration: 0.35, bounce: 0 },
   /** Following the pointer or the tilt of the phone. Soft, no bounce. */
@@ -43,6 +49,8 @@ export const dur = {
   press: 0.11,
   exit: 0.2,
   fade: 0.25,
+  /** One thing arriving, when it is not a spring. Matches --t-enter. */
+  enter: 0.52,
 } as const;
 
 /** Seconds between neighbours when a group arrives one by one. */
