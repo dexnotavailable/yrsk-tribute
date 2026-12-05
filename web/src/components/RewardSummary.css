@@ -237,9 +237,11 @@
   width: 2px;
 }
 
-/* The printed line ahead. */
+/* The printed line ahead: thinner and lighter than the ink, still clearly drawn (3.2:1). */
 .reward__line {
-  background: color-mix(in srgb, var(--rw-ink) 20%, transparent);
+  left: calc(var(--rw-hole) / 2 - 0.5px);
+  width: 1px;
+  background: color-mix(in srgb, var(--rw-ink) 50%, var(--rw-bone));
 }
 
 /* The progress: ink from the base down to the current node. */
@@ -280,7 +282,7 @@
   inset: 0;
   border-radius: 50%;
   background: var(--rw-bone);
-  border: 1.5px solid color-mix(in srgb, var(--rw-ink) 34%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--rw-ink) 50%, var(--rw-bone)); /* 3.2:1 on bone */
 }
 
 /* A reached node: a hole through the paper. */
@@ -308,12 +310,13 @@
   font-weight: 700; /* one weight for every state, so the stub never changes width */
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  color: color-mix(in srgb, var(--rw-ink) 40%, transparent);
+  /* Not reached yet: 4.9:1 on bone. Reached: 8.6:1. You are here: full ink, 15.5:1. */
+  color: color-mix(in srgb, var(--rw-ink) 64%, var(--rw-bone));
   transition: color var(--t-hover) var(--ease-settle);
 }
 
 .reward__node[data-state='reached'] .reward__tier {
-  color: color-mix(in srgb, var(--rw-ink) 66%, transparent);
+  color: color-mix(in srgb, var(--rw-ink) 80%, var(--rw-bone));
 }
 
 /* You are here. */
@@ -321,7 +324,7 @@
   color: var(--rw-ink);
 }
 
-/* ---- The sheen: one soft band of light across the paper ---- */
+/* ---- The sheen: one narrow, quiet catch of light across the paper, once per moment ---- */
 
 .reward__sheen-clip {
   position: absolute;
@@ -336,10 +339,9 @@
   inset: 0;
   background: linear-gradient(
     105deg,
-    transparent 30%,
-    rgba(255, 255, 255, 0.85) 48%,
-    rgba(255, 255, 255, 0.85) 52%,
-    transparent 70%
+    transparent 44%,
+    rgba(255, 255, 255, 0.5) 50%,
+    transparent 56%
   );
   mix-blend-mode: soft-light;
 }
