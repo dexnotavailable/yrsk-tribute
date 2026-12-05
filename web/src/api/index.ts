@@ -11,7 +11,7 @@
 */
 import config from '../../site.config.json';
 import type { ApiClient } from './client';
-import { standIn, setStandInRole } from './standin';
+import type { Role } from './types';
 import { createSupabaseClient } from './supabase';
 
 type Backend = 'standin' | 'supabase';
@@ -55,9 +55,20 @@ const backend: Backend = chooseBackend() === 'supabase' && url !== '' && key !==
 /** True when the pretend in-browser backend is answering, not the real one. */
 export const isStandIn: boolean = backend === 'standin';
 
-export const api: ApiClient = isStandIn ? standIn : createSupabaseClient(url, key);
+/*
+  The stand-in is large (it is a whole pretend backend) and real visitors never use it, so it
+  is fetched only when it is the one chosen. The await holds every module that imports `api`
+  until it is here, so `api` is still a plain synchronous object everywhere and nothing renders
+  before it exists. With Supabase chosen nothing is awaited and the stand-in is never fetched.
+*/
+const standInModule = isStandIn ? await import('./standin') : null;
 
-export { setStandInRole };
+export const api: ApiClient = standInModule ? standInModule.standIn : createSupabaseClient(url, key);
+
+/** Pretend to be another staff role (stand-in only; does nothing on the real backend). */
+export function setStandInRole(role: Role): void {
+  standInModule?.setStandInRole(role);
+}
 export type { ApiClient, SeatChange } from './client';
 export { ApiError, isApiError } from './errors';
 export { ticketQrSvg, qrPngDataUrl } from './qr';

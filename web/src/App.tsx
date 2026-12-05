@@ -1,20 +1,62 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect, useReducer, type ReactNode } from 'react';
 import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
 import { Route, Switch as Routes, useLocation } from 'wouter';
-import { Home } from './pages/Home';
-import { NotBuilt } from './pages/NotBuilt';
-import { LoginPage } from './pages/LoginPage';
 import { LinkRedirectPage } from './pages/LinkRedirectPage';
 import { ReferralRedirectPage } from './pages/ReferralRedirectPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { TeaserPage } from './teaser/TeaserPage';
 import { SurveyPage } from './survey/SurveyPage';
-import { PreviewPanel } from './preview/PreviewPanel';
 import { PinGate } from './preview/PinGate';
 import { EmergencyBanner } from './components/EmergencyBanner';
 import { useDocumentLang } from './i18n';
 import { ROUTES } from './data/event';
-import { useSiteMode } from './state/siteMode';
+import { getSiteMode, useSiteMode } from './state/siteMode';
+
+/*
+  The full concert site (home poster, opening, log-in page, preview panel) is not part of the
+  teaser, so it is a separate download. A visit that needs it (full mode, or a direct /login or
+  /tickets link) fetches it before the first render (main.tsx waits on `appReady`), so those
+  pages appear exactly as before, with no blank moment. Anything else that reaches one of them
+  later shows nothing until it arrives.
+*/
+type FullSite = {
+  Home: typeof import('./pages/Home').Home;
+  LoginPage: typeof import('./pages/LoginPage').LoginPage;
+  NotBuilt: typeof import('./pages/NotBuilt').NotBuilt;
+  PreviewPanel: typeof import('./preview/PreviewPanel').PreviewPanel;
+};
+let fullSite: FullSite | null = null;
+let fullSiteLoad: Promise<FullSite> | null = null;
+
+function loadFullSite(): Promise<FullSite> {
+  fullSiteLoad ??= Promise.all([
+    import('./pages/Home'),
+    import('./pages/LoginPage'),
+    import('./pages/NotBuilt'),
+    import('./preview/PreviewPanel'),
+  ]).then(([home, login, notBuilt, panel]) => {
+    fullSite = { Home: home.Home, LoginPage: login.LoginPage, NotBuilt: notBuilt.NotBuilt, PreviewPanel: panel.PreviewPanel };
+    return fullSite;
+  });
+  return fullSiteLoad;
+}
+
+function needsFullSiteAtStart(): boolean {
+  if (typeof window === 'undefined') return false;
+  const path = window.location.pathname;
+  return getSiteMode() === 'full' || path === ROUTES.login || path === ROUTES.tickets;
+}
+
+/** Resolves when everything the first screen needs has loaded. */
+export const appReady: Promise<unknown> = needsFullSiteAtStart() ? loadFullSite() : Promise.resolve();
+
+function Full({ render }: { render: (site: FullSite) => ReactNode }) {
+  const [, loaded] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    if (!fullSite) void loadFullSite().then(loaded);
+  }, []);
+  return fullSite ? <>{render(fullSite)}</> : null;
+}
 
 // Booking and Staff consoles load lazily so the public landing page stays light.
 const BookingPage = lazy(() => import('./booking/BookingPage'));
@@ -62,7 +104,7 @@ export function App() {
           {!isStaff ? <EmergencyBanner /> : null}
           <Routes>
             <Route path={ROUTES.home}>
-              {siteMode === 'teaser' ? <TeaserPage /> : <Home />}
+              {siteMode === 'teaser' ? <TeaserPage /> : <Full render={(site) => <site.Home />} />}
             </Route>
             <Route path={ROUTES.teaser}>
               <TeaserPage />
@@ -87,12 +129,14 @@ export function App() {
               </Suspense>
             </Route>
             <Route path={ROUTES.tickets}>
-              <NotBuilt message="stub.tickets" />
+              <Full render={(site) => <site.NotBuilt message="stub.tickets" />} />
             </Route>
-            <Route path={ROUTES.login} component={LoginPage} />
-            <Route>{siteMode === 'teaser' ? <TeaserPage /> : <Home />}</Route>
+            <Route path={ROUTES.login}>
+              <Full render={(site) => <site.LoginPage />} />
+            </Route>
+            <Route>{siteMode === 'teaser' ? <TeaserPage /> : <Full render={(site) => <site.Home />} />}</Route>
           </Routes>
-          {!isPureSurface ? <PreviewPanel /> : null}
+          {!isPureSurface ? <Full render={(site) => <site.PreviewPanel />} /> : null}
         </MotionConfig>
       </LazyMotion>
     </PinGate>
