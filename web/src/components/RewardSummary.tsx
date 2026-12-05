@@ -1,17 +1,22 @@
 /*
-  The visitor's ticket discount and invite link, as one block.
-  - variant "page": the survey finish screen, left-aligned, full.
-  - variant "home": the homepage of someone who already did the survey; centred, compact (about 360 px).
+  The visitor's ticket discount and invite link, printed as a paper ticket.
+  - variant "page": the survey finish screen; the ticket, the actions under it, then how to raise it.
+  - variant "home": the homepage of someone who already did the survey; compact (360 px), centred.
 
-  The one celebratory beat:
-  - First time this visitor sees their discount (finish screen, signed in): the percentage arrives alone
-    and counts up from 0, its meter segment fills, then the rest follows one stagger apart.
-  - When the discount is higher than the value this visitor last saw (a friend finished the survey
-    through their link; remembered per user in localStorage), it counts up from the old value and the
-    next segment fills.
-  - Otherwise it is simply there. Reduced motion: no counting, a plain fade.
+  The ticket: bone paper, ink type, on the dark matte page. The main part carries the label, the
+  percentage as the hero, and the invite link printed along the bottom like a serial line. A dotted
+  cut line with a half-circle notch at each end separates the stub. The stub carries the friend
+  count and one punch slot per friend who can still raise the discount; finished friends are holes.
 
-  The 10 / 15 / 20 / 25% strip is a meter, not a row of buttons: thin bars, small figures under them.
+  Moments (seconds after `revealDelay`; reduced motion gets the finished ticket in one fade):
+  - First sight (finish screen): the ticket feeds down out of a slot at its top edge (0 to ~0.9),
+    the percentage counts up from 0 (0.5 to 1.4) and lands with a small pop, any friend holes are
+    punched one by one, then one sheen passes across the paper.
+  - Raised since this visitor last saw it (remembered per user in localStorage): each new hole is
+    punched with a thunk and its paper dot falls away (from 0.3, 0.32 apart), the number counts up
+    from the old value, the sheen passes again.
+  - At the cap: every slot punched and a "max" stamp lands on the stub.
+  - Otherwise the ticket is simply there.
 */
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, animate, m, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
@@ -31,27 +36,39 @@ import './RewardSummary.css';
 
 export type RewardSummaryProps = {
   reward: SurveyReward;
-  /** "page": finish screen, left-aligned. "home": homepage, centred and compact. */
+  /** "page": finish screen. "home": homepage, compact and centred. */
   variant?: 'page' | 'home';
+  /** Seconds before the ticket's own moment starts (its arrival, or the punch of a raise). */
+  revealDelay?: number;
   className?: string;
 };
 
-/** Seconds from the block's arrival (owner's timing for the finish-screen beat). */
+/** Seconds, measured from `revealDelay`. */
 export const REWARD_BEAT = {
-  /** The percentage arrives alone. */
-  number: 0.35,
-  /** How long it counts up. */
-  count: 0.7,
-  /** Its meter segment fills. */
-  meter: 1.1,
-  /** Everything else, one stagger apart. */
-  rest: 1.3,
+  /** Default `revealDelay`. */
+  reveal: 0.35,
+  /** The ticket feeds out of its slot. */
+  feed: 0,
+  /** The percentage starts counting (first sight). */
+  count: 0.5,
+  /** How long the first count takes. */
+  countFor: 0.9,
+  /** The buttons and the lines under the ticket arrive, one stagger apart. */
+  rest: 0.75,
+  /** A raise: the first new hole is punched. */
+  punch: 0.3,
+  /** Between two punches. */
+  punchGap: 0.32,
 } as const;
 
-const COPY_HOLD_MS = 2000;
+const COPY_HOLD_MS = 2200;
 /** Seconds the incoming copy label overlaps the outgoing one. */
 const COPY_OVERLAP = 0.06;
 const SEEN_KEY = 'yrsk.reward.seen.v1';
+/** The paper moves out of the slot with a breath of give at the end, like a ticket let go. */
+const FEED = { type: 'spring', visualDuration: 0.9, bounce: 0.1 } as const;
+/** A punch: the hole opens past its size and settles. */
+const PUNCH = { type: 'spring', visualDuration: 0.42, bounce: 0.5 } as const;
 
 // Values whose count-up has started in this page load. A block mounted again a moment later
 // (its host swapped it) starts from here rather than counting from 0 a second time.
@@ -81,26 +98,30 @@ function writeSeen(userId: string | null, pct: number): void {
   }
 }
 
-/** True when the finish screen will play the full first-sight beat for this visitor. */
+/** True when the finish screen will play the full first-sight moment for this visitor. */
 export function rewardIntroPending(userId: string | null, pct: number): boolean {
   return (readSeen(userId) ?? 0) === 0 && pct > 0;
 }
 
-function buildTiers(reward: SurveyReward): number[] {
+/** The discount each friend slot reaches: slot 1 is base + one step, capped at the maximum. */
+function slotTiers(reward: SurveyReward): number[] {
   const tiers: number[] = [];
-  for (let i = 0; i <= reward.maxReferrals; i++) {
+  for (let i = 1; i <= reward.maxReferrals; i++) {
     tiers.push(Math.min(reward.maxPct, reward.basePct + i * reward.bonusPerReferralPct));
   }
   return tiers;
 }
 
-export function RewardSummary({ reward, variant = 'page', className }: RewardSummaryProps) {
+export function RewardSummary({ reward, variant = 'page', revealDelay = REWARD_BEAT.reveal, className }: RewardSummaryProps) {
   const t = useT();
   const session = useSession();
   const reduced = useReducedMotion() ?? false;
   const userId = session.user?.id ?? null;
   const pct = reward.discountPct;
   const home = variant === 'home';
+  const tiers = slotTiers(reward);
+  const friends = Math.max(0, Math.min(reward.referralCount, reward.maxReferrals));
+  const maxed = pct >= reward.maxPct || reward.referralCount >= reward.maxReferrals;
 
   // What this visitor saw last time, read once before anything is written back.
   const [from] = useState<number>(() => {
@@ -108,50 +129,121 @@ export function RewardSummary({ reward, variant = 'page', className }: RewardSum
     if (seen !== null) return Math.min(seen, pct);
     return home ? pct : 0;
   });
-  // First sight of the discount: the full beat. A raise since last time: count and fill only.
+  // First sight of the discount: the full arrival. A raise since last time: punch and count only.
   const intro = from === 0 && pct > 0;
   const bump = from > 0 && from < pct;
+  const still = reduced || (!intro && !bump);
 
-  const count = useMotionValue(reduced || (!intro && !bump) ? pct : from);
+  // Holes already punched when this visitor last looked.
+  const [punched, setPunchedState] = useState<number>(() => {
+    if (still) return friends;
+    if (intro) return 0;
+    return Math.min(friends, tiers.filter((tier) => tier <= from).length);
+  });
+  const punchedRef = useRef(punched);
+  const setPunched = (n: number) => {
+    punchedRef.current = n;
+    setPunchedState(n);
+  };
+  // Holes punched while this block was on screen play their punch; the others are simply there.
+  const [liveFrom, setLiveFrom] = useState<number | null>(null);
+  const [stamped, setStamped] = useState<boolean>(() => maxed && (still || punched >= friends));
+  const [stampLive, setStampLive] = useState(false);
+  const [sheen, setSheen] = useState(0);
+  const [feeding, setFeeding] = useState(intro && !reduced);
+
+  const count = useMotionValue(still ? pct : from);
   const shown = useTransform(count, (v) => Math.round(v));
-  const [meterValue, setMeterValue] = useState<number>(reduced || (!intro && !bump) ? pct : from);
-  // Set once the first count has finished (not when it starts, so a re-run effect replays it whole).
+  const pctRef = useRef<HTMLParagraphElement>(null);
+  const paperRef = useRef<HTMLDivElement>(null);
+  // Set once the first moment has finished (not when it starts, so a re-run effect replays it whole).
   const introDoneRef = useRef(false);
 
   useEffect(() => {
     const first = !introDoneRef.current;
     const animating = intro || bump || !first;
     // "Seen" is only written once the visitor has actually watched the value land, so a block that
-    // is replaced a moment after mounting does not use up the count-up.
+    // is replaced a moment after mounting does not use up the moment.
     if (reduced || !animating) {
       count.set(pct);
-      setMeterValue(pct);
+      setPunched(friends);
+      setStamped(maxed);
       introDoneRef.current = true;
       writeSeen(userId, pct);
       return;
     }
     if (userId) startedThisLoad.set(userId, pct);
-    const start = first ? REWARD_BEAT.number : 0;
+
+    const timers: number[] = [];
+    const at = (s: number, fn: () => void) => timers.push(window.setTimeout(fn, Math.max(0, s) * 1000));
+    const fullArrival = first && intro;
+    const start = first ? revealDelay : 0.15;
+    const startPunched = punchedRef.current;
+    const newPunches = Math.max(0, friends - startPunched);
+
+    let countAt: number;
+    let countFor: number;
+    let punchAt: number;
+    if (fullArrival) {
+      countAt = start + REWARD_BEAT.count;
+      countFor = REWARD_BEAT.countFor;
+      punchAt = countAt + countFor + 0.2;
+    } else {
+      punchAt = start + REWARD_BEAT.punch;
+      countAt = punchAt + (newPunches > 0 ? 0.18 : 0);
+      countFor = 0.55 + 0.1 * Math.max(1, newPunches);
+    }
+    const countEnd = countAt + countFor;
+    const punchEnd = newPunches > 0 ? punchAt + (newPunches - 1) * REWARD_BEAT.punchGap + 0.35 : 0;
+    const landAt = Math.max(countEnd, punchEnd);
+
     const controls = animate(count, pct, {
-      duration: REWARD_BEAT.count,
-      delay: start,
+      duration: countFor,
+      delay: countAt,
       ease: ease.settle,
       onComplete: () => {
-        introDoneRef.current = true;
-        writeSeen(userId, pct);
+        if (pctRef.current) {
+          animate(pctRef.current, { scale: [1, 1.07, 1] }, { duration: 0.5, times: [0, 0.32, 1], ease: ['easeOut', 'easeInOut'] });
+        }
       },
     });
-    const fillAt = first ? REWARD_BEAT.meter : REWARD_BEAT.count;
-    const timer = window.setTimeout(() => setMeterValue(pct), fillAt * 1000);
+
+    for (let k = 0; k < newPunches; k++) {
+      at(punchAt + k * REWARD_BEAT.punchGap, () => {
+        setLiveFrom((old) => (old === null ? startPunched : Math.min(old, startPunched)));
+        setPunched(startPunched + k + 1);
+        // The thunk: the paper gives a little under the punch and comes back.
+        if (paperRef.current) {
+          animate(paperRef.current, { y: [0, 2.5, 0] }, { duration: 0.34, times: [0, 0.3, 1], ease: ['easeOut', 'easeInOut'] });
+        }
+      });
+    }
+    at(landAt + 0.05, () => setSheen((n) => n + 1));
+    if (maxed) {
+      at(landAt + 0.3, () => {
+        setStampLive(true);
+        setStamped(true);
+        if (paperRef.current) {
+          animate(paperRef.current, { y: [0, 2, 0] }, { duration: 0.3, delay: 0.12, times: [0, 0.3, 1] });
+        }
+      });
+    }
+    at(landAt + 0.1, () => {
+      introDoneRef.current = true;
+      writeSeen(userId, pct);
+    });
+
     return () => {
       controls.stop();
-      window.clearTimeout(timer);
+      timers.forEach((id) => window.clearTimeout(id));
     };
-  }, [pct, reduced, userId, count, intro, bump]);
+    // Keyed by the values the moment shows; the setters and refs it uses are stable.
+  }, [pct, friends, maxed, reduced, userId, count, intro, bump, revealDelay]);
 
-  // Copy: the button keeps its fill; only the icon and label swap.
+  // Copy: the outline button fills with paper and its face swaps.
   const code = normalizeReferralCode(reward.referralCode);
   const [copied, setCopied] = useState(false);
+  const [copyRun, setCopyRun] = useState(0);
   const copyTimerRef = useRef<number | null>(null);
   useEffect(
     () => () => {
@@ -163,6 +255,7 @@ export function RewardSummary({ reward, variant = 'page', className }: RewardSum
     if (!code) return;
     await copyTextToClipboard(buildReferralUrl(code));
     setCopied(true);
+    setCopyRun((n) => n + 1);
     if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
     copyTimerRef.current = window.setTimeout(() => setCopied(false), COPY_HOLD_MS);
   };
@@ -179,12 +272,16 @@ export function RewardSummary({ reward, variant = 'page', className }: RewardSum
     }
   };
 
-  const tiers = buildTiers(reward);
-  const friends = Math.min(reward.referralCount, reward.maxReferrals);
-  const maxed = pct >= reward.maxPct || reward.referralCount >= reward.maxReferrals;
-  const countLabel = t('teaser.ref.friends', { count: friends, max: reward.maxReferrals });
+  // The printed link may break only before the code, never inside the host or the code.
+  const serial = code ? formatReferralDisplay(code) : '';
+  const serialCut = serial.lastIndexOf('/') + 1;
+  const serialHead = serial.slice(0, serialCut);
+  const serialCode = serial.slice(serialCut);
 
-  // Arrival of the parts. Only the first sight plays the sequence; otherwise everything is at rest.
+  const countLabel = t('teaser.ref.friends', { count: friends, max: reward.maxReferrals });
+  const restAt = revealDelay + REWARD_BEAT.rest;
+
+  // The parts under the ticket. Only the first sight plays their arrival.
   const part = (index: number) =>
     !intro
       ? { initial: false as const }
@@ -194,61 +291,38 @@ export function RewardSummary({ reward, variant = 'page', className }: RewardSum
           transition: {
             duration: reduced ? dur.fade : dur.enter,
             ease: ease.settle,
-            delay: reduced ? 0 : REWARD_BEAT.rest + index * stagger.items,
+            delay: reduced ? 0 : restAt + index * stagger.items,
           },
         };
 
-  const numberMotion = !intro
-    ? { initial: false as const }
-    : reduced
+  // Reduced motion: the finished ticket, one plain fade, only when there was something to show.
+  const ticketMotion =
+    reduced && (intro || bump)
       ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: dur.fade } }
-      : {
-          initial: { opacity: 0, scale: 0.96 },
-          animate: { opacity: 1, scale: 1 },
-          transition: {
-            opacity: { duration: dur.enter, ease: ease.settle, delay: REWARD_BEAT.number },
-            scale: { ...spring.hero, delay: REWARD_BEAT.number },
-          },
-        };
-
-  // The label arrives with the number it names.
-  const labelMotion = !intro
-    ? { initial: false as const }
-    : {
-        initial: { opacity: 0 },
-        animate: { opacity: 1 },
-        transition: { duration: reduced ? dur.fade : dur.enter, ease: ease.settle, delay: reduced ? 0 : REWARD_BEAT.number },
-      };
-
-  const meter = (
-    <div className="reward__meter-wrap">
-      <div className="reward__meter" role="img" aria-label={`${pct}% / ${reward.maxPct}%`}>
-        {tiers.map((tier) => {
-          const lit = meterValue >= tier;
-          return (
-            <span key={tier} className="reward__seg">
-              <m.span
-                className="reward__seg-fill"
-                initial={false}
-                animate={{ scaleX: lit ? 1 : 0 }}
-                transition={reduced ? { duration: 0 } : { duration: dur.enter, ease: ease.settle }}
-              />
-            </span>
-          );
-        })}
-      </div>
-      <div className="reward__ticks" aria-hidden="true">
-        {tiers.map((tier) => (
-          <span key={tier} data-lit={meterValue >= tier || undefined}>
-            {tier}%
-          </span>
-        ))}
-      </div>
-    </div>
-  );
+      : intro
+        ? {
+            initial: { y: '-102%' },
+            animate: { y: '0%' },
+            transition: { ...FEED, delay: revealDelay + REWARD_BEAT.feed },
+            onAnimationComplete: () => setFeeding(false),
+          }
+        : { initial: false as const };
 
   const copyButton = code ? (
-    <button type="button" className="reward__copy u-pop" onClick={() => void copy()}>
+    <button type="button" className="reward__copy u-pop" data-copied={copied || undefined} onClick={() => void copy()}>
+      <m.span
+        className="reward__copy-fill"
+        aria-hidden="true"
+        initial={false}
+        animate={{ scaleX: copied ? 1 : 0, opacity: copied ? 1 : 0 }}
+        transition={
+          reduced
+            ? { duration: 0 }
+            : copied
+              ? { scaleX: { duration: 0.34, ease: ease.settle }, opacity: { duration: 0.01 } }
+              : { scaleX: { duration: 0.01, delay: dur.exit }, opacity: { duration: dur.exit } }
+        }
+      />
       {/* Both faces share one grid cell: the new label starts about 60 ms before the old one
           has gone, so the button never sits blank. */}
       <AnimatePresence initial={false}>
@@ -263,7 +337,14 @@ export function RewardSummary({ reward, variant = 'page', className }: RewardSum
           }}
           exit={{ opacity: 0, transition: { duration: dur.press } }}
         >
-          <Icon name={copied ? 'check' : 'copy'} />
+          <m.span
+            className="reward__copy-icon"
+            initial={copied && !reduced ? { scale: 0.4, rotate: -12 } : false}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ type: 'spring', visualDuration: 0.4, bounce: 0.55, delay: 0.1 }}
+          >
+            <Icon name={copied ? 'check' : 'copy'} />
+          </m.span>
           <span>{t(copied ? 'survey.done.ref.copied' : 'survey.done.ref.copy')}</span>
         </m.span>
       </AnimatePresence>
@@ -283,52 +364,155 @@ export function RewardSummary({ reward, variant = 'page', className }: RewardSum
       </button>
     ) : null;
 
+  const descLine = maxed
+    ? t('survey.done.ref.maxed', { max: reward.maxPct, maxRef: reward.maxReferrals })
+    : t('reward.desc', { step: reward.bonusPerReferralPct });
+
   return (
     <section
       className={['reward', `reward--${variant}`, className].filter(Boolean).join(' ')}
       aria-label={t('reward.label')}
+      data-maxed={maxed || undefined}
     >
-      <div className="reward__hero">
-        <m.p className="reward__label" {...labelMotion}>
-          {t('reward.label')}
-        </m.p>
-        <m.p className="reward__pct" {...numberMotion}>
-          <m.span>{shown}</m.span>%
-        </m.p>
-        {!home ? (
-          <m.div className="reward__note" {...part(0)}>
-            <p>{t('survey.done.attached_to')}</p>
-            {session.user?.email ? (
-              <p className="reward__email" title={session.user.email}>
-                {session.user.email}
+      {/* What a screen reader hears: the label and the final figure, once. */}
+      <p className="sr-only">
+        {t('reward.label')}: {pct}%. {countLabel}.
+      </p>
+
+      <div className="reward__slot" data-feeding={feeding || undefined}>
+        <m.div className="reward__ticket" {...ticketMotion}>
+          <div ref={paperRef} className="reward__paper">
+            <div className="reward__main">
+              <p className="reward__label" aria-hidden="true">
+                {t('reward.label')}
               </p>
-            ) : null}
-          </m.div>
-        ) : null}
+              <p ref={pctRef} className="reward__pct" aria-hidden="true">
+                <m.span>{shown}</m.span>
+                <span className="reward__pct-sign">%</span>
+              </p>
+              {code ? (
+                <p className="reward__serial" title={buildReferralUrl(code)}>
+                  <span className="reward__serial-text">
+                    {serialHead}
+                    <wbr />
+                    {serialCode}
+                  {copyRun > 0 && !reduced ? (
+                    <m.span
+                      key={copyRun}
+                      className="reward__serial-mark"
+                      aria-hidden="true"
+                      initial={{ scaleX: 0, opacity: 1 }}
+                      animate={{ scaleX: 1, opacity: [1, 1, 0] }}
+                      transition={{
+                        scaleX: { duration: 0.42, ease: ease.settle },
+                        opacity: { duration: 1.6, times: [0, 0.6, 1] },
+                      }}
+                    />
+                  ) : null}
+                  </span>
+                </p>
+              ) : null}
+            </div>
+
+            <div className="reward__stub" aria-hidden="true">
+              <span className="reward__notch reward__notch--top" />
+              <span className="reward__notch reward__notch--bottom" />
+              {/* Follows the punches, so the count ticks with each hole. */}
+              <p className="reward__count">{t('teaser.ref.friends', { count: punched, max: reward.maxReferrals })}</p>
+              {/* In the flow, so the ticket keeps one height before and after the stamp lands. */}
+              {maxed ? (
+                <m.span
+                  className="reward__stamp"
+                  initial={false}
+                  animate={stamped ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 1.5 }}
+                  transition={
+                    stampLive
+                      ? { opacity: { duration: 0.12 }, scale: { type: 'spring', visualDuration: 0.4, bounce: 0.35 } }
+                      : { duration: 0 }
+                  }
+                >
+                  {t('reward.stamp')}
+                </m.span>
+              ) : null}
+              <ol className="reward__slots">
+                {tiers.map((tier, i) => {
+                  const done = i < punched;
+                  const live = done && liveFrom !== null && i >= liveFrom;
+                  return (
+                    <li key={i} className="reward__slot-row" data-done={done || undefined}>
+                      <span className="reward__hole-wrap">
+                        <span className="reward__ring" />
+                        {done ? (
+                          <>
+                            <m.span
+                              className="reward__hole"
+                              initial={live ? { scale: 0 } : false}
+                              animate={{ scale: 1 }}
+                              transition={PUNCH}
+                            />
+                            {live ? (
+                              <m.span
+                                className="reward__chad"
+                                initial={{ opacity: 1, x: 0, y: 0, rotate: 0 }}
+                                animate={{
+                                  opacity: [1, 1, 0],
+                                  y: [0, -4, 150],
+                                  x: [0, i % 2 ? -1 : 1, i % 2 ? -14 : 12],
+                                  scaleY: [1, 1, 0.55],
+                                }}
+                                transition={{
+                                  duration: 0.8,
+                                  times: [0, 0.12, 1],
+                                  ease: ['easeOut', [0.45, 0, 0.95, 0.55]],
+                                  opacity: { duration: 0.8, times: [0, 0.82, 1] },
+                                }}
+                              />
+                            ) : null}
+                          </>
+                        ) : null}
+                      </span>
+                      <span className="reward__tier">{tier}%</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+
+            <span className="reward__sheen-clip" aria-hidden="true">
+              {sheen > 0 ? (
+                <m.span
+                  key={sheen}
+                  className="reward__sheen"
+                  initial={{ x: '-100%' }}
+                  animate={{ x: '100%' }}
+                  transition={{ duration: 1.1, ease: ease.inOut }}
+                />
+              ) : null}
+            </span>
+          </div>
+        </m.div>
       </div>
 
+      {code ? (
+        <m.div className="reward__actions" {...part(0)}>
+          {copyButton}
+          {shareButton}
+        </m.div>
+      ) : null}
+
       <m.div className="reward__boost" {...part(1)}>
-        {!home ? <h2 className="reward__boost-title">{t('survey.done.ref.kicker')}</h2> : null}
-        {meter}
-        <p className="reward__count">{countLabel}</p>
-        <p className="reward__desc">
-          {maxed
-            ? t('survey.done.ref.maxed', { max: reward.maxPct, maxRef: reward.maxReferrals })
-            : t('survey.done.ref.desc')}
-        </p>
+        {!home && !maxed ? <h2 className="reward__boost-title">{t('reward.boost', { max: reward.maxPct })}</h2> : null}
+        <p className="reward__desc">{descLine}</p>
       </m.div>
 
-      {code ? (
-        <m.div className="reward__link" {...part(2)}>
-          {!home ? (
-            <span className="reward__url" title={buildReferralUrl(code)}>
-              {formatReferralDisplay(code)}
-            </span>
+      {!home ? (
+        <m.div className="reward__note" {...part(2)}>
+          <p>{t('survey.done.attached_to')}</p>
+          {session.user?.email ? (
+            <p className="reward__email" title={session.user.email}>
+              {session.user.email}
+            </p>
           ) : null}
-          <div className="reward__link-actions">
-            {copyButton}
-            {shareButton}
-          </div>
         </m.div>
       ) : null}
 
@@ -338,3 +522,4 @@ export function RewardSummary({ reward, variant = 'page', className }: RewardSum
     </section>
   );
 }
+

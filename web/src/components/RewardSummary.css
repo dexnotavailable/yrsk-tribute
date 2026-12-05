@@ -1,12 +1,18 @@
 /*
-  RewardSummary — the discount and the invite link.
-  page: left-aligned, the full block (finish screen, column up to 560 px).
-  home: centred, compact, 360 px wide (homepage of a visitor who already did the survey).
-  Square corners, 1px lines, no shadows. The step strip is a meter, never a row of tabs.
+  RewardSummary — the discount as a paper ticket, then the invite actions.
+  The ticket is the one light object on the dark matte page: bone paper, ink type, square
+  corners, no shadow. A dotted cut line with a half-circle notch at each end splits the main
+  part from the stub. Holes and notches are the page's own colour (the ground is flat).
+  page: the finish screen column (up to 560 px). home: centred, 360 px.
 */
 .reward {
   --rw-bone: #f6f3ea;
+  --rw-ink: #191b20;
+  --rw-ground: var(--teaser-bg);
   --rw-line: rgba(246, 243, 234, 0.14);
+  --rw-stub: clamp(104px, 28%, 140px);
+  --rw-notch: 11px;
+  --rw-hole: 18px;
 
   width: 100%;
   display: flex;
@@ -20,203 +26,329 @@
   margin: 0;
 }
 
-/* ---- The discount ---- */
+/* ---- The slot the ticket feeds out of: clips only above its top edge, and only while feeding ---- */
 
-.reward__hero {
+.reward__slot[data-feeding] {
+  clip-path: inset(0 -64px -640px -64px);
+}
+
+.reward__ticket {
+  position: relative;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .reward__paper {
+    transition: translate var(--t-release) var(--ease-settle);
+  }
+  .reward__ticket:hover .reward__paper {
+    translate: 0 -2px;
+  }
+}
+
+.reward__paper {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--rw-stub);
+  background: var(--rw-bone);
+  color: var(--rw-ink);
+  text-align: left; /* a printed ticket reads from its left edge, even when the page centres it */
+}
+
+/* ---- Main part ---- */
+
+.reward__main {
+  container-type: inline-size;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--s2);
+  padding: 18px 16px 16px 18px;
 }
 
 .reward__label {
-  font-size: var(--text-sm);
-  font-weight: 500;
-  line-height: 1.4;
-  color: rgba(246, 243, 234, 0.72);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--rw-ink) 70%, transparent);
 }
 
 .reward__pct {
+  margin-top: 6px !important;
+  display: flex;
+  align-items: flex-start;
   font-family: var(--font-loud);
-  font-size: clamp(3.5rem, 2.8rem + 3vw, 4.75rem);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.03em;
+  font-size: clamp(3.75rem, 50cqi, 7.5rem);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
+  transform-origin: left 70%;
+}
+
+/* The sign sits a size down, its top on the figures' cap line: the number is the hero. */
+.reward__pct-sign {
+  font-size: 0.56em;
+  line-height: 1;
+  margin-top: 0.1em;
+  margin-left: 0.04em;
+  letter-spacing: 0;
+}
+
+/* The invite link, printed like a serial line along the foot of the main part. */
+.reward__serial {
+  position: relative;
+  margin-top: auto !important;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--rw-ink) 16%, transparent);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--rw-ink) 82%, transparent);
+  overflow-wrap: anywhere;
+}
+
+.reward__serial-text {
+  position: relative;
+  isolation: isolate;
+}
+
+/* After a copy, a marker stroke runs under the printed link: this is what was copied. */
+.reward__serial-mark {
+  position: absolute;
+  z-index: -1;
+  left: -2px;
+  right: -2px;
+  bottom: 0.05em;
+  height: 0.6em;
+  background: color-mix(in srgb, var(--rw-ink) 14%, transparent);
   transform-origin: left center;
 }
 
-.reward__note {
-  margin-top: var(--s1);
-  /* Two lines at every width: the sentence, then the address. On the narrowest phones the
-     sentence steps down a little so it stays on one line. */
-  font-size: min(var(--text-sm), 3.7vw);
-  line-height: 1.55;
-  color: rgba(246, 243, 234, 0.78);
-}
+/* ---- Stub ---- */
 
-/* The address in one piece, in the same ink as the line above; an ellipsis if it cannot fit. */
-.reward__email {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Finish screen: the friend count sits clear of the meter, so it does not read as a caption
-   of one segment. */
-.reward--page .reward__count {
-  margin-top: var(--s4);
-}
-
-/* ---- Raising it ---- */
-
-.reward__boost {
+.reward__stub {
+  position: relative;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--s3);
-  padding-top: var(--s5);
-  border-top: 1px solid var(--rw-line);
+  gap: 12px;
+  padding: 18px 12px 16px 16px;
 }
 
-.reward__boost-title {
-  margin: 0;
-  font-family: var(--font-loud);
-  font-size: var(--text-lg);
-  font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: -0.01em;
+/* The cut line: round dots, 4 px apart, kept clear of the notches. */
+.reward__stub::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: calc(var(--rw-notch) + 5px);
+  bottom: calc(var(--rw-notch) + 5px);
+  width: 2px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--rw-ink) 42%, transparent) 0.9px, transparent 1.25px) center top / 2px 6px repeat-y;
+}
+
+.reward__notch {
+  position: absolute;
+  left: calc(-1 * var(--rw-notch));
+  width: calc(2 * var(--rw-notch));
+  height: calc(2 * var(--rw-notch));
+  border-radius: 50%;
+  background: var(--rw-ground);
+  z-index: 3;
+}
+
+.reward__notch--top {
+  top: calc(-1 * var(--rw-notch));
+}
+
+.reward__notch--bottom {
+  bottom: calc(-1 * var(--rw-notch));
 }
 
 .reward__count {
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 700;
+  line-height: 1.35;
   font-variant-numeric: tabular-nums;
-  color: rgba(246, 243, 234, 0.72);
+  white-space: nowrap;
 }
 
-.reward__desc {
-  font-size: var(--text-sm);
-  line-height: 1.55;
-  color: rgba(246, 243, 234, 0.7);
-  text-wrap: pretty;
-}
-
-/* Meter: four bars, 6 px tall, 4 px apart. Reached bars are bone; the rest are a hairline track. */
-.reward__meter-wrap {
+.reward__slots {
+  list-style: none;
+  margin: auto 0 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--s2);
-  margin-top: var(--s1);
+  gap: 9px;
 }
 
-.reward__meter {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
+.reward__slot-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-.reward__seg {
+.reward__hole-wrap {
   position: relative;
-  height: 6px;
-  background: rgba(246, 243, 234, 0.14);
-  overflow: hidden;
+  flex: 0 0 auto;
+  width: var(--rw-hole);
+  height: var(--rw-hole);
 }
 
-.reward__seg-fill {
+/* A slot waiting for a friend: a thin printed ring. */
+.reward__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--rw-ink) 30%, transparent);
+  transition: opacity var(--t-hover) var(--ease-settle);
+}
+
+.reward__slot-row[data-done] .reward__ring {
+  opacity: 0;
+}
+
+/* A friend who finished: a hole through the paper. */
+.reward__hole {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--rw-ground);
+  z-index: 3;
+}
+
+/* The punched-out dot of paper that falls away. */
+.reward__chad {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--rw-bone);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rw-ink) 16%, transparent);
+  z-index: 4;
+  pointer-events: none;
+}
+
+.reward__tier {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--rw-ink) 42%, transparent);
+  transition: color var(--t-hover) var(--ease-settle);
+}
+
+.reward__slot-row[data-done] .reward__tier {
+  color: var(--rw-ink);
+}
+
+/* At the cap: an ink stamp lands in the stub, between the count and the punched slots. Straight. */
+.reward__stamp {
+  align-self: flex-start;
+  display: inline-grid;
+  place-items: center;
+  padding: 4px 6px 3px;
+  border: 2px solid var(--rw-ink);
+  color: var(--rw-ink);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ---- The sheen: one soft band of light across the paper ---- */
+
+.reward__sheen-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.reward__sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.85) 48%,
+    rgba(255, 255, 255, 0.85) 52%,
+    transparent 70%
+  );
+  mix-blend-mode: soft-light;
+}
+
+/* ---- Actions, right under the ticket ---- */
+
+.reward__actions {
+  display: flex;
+  align-items: stretch;
+  gap: var(--s2);
+  margin-top: calc(-1 * var(--s5) + var(--s3));
+}
+
+/* Outline at rest so the ticket stays the brightest thing; on copy it fills with paper. */
+.reward__copy {
+  position: relative;
+  flex: 1 1 auto;
+  display: inline-grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid color-mix(in srgb, var(--rw-bone) 62%, transparent);
+  color: var(--rw-bone);
+  font-family: var(--font-plain);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow: hidden;
+  transition:
+    color var(--t-hover) var(--ease-settle),
+    background-color var(--t-hover) var(--ease-settle),
+    border-color var(--t-hover) var(--ease-settle);
+}
+
+.reward__copy[data-copied] {
+  color: var(--rw-ink);
+  border-color: var(--rw-bone);
+}
+
+@media (hover: hover) {
+  .reward__copy:hover {
+    border-color: var(--rw-bone);
+    background: rgba(246, 243, 234, 0.06);
+  }
+}
+
+.reward__copy-fill {
   position: absolute;
   inset: 0;
   background: var(--rw-bone);
   transform-origin: left center;
 }
 
-.reward__ticks {
-  display: grid;
-  text-align: center;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-  font-size: var(--text-xs);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.3;
-  color: rgba(246, 243, 234, 0.5);
-}
-
-.reward__ticks [data-lit] {
-  color: var(--rw-bone);
-}
-
-/* ---- Invite link ---- */
-
-.reward__link {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: var(--s2);
-}
-
-.reward__url {
-  flex: 1 1 220px;
-  min-width: 0;
-  min-height: 48px;
-  padding: 0 14px;
-  border: 1px solid rgba(246, 243, 234, 0.2);
-  background: var(--teaser-inset);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  user-select: all;
-}
-
-.reward__link-actions {
-  display: inline-flex;
-  align-items: stretch;
-  gap: var(--s2);
-  flex: 0 0 auto;
-}
-
-/* The button keeps its bone fill when copied; only the icon and label swap. */
-.reward__copy {
-  display: inline-grid;
-  place-items: center;
-  min-height: 48px;
-  min-width: 168px;
-  padding: 0 20px;
-  border: 1px solid var(--rw-bone);
-  background: var(--rw-bone);
-  color: var(--teaser-bg);
-  font-family: var(--font-plain);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  line-height: 1.2;
-  transition:
-    background-color var(--t-hover) var(--ease-settle),
-    border-color var(--t-hover) var(--ease-settle);
-}
-
-@media (hover: hover) {
-  .reward__copy:hover {
-    background: #ffffff;
-    border-color: #ffffff;
-  }
-}
-
 .reward__copy-face {
+  position: relative;
   grid-area: 1 / 1;
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
 
+.reward__copy-icon {
+  display: inline-flex;
+}
+
 .reward__share {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: 0 0 auto;
   width: 48px;
   min-height: 48px;
-  border: 1px solid rgba(246, 243, 234, 0.34);
+  border: 1px solid color-mix(in srgb, var(--rw-bone) 34%, transparent);
   color: var(--rw-bone);
   transition:
     background-color var(--t-hover) var(--ease-settle),
@@ -230,56 +362,81 @@
   }
 }
 
+/* ---- How to raise it, and whose it is ---- */
+
+.reward__boost {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.reward__boost-title {
+  margin: 0;
+  font-family: var(--font-loud);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.reward__desc {
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: rgba(246, 243, 234, 0.72);
+  text-wrap: pretty;
+}
+
+.reward__note {
+  padding-top: var(--s4);
+  border-top: 1px solid var(--rw-line);
+  /* Two lines at every width: the sentence, then the address. On the narrowest phones the
+     sentence steps down a little so it stays on one line. */
+  font-size: min(var(--text-sm), 3.7vw);
+  line-height: 1.55;
+  color: rgba(246, 243, 234, 0.66);
+}
+
+.reward__email {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* ---- home: centred, compact ---- */
 
 .reward--home {
   max-width: 360px;
   margin-inline: auto;
-  align-items: center;
   gap: var(--s4);
-  text-align: center;
+  --rw-stub: 104px;
 }
 
-.reward--home .reward__hero {
-  align-items: center;
-  gap: var(--s1);
+.reward--home .reward__actions {
+  margin-top: calc(-1 * var(--s4) + var(--s3));
 }
 
 .reward--home .reward__pct {
-  font-size: clamp(3rem, 2.6rem + 2vw, 3.75rem);
-  transform-origin: center;
+  font-size: clamp(3.5rem, 46cqi, 5.5rem);
 }
 
 .reward--home .reward__boost {
-  width: 100%;
-  padding-top: 0;
-  border-top: 0;
-  gap: var(--s2);
+  text-align: center;
 }
 
 .reward--home .reward__desc {
   font-size: var(--text-xs);
+  text-wrap: balance;
 }
 
-.reward--home .reward__link {
-  width: 100%;
-  justify-content: center;
-}
-
-.reward--home .reward__link-actions {
-  width: 100%;
-}
-
-.reward--home .reward__copy {
-  flex: 1 1 auto;
-}
-
-@media (max-width: 520px) {
-  .reward--page .reward__link-actions {
-    width: 100%;
+@media (min-width: 768px) {
+  .reward--page {
+    --rw-notch: 12px;
+    --rw-hole: 20px;
   }
-
-  .reward--page .reward__copy {
-    flex: 1 1 auto;
+  .reward--page .reward__main {
+    padding: 24px 28px 20px;
+  }
+  .reward--page .reward__stub {
+    padding: 24px 20px 20px 24px;
   }
 }
