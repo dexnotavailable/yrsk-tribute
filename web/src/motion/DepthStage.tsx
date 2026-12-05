@@ -17,7 +17,7 @@
 */
 import { useCallback, useLayoutEffect, useReducer, useRef, type PointerEvent, type ReactNode } from 'react';
 import { useReducedMotion } from 'motion/react';
-import { arrive, focalFrom, leave, prepareLeave, splitFrom, type Direction, type Point, type Strength } from './depth';
+import { arrive, focalFrom, leave, prepareLeave, splitFrom, takeCarried, type Direction, type Point, type Strength } from './depth';
 import './DepthStage.css';
 
 type Entry = { key: string; node: ReactNode; leaving: boolean; ready: boolean };
@@ -96,7 +96,13 @@ export function DepthStage({
     (p: Pending) => {
       const el = nodes.current.get(p.key);
       if (!el) return;
-      arrive(el, { direction: p.direction, focal: p.focal, split: p.split, topLine: p.topLine, strength, reduced, swingDelay });
+      // Anything carried (data-depth-carry) leaves the old screen now and flies from there.
+      const leaving = (entries.current ?? [])
+        .filter((e) => e.leaving)
+        .map((e) => nodes.current.get(e.key))
+        .filter((n): n is HTMLDivElement => Boolean(n));
+      const carry = reduced ? undefined : takeCarried(leaving, el);
+      arrive(el, { direction: p.direction, focal: p.focal, split: p.split, topLine: p.topLine, strength, reduced, swingDelay, carry });
     },
     [strength, reduced, swingDelay],
   );

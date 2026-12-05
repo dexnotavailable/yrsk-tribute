@@ -22,6 +22,7 @@ import { SwingMark } from '../motion/SwingMark';
 import { KodomareLogo } from '../poster/KodomareLogo';
 import { getPendingSurveyRescue } from '../state/attribution';
 import { useSession } from '../state/session';
+import { prefetchAuthProviders } from '../teaser/OAuthButtons';
 import { SplitGate } from '../teaser/SplitGate';
 import { subscribeRewardUpdates } from '../teaser/referral';
 import { SurveyDone } from './SurveyDone';
@@ -58,6 +59,7 @@ export function SurveyPage(): JSX.Element {
 
   useEffect(() => {
     dismissBoot();
+    prefetchAuthProviders();
   }, []);
 
   const userId = session.user?.id ?? null;
