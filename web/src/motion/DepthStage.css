@@ -1,0 +1,33 @@
+/*
+  DepthStage (DepthStage.tsx). The stage is the positioning box for a leaving screen, which is
+  taken out of the flow right where it is (depth.ts pinLeaving) so the arriving screen alone sets
+  the height: no jump when the old one unmounts. Whatever flies past an edge is clipped by the
+  page root (overflow: clip on .teaser / .spage), so a flight never adds a scrollbar.
+*/
+.depth-stage {
+  position: relative;
+}
+
+.depth-screen {
+  position: relative;
+}
+
+/* A leaving screen can never take a tap: the arriving one's controls work at once. */
+.depth-screen[data-leaving] {
+  pointer-events: none;
+}
+
+/* Pages: the stage and its screens fill the rest of the column (the teaser's landing centres in it). */
+.depth-stage--flex {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.depth-stage--flex > .depth-screen {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}

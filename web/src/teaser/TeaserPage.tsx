@@ -23,9 +23,18 @@
   (small logo top-left back to the landing, language switch right) and its top-aligned main
   column (`spage__bar`, `spage__main` from survey/SurveyFlow.css), so the embedded flow looks
   exactly like `/survey` and nothing re-centres between questions. The header stays mounted
-  across every view; the landing leaves as one piece, so nothing re-lays out during its exit.
+  across every view.
+
+  Moving between screens (motion round 5, 5 Dec 2026): camera travel, never a fade (DepthStage,
+  motion/depth.ts). Forward (landing -> gate -> survey -> finish) the camera pushes in toward the
+  tapped button: the old screen's pieces grow and fly past the edges, the title fastest, while the
+  next screen grows out of depth; back is the same in reverse. ~840 ms, nothing blocks a tap.
+  The Kodomare logo whips round: leaving the landing, the signature slides off the left edge
+  stretched and the corner mark comes in from the left right after (SwingMark); coming back, the
+  reverse. Tapped before the signature has signed: only the corner mark comes in.
+  Less motion: short plain fades.
 */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { Link } from 'wouter';
 import { api, type SurveyReward } from '../api';
@@ -38,7 +47,9 @@ import { TitleLockup, type TitleLockupHandle } from '../components/TitleLockup';
 import { EVENT, ROUTES } from '../data/event';
 import { useT } from '../i18n';
 import { dismissBoot } from '../motion/boot';
-import { dur, ease, spring, stagger } from '../motion/springs';
+import { DepthStage } from '../motion/DepthStage';
+import { dur, ease, stagger } from '../motion/springs';
+import { SwingMark } from '../motion/SwingMark';
 import { KodomareLogo } from '../poster/KodomareLogo';
 import { getPendingSurveyRescue } from '../state/attribution';
 import { logOut, useSession } from '../state/session';
@@ -49,6 +60,10 @@ import { copyTextToClipboard, subscribeRewardUpdates } from './referral';
 import './TeaserPage.css';
 
 export type TeaserView = 'landing' | 'gate' | 'survey';
+
+/** The screens the camera travels between, in order: a higher number is deeper (forward). */
+type Screen = 'landing' | 'gate' | 'loading' | 'survey' | 'done';
+const SCREEN_DEPTH: Record<Screen, number> = { landing: 0, gate: 1, loading: 2, survey: 2, done: 2 };
 
 export type TeaserPageProps = {
   initialView?: TeaserView;
@@ -168,6 +183,12 @@ export function TeaserPage(props?: TeaserPageProps) {
   /** The visitor left the landing: header and footer go to full opacity at once, no fade. */
   const [left, setLeft] = useState(false);
   const lockupRef = useRef<TitleLockupHandle>(null);
+  /** During the opening: the signature has signed (its glyphs have landed). */
+  const [signShown, setSignShown] = useState(false);
+  /** The landing's own one-time fade plays only on the very first landing of this mount. */
+  const landingFirst = useRef(true);
+  /** Seconds the corner mark waits, so it comes in just after the signature has whipped off. */
+  const brandDelay = useRef(0);
 
   const discordTimerRef = useRef<number | null>(null);
   const prevInitialRef = useRef(initialView);
@@ -255,7 +276,13 @@ export function TeaserPage(props?: TeaserPageProps) {
     }
   }, [fetchReward, session.user]);
 
+  // The signature is on screen when there is no opening, or once its glyphs have landed.
+  const signVisible = !intro || signShown;
+
   const handleStart = () => {
+    // The logo whip: the corner mark follows the signature off-screen, or simply comes in if
+    // the signature had not signed yet.
+    brandDelay.current = signVisible && !reduced ? dur.swingHandoff : 0;
     if (session.user) {
       setView('survey');
     } else {
@@ -269,8 +296,13 @@ export function TeaserPage(props?: TeaserPageProps) {
   const waitingReward = Boolean(session.user && rewardCheckedUserId !== session.user.id);
   const landingReady = !waitingAuth && !waitingReward;
 
+  // Arriving straight on the survey (a sign-in redirect lands on /?view=survey): wait for the
+  // account and its reward before choosing between the questions and the finish screen, so a
+  // visitor who already finished never sees a question flash by first.
   const waitingSurveyRewardCheck = Boolean(
-    view === 'survey' && session.user && !getPendingSurveyRescue() && rewardCheckedUserId !== session.user.id,
+    view === 'survey' &&
+      !getPendingSurveyRescue() &&
+      (waitingAuth || (session.user && rewardCheckedUserId !== session.user.id)),
   );
   const showCompletedHome = Boolean(session.user && reward?.completed);
 
@@ -279,6 +311,7 @@ export function TeaserPage(props?: TeaserPageProps) {
   // Leaving the landing ends the opening for this session.
   useEffect(() => {
     if (view === 'landing') return;
+    landingFirst.current = false;
     markOpeningSeen();
     setLeft(true);
     setRushed(true);
@@ -334,6 +367,14 @@ export function TeaserPage(props?: TeaserPageProps) {
     const id = window.setTimeout(markOpeningSeen, (LOGO_REVEAL.settled + 0.2) * 1000);
     return () => window.clearTimeout(id);
   }, [intro, signHold]);
+
+  // When the signature counts as signed: its last glyph has landed (or a tap brought it to rest).
+  useEffect(() => {
+    if (!intro || signHold || signShown) return;
+    const s = rushed ? RUSH_S + 0.2 : SIGN_AFTER_PEN_S + LOGO_REVEAL.glyph(3) + 0.35;
+    const id = window.setTimeout(() => setSignShown(true), s * 1000);
+    return () => window.clearTimeout(id);
+  }, [intro, signHold, signShown, rushed]);
 
   // Any tap, key or scroll during the opening: everything to rest within 300 ms.
   useEffect(() => {
@@ -395,68 +436,105 @@ export function TeaserPage(props?: TeaserPageProps) {
           },
         };
 
-  // Whole screens: the landing leaves as one piece (no re-layout), the flow arrives as on /survey.
-  const landingEnter = intro
-    ? { initial: { opacity: 1 }, animate: { opacity: 1 } }
-    : { initial: { opacity: 0 }, animate: { opacity: 1, transition: { duration: STILL_FADE_S, ease: ease.settle } } };
-  const screenExit = reduced
-    ? { opacity: 0, transition: { duration: dur.exit } }
-    : { opacity: 0, y: -8, transition: { duration: dur.exit, ease: ease.out } };
-  // Same as SurveyPage, so the embedded flow moves exactly like /survey.
-  const stageInitial = reduced ? { opacity: 0 } : { opacity: 0, y: 12 };
-  const stageAnimate = { opacity: 1, y: 0, transition: reduced ? { duration: dur.fade } : spring.settle };
-  const stageExit = { opacity: 0, transition: { duration: dur.exit } };
+  // The landing's own first arrival: still for the opening, one short fade for a returning
+  // visitor. Coming back to it later, its pieces fly in instead (DepthStage).
+  const landingEnter =
+    !landingFirst.current || intro
+      ? { initial: false as const }
+      : { initial: { opacity: 0 }, animate: { opacity: 1, transition: { duration: STILL_FADE_S, ease: ease.settle } } };
 
   const onLanding = view === 'landing';
   const signedInLabel = session.user ? t('teaser.signed_in_as', { email: session.user.email }) : '';
 
+  const screen: Screen = onLanding
+    ? 'landing'
+    : waitingSurveyRewardCheck
+      ? 'loading'
+      : view === 'gate'
+        ? 'gate'
+        : showCompletedHome && !finishedHere && reward && !getPendingSurveyRescue()
+          ? 'done'
+          : 'survey';
+  // Which way the camera moves for this change: deeper is forward.
+  const lastScreen = useRef<Screen>(screen);
+  const travel = useRef<1 | -1>(1);
+  if (lastScreen.current !== screen) {
+    travel.current = SCREEN_DEPTH[screen] >= SCREEN_DEPTH[lastScreen.current] ? 1 : -1;
+    lastScreen.current = screen;
+  }
+
+  // The account line (signed in, on the landing) is above everything, so the camera passes it
+  // over the top; coming back it drops in from there. Its first appearance is the opening's.
+  const accountMotion = left
+    ? reduced
+      ? { initial: { opacity: 0 }, animate: { opacity: 1, transition: { duration: dur.fade } } }
+      : {
+          initial: { opacity: 1, y: -64, scale: 1.15 },
+          animate: { opacity: 1, y: 0, scale: 1, transition: { duration: dur.camera, ease: ease.camera } },
+        }
+    : landingReady
+      ? chromeFade(AT.chrome)
+      : { initial: false as const };
+  const accountExit = reduced
+    ? { opacity: 0, transition: { duration: dur.exit } }
+    : {
+        y: -64,
+        scale: 1.15,
+        opacity: [1, 1, 0],
+        transition: {
+          duration: dur.camera * 0.92,
+          ease: ease.cameraPast,
+          opacity: { duration: dur.camera * 0.92, times: [0, 0.6, 1] },
+        },
+      };
+
+  const flowScreen = (content: ReactNode) => (
+    <main className="spage__main teaser__flow">
+      <div className="teaser__screen">{content}</div>
+    </main>
+  );
+
   return (
     <div className="teaser on-dark" data-view={view} data-state={showCompletedHome ? 'done' : 'new'}>
       <header className="spage__bar teaser__bar">
-        <AnimatePresence mode="wait">
-          {!onLanding ? (
-            <m.div
-              key="brand"
-              className="teaser__bar-left"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1, transition: { duration: dur.enter, ease: ease.settle } }}
-              exit={{ opacity: 0, transition: { duration: dur.exit } }}
-            >
-              <button type="button" className="spage__brand teaser__brand-link" aria-label={t('header.home')} onClick={goToLanding}>
-                <KodomareLogo className="spage__logo" onDark />
-              </button>
-            </m.div>
-          ) : session.user ? (
-            <m.div
-              key="account"
-              className="teaser__bar-left"
-              exit={{ opacity: 0, transition: { duration: dur.exit } }}
-              {...(landingReady ? chromeFade(AT.chrome) : { initial: false as const })}
-            >
-              <div className="teaser__account" title={signedInLabel}>
-                <Icon name="user" className="teaser__account-icon" />
-                <span className="teaser__account-email" aria-hidden="true">
-                  {session.user.email}
-                </span>
-                <span className="sr-only">{signedInLabel}</span>
-                <button type="button" className="teaser__signout" onClick={() => void logOut()}>
-                  {t('header.logout')}
+        {/* One cell: the corner mark and the account line can overlap while one leaves. */}
+        <div className="teaser__bar-slot">
+          <AnimatePresence>
+            {!onLanding ? (
+              <SwingMark key="brand" className="teaser__bar-left" delay={brandDelay.current}>
+                <button type="button" className="spage__brand teaser__brand-link" aria-label={t('header.home')} onClick={goToLanding}>
+                  <KodomareLogo className="spage__logo" onDark />
                 </button>
-              </div>
-            </m.div>
-          ) : (
-            <span key="empty" />
-          )}
-        </AnimatePresence>
+              </SwingMark>
+            ) : session.user ? (
+              <m.div key="account" className="teaser__bar-left" exit={accountExit} {...accountMotion}>
+                <div className="teaser__account" title={signedInLabel}>
+                  <Icon name="user" className="teaser__account-icon" />
+                  <span className="teaser__account-email" aria-hidden="true">
+                    {session.user.email}
+                  </span>
+                  <span className="sr-only">{signedInLabel}</span>
+                  <button type="button" className="teaser__signout" onClick={() => void logOut()}>
+                    {t('header.logout')}
+                  </button>
+                </div>
+              </m.div>
+            ) : null}
+          </AnimatePresence>
+        </div>
 
         <m.div className="teaser__bar-right" {...chromeFade(AT.chrome)}>
           <LangSwitch ground="dark" />
         </m.div>
       </header>
 
-      <AnimatePresence mode="wait" onExitComplete={() => window.scrollTo(0, 0)}>
-        {onLanding ? (
-          <m.div key="landing" className="teaser__landing" {...landingEnter} exit={screenExit}>
+      <DepthStage screenKey={screen} direction={travel.current} layout="flex" className="teaser__stage" scrollToTop>
+        {screen === 'landing' ? (
+          <m.div
+            className="teaser__landing"
+            data-depth-select=".teaser__title, .teaser__meta, .teaser__thanks, .teaser__reward, .teaser__cta, .teaser__cta-hint, .teaser__sign .logo-reveal, .teaser__foot"
+            {...landingEnter}
+          >
             {landingReady ? (
               <>
                 <main className="teaser__hero">
@@ -475,21 +553,32 @@ export function TeaserPage(props?: TeaserPageProps) {
 
                   {showCompletedHome && reward ? (
                     <>
-                      <m.p className="teaser__thanks" {...rise(AT.action, 10)}>
+                      <m.p className="teaser__thanks" data-depth="0.5" {...rise(AT.action, 10)}>
                         {t('teaser.done.thanks')}
                       </m.p>
-                      <m.div className="teaser__reward" {...rise(AT.hint, 12)}>
-                        <RewardSummary reward={reward} variant="home" />
+                      <m.div className="teaser__reward" data-depth="0.8" {...rise(AT.hint, 12)}>
+                        {/* During the opening the block itself only rises at AT.hint: the ticket waits for it. */}
+                        <RewardSummary
+                          reward={reward}
+                          variant="home"
+                          revealDelay={intro && !rushed ? AT.hint + dur.enter : undefined}
+                        />
                       </m.div>
                     </>
                   ) : (
                     <div className="teaser__cta-wrap">
                       {/* Clickable from the first frame: an arriving button never blocks a tap. */}
-                      <m.button type="button" className="teaser__cta u-pop" onClick={handleStart} {...rise(AT.action, 12)}>
+                      <m.button
+                        type="button"
+                        className="teaser__cta u-pop"
+                        data-depth="0.7"
+                        onClick={handleStart}
+                        {...rise(AT.action, 12)}
+                      >
                         <span>{t('teaser.cta')}</span>
                         <Icon name="arrow-right" size={18} className="teaser__cta-arrow" />
                       </m.button>
-                      <m.p className="teaser__cta-hint" {...rise(AT.hint, 8)}>
+                      <m.p className="teaser__cta-hint" data-depth="0.45" {...rise(AT.hint, 8)}>
                         {t('teaser.cta_hint.before')}
                         <strong className="teaser__cta-pct">{t('teaser.cta_hint.pct')}</strong>
                         {t('teaser.cta_hint.after')}
@@ -499,10 +588,17 @@ export function TeaserPage(props?: TeaserPageProps) {
                 </main>
 
                 <div className="teaser__sign">
-                  <LogoReveal className="teaser__logo" play={intro} hold={signHold} rush={rushed} delay={rushed ? 0 : SIGN_AFTER_PEN_S} />
+                  <LogoReveal
+                    className="teaser__logo"
+                    play={intro}
+                    hold={signHold}
+                    rush={rushed}
+                    delay={rushed ? 0 : SIGN_AFTER_PEN_S}
+                    swing={signVisible}
+                  />
                 </div>
 
-                <m.footer className="teaser__foot" {...chromeFade(AT.chrome)}>
+                <m.footer className="teaser__foot" data-depth="0.25" {...chromeFade(AT.chrome)}>
                   <span className="teaser__foot-item">
                     <button
                       type="button"
@@ -546,48 +642,34 @@ export function TeaserPage(props?: TeaserPageProps) {
               </>
             ) : null}
           </m.div>
+        ) : screen === 'loading' ? (
+          <main className="spage__main teaser__flow">
+            <div className="spage__loading" role="status" aria-live="polite">
+              <span className="spage__loading-dot" aria-hidden="true" />
+              <span>{t('boot.loading')}</span>
+            </div>
+          </main>
+        ) : screen === 'gate' ? (
+          flowScreen(
+            <SplitGate
+              onAuthenticated={() => setView('survey')}
+              onAnonymous={() => setView('survey')}
+              onBack={goToLanding}
+              redirectPath={buildSurveyRedirectPath()}
+            />,
+          )
+        ) : screen === 'done' && reward ? (
+          flowScreen(<SurveyDone responseId="" initialCoupon={null} initialReward={reward} onExit={goToLanding} />)
         ) : (
-          <m.main
-            key="flow"
-            className="spage__main teaser__flow"
-            initial={{ opacity: 1 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: dur.exit } }}
-          >
-            {waitingSurveyRewardCheck ? (
-              <div className="spage__loading" role="status" aria-live="polite">
-                <span className="spage__loading-dot" aria-hidden="true" />
-                <span>{t('boot.loading')}</span>
-              </div>
-            ) : (
-              <AnimatePresence mode="wait">
-                {view === 'gate' ? (
-                  <m.div key="gate" initial={stageInitial} animate={stageAnimate} exit={stageExit}>
-                    <SplitGate
-                      onAuthenticated={() => setView('survey')}
-                      onAnonymous={() => setView('survey')}
-                      onBack={goToLanding}
-                      redirectPath={buildSurveyRedirectPath()}
-                    />
-                  </m.div>
-                ) : showCompletedHome && !finishedHere && reward && !getPendingSurveyRescue() ? (
-                  <m.div key="done" initial={stageInitial} animate={stageAnimate} exit={stageExit}>
-                    <SurveyDone responseId="" initialCoupon={null} initialReward={reward} onExit={goToLanding} />
-                  </m.div>
-                ) : (
-                  <m.div key="survey" initial={stageInitial} animate={stageAnimate} exit={stageExit}>
-                    <SurveyFlow
-                      onBack={session.user ? goToLanding : () => setView('gate')}
-                      onFinished={() => setFinishedHere(true)}
-                      onDoneExit={goToLanding}
-                    />
-                  </m.div>
-                )}
-              </AnimatePresence>
-            )}
-          </m.main>
+          flowScreen(
+            <SurveyFlow
+              onBack={session.user ? goToLanding : () => setView('gate')}
+              onFinished={() => setFinishedHere(true)}
+              onDoneExit={goToLanding}
+            />,
+          )
         )}
-      </AnimatePresence>
+      </DepthStage>
     </div>
   );
 }

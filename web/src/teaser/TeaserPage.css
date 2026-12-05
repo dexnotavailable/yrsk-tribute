@@ -28,10 +28,21 @@ html:has(.teaser) body {
   background-color: var(--teaser-bg);
   color: var(--gp-bone);
   font-family: var(--font-plain);
-  overflow-x: clip;
+  /* Both axes: pieces flying past the edges between screens never add a scrollbar. */
+  overflow: clip;
 }
 
 /* ---------- Header: logo or account left, language right (geometry from .spage__bar) ---------- */
+/* One grid cell, so the corner mark and the account line overlap while one of them leaves. */
+.teaser__bar-slot {
+  display: grid;
+  min-width: 0;
+}
+
+.teaser__bar-slot > * {
+  grid-area: 1 / 1;
+}
+
 .teaser__bar-left {
   display: flex;
   align-items: center;
@@ -112,6 +123,12 @@ html:has(.teaser) body {
   .teaser__account {
     gap: var(--s3);
   }
+}
+
+/* ---------- Screens (DepthStage moves between them) ---------- */
+/* The flow's column takes the full width of its screen, as it did inside /survey's main. */
+.teaser__screen {
+  width: 100%;
 }
 
 /* ---------- Landing ---------- */

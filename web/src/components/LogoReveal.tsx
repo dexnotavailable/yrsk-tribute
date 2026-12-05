@@ -85,6 +85,11 @@ type Props = {
   /** True: go to rest now, within ~300 ms, whatever stage it is at (a tap during the intro). */
   rush?: boolean;
   label?: string;
+  /**
+   * True: when its page changes, this logo whips off (or back in from) the left edge with a speed
+   * stretch instead of travelling with the rest of the page (motion/depth.ts, data-depth-swing).
+   */
+  swing?: boolean;
 };
 
 /** Seconds to come to rest when rushed. */
@@ -110,16 +115,18 @@ const WORDMARK_REST = { opacity: 1, y: '0%' };
 const GLYPH_RUSHED = { opacity: 0.9999, y: '0px', scale: [null, 1] };
 const WORDMARK_RUSHED = { opacity: 0.9999, y: '0px' };
 
-export function LogoReveal({ className, play = true, delay = 0, hold = false, rush = false, label = 'Kodomare' }: Props) {
+export function LogoReveal({ className, play = true, delay = 0, hold = false, rush = false, label = 'Kodomare', swing = false }: Props) {
   const reduced = useReducedMotion() ?? false;
   const [sheenDone, setSheenDone] = useState(false);
   const state = hold && !rush ? 'hidden' : rush ? 'rest' : 'shown';
+  const swingAttr = swing ? 'left' : undefined;
 
   // Less motion, or nothing to play: one plain picture, faded in or simply there.
   if (reduced || !play) {
     return (
       <m.span
         className="logo-reveal"
+        data-depth-swing={swingAttr}
         initial={play ? { opacity: 0 } : false}
         animate={{ opacity: play && state === 'hidden' ? 0 : 1 }}
         transition={{ duration: dur.fade, delay: rush ? 0 : delay }}
@@ -136,7 +143,7 @@ export function LogoReveal({ className, play = true, delay = 0, hold = false, ru
   };
 
   return (
-    <span className="logo-reveal" role="img" aria-label={label}>
+    <span className="logo-reveal" role="img" aria-label={label} data-depth-swing={swingAttr}>
       {/* The wordmark copy is the one in the flow: it gives the whole mark its size. */}
       <m.img
         src={SRC}

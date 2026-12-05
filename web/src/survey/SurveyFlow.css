@@ -27,7 +27,8 @@ html:has(.spage) body {
   display: flex;
   flex-direction: column;
   font-family: var(--font-plain);
-  overflow-x: clip;
+  /* Both axes: pieces flying past the edges between screens never add a scrollbar. */
+  overflow: clip;
 }
 
 .spage__bar {
@@ -94,6 +95,10 @@ html:has(.spage) body {
   .sflow__head {
     gap: var(--s3);
   }
+}
+
+.spage__screen {
+  width: 100%;
 }
 
 .spage__loading {
@@ -188,6 +193,9 @@ html:has(.spage) body {
 .sflow__stage {
   display: flex;
   flex-direction: column;
+  /* Question to question, the leaving question's pieces pass out under the progress row's line
+     instead of across it; sideways and downward nothing is cut. */
+  clip-path: inset(0 -100vw -200vh -100vw);
 }
 
 .sflow__card {

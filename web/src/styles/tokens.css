@@ -128,6 +128,21 @@
   --t-exit: 240ms; /* leaving is quicker than arriving */
   --t-stagger: 90ms; /* gap between neighbours arriving one by one */
 
+  /*
+    Camera travel between screens (motion round 5, 5 Dec 2026). Nothing fades out: the old screen's
+    pieces fly past the edges as the camera pushes in, the new one grows from depth. The values are
+    mirrored in src/motion/springs.ts (dur.camera..., ease.camera...); the movement itself is driven
+    from src/motion/depth.ts.
+  */
+  --ease-camera: cubic-bezier(0.55, 0, 0.15, 1); /* gentle start, cruise, long soft settle */
+  --ease-camera-past: cubic-bezier(0.45, 0, 0.6, 1); /* pieces leaving past the lens */
+  --ease-camera-return: cubic-bezier(0.3, 0.55, 0.15, 1); /* pieces coming back in from beyond the edges */
+  --t-camera: 840ms; /* a whole-screen change */
+  --t-camera-step: 480ms; /* question to question */
+  --t-swing-out: 380ms; /* the logo whipping off the left edge */
+  --t-swing-in: 560ms; /* the logo coming back in and settling */
+  --t-swing-handoff: 300ms; /* the second logo starts this long after the first */
+
   /* Stacking order */
   --z-header: 30;
   --z-opening: 80;
