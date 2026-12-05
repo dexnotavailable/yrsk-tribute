@@ -82,19 +82,36 @@ type Props = {
    * The space stays reserved while waiting, so nothing below it moves.
    */
   hold?: boolean;
+  /** True: go to rest now, within ~300 ms, whatever stage it is at (a tap during the intro). */
+  rush?: boolean;
   label?: string;
 };
 
-const GLYPH_HIDDEN = { opacity: 0, y: '16%', scale: 0.9 };
-const GLYPH_SHOWN = { opacity: 1, y: 0, scale: 1 };
-const WORDMARK_HIDDEN = { opacity: 0, y: '4%' };
-const WORDMARK_SHOWN = { opacity: 1, y: 0 };
-const BAND_HIDDEN = { x: '-100%', opacity: 0 };
-const BAND_SHOWN = { x: '360%', opacity: [0, 1, 1, 0] };
+/** Seconds to come to rest when rushed. */
+const RUSH_S = 0.3;
 
-export function LogoReveal({ className, play = true, delay = 0, hold = false, label = 'Kodomare' }: Props) {
+/*
+  The glyphs rise about a third of the picture's height (34%) from 85% size and land with
+  spring.hero's bounce: at the 120-150 px signature size that is a ~16 px rise with a
+  visible 2-3 px overshoot, so the bounce actually reads.
+*/
+const GLYPH_HIDDEN = { opacity: 0, y: '34%', scale: 0.85 };
+const GLYPH_REST = { opacity: 1, y: '0%', scale: 1 };
+const WORDMARK_HIDDEN = { opacity: 0, y: '4%' };
+const WORDMARK_REST = { opacity: 1, y: '0%' };
+/*
+  Rushed: the same rest, written with values motion sees as different ('0px' vs '0%',
+  0.9999 vs 1), otherwise switching from 'shown' would not retarget a delayed or running
+  animation. Scale goes to rest by its own short tween (1 -> 1 is "no change" too, so it is
+  set through the transition's `scale` override with a keyframe pair).
+*/
+const GLYPH_RUSHED = { opacity: 0.9999, y: '0px', scale: [null, 1] };
+const WORDMARK_RUSHED = { opacity: 0.9999, y: '0px' };
+
+export function LogoReveal({ className, play = true, delay = 0, hold = false, rush = false, label = 'Kodomare' }: Props) {
   const reduced = useReducedMotion() ?? false;
   const [sheenDone, setSheenDone] = useState(false);
+  const state = hold && !rush ? 'hidden' : rush ? 'rest' : 'shown';
 
   // Less motion, or nothing to play: one plain picture, faded in or simply there.
   if (reduced || !play) {
@@ -102,13 +119,19 @@ export function LogoReveal({ className, play = true, delay = 0, hold = false, la
       <m.span
         className="logo-reveal"
         initial={play ? { opacity: 0 } : false}
-        animate={{ opacity: play && hold ? 0 : 1 }}
-        transition={{ duration: dur.fade, delay }}
+        animate={{ opacity: play && state === 'hidden' ? 0 : 1 }}
+        transition={{ duration: dur.fade, delay: rush ? 0 : delay }}
       >
         <img src={SRC} alt={label} width={W} height={H} decoding="async" draggable={false} className={className} />
       </m.span>
     );
   }
+
+  const wordmarkVariants = {
+    hidden: WORDMARK_HIDDEN,
+    shown: { ...WORDMARK_REST, transition: { duration: dur.enter, ease: ease.settle, delay: delay + LOGO_REVEAL.wordmark } },
+    rest: { ...WORDMARK_RUSHED, transition: { duration: RUSH_S, ease: ease.settle } },
+  };
 
   return (
     <span className="logo-reveal" role="img" aria-label={label}>
@@ -122,13 +145,25 @@ export function LogoReveal({ className, play = true, delay = 0, hold = false, la
         draggable={false}
         className={['logo-reveal__piece logo-reveal__sizer', className].filter(Boolean).join(' ')}
         style={{ clipPath: WORDMARK_CLIP }}
-        initial={WORDMARK_HIDDEN}
-        animate={hold ? WORDMARK_HIDDEN : WORDMARK_SHOWN}
-        transition={{ duration: dur.enter, ease: ease.settle, delay: delay + LOGO_REVEAL.wordmark }}
+        variants={wordmarkVariants}
+        initial="hidden"
+        animate={state}
       />
 
       {GLYPHS.map((glyph, i) => {
         const at = delay + LOGO_REVEAL.glyph(i);
+        const variants = {
+          hidden: GLYPH_HIDDEN,
+          shown: {
+            ...GLYPH_REST,
+            transition: {
+              y: { ...spring.hero, delay: at },
+              scale: { ...spring.hero, delay: at },
+              opacity: { duration: dur.enter * 0.6, ease: ease.settle, delay: at },
+            },
+          },
+          rest: { ...GLYPH_RUSHED, transition: { duration: RUSH_S, ease: ease.settle } },
+        };
         return (
           <m.img
             key={i}
@@ -140,19 +175,15 @@ export function LogoReveal({ className, play = true, delay = 0, hold = false, la
             draggable={false}
             className={['logo-reveal__piece logo-reveal__glyph', className].filter(Boolean).join(' ')}
             style={{ clipPath: glyph.clip, transformOrigin: glyph.origin }}
-            initial={GLYPH_HIDDEN}
-            animate={hold ? GLYPH_HIDDEN : GLYPH_SHOWN}
-            transition={{
-              y: { ...spring.hero, delay: at },
-              scale: { ...spring.hero, delay: at },
-              opacity: { duration: dur.enter * 0.6, ease: ease.settle, delay: at },
-            }}
+            variants={variants}
+            initial="hidden"
+            animate={state}
           />
         );
       })}
 
-      {/* One soft light crossing the mark, clipped to its shape. Transform and opacity only. */}
-      {sheenDone ? null : (
+      {/* One soft light crossing the mark, clipped to its shape. Transform and opacity only. Skipped when rushed. */}
+      {sheenDone || rush ? null : (
         <span
           className="logo-reveal__sheen"
           aria-hidden="true"
@@ -160,8 +191,8 @@ export function LogoReveal({ className, play = true, delay = 0, hold = false, la
         >
           <m.span
             className="logo-reveal__band"
-            initial={BAND_HIDDEN}
-            animate={hold ? BAND_HIDDEN : BAND_SHOWN}
+            initial={{ x: '-100%', opacity: 0 }}
+            animate={hold ? { x: '-100%', opacity: 0 } : { x: '360%', opacity: [0, 1, 1, 0] }}
             transition={{
               x: { duration: SHEEN_S, ease: ease.inOut, delay: delay + LOGO_REVEAL.sheen },
               opacity: { duration: SHEEN_S, times: [0, 0.2, 0.75, 1], delay: delay + LOGO_REVEAL.sheen },

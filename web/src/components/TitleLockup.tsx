@@ -308,7 +308,9 @@ export function TitleLockup({ play = false, instant = false, speed = 1, onDone, 
         aria-hidden="true"
         style={{ maskImage: `url("${ART_URL}")`, WebkitMaskImage: `url("${ART_URL}")`, visibility: phase === 'done' ? 'visible' : 'hidden' }}
       />
-      {canvasOn && <canvas ref={canvasRef} className="title-lockup__canvas" aria-hidden="true" />}
+      {/* Present from the same commit that starts drawing: with the files already cached, the load
+          promise resolves before a canvas added by an effect would exist, and nothing would draw. */}
+      {(canvasOn || phase === 'drawing') && <canvas ref={canvasRef} className="title-lockup__canvas" aria-hidden="true" />}
     </div>
   );
 }
