@@ -326,7 +326,11 @@ html:has(.teaser) body {
 
 /* RewardSummary styles its own inside; the page only gives it a column and room. */
 .teaser__reward {
-  width: min(100%, 360px);
+  /*
+    The ticket is the same size here as on the finish screen: it reaches 8 px past the hero's
+    column on each side on phones, which also keeps its printed link on one line at 360 wide.
+  */
+  width: min(calc(100% + 16px), 360px);
   margin-top: var(--s5);
 }
 
