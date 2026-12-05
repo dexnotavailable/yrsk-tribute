@@ -1,17 +1,20 @@
 /*
-  Split Gate: dark editorial two-column entry before the audience survey.
-  Left column encourages signing in (Google, Discord, Facebook, or collapsible
-  email/password) to bind a launch-day discount coupon to the visitor's account.
-  Right column offers a quiet, friction-free anonymous path.
+  Split Gate: the entry before the audience survey.
+  One clear main path (sign in for the ticket discount) and one quiet secondary path
+  (continue anonymously), in a single calm column on every screen size.
+  Inside social in-app browsers, where Google refuses to sign in, Google is not offered;
+  one line explains how to open the page in the phone's own browser, with a copy-link button.
 */
-import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
 import { api, isApiError } from '../api';
 import { useT, type MessageKey, type Translate } from '../i18n';
-import { ease, spring } from '../motion/springs';
+import { Icon } from '../components/icons';
+import { dur, spring } from '../motion/springs';
 import { refreshSession } from '../state/session';
 import { isInAppBrowser } from './inAppBrowser';
 import { OAuthButtons } from './OAuthButtons';
+import { copyTextToClipboard } from './referral';
 import './SplitGate.css';
 
 export type SplitGateProps = {
@@ -51,6 +54,24 @@ export function SplitGate({ onAuthenticated, onAnonymous, onBack, redirectPath }
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [busy, setBusy] = useState(false);
+  const [inApp] = useState(isInAppBrowser);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    },
+    [],
+  );
+
+  const copyPageLink = async () => {
+    const ok = await copyTextToClipboard(window.location.href);
+    if (!ok) return;
+    setLinkCopied(true);
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setLinkCopied(false), 2400);
+  };
 
   const tabsRef = useRef<Record<EmailMode, HTMLButtonElement | null>>({ login: null, register: null });
   const emailInputRef = useRef<HTMLInputElement>(null);
@@ -129,20 +150,15 @@ export function SplitGate({ onAuthenticated, onAnonymous, onBack, redirectPath }
   };
 
   return (
-    <section className="split-gate on-dark" aria-labelledby={`${baseId}-heading`}>
+    <section className="split-gate on-dark" data-inapp={inApp || undefined} aria-labelledby={`${baseId}-heading`}>
       {onBack ? (
-        <div className="split-gate__nav">
-          <button type="button" className="split-gate__back" onClick={onBack}>
-            <span aria-hidden="true">←</span>
-            <span>{t('teaser.back')}</span>
-          </button>
-        </div>
+        <button type="button" className="split-gate__back u-pop" onClick={onBack}>
+          <Icon name="chevron-left" />
+          <span>{t('teaser.back')}</span>
+        </button>
       ) : null}
 
-      <div className="split-gate__grid">
-        {/* Left column: Recommended sign-in for launch-day coupon */}
-        <div className="split-gate__col split-gate__col--login">
-          <p className="split-gate__kicker">{t('gate.kicker')}</p>
+      <div className="split-gate__main">
           <h1 id={`${baseId}-heading`} className="split-gate__title">
             {t('gate.login.title')}
           </h1>
@@ -150,11 +166,6 @@ export function SplitGate({ onAuthenticated, onAnonymous, onBack, redirectPath }
 
           <div className="split-gate__auth-stack">
             <div className="split-gate__oauth">
-              {isInAppBrowser() ? (
-                <p className="split-gate__inapp" role="note">
-                  {t('gate.inapp.notice')}
-                </p>
-              ) : null}
               <OAuthButtons
                 theme="dark"
                 redirectPath={redirectPath}
@@ -172,7 +183,7 @@ export function SplitGate({ onAuthenticated, onAnonymous, onBack, redirectPath }
             <div className="split-gate__email-wrap">
               <button
                 type="button"
-                className="split-gate__email-toggle"
+                className="split-gate__email-toggle u-pop"
                 aria-expanded={emailOpen}
                 aria-controls={emailPanelId}
                 onClick={() => {
@@ -180,21 +191,16 @@ export function SplitGate({ onAuthenticated, onAnonymous, onBack, redirectPath }
                   setAuthError('');
                 }}
               >
-                <svg className="split-gate__mail-icon" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-                  <rect x="2" y="3.5" width="14" height="11" stroke="currentColor" strokeWidth="1.4" />
-                  <path d="M2.5 4.2L9 9.5L15.5 4.2" stroke="currentColor" strokeWidth="1.4" />
-                </svg>
+                <Icon name="mail" className="split-gate__mail-icon" />
                 <span>{t(emailOpen ? 'gate.login.email_hide' : 'gate.login.email_toggle')}</span>
-                <m.svg
+                <m.span
                   className="split-gate__chevron"
-                  viewBox="0 0 16 16"
-                  fill="none"
                   aria-hidden="true"
                   animate={{ rotate: emailOpen ? 180 : 0 }}
-                  transition={reduced ? { duration: 0 } : spring.tactile}
+                  transition={reduced ? { duration: 0 } : spring.hover}
                 >
-                  <path d="M4 6.2L8 10.2L12 6.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" />
-                </m.svg>
+                  <Icon name="chevron-down" />
+                </m.span>
               </button>
 
               <AnimatePresence initial={false}>
@@ -205,7 +211,7 @@ export function SplitGate({ onAuthenticated, onAnonymous, onBack, redirectPath }
                     initial={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: 'auto' }}
                     exit={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
-                    transition={reduced ? { duration: 0.12 } : { duration: 0.24, ease: ease.out }}
+                    transition={reduced ? { duration: dur.fade } : spring.settle}
                   >
                     <div className="split-gate__email-inner">
                     <div
@@ -313,7 +319,7 @@ export function SplitGate({ onAuthenticated, onAnonymous, onBack, redirectPath }
 
                       <button
                         type="submit"
-                        className="split-gate__submit"
+                        className="split-gate__submit u-pop"
                         disabled={busy}
                         aria-busy={busy || undefined}
                       >
@@ -325,20 +331,28 @@ export function SplitGate({ onAuthenticated, onAnonymous, onBack, redirectPath }
               ) : null}
             </AnimatePresence>
             </div>
+
+            {inApp ? (
+              <div className="split-gate__inapp" role="note">
+                <p>{t('gate.inapp.notice')}</p>
+                <button type="button" className="split-gate__inapp-copy u-pop" onClick={() => void copyPageLink()}>
+                  <Icon name={linkCopied ? 'check' : 'link'} />
+                  <span>{t(linkCopied ? 'gate.inapp.copied' : 'gate.inapp.copy')}</span>
+                </button>
+                <span className="sr-only" aria-live="polite">
+                  {linkCopied ? t('gate.inapp.copied') : ''}
+                </span>
+              </div>
+            ) : null}
           </div>
-        </div>
+      </div>
 
-        {/* Right column: Quiet anonymous option */}
-        <div className="split-gate__col split-gate__col--anon">
-          <h2 className="split-gate__anon-title">{t('gate.anon.title')}</h2>
-          <p className="split-gate__body">{t('gate.anon.body')}</p>
-
-          <button type="button" className="split-gate__anon-cta" onClick={onAnonymous}>
-            {t('gate.anon.cta')}
-          </button>
-
-          <p className="split-gate__anon-note">{t('gate.anon.note')}</p>
-        </div>
+      <div className="split-gate__anon">
+        <button type="button" className="split-gate__anon-cta u-pop" onClick={onAnonymous}>
+          <span>{t('gate.anon.cta')}</span>
+          <Icon name="arrow-right" />
+        </button>
+        <p className="split-gate__anon-note">{t('gate.anon.note')}</p>
       </div>
     </section>
   );

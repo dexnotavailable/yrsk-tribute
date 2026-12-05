@@ -1,13 +1,11 @@
 /*
-  Direction B — "Gallery Poster" Wave 2 audience survey (`SurveyPage` & `SurveyFlow`).
-  - Questions sit directly on the matte #191B20 charcoal ground
-  - 2px bone-white (#F6F3EA) top progress hairline
-  - Sharp 0px architectural tiles inverting cleanly to solid bone-white (#F6F3EA bg / #191B20 ink) when selected
-  - Seamless inline underline-only `Other` text input inside the active inverted tile
-  - Be Vietnam Pro across all Vietnamese & English copy; ASCII monospace strictly for `[01]` & `04 / 10`
+  Survey page shell (SurveyPage) and the one-question-per-screen flow (SurveyFlow).
+  Matte #191B20 ground, bone-white type, square corners, 1px lines, no shadows.
+  - Phone: question near the top, the main button pinned within thumb reach.
+  - Computer: one calm column, its top on a fixed line so questions never jump.
 */
 
-/* ---- Standalone /survey full-viewport shell (SurveyPage) ---- */
+/* ---- Page shell ---- */
 
 html:has(.spage) {
   background: var(--teaser-bg);
@@ -19,9 +17,8 @@ html:has(.spage) body {
 }
 
 .spage {
-  --gp-inset: clamp(10px, 1.9vw, 24px);
   --gp-bone: #f6f3ea;
-  --gp-line: rgba(246, 243, 234, 0.12);
+  --gp-pad: clamp(20px, 5vw, 48px);
 
   position: relative;
   min-height: 100dvh;
@@ -30,24 +27,18 @@ html:has(.spage) body {
   display: flex;
   flex-direction: column;
   font-family: var(--font-plain);
-}
-
-.spage__frame {
-  position: absolute;
-  inset: var(--gp-inset);
-  border: 1px solid var(--gp-line);
-  pointer-events: none;
-  z-index: 1;
+  overflow-x: clip;
 }
 
 .spage__bar {
   position: relative;
   z-index: 2;
-  min-height: var(--bar);
   padding:
-    calc(var(--gp-inset) + max(14px, env(safe-area-inset-top, 0px)))
-    calc(var(--gp-inset) + clamp(16px, 3vw, 32px))
-    12px;
+    max(12px, env(safe-area-inset-top, 0px))
+    max(var(--gp-pad), env(safe-area-inset-right, 0px))
+    0
+    max(var(--gp-pad), env(safe-area-inset-left, 0px));
+  min-height: 64px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -57,32 +48,21 @@ html:has(.spage) body {
 .spage__brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   min-height: 44px;
-  padding: 6px 4px 6px 0;
   color: var(--gp-bone);
   text-decoration: none;
-  transition: opacity 140ms var(--ease-out);
-}
-
-.spage__back-icon {
-  width: 16px;
-  height: 16px;
-  opacity: 0.65;
-  flex-shrink: 0;
-  transition: transform 160ms var(--ease-out), opacity 160ms var(--ease-out);
+  transition: opacity var(--t-hover) var(--ease-settle);
 }
 
 .spage__logo {
   display: block;
-  height: 34px;
+  height: 32px;
   width: auto;
 }
 
 @media (hover: hover) {
-  .spage__brand:hover .spage__back-icon {
-    opacity: 1;
-    transform: translateX(-2px);
+  .spage__brand:hover {
+    opacity: 0.8;
   }
 }
 
@@ -93,11 +73,27 @@ html:has(.spage) body {
   width: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   padding:
     var(--s5)
-    calc(var(--gp-inset) + clamp(18px, 4vw, 48px))
-    calc(var(--gp-inset) + var(--s7) + env(safe-area-inset-bottom, 0px));
+    max(var(--gp-pad), env(safe-area-inset-right, 0px))
+    calc(var(--s7) + env(safe-area-inset-bottom, 0px))
+    max(var(--gp-pad), env(safe-area-inset-left, 0px));
+}
+
+/* Computer: the column's top sits on a fixed line a little above centre, so the eye
+   lands in the same place on every question and nothing jumps between screens. */
+@media (min-width: 768px) and (min-height: 640px) {
+  .spage__main {
+    padding-top: clamp(40px, 11vh, 120px);
+  }
+
+  .sflow__card {
+    gap: var(--s6);
+  }
+
+  .sflow__head {
+    gap: var(--s3);
+  }
 }
 
 .spage__loading {
@@ -105,11 +101,9 @@ html:has(.spage) body {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-family: var(--font-plain);
   font-size: var(--text-xs);
   font-weight: 500;
-  letter-spacing: 0.06em;
-  color: rgba(246, 243, 234, 0.56);
+  color: rgba(246, 243, 234, 0.62);
 }
 
 .spage__loading-dot {
@@ -119,17 +113,17 @@ html:has(.spage) body {
   opacity: 0.7;
 }
 
-/* ---- Interactive 1-question-at-a-time flow (SurveyFlow) ---- */
+/* ---- The flow ---- */
 
 .sflow {
   --sf-bone: #f6f3ea;
   --sf-tile: var(--teaser-surface);
   --sf-tile-hover: var(--teaser-surface-hover);
-  --sf-border: rgba(246, 243, 234, 0.16);
-  --sf-border-hi: rgba(246, 243, 234, 0.42);
+  --sf-border: rgba(246, 243, 234, 0.14);
+  --sf-border-hi: rgba(246, 243, 234, 0.4);
 
   width: 100%;
-  max-width: 620px;
+  max-width: 600px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -138,16 +132,41 @@ html:has(.spage) body {
   font-family: var(--font-plain);
 }
 
+/* Back + progress line on one row */
 .sflow__top {
   display: flex;
-  flex-direction: column;
-  gap: var(--s3);
+  align-items: center;
+  gap: var(--s4);
+  min-height: 44px;
 }
 
-/* Crisp 2px top progress hairline */
+.sflow__back {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-left: -10px;
+  padding: 0 10px;
+  color: rgba(246, 243, 234, 0.72);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  transition: color var(--t-hover) var(--ease-settle);
+}
+
+@media (hover: hover) {
+  .sflow__back:hover:not(:disabled) {
+    color: var(--sf-bone);
+  }
+}
+
+.sflow__back:disabled {
+  opacity: 0.4;
+}
+
 .sflow__track {
   position: relative;
-  width: 100%;
+  flex: 1;
   height: 2px;
   background: rgba(246, 243, 234, 0.14);
   overflow: hidden;
@@ -160,73 +179,9 @@ html:has(.spage) body {
   transform-origin: left center;
 }
 
-.sflow__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s2) var(--s4);
-}
-
-.sflow__meta-left {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.sflow__brand {
-  font-family: var(--font-plain);
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: rgba(246, 243, 234, 0.56);
-  line-height: 1.4;
-}
-
-.sflow__meta-dot {
-  color: rgba(246, 243, 234, 0.28);
-}
-
-/* Strictly ASCII `04 / 10` counter in tabular monospace */
-.sflow__counter {
-  font-family: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.06em;
-  color: rgba(246, 243, 234, 0.84);
-  line-height: 1.4;
-}
-
-.sflow__account {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 100%;
-  padding: 3px 10px;
-  border: 1px solid rgba(246, 243, 234, 0.16);
-  background: rgba(246, 243, 234, 0.03);
-  color: rgba(246, 243, 234, 0.72);
-  font-family: var(--font-plain);
-  font-size: 0.78rem;
-  line-height: 1.4;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sflow__account-dot {
-  width: 6px;
-  height: 6px;
-  background: var(--sf-bone);
-  flex-shrink: 0;
-}
-
-/* ---- Animated question viewport (directly on #0A0A0A obsidian canvas) ---- */
+/* ---- Question ---- */
 
 .sflow__stage {
-  min-height: 320px;
   display: flex;
   flex-direction: column;
 }
@@ -240,47 +195,33 @@ html:has(.spage) body {
 .sflow__head {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--s3);
-}
-
-.sflow__optional {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border: 1px solid rgba(246, 243, 234, 0.24);
-  color: rgba(246, 243, 234, 0.72);
-  font-family: var(--font-plain);
-  font-size: 0.78rem;
-  font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: 0.02em;
+  gap: var(--s2);
 }
 
 .sflow__prompt {
   font-family: var(--font-loud);
-  font-size: clamp(1.375rem, 1.15rem + 1vw, 1.9rem);
+  font-size: clamp(1.375rem, 1.1rem + 1.1vw, 1.875rem);
   font-weight: 600;
-  line-height: 1.42;
+  line-height: 1.38;
   letter-spacing: -0.012em;
   color: var(--sf-bone);
   text-wrap: balance;
 }
 
 .sflow__hint {
-  font-family: var(--font-plain);
   font-size: var(--text-sm);
-  color: rgba(246, 243, 234, 0.62);
-  line-height: 1.65;
+  color: rgba(246, 243, 234, 0.66);
+  line-height: 1.6;
   max-width: var(--measure);
+  text-wrap: pretty;
 }
 
-/* ---- Architectural Option Tiles (solid bone-white inversion when selected) ---- */
+/* ---- Answer cards ---- */
 
 .sflow__options {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--s2);
 }
 
 .sflow__option-item {
@@ -289,11 +230,10 @@ html:has(.spage) body {
   border: 1px solid var(--sf-border);
   background: var(--sf-tile);
   color: var(--sf-bone);
-  border-radius: 0;
   transition:
-    background-color 160ms var(--ease-out),
-    border-color 160ms var(--ease-out),
-    color 160ms var(--ease-out);
+    background-color var(--t-hover) var(--ease-settle),
+    border-color var(--t-hover) var(--ease-settle),
+    color var(--t-hover) var(--ease-settle);
 }
 
 @media (hover: hover) {
@@ -303,54 +243,27 @@ html:has(.spage) body {
   }
 }
 
+/* Selected: the whole card turns bone-white. Unmistakable at a glance. */
 .sflow__option-item[data-selected='true'] {
   border-color: var(--sf-bone);
   background: var(--sf-bone);
   color: var(--teaser-bg);
 }
 
-@media (hover: hover) {
-  .sflow__option-item[data-selected='true']:hover {
-    border-color: #ffffff;
-    background: #ffffff;
-  }
-}
-
 .sflow__option {
   width: 100%;
-  min-height: 58px;
-  padding: 15px 18px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  border-radius: 0;
+  min-height: 56px;
+  padding: 14px 16px 14px 18px;
   display: flex;
-  align-items: flex-start;
-  gap: 14px;
+  align-items: center;
+  gap: var(--s4);
+  color: inherit;
   text-align: left;
-  transition: transform 110ms var(--ease-out);
 }
 
-.sflow__option:active {
-  transform: scale(0.994);
-}
-
-/* ASCII `[01]` tag in monospace; never carries Vietnamese text */
-.sflow__key {
-  flex-shrink: 0;
-  margin-top: 3px;
-  font-family: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
-  font-size: 0.78rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-  color: rgba(246, 243, 234, 0.46);
-  line-height: 1.5;
-  transition: color 140ms var(--ease-out);
-}
-
-.sflow__option-item[data-selected='true'] .sflow__key {
-  color: rgba(25, 27, 32, 0.62);
+.sflow__option:focus-visible {
+  outline: 2px solid var(--sf-bone);
+  outline-offset: 2px;
 }
 
 .sflow__opt-body {
@@ -358,174 +271,146 @@ html:has(.spage) body {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .sflow__opt-label {
-  font-family: var(--font-plain);
   font-size: var(--text-body);
   font-weight: 500;
-  line-height: 1.6;
-  color: inherit;
-}
-
-.sflow__option-item[data-selected='true'] .sflow__opt-label {
-  font-weight: 600;
+  line-height: 1.5;
 }
 
 .sflow__opt-sub {
-  font-family: var(--font-plain);
   font-size: var(--text-xs);
-  line-height: 1.6;
-  color: rgba(246, 243, 234, 0.58);
+  line-height: 1.5;
+  color: rgba(246, 243, 234, 0.62);
 }
 
 .sflow__option-item[data-selected='true'] .sflow__opt-sub {
   color: rgba(25, 27, 32, 0.68);
 }
 
-.sflow__check {
+/* Right-hand mark. Single choice: empty until picked, then a check.
+   Multi choice: a square box at rest, so "pick several" reads before anything is tapped. */
+.sflow__mark {
   flex-shrink: 0;
-  width: 20px;
-  height: 20px;
-  margin-top: 4px;
-  border: 1px solid rgba(246, 243, 234, 0.34);
+  width: 22px;
+  height: 22px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--sf-bone);
-  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out);
 }
 
-.sflow__option-item[data-selected='true'] .sflow__check {
-  background: var(--teaser-bg);
+.sflow__mark--box {
+  width: 20px;
+  height: 20px;
+  border: 1px solid rgba(246, 243, 234, 0.38);
+  transition:
+    background-color var(--t-hover) var(--ease-settle),
+    border-color var(--t-hover) var(--ease-settle);
+}
+
+.sflow__option-item[data-selected='true'] .sflow__mark--box {
   border-color: var(--teaser-bg);
+  background: var(--teaser-bg);
   color: var(--sf-bone);
 }
 
-.sflow__single-mark {
-  flex-shrink: 0;
-  width: 18px;
-  height: 18px;
-  margin-top: 5px;
-  color: var(--teaser-bg);
-  opacity: 0;
-  transition: opacity 140ms var(--ease-out);
+.sflow__mark-icon {
+  display: inline-flex;
 }
 
-.sflow__option-item[data-selected='true'] .sflow__single-mark {
-  opacity: 1;
-}
+/* ---- "Other" text, inside the selected card, aligned with the label ---- */
 
-/* Seamless underline-only inline `Other` input nested INSIDE the inverted bone-white tile */
 .sflow__other-collapse {
   overflow: hidden;
 }
 
 .sflow__other-wrap {
-  padding: 0 18px 16px 60px;
+  padding: 0 18px 16px;
 }
 
 .sflow__other-input {
+  display: block;
   width: 100%;
-  min-height: 40px;
-  padding: 6px 0 8px;
+  padding: 4px 0 8px;
   border: 0;
-  border-bottom: 1px solid rgba(25, 27, 32, 0.38);
+  border-bottom: 1px solid rgba(25, 27, 32, 0.4);
   background: transparent;
   color: var(--teaser-bg);
   font-family: var(--font-plain);
-  font-size: var(--text-body);
+  font-size: max(16px, var(--text-body));
   font-weight: 500;
   line-height: 1.5;
-  border-radius: 0;
-  transition: border-color 140ms var(--ease-out);
+  resize: none;
+  transition: border-color var(--t-hover) var(--ease-settle);
 }
 
 .sflow__other-input::placeholder {
-  color: rgba(25, 27, 32, 0.48);
+  color: rgba(25, 27, 32, 0.5);
   font-weight: 400;
 }
 
-.sflow__other-input:focus {
+.sflow__other-input:focus,
+.sflow__other-input:focus-visible {
   outline: none;
   border-bottom: 2px solid var(--teaser-bg);
   padding-bottom: 7px;
 }
 
-.sflow__key-hint {
-  font-family: var(--font-plain);
-  font-size: var(--text-xs);
-  color: rgba(246, 243, 234, 0.42);
-  line-height: 1.5;
-}
-
-@media (hover: none), (pointer: coarse), (max-width: 640px) {
-  .sflow__key-hint {
-    display: none;
-  }
-}
-
-/* ---- Textarea question ---- */
+/* ---- Free text ---- */
 
 .sflow__text-wrap {
   display: flex;
   flex-direction: column;
+  align-items: flex-end;
   gap: var(--s2);
 }
 
 .sflow__textarea {
   width: 100%;
-  min-height: 156px;
+  min-height: 160px;
   padding: 16px 18px;
-  border: 1px solid var(--sf-border);
+  border: 1px solid var(--sf-border-hi);
   background: var(--sf-tile);
   color: var(--sf-bone);
   font-family: var(--font-plain);
-  font-size: var(--text-body);
-  line-height: 1.65;
-  border-radius: 0;
+  font-size: max(16px, var(--text-body));
+  line-height: 1.6;
   resize: vertical;
-  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+  transition:
+    border-color var(--t-hover) var(--ease-settle),
+    background-color var(--t-hover) var(--ease-settle);
 }
 
 .sflow__textarea::placeholder {
-  color: rgba(246, 243, 234, 0.4);
+  color: rgba(246, 243, 234, 0.46);
 }
 
-.sflow__textarea:focus {
+.sflow__textarea:focus,
+.sflow__textarea:focus-visible {
   outline: none;
   border-color: var(--sf-bone);
-  background: var(--teaser-surface-hover);
-}
-
-.sflow__text-foot {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--s3);
+  background: var(--sf-tile-hover);
 }
 
 .sflow__char-count {
-  font-family: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
-  color: rgba(246, 243, 234, 0.46);
-  line-height: 1.4;
+  color: rgba(246, 243, 234, 0.6);
 }
 
 .sflow__char-count[data-near='true'] {
   color: var(--sf-bone);
 }
 
-/* ---- Error banner ---- */
+/* ---- Error ---- */
 
 .sflow__error {
   padding: 12px 14px;
   border: 1px solid var(--coral);
   background: color-mix(in srgb, var(--coral) 14%, var(--teaser-bg));
   color: #f3a192;
-  font-family: var(--font-plain);
   font-size: var(--text-sm);
   line-height: 1.6;
   display: flex;
@@ -539,73 +424,44 @@ html:has(.spage) body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
-  padding: 0 14px;
+  min-height: 44px;
+  padding: 0 16px;
   border: 1px solid rgba(246, 243, 234, 0.38);
   color: var(--sf-bone);
-  font-family: var(--font-plain);
   font-size: var(--text-xs);
   font-weight: 600;
-  border-radius: 0;
 }
 
-/* ---- Footer navigation actions ---- */
+/* ---- Main action ---- */
 
 .sflow__actions {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s3);
-  padding-top: var(--s4);
-  border-top: 1px solid rgba(246, 243, 234, 0.14);
+  justify-content: flex-end;
 }
 
 .sflow__btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 48px;
+  gap: 10px;
+  min-height: 52px;
+  min-width: 168px;
   padding: 0 24px;
   font-family: var(--font-plain);
   font-size: var(--text-sm);
   font-weight: 600;
   line-height: 1.25;
-  border-radius: 0;
   transition:
-    background-color 140ms var(--ease-out),
-    border-color 140ms var(--ease-out),
-    color 140ms var(--ease-out),
-    transform 110ms var(--ease-out),
-    opacity 140ms var(--ease-out);
-}
-
-.sflow__btn:active:not(:disabled) {
-  transform: scale(0.988);
-}
-
-.sflow__btn--back {
-  border: 1px solid rgba(246, 243, 234, 0.24);
-  background: transparent;
-  color: rgba(246, 243, 234, 0.84);
-  padding: 0 18px;
-}
-
-@media (hover: hover) {
-  .sflow__btn--back:hover:not(:disabled) {
-    border-color: rgba(246, 243, 234, 0.56);
-    background: rgba(246, 243, 234, 0.06);
-    color: var(--sf-bone);
-  }
+    background-color var(--t-hover) var(--ease-settle),
+    border-color var(--t-hover) var(--ease-settle),
+    color var(--t-hover) var(--ease-settle),
+    opacity var(--t-hover) var(--ease-settle);
 }
 
 .sflow__btn--primary {
-  margin-left: auto;
   border: 1px solid var(--sf-bone);
   background: var(--sf-bone);
   color: var(--teaser-bg);
-  font-weight: 700;
-  min-width: 148px;
 }
 
 @media (hover: hover) {
@@ -616,22 +472,20 @@ html:has(.spage) body {
 }
 
 .sflow__btn--skip {
-  margin-left: auto;
   border: 1px solid rgba(246, 243, 234, 0.34);
   background: transparent;
   color: var(--sf-bone);
-  min-width: 124px;
 }
 
 @media (hover: hover) {
   .sflow__btn--skip:hover:not(:disabled) {
     border-color: var(--sf-bone);
-    background: rgba(246, 243, 234, 0.08);
+    background: rgba(246, 243, 234, 0.06);
   }
 }
 
 .sflow__btn:disabled {
-  opacity: 0.34;
+  opacity: 0.32;
   cursor: not-allowed;
 }
 
@@ -639,40 +493,69 @@ html:has(.spage) body {
   cursor: wait;
 }
 
-.sflow__btn-icon {
-  width: 15px;
-  height: 15px;
-  flex-shrink: 0;
-}
+/* ---- Phone ---- */
 
-@media (max-width: 520px) {
+@media (max-width: 640px) {
+  /* Let the flow fill the screen so its main button can rest at the bottom, within thumb reach. */
   .spage__main {
-    justify-content: flex-start;
-    padding-top: var(--s4);
+    padding-top: var(--s3);
+    padding-bottom: 0;
+  }
+
+  .spage__main > div:not(.spage__loading) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
   }
 
   .sflow {
+    flex: 1;
     gap: var(--s5);
   }
 
   .sflow__stage {
-    min-height: 260px;
+    padding-bottom: var(--s5);
   }
 
-  .sflow__option {
-    padding: 14px 15px;
-    gap: 11px;
-  }
-
-  .sflow__other-wrap {
-    padding: 0 15px 15px 15px;
+  .split-gate,
+  .sdone {
+    padding-bottom: calc(var(--s7) + env(safe-area-inset-bottom, 0px));
   }
 
   .sflow__actions {
-    gap: var(--s2);
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    margin-top: auto;
+    margin-inline: calc(-1 * var(--gp-pad));
+    padding:
+      var(--s3)
+      var(--gp-pad)
+      max(var(--s4), env(safe-area-inset-bottom, 0px));
+    background: var(--teaser-bg);
+    border-top: 1px solid rgba(246, 243, 234, 0.1);
   }
 
   .sflow__btn {
-    padding: 0 18px;
+    width: 100%;
+  }
+}
+
+@media (max-height: 680px) and (max-width: 640px) {
+  .sflow {
+    gap: var(--s4);
+  }
+
+  .sflow__card {
+    gap: var(--s4);
+  }
+
+  .sflow__option {
+    min-height: 50px;
+    padding-block: 11px;
+  }
+
+  .sflow__prompt {
+    font-size: 1.25rem;
   }
 }
