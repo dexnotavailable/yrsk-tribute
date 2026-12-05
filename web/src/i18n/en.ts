@@ -200,7 +200,7 @@ export const en: Record<MessageKey, string> = {
   // ---- Teaser, Split Gate & Survey ----
   'teaser.location': 'HANOI · 2027',
   'teaser.cta': 'Take survey',
-  'teaser.cta_hint.before': 'Sign up & take the survey for ',
+  'teaser.cta_hint.before': 'Sign in & take the survey for ',
   'teaser.cta_hint.pct': '10%',
   'teaser.cta_hint.after': ' off',
   'teaser.done.thanks': 'Thank you for taking the survey',
@@ -232,8 +232,7 @@ export const en: Record<MessageKey, string> = {
   'survey.submitting': 'Submitting…',
   'survey.error': 'Could not submit right now. Please try again.',
   'survey.done.title': 'Thank you for helping shape the\u00a0show',
-  'survey.done.attached_note': 'Ticket discount attached to your account, applied when tickets open.',
-  'survey.done.attached_to': 'Attached to {email} · applied when tickets open.',
+  'survey.done.attached_to': 'Attached to your account · applied when tickets open.',
   'survey.done.ref.kicker': 'Boost up to 25% off',
   'survey.done.ref.desc': '+5% for each friend who signs in and completes the survey through your link.',
   'survey.done.ref.copy': 'Copy link',

@@ -277,8 +277,11 @@ export function OAuthButtons({
   if (providers === null) {
     return (
       <div className="oauth" data-theme={theme} aria-busy="true">
-        <div className="oauth__skeleton" />
-        <div className="oauth__skeleton" />
+        {/* One placeholder per button that can arrive, at the buttons' own size, so the rows
+            below (the email row, the anonymous link) never move when the list comes in. */}
+        {PROVIDERS.filter((p) => !excludeKey.split(',').includes(p.id)).map((p) => (
+          <div key={p.id} className="oauth__skeleton" />
+        ))}
         {email ? <EmailRow email={email} /> : null}
       </div>
     );

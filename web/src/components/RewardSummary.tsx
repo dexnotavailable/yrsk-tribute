@@ -220,18 +220,6 @@ export function RewardSummary({ reward, variant = 'page', className }: RewardSum
         transition: { duration: reduced ? dur.fade : dur.enter, ease: ease.settle, delay: reduced ? 0 : REWARD_BEAT.number },
       };
 
-  // "Attached to {email} · …": the address may break anywhere, the rest wraps normally.
-  const attachedTo = (email: string) => {
-    const [before, after = ''] = t('survey.done.attached_to', { email: '\u0000' }).split('\u0000');
-    return (
-      <>
-        {before}
-        <span className="reward__email">{email}</span>
-        {after}
-      </>
-    );
-  };
-
   const meter = (
     <div className="reward__meter-wrap">
       <div className="reward__meter" role="img" aria-label={`${pct}% / ${reward.maxPct}%`}>
@@ -308,9 +296,14 @@ export function RewardSummary({ reward, variant = 'page', className }: RewardSum
           <m.span>{shown}</m.span>%
         </m.p>
         {!home ? (
-          <m.p className="reward__note" {...part(0)}>
-            {session.user?.email ? attachedTo(session.user.email) : t('survey.done.attached_note')}
-          </m.p>
+          <m.div className="reward__note" {...part(0)}>
+            <p>{t('survey.done.attached_to')}</p>
+            {session.user?.email ? (
+              <p className="reward__email" title={session.user.email}>
+                {session.user.email}
+              </p>
+            ) : null}
+          </m.div>
         ) : null}
       </div>
 
