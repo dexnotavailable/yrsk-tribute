@@ -1,8 +1,12 @@
 /*
-  Uniform OAuth button stack — Google (GIS or fallback), Discord, Facebook.
-  Locked to exact 360px max-width, 44px height, 0px corners, #131314 dark surface,
-  and 1px rgba(246, 243, 234, 0.24) hairline frame so Google GIS sits 100% flush
-  with Discord, Facebook, and Email toggles.
+  The sign-in stack: Google (GIS or fallback), Discord, Facebook.
+  Max 360 px wide, 44 px tall, square corners, a hairline frame, so Google's own
+  GIS button sits flush with the others and with the gate's email toggle.
+
+  The face is a three-column grid: the brand mark on a fixed 20 px column 15 px
+  from the left edge (so all three marks stand on one vertical line), the label
+  centred across the button, and a matching 20 px column on the right that holds
+  the busy spinner. Labels never wrap.
 */
 .oauth {
   display: flex;
@@ -13,86 +17,124 @@
 }
 
 .oauth__btn {
-  display: flex;
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 20px;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
+  column-gap: 12px;
   width: 100%;
   height: 44px;
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 15px;
   font-family: var(--font-plain);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   letter-spacing: 0;
   border-radius: 0;
   transition:
-    background-color 140ms var(--ease-out),
-    border-color 140ms var(--ease-out),
-    transform 110ms var(--ease-out);
+    background-color var(--t-hover) var(--ease-settle),
+    border-color var(--t-hover) var(--ease-settle),
+    color var(--t-hover) var(--ease-settle),
+    opacity var(--t-hover) var(--ease-settle);
 }
 
-.oauth__btn:active:not(:disabled) {
-  transform: scale(0.986);
+.oauth__icon {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.oauth__label {
+  overflow: hidden;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Busy: a thin quarter-ring turning slowly on the right; the other buttons step back. */
+.oauth__busy {
+  justify-self: end;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid transparent;
+  border-radius: 50%;
+}
+
+.oauth__busy[data-on] {
+  border-color: color-mix(in srgb, currentColor 22%, transparent);
+  border-top-color: currentColor;
+  animation: oauth-turn 900ms linear infinite;
+}
+
+@keyframes oauth-turn {
+  to { transform: rotate(360deg); }
 }
 
 .oauth__btn:disabled {
-  opacity: 0.55;
-  cursor: wait;
+  cursor: default;
 }
 
+.oauth__btn:disabled:not([aria-busy='true']) {
+  opacity: 0.42;
+}
+
+.oauth__btn[aria-busy='true'] {
+  cursor: progress;
+}
+
+/* ---------- Dark ground (teaser, gate, survey) ---------- */
 .oauth[data-theme='dark'] .oauth__btn {
-  background: #131314;
-  color: #f6f3ea;
-  border: 1px solid rgba(246, 243, 234, 0.24);
-}
-
-.oauth[data-theme='dark'] .oauth__btn--discord .oauth__icon {
-  color: #7983f5;
+  background: var(--teaser-inset);
+  color: var(--bone);
+  border: 1px solid color-mix(in srgb, var(--bone) 22%, transparent);
 }
 
 @media (hover: hover) {
   .oauth[data-theme='dark'] .oauth__btn:hover:not(:disabled) {
-    background: #1a1a1d;
-    border-color: rgba(246, 243, 234, 0.5);
+    background: var(--teaser-surface);
+    border-color: color-mix(in srgb, var(--bone) 56%, transparent);
   }
 }
 
+.oauth[data-theme='dark'] .oauth__btn:active:not(:disabled) {
+  background: var(--teaser-surface-hover);
+  border-color: color-mix(in srgb, var(--bone) 72%, transparent);
+}
+
+.oauth[data-theme='dark'] .oauth__btn[aria-busy='true'] {
+  border-color: color-mix(in srgb, var(--bone) 56%, transparent);
+}
+
+/* ---------- Light ground (Paper booking / log-in slip) ---------- */
 .oauth[data-theme='light'] .oauth__btn {
   background: var(--cloud);
   color: var(--ink);
-  border: var(--line-strong) solid var(--ink);
-}
-
-.oauth[data-theme='light'] .oauth__btn--discord .oauth__icon {
-  color: #5865f2;
+  border: 1px solid var(--ink); /* the same line as the slip's inputs */
 }
 
 @media (hover: hover) {
   .oauth[data-theme='light'] .oauth__btn:hover:not(:disabled) {
-    background: var(--haze);
+    background: var(--paper);
+    border-color: var(--ink);
   }
 }
 
-.oauth__icon {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
+.oauth[data-theme='light'] .oauth__btn:active:not(:disabled) {
+  background: var(--haze);
+  border-color: var(--ink);
 }
 
-.oauth__label {
-  line-height: 1.2;
-}
-
+/* ---------- Loading and empty ---------- */
 .oauth__skeleton {
   height: 44px;
   width: 100%;
-  background: rgba(246, 243, 234, 0.06);
-  border: 1px solid rgba(246, 243, 234, 0.12);
+  background: color-mix(in srgb, var(--bone) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--bone) 12%, transparent);
 }
 
 .oauth[data-theme='light'] .oauth__skeleton {
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
   border-color: color-mix(in srgb, var(--ink) 14%, transparent);
 }
 
@@ -101,7 +143,7 @@
   opacity: 0.65;
 }
 
-/* Google Identity Services (GIS) wrapper — identical 44px height, #131314 fill, 1px hairline */
+/* ---------- Google Identity Services (GIS): same 44 px box and hairline ---------- */
 .oauth__gis-wrap {
   position: relative;
   width: 100%;
@@ -111,31 +153,33 @@
   justify-content: center;
   overflow: hidden;
   border-radius: 0;
-  transition: border-color 140ms var(--ease-out), background-color 140ms var(--ease-out);
+  transition:
+    border-color var(--t-hover) var(--ease-settle),
+    background-color var(--t-hover) var(--ease-settle);
 }
 
 .oauth[data-theme='dark'] .oauth__gis-wrap {
-  background: #131314;
-  border: 1px solid rgba(246, 243, 234, 0.24);
+  background: var(--teaser-inset);
+  border: 1px solid color-mix(in srgb, var(--bone) 22%, transparent);
 }
 
 @media (hover: hover) {
   .oauth[data-theme='dark'] .oauth__gis-wrap:hover:not([data-busy='true']) {
-    border-color: rgba(246, 243, 234, 0.5);
+    border-color: color-mix(in srgb, var(--bone) 56%, transparent);
   }
 }
 
 .oauth[data-theme='light'] .oauth__gis-wrap {
   background: var(--cloud);
-  border: var(--line-strong) solid var(--ink);
+  border: 1px solid var(--ink); /* the same line as the slip's inputs */
 }
 
 .oauth__gis-wrap[data-busy='true'] {
-  opacity: 0.55;
+  opacity: 0.42;
   pointer-events: none;
 }
 
-/* Fallback button inside GIS wrapper drops outer border so it never double-borders */
+/* The fallback button inside the GIS wrapper drops its own frame so it never doubles up. */
 .oauth__gis-wrap > .oauth__btn {
   border: 0;
   height: 100%;
@@ -164,4 +208,10 @@
   position: static;
   opacity: 1;
   pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oauth__busy[data-on] {
+    animation-duration: 2400ms;
+  }
 }

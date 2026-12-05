@@ -56,12 +56,26 @@ html:has(.privacy[data-ground='dark']) body {
   font-weight: 500;
   color: var(--p-muted);
   text-decoration: none;
-  transition: color var(--t-fade) var(--ease-out);
+  transition: color var(--t-hover) var(--ease-settle);
+}
+
+.privacy__back-icon {
+  flex: none;
+  transition: transform var(--t-hover) var(--ease-settle);
 }
 
 @media (hover: hover) {
   .privacy__back:hover {
     color: var(--p-fg);
+  }
+  .privacy__back:hover .privacy__back-icon {
+    transform: translateX(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .privacy__back:hover .privacy__back-icon {
+    transform: none;
   }
 }
 
@@ -123,6 +137,27 @@ html:has(.privacy[data-ground='dark']) body {
   color: var(--p-fg);
 }
 
+/* The section number, quieter than its title. */
+.privacy__num {
+  margin-right: 0.4em;
+  font-weight: 500;
+  color: var(--p-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 760px) {
+  /* On a wide screen the number moves into the margin, so the title and body share the column edge. */
+  .privacy__heading:has(.privacy__num) {
+    display: grid;
+    grid-template-columns: 2.4em minmax(0, 1fr);
+    align-items: baseline;
+    margin-left: -2.4em;
+  }
+  .privacy__num {
+    margin-right: 0;
+  }
+}
+
 .privacy__body {
   margin-top: var(--s3);
   font-family: var(--font-plain);
@@ -146,6 +181,19 @@ html:has(.privacy[data-ground='dark']) body {
   }
 }
 
+.privacy__section:last-of-type {
+  border-bottom: 0;
+}
+
 .privacy__footer {
-  margin-top: var(--s7);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s5);
+  margin-top: var(--s4);
+}
+
+.privacy__mark {
+  display: block;
+  color: var(--p-muted);
 }

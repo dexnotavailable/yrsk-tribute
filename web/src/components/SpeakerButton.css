@@ -18,7 +18,13 @@
   display: block;
   overflow: visible;
   transform-origin: center;
-  transition: opacity var(--t-fade) var(--ease-out);
+  transition: opacity var(--t-hover) var(--ease-settle);
+}
+
+@media (hover: hover) {
+  .speaker[data-on='false']:hover .speaker__glyph {
+    opacity: 1;
+  }
 }
 
 .speaker[data-on='false'] .speaker__glyph {
@@ -29,7 +35,7 @@
   fill: currentColor;
   stroke: currentColor;
   stroke-width: 1.4;
-  stroke-linejoin: round;
+  stroke-linejoin: miter; /* square cut, like the icon set */
 }
 
 .speaker__waves path,
@@ -37,7 +43,7 @@
   fill: none;
   stroke: currentColor;
   stroke-width: 2.2;
-  stroke-linecap: round;
+  stroke-linecap: butt; /* flat ends, like the icon set */
 }
 
 /* Off: the waves fold toward the speaker and fade. */

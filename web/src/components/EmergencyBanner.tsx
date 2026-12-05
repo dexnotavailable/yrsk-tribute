@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, type SiteBanner } from '../api';
 import { useLang } from '../i18n';
+import { Icon } from './icons/Icon';
 import './EmergencyBanner.css';
 
 const BANNER_CHANGED_EVENT = 'yrsk:banner-changed';
@@ -17,52 +18,6 @@ function isSiteBanner(value: unknown): value is SiteBanner {
   if (!candidate.message || typeof candidate.message !== 'object') return false;
   const msg = candidate.message as Record<string, unknown>;
   return typeof msg.vi === 'string' && typeof msg.en === 'string';
-}
-
-function WarningIcon() {
-  return (
-    <svg
-      className="emergency-banner__icon"
-      width="16"
-      height="16"
-      viewBox="0 0 16 16"
-      fill="none"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path
-        d="M7.13 2.5a1 1 0 0 1 1.74 0l5.4 9.5A1 1 0 0 1 13.4 13.5H2.6a1 1 0 0 1-.87-1.5l5.4-9.5Z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <path d="M8 6v3.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      <circle cx="8" cy="11.3" r="0.85" fill="currentColor" />
-    </svg>
-  );
-}
-
-function CriticalIcon() {
-  return (
-    <svg
-      className="emergency-banner__icon"
-      width="16"
-      height="16"
-      viewBox="0 0 16 16"
-      fill="none"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path
-        d="M5.24 1.75h5.52l3.49 3.49v5.52l-3.49 3.49H5.24l-3.49-3.49V5.24l3.49-3.49Z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <path d="M8 4.8v3.7" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" />
-      <circle cx="8" cy="11.15" r="0.9" fill="currentColor" />
-    </svg>
-  );
 }
 
 export function EmergencyBanner() {
@@ -174,7 +129,7 @@ export function EmergencyBanner() {
       aria-live="polite"
     >
       <div className="emergency-banner__inner">
-        {isCritical ? <CriticalIcon /> : <WarningIcon />}
+        <Icon name={isCritical ? 'alert' : 'warning'} className="emergency-banner__icon" />
         <span className="emergency-banner__text">{text}</span>
       </div>
     </div>
