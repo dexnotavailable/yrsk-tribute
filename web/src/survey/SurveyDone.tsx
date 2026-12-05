@@ -312,14 +312,15 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
 
       <AnimatePresence mode="wait">
         {hasBoundReward && activeReward ? (
-          <m.div key="reward" className="sdone__reward" exit={{ opacity: 0, transition: { duration: dur.exit } }}>
+          <m.div key="reward" className="sdone__reward" data-depth-carry="ticket" exit={{ opacity: 0, transition: { duration: dur.exit } }}>
             <RewardSummary reward={activeReward} variant="page" />
           </m.div>
         ) : (
           <m.div
             key="rescue"
             className="sdone__rescue"
-            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
+            // Travels in with the heading as part of the camera move (no fade of its own).
+            initial={reduced ? { opacity: 0 } : false}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, transition: { duration: dur.exit } }}
             transition={{ ...settle, delay: offerDelay }}
@@ -501,7 +502,8 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
 
       <m.footer
         className="sdone__footer"
-        initial={atRest ? false : { opacity: 0 }}
+        // Anonymous: travels in with the rest of the screen. Signed in: waits for the reward's beat.
+        initial={atRest || (!hasBoundReward && !reduced) ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: reduced ? dur.fade : dur.enter, ease: ease.settle, delay: reduced ? 0 : footerDelay }}
       >

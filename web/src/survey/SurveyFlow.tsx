@@ -20,7 +20,7 @@ import { pick } from '../booking/format';
 import { useLang, useT } from '../i18n';
 import { Icon } from '../components/icons';
 import { DepthStage } from '../motion/DepthStage';
-import { dur, ease, spring, stagger } from '../motion/springs';
+import { dur, spring } from '../motion/springs';
 import {
   clearPendingSurveyRescue,
   getActiveLinkCode,
@@ -58,9 +58,6 @@ type DoneState = {
 /** The beat between picking a single answer and moving on: long enough to see it land,
     short enough that the next question is readable about a second after the tap (owner-tuned). */
 const AUTO_ADVANCE_MS = 480;
-/** Answers arrive one by one, about 45 ms apart, and the wave stops after six. */
-const OPTION_STAGGER = stagger.items / 2;
-const OPTION_STAGGER_CAP = 5;
 
 function isQuestionAnswered(question: SurveyQuestion, answers: SurveyAnswers): boolean {
   const val = answers[question.id];
@@ -408,20 +405,15 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
   const showPrimary =
     current.kind !== 'single' || isLast || singleOtherPicked || (Boolean(currentSingle) && !autoPending);
 
-  const renderOption = (opt: SurveyOption, idx: number, selected: boolean, onPick: () => void): ReactNode => {
+  const renderOption = (opt: SurveyOption, selected: boolean, onPick: () => void): ReactNode => {
     const multi = current.kind === 'multi';
     return (
       <m.div
         key={opt.value}
         className="sflow__option-item"
         data-selected={selected || undefined}
-        initial={reduced ? false : { opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={
-          reduced
-            ? { duration: 0 }
-            : { duration: dur.enter, ease: ease.settle, delay: Math.min(idx, OPTION_STAGGER_CAP) * OPTION_STAGGER }
-        }
+        // No fade of its own: the answers travel in with their question (DepthStage).
+        initial={false}
       >
         <button
           type="button"
@@ -534,16 +526,16 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
 
               {current.kind === 'single' && current.options ? (
                 <div className="sflow__options" role="radiogroup" aria-labelledby={headingId}>
-                  {current.options.map((opt, idx) =>
-                    renderOption(opt, idx, currentSingle === opt.value, () => selectSingle(current, opt.value)),
+                  {current.options.map((opt) =>
+                    renderOption(opt, currentSingle === opt.value, () => selectSingle(current, opt.value)),
                   )}
                 </div>
               ) : null}
 
               {current.kind === 'multi' && current.options ? (
                 <div className="sflow__options" role="group" aria-labelledby={headingId}>
-                  {current.options.map((opt, idx) =>
-                    renderOption(opt, idx, currentMulti.includes(opt.value), () => toggleMulti(current, opt)),
+                  {current.options.map((opt) =>
+                    renderOption(opt, currentMulti.includes(opt.value), () => toggleMulti(current, opt)),
                   )}
                 </div>
               ) : null}
@@ -584,16 +576,18 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
           </div>
         ) : null}
 
-        {/* The main button belongs to its question: it fades out with the leaving one and
-            fades in once that has gone. Opacity only, so a pinned bar never moves. */}
+        {/* The main button belongs to its question and swaps with it at once, in its real state
+            (a fade showed it grey for half a second). Reduced motion keeps a short fade. */}
         <AnimatePresence mode="wait" initial={false}>
           {showPrimary ? (
             <m.div
               key={current.id}
               className="sflow__actions"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1, transition: { duration: reduced ? dur.fade : dur.enter, ease: ease.settle, delay: dur.exit } }}
-              exit={{ opacity: 0, transition: { duration: dur.exit } }}
+              // The pinned bar flies as one piece (its fill with it), not just the button inside.
+              data-depth-whole=""
+              initial={reduced ? { opacity: 0 } : false}
+              animate={{ opacity: 1, transition: { duration: reduced ? dur.fade : 0 } }}
+              exit={{ opacity: 0, transition: { duration: reduced ? dur.exit : 0 } }}
             >
               {isLast ? (
                 <button

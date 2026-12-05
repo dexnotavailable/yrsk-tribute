@@ -9,10 +9,12 @@
     pieces (big ones, or `data-depth` close to 1) grow and travel more than far ones, so it reads
     as depth rather than one flat sheet scaling. They stay fully opaque until they have crossed.
     Meanwhile the new screen arrives from depth: on screen from the first frame, small (~0.84)
-    and dim while it is far away, growing and brightening to full by about half-way.
-  - Back, the same in reverse: the current screen visibly shrinks away (to ~0.78) toward the
-    focal point as it darkens, and the previous screen's pieces come back in from just beyond the
-    edges and settle.
+    and too dark to read while the leaving pieces still cover it, brightening to full as they
+    clear (a little past half-way).
+  - Back, the same in reverse: the current screen visibly shrinks away (to ~0.7) toward the
+    focal point and is nearly dark by a third of the move; a beat later the previous screen's
+    pieces come back in from just beyond the edges (a question's prompt from under the clip
+    line, its answers from below) and settle.
 
   Everything is a transform or opacity, played with the Web Animations API on the compositor, so
   a busy main thread (the next screen mounting) does not stall it. Every start reads where a piece
@@ -23,7 +25,9 @@
   from the screen through big containers. `data-depth-whole` stops that walk: the element flies
   as one piece however tall it is (the discount ticket, which must not come apart at its cut
   line). `data-depth-swing="left"` marks the one piece that whips off the left edge instead
-  (the logo).
+  (the logo). `data-depth-carry="name"` marks a piece that exists on both screens (the ticket):
+  when both have it, the leaving one is hidden as the new screen arrives and the arriving one
+  flies from the leaving one's rectangle to its own, moving and scaling, so it is seen once.
 
   The screen container itself is never transformed, only faded: a phone's pinned button bar
   (position: fixed) inside it has to keep the viewport as its containing block.
@@ -53,9 +57,16 @@ type Params = {
   spreadK: number;
   /** Over-travel past the edge so pieces have crossed by about four fifths of the flight. */
   clearK: number;
-  /** Opacity of the arriving screen when it is far away; full by `brightAt` of the arrival. */
-  dim: number;
-  brightAt: number;
+  /**
+   * Opacity of the arriving screen over its arrival (offset, opacity): too dark to read while
+   * the leaving pieces still cover it, brightening as they clear.
+   */
+  ramp: [number, number][];
+  /**
+   * Back: how long the returning pieces wait, as a fraction of their flight, so the receding
+   * screen is already small and dark when they come over it.
+   */
+  returnDelay: number;
 };
 
 const PARAMS: Record<Strength, Params> = {
@@ -63,29 +74,38 @@ const PARAMS: Record<Strength, Params> = {
     past: dur.camera * 0.95,
     arrive: dur.camera,
     far: 0.84,
-    recede: 0.78,
+    recede: 0.7,
     downScale0: 1.15,
     downScaleK: 0.95,
     upScale0: 1.15,
     upScaleK: 0.95,
     spreadK: 1.4,
     clearK: 1.12,
-    dim: 0.3,
-    brightAt: 0.5,
+    ramp: [
+      [0, 0.1],
+      [0.28, 0.16],
+      [0.56, 1],
+    ],
+    returnDelay: 0.12,
   },
   step: {
     past: dur.cameraStep,
     arrive: dur.cameraStep * 1.05,
     far: 0.84,
-    recede: 0.82,
+    recede: 0.78,
     downScale0: 1.12,
     downScaleK: 0.4,
     upScale0: 1.04,
     upScaleK: 0.14,
     spreadK: 1.2,
     clearK: 1.1,
-    dim: 0,
-    brightAt: 0.55,
+    ramp: [
+      [0, 0],
+      [0.32, 0.05],
+      [0.46, 0.3],
+      [0.64, 1],
+    ],
+    returnDelay: 0.14,
   },
 };
 
@@ -95,6 +115,7 @@ const EASE_PAST = bez(ease.cameraPast);
 const EASE_PAST_UP = bez([0.3, 0.3, 0.5, 1]);
 const EASE_RETURN = bez(ease.cameraReturn);
 const EASE_RECEDE = bez(ease.cameraRecede);
+const EASE_CARRY = bez([0.45, 0, 0.2, 1]);
 const EASE_OUT = bez(ease.out);
 const MS = 1000;
 
@@ -244,6 +265,12 @@ const REST = 'translate(0px, 0px) scale(1)';
 /* ---- The logo whip ---- */
 
 const STRETCH = 1.36;
+
+/** The swinging logo is drawn above the pieces flying past it, so its stretch is seen. */
+function liftAbove(el: HTMLElement): void {
+  if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+  el.style.zIndex = '3';
+}
 const SKEW = 9;
 
 /**
@@ -256,6 +283,7 @@ export function swingOut(el: Element, opts: { delay?: number; from?: Snapshot | 
   // The origin is set on the element, not in the keyframes: a keyframed transform-origin would
   // keep the whole animation off the compositor.
   (el as HTMLElement).style.transformOrigin = '100% 50%';
+  liftAbove(el as HTMLElement);
   const at = (f: number, sx: number, sk: number) => `translateX(${-f * d}px) scaleX(${sx}) skewX(${sk}deg)`;
   return play(
     el,
@@ -281,6 +309,7 @@ export function swingIn(el: Element, opts: { delay?: number; from?: Snapshot | n
   // Fully beyond the edge even stretched (the stretch grows rightward from the left anchor).
   const d = g.right + (STRETCH - 1) * g.w + 32;
   (el as HTMLElement).style.transformOrigin = '0% 50%';
+  liftAbove(el as HTMLElement);
   const w = g.w;
   const run = play(
     el,
@@ -312,6 +341,8 @@ export type FlightOptions = {
   topLine?: number;
   strength: Strength;
   reduced: boolean;
+  /** Arriving: where carried pieces (data-depth-carry) sat on the leaving screen, by name. */
+  carry?: Map<string, DOMRect>;
 };
 
 /** Takes the leaving screen out of the flow, right where it is on screen, so nothing below it jumps. */
@@ -383,6 +414,9 @@ export function leave(prep: Prepared, o: FlightOptions, done: () => void): void 
     if (prep.box && prep.box.opacity < 1) {
       anims.push(play(screen, [{ opacity: prep.box.opacity }, { opacity: 1 }], { duration: 160, easing: EASE_OUT }));
     }
+    const swingAt = pieces.findIndex((el) => el.dataset.depthSwing === 'left');
+    const swingGeo = swingAt >= 0 ? (geos[swingAt] as Geo) : null;
+    const swingTop = swingGeo ? swingGeo.cy - swingGeo.h / 2 : null;
     pieces.forEach((el, i) => {
       const g = geos[i] as Geo;
       const snap = snapOf(el);
@@ -394,10 +428,15 @@ export function leave(prep: Prepared, o: FlightOptions, done: () => void): void 
       // Pieces going up have only a short way to the line: they leave at once, so the old
       // question is gone before the new one is bright enough to read.
       const up = g.cy < split - 2;
+      // Pieces that have to cross the swinging logo on their way down (the tapped control and
+      // what sits between it and the logo) leave quickly too: they are past its row before the
+      // logo's stretch builds, so the stretch is seen.
+      const crossing = swingTop !== null && g.cy >= split - g.h / 2 && g.cy < swingTop;
+      const quick = up || crossing;
       anims.push(
         play(el, [{ transform: fromOf(snap, REST) }, { transform: pastTransform(to) }], {
-          duration: (up ? p.past * (o.strength === 'step' ? 0.7 : 0.8) : p.past) * MS,
-          easing: up ? EASE_PAST_UP : EASE_PAST,
+          duration: (quick ? p.past * (o.strength === 'step' ? 0.7 : 0.8) : p.past) * MS,
+          easing: quick ? EASE_PAST_UP : EASE_PAST,
         }),
       );
       if (snap && snap.opacity < 1) {
@@ -405,15 +444,16 @@ export function leave(prep: Prepared, o: FlightOptions, done: () => void): void 
       }
     });
   } else {
-    // Back: the screen visibly shrinks away toward the focal point, darkening as it goes, behind
-    // the returning pieces.
+    // Back: the screen visibly shrinks away toward the focal point and goes dark fast: small and
+    // nearly black by a third of the move, before the returning pieces settle over it, so the two
+    // screens are never both readable.
     pieces.forEach((el, i) => {
       const g = geos[i] as Geo;
       anims.push(
         play(
           el,
           [{ transform: fromOf(snapOf(el), REST) }, { transform: farOf(g, o.focal, p.recede) }],
-          { duration: p.past * MS, easing: EASE_RECEDE },
+          { duration: p.past * 0.6 * MS, easing: EASE_RECEDE },
         ),
       );
     });
@@ -421,7 +461,13 @@ export function leave(prep: Prepared, o: FlightOptions, done: () => void): void 
     anims.push(
       play(
         screen,
-        [{ opacity: op0 }, { offset: 0.15, opacity: op0 * 0.92 }, { offset: 0.55, opacity: op0 * 0.38 }, { opacity: 0 }],
+        [
+          { opacity: op0 },
+          { offset: 0.1, opacity: op0 * 0.5 },
+          { offset: 0.3, opacity: op0 * 0.07 },
+          { offset: 0.45, opacity: 0 },
+          { opacity: 0 },
+        ],
         { duration: p.past * MS, easing: 'linear' },
       ),
     );
@@ -431,6 +477,8 @@ export function leave(prep: Prepared, o: FlightOptions, done: () => void): void 
 
 /** A screen arriving (or one that was leaving, coming back). */
 export function arrive(screen: HTMLElement, o: FlightOptions & { swingDelay?: number }): void {
+  HIDDEN.get(screen)?.forEach((a) => a.cancel());
+  HIDDEN.delete(screen);
   const taken = takeOverScreen(screen);
   unpin(screen);
   const token = bumpToken(screen);
@@ -460,16 +508,14 @@ export function arrive(screen: HTMLElement, o: FlightOptions & { swingDelay?: nu
     if (o.direction > 0) {
       // Forward: on screen from the first frame, far away (small and dim); it grows around the
       // focal point and is at full brightness by about half-way.
-      const op0 = taken.box ? taken.box.opacity : p.dim;
-      anims.push(
-        play(screen, [{ opacity: op0 }, { offset: p.brightAt, opacity: 1 }, { opacity: 1 }], {
-          duration: p.arrive * MS,
-          easing: 'linear',
-        }),
-      );
+      const ramp: Keyframe[] = taken.box
+        ? [{ offset: 0, opacity: taken.box.opacity }, { offset: 0.4, opacity: 1 }]
+        : p.ramp.map(([offset, opacity]) => ({ offset, opacity }));
+      anims.push(play(screen, [...ramp, { offset: 1, opacity: 1 }], { duration: p.arrive * MS, easing: 'linear' }));
       pieces.forEach((el, i) => {
         const g = geos[i] as Geo;
         const snap = taken.pieces.get(el) ?? null;
+        if (carryFrom(el, g, o.carry, snap, anims)) return;
         const depth = depthOf(el, g);
         // Near pieces start a touch deeper, so even the arrival has a little parallax.
         const s = p.far - (depth - 0.5) * 0.04;
@@ -488,9 +534,21 @@ export function arrive(screen: HTMLElement, o: FlightOptions & { swingDelay?: nu
       if (taken.box && taken.box.opacity < 1) {
         anims.push(play(screen, [{ opacity: taken.box.opacity }, { opacity: 1 }], { duration: 200, easing: EASE_OUT }));
       }
+      // A question coming back: its prompt comes down from under the clip line, its answers up
+      // from below the bottom edge (the reverse of going forward).
+      let backSplit = split;
+      if (o.strength === 'step') {
+        const tops: number[] = [];
+        pieces.forEach((el, i) => {
+          const g = geos[i] as Geo;
+          if (el.matches(CONTROL) || el.querySelector(CONTROL)) tops.push(g.cy - g.h / 2);
+        });
+        if (tops.length > 0) backSplit = Math.min(...tops) + 1;
+      }
       pieces.forEach((el, i) => {
         const g = geos[i] as Geo;
         const snap = taken.pieces.get(el) ?? null;
+        if (carryFrom(el, g, o.carry, snap, anims)) return;
         if (el.dataset.depthSwing === 'left') {
           anims.push(...swingIn(el, { delay: snap ? 0 : (o.swingDelay ?? dur.swingHandoff), from: snap }));
           if (snap && snap.opacity < 1) {
@@ -498,10 +556,11 @@ export function arrive(screen: HTMLElement, o: FlightOptions & { swingDelay?: nu
           }
           return;
         }
-        const out = pastOf(g, depthOf(el, g), o.focal, split, topLine, p, true);
+        const out = pastOf(g, depthOf(el, g), o.focal, backSplit, topLine, p, true);
         anims.push(
           play(el, [{ transform: fromOf(snap, pastTransform(out)) }, { transform: REST }], {
             duration: p.arrive * MS,
+            delay: snap ? 0 : p.arrive * p.returnDelay * MS,
             easing: EASE_RETURN,
           }),
         );
@@ -520,6 +579,62 @@ export function arrive(screen: HTMLElement, o: FlightOptions & { swingDelay?: nu
     RUNNING.delete(screen);
     SCREEN_PIECES.delete(screen);
   });
+}
+
+/* ---- Carried pieces: the same thing on both screens (the discount ticket) ---- */
+
+const CONTROL = 'button, [role="radio"], [role="checkbox"], input, textarea, select';
+const HIDDEN = new WeakMap<HTMLElement, Animation[]>();
+
+const carriedIn = (screen: HTMLElement) =>
+  Array.from(screen.querySelectorAll<HTMLElement>('[data-depth-carry]')).filter((el) => el.getClientRects().length > 0);
+
+/**
+ * Takes the carried pieces off the leaving screens: measures where each one is on screen right
+ * now (mid-flight or at rest) and hides it, so only the arriving copy is ever seen. Only names
+ * the arriving screen also has are taken; a piece with no partner flies as usual.
+ */
+export function takeCarried(leaving: HTMLElement[], arriving: HTMLElement): Map<string, DOMRect> {
+  const out = new Map<string, DOMRect>();
+  const wanted = new Set(carriedIn(arriving).map((el) => el.dataset.depthCarry as string));
+  if (wanted.size === 0) return out;
+  for (const screen of leaving) {
+    for (const el of carriedIn(screen)) {
+      const name = el.dataset.depthCarry as string;
+      if (!wanted.has(name) || out.has(name)) continue;
+      out.set(name, el.getBoundingClientRect());
+      const a = el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1, fill: 'forwards' });
+      const list = HIDDEN.get(screen);
+      if (list) list.push(a);
+      else HIDDEN.set(screen, [a]);
+    }
+  }
+  return out;
+}
+
+/** A carried piece flies from where it sat on the leaving screen to its place here, scaling to fit. */
+function carryFrom(
+  el: HTMLElement,
+  g: Geo,
+  carry: Map<string, DOMRect> | undefined,
+  snap: Snapshot | null,
+  anims: Animation[],
+): boolean {
+  const name = el.dataset.depthCarry;
+  const from = name ? carry?.get(name) : undefined;
+  if (!from || g.w === 0) return false;
+  const s = from.width / g.w;
+  const dx = from.left + from.width / 2 - g.cx;
+  const dy = from.top + from.height / 2 - g.cy;
+  el.style.transformOrigin = '50% 50%';
+  anims.push(
+    play(el, [{ transform: `translate(${dx}px, ${dy}px) scale(${s})` }, { transform: REST }], {
+      duration: dur.camera * MS,
+      easing: EASE_CARRY,
+    }),
+  );
+  if (snap && snap.opacity < 1) anims.push(play(el, [{ opacity: 1 }, { opacity: 1 }], { duration: 1 }));
+  return true;
 }
 
 /** The focal point for a change: the control just tapped (clamped toward the middle), or the centre. */

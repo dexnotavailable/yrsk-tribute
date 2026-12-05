@@ -55,6 +55,7 @@ import { getPendingSurveyRescue } from '../state/attribution';
 import { logOut, useSession } from '../state/session';
 import { SurveyDone } from '../survey/SurveyDone';
 import { SurveyFlow } from '../survey/SurveyFlow';
+import { prefetchAuthProviders } from './OAuthButtons';
 import { SplitGate } from './SplitGate';
 import { copyTextToClipboard, subscribeRewardUpdates } from './referral';
 import './TeaserPage.css';
@@ -195,6 +196,8 @@ export function TeaserPage(props?: TeaserPageProps) {
 
   useEffect(() => {
     dismissBoot();
+    // The gate's sign-in buttons are then complete (icon and label) from its first frame.
+    prefetchAuthProviders();
     return () => {
       if (discordTimerRef.current !== null) window.clearTimeout(discordTimerRef.current);
     };
@@ -556,7 +559,7 @@ export function TeaserPage(props?: TeaserPageProps) {
                       <m.p className="teaser__thanks" data-depth="0.5" {...rise(AT.action, 10)}>
                         {t('teaser.done.thanks')}
                       </m.p>
-                      <m.div className="teaser__reward" data-depth="0.8" {...rise(AT.hint, 12)}>
+                      <m.div className="teaser__reward" data-depth="0.8" data-depth-carry="ticket" {...rise(AT.hint, 12)}>
                         {/* During the opening the block itself only rises at AT.hint: the ticket waits for it. */}
                         <RewardSummary
                           reward={reward}

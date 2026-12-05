@@ -21,6 +21,17 @@ import './OAuthButtons.css';
 
 let cachedResolvedProviders: AuthProviders | null = null;
 
+/** Loads the provider list ahead of time, so the buttons render complete on first sight. */
+export function prefetchAuthProviders(): void {
+  if (cachedResolvedProviders) return;
+  void api
+    .getEnabledAuthProviders()
+    .then((result) => {
+      cachedResolvedProviders = result;
+    })
+    .catch(() => {});
+}
+
 export type OAuthButtonsProps = {
   /** 'dark' for #0A0A0A teaser/survey screens; 'light' for Paper booking/login slips. */
   theme?: 'dark' | 'light';

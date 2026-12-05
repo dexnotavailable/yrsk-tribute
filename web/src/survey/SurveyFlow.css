@@ -33,7 +33,9 @@ html:has(.spage) body {
 
 .spage__bar {
   position: relative;
-  z-index: 2;
+  /* Above every moving layer: the language switch, corner mark and account link stay readable
+     through every camera move. */
+  z-index: 30;
   padding:
     max(12px, env(safe-area-inset-top, 0px))
     max(var(--gp-pad), env(safe-area-inset-right, 0px))
