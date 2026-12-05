@@ -15,6 +15,8 @@
     onDone    called once when the finished artwork is showing (also right away when instant)
     time      freeze the drawing at this many ms (frame capture, tests); ignores play
     label     accessible name, default "Yorushika Tribute"
+    settleMs  how finish() lands mid-drawing: 0 (default) cuts to the finished artwork; > 0 freezes the
+              pen and fades the unfinished ink in over this many ms (ease-out), so a skip is a settle
     ref       { finish(), replay() }: finish() jumps to the finished artwork (wire it to a tap or key)
 */
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
@@ -33,6 +35,7 @@ export type TitleLockupProps = {
   instant?: boolean;
   speed?: number;
   onDone?: () => void;
+  settleMs?: number;
   time?: number;
   label?: string;
   className?: string;
@@ -167,7 +170,7 @@ function createRenderer(canvas: HTMLCanvasElement, art: HTMLImageElement, tmap: 
   };
 }
 
-export function TitleLockup({ play = false, instant = false, speed = 1, onDone, time, label = 'Yorushika Tribute', className, ref }: TitleLockupProps) {
+export function TitleLockup({ play = false, instant = false, speed = 1, onDone, settleMs = 0, time, label = 'Yorushika Tribute', className, ref }: TitleLockupProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [lessMotion, setLessMotion] = useState(prefersLessMotion);
@@ -190,12 +193,34 @@ export function TitleLockup({ play = false, instant = false, speed = 1, onDone, 
     return () => mq.removeEventListener('change', change);
   }, []);
 
-  const finish = useCallback(() => setPhase('done'), []);
+  // A skip mid-drawing: freeze the pen, fade the rest of the ink in, then finish.
+  const [settling, setSettling] = useState(false);
+  const settlingRef = useRef(false);
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  const settleRef = useRef(settleMs);
+  settleRef.current = settleMs;
+  const finish = useCallback(() => {
+    if (phaseRef.current === 'drawing' && settleRef.current > 0 && !prefersLessMotion()) {
+      if (settlingRef.current) return;
+      settlingRef.current = true;
+      setSettling(true);
+      return;
+    }
+    setPhase('done');
+  }, []);
+  useEffect(() => {
+    if (!settling) return;
+    const id = window.setTimeout(() => setPhase('done'), settleRef.current);
+    return () => window.clearTimeout(id);
+  }, [settling]);
   useImperativeHandle(ref, () => ({
     finish,
     replay: () => {
       if (still) return;
       doneSent.current = false;
+      settlingRef.current = false;
+      setSettling(false);
       setPhase('idle');
       setRun((n) => n + 1);
     },
@@ -269,6 +294,10 @@ export function TitleLockup({ play = false, instant = false, speed = 1, onDone, 
         document.addEventListener('visibilitychange', onVisibility);
         const frame = (ts: number) => {
           if (cancelled || !renderer) return;
+          if (settlingRef.current) {
+            stop(); // the pen stops where it is; the finished mask fades in over it
+            return;
+          }
           if (last) elapsed += Math.min(ts - last, 64) * Math.max(0.05, speedRef.current);
           last = ts;
           renderer.draw(elapsed);
@@ -304,9 +333,9 @@ export function TitleLockup({ play = false, instant = false, speed = 1, onDone, 
   return (
     <div ref={rootRef} className={classes} role="img" aria-label={label} data-phase={phase}>
       <div
-        className="title-lockup__art"
+        className={settling ? 'title-lockup__art title-lockup__art--settle' : 'title-lockup__art'}
         aria-hidden="true"
-        style={{ maskImage: `url("${ART_URL}")`, WebkitMaskImage: `url("${ART_URL}")`, visibility: phase === 'done' ? 'visible' : 'hidden' }}
+        style={{ maskImage: `url("${ART_URL}")`, WebkitMaskImage: `url("${ART_URL}")`, visibility: phase === 'done' || settling ? 'visible' : 'hidden', ['--title-lockup-settle' as string]: `${settleMs}ms` }}
       />
       {/* Present from the same commit that starts drawing: with the files already cached, the load
           promise resolves before a canvas added by an effect would exist, and nothing would draw. */}

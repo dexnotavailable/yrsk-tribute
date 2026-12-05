@@ -33,3 +33,17 @@
   display: block;
   pointer-events: none;
 }
+
+/* A skip mid-drawing (settleMs): the unfinished ink fades in over the frozen pen, never a cut. */
+.title-lockup__art--settle {
+  animation: title-lockup-settle var(--title-lockup-settle, 260ms) var(--ease-out) both;
+}
+
+@keyframes title-lockup-settle {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
