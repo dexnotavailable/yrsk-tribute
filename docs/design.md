@@ -2,6 +2,8 @@
 
 The look and feel of the public site: mood, colours, type, layout, motion, and what the artists deliver. The Web lane builds from this page. Its build notes, screen by screen and with every small design call, are in `web/README.md`.
 
+**Version 3.2, 5 Dec 2026.** The Phase 1 teaser and survey that are live on `kodomare.com` now have their own section, "What is live now", below. It is the accurate description of the live pages. The rest of this page still describes the full Phase 2 site as planned on 2 Dec, and differs from the live teaser in places (the teaser uses a dark matte ground, Be Vietnam Pro, and the band's 2027 logo).
+
 **Version 3.1, 2 Dec 2026.** Dex went through the built site screen by screen with the Web lane and set seven rules (below). Changes from version 3 that he approved there: black instead of navy for the cinema bars, the main button and the end screen; no bars on upright phones; the title is "YORUSHIKA *Tribute*" with the Kodomare logo under it; a bare booking button; a vertical programme; no motion that follows the mouse; the music bars are off until he places them.
 
 **Version 3, 1 Dec 2026.** Dex saw the first build and called it far too templated and too wonky to sell at a premium or to feel right for a tribute. His words:
@@ -15,6 +17,21 @@ So version 2's paper objects with hard shadows, hand-cut edges, tilts, swinging 
 ## The look in one line
 
 **A quiet, cinematic tribute that sells with confidence.**
+
+## What is live now (Phase 1 teaser and survey)
+
+Polished on 5 Dec 2026 over four rounds with critics. The decisions are in `docs/decisions.md` under that date.
+
+- **Ground and ink.** Dark matte `#191B20`, bone-white type, Be Vietnam Pro. Flat, straight, square. No shadows, glows or tilts.
+- **The teaser, top to bottom.** The title artwork by the team's artist, then "HÀ NỘI · 2027", the one button, the discount line, open space, the Kodomare logo as the band's signature, and a one-line footer. On the teaser the band signs at the bottom; this is the one place that departs from rule 2's order.
+- **The title draws itself in.** Her artwork is shown as she made it, uncovered along 44 pen strokes in a hand's order: the girl, then YORUSHIKA letter by letter, then "Tribute". About 3.5 seconds. The logo signs after the pen stops, letter by letter with a small bounce.
+- **Nobody waits.** The button works from the first frame. Any tap, key or scroll settles the opening. It plays once per browser session. People who asked their phone for less motion get the finished page in one fade.
+- **Pace.** A little slow, deliberate. Arrivals about half a second, exits about a quarter, presses at once. Things you can press lift 2px on hover and sink a little when pressed.
+- **The gate.** One column: back, the heading, one line, four sign-in buttons built the same way, then a quiet "Tiếp tục ẩn danh".
+- **The survey.** One question per screen. No card numbers, no counter, no tips. A hairline shows progress beside the back control. A picked card turns bone-white with a tick; multi-choice cards carry a box. Single-choice answers move on by themselves.
+- **The finish and the returning homepage** share one reward block: the percentage as the big number, a four-step meter from 10 to 25%, the friend count, a copy-link button.
+- **Icons.** One drawn set (16px grid, 1.5px line, flat ends, sharp corners) in `web/src/components/icons/`. An icon goes on a button only when it helps: an arrow on the main button, a tick on submit, copy and share on the invite link.
+- **Words.** Every line is a fact the visitor needs or an action. Nothing reassures about a worry nobody raised.
 
 ## The seven rules
 

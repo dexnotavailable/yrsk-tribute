@@ -2,6 +2,22 @@
 
 What we decided and why, newest first. One line each where possible. Add to the top.
 
+## 5 Dec 2026 — Teaser and survey polish (REQ-006)
+
+Dex asked for improvement rounds on the live teaser, gate and survey: slower and more deliberate motion, a simpler survey, small confident details. maanx delivered the title artwork the same afternoon.
+
+- **The title is maanx's drawing, and it draws itself in** (Dex). A girl's line drawing, YORUSHIKA in hand-cut capitals, "Tribute" in script. It replaces the typeset title on the teaser. The page shows her real pixels and only decides when each one appears: 44 pen strokes in the order a hand would make them, about 3.5 seconds. Sources are in `art/brand/title/`; `web/scripts/trace-title.py` rebuilds the timing.
+- **The Kodomare logo signs the page** at the bottom, letter by letter with a small bounce, once the pen has finished. It is the band's signature now, not the first thing on the page.
+- **Nobody waits for the drawing.** The button can be tapped from the first frame and is fully on screen at about 1.5 seconds. A tap, key or scroll settles the opening in a quarter of a second. It plays once per browser session; after that the page arrives in one short fade.
+- **Pace: a little slow, deliberate** (Dex: "not too snappy"). Things arrive in about half a second and leave in a quarter; presses answer at once. One set of timings for the whole public site, in `web/src/styles/tokens.css` and `web/src/motion/springs.ts`.
+- **Wording rule: no line that answers a question nobody asked** (Dex, on "Không cần nhớ mã"). Every line is a fact the visitor needs or an action. Cut under it: the reassurances on the gate and the finish screen, and the survey hints that repeated what the checkboxes and the Skip button already show.
+- **The survey screen is stripped down.** No numbers on the answer cards, no question counter, no key tips, no title strip. Single-choice answers move on by themselves; multi-choice and text use one main button. One back control. One 560px column on computers, shared by the gate, the questions and the finish screen.
+- **One reward block** for the finish screen and for the homepage of someone who already did the survey: the percentage as the big number, a 10 to 25% meter, the friend count, a labelled copy-link button. When a friend's survey has raised the discount since the last visit, the number counts up and the next step fills.
+- **The language switch is plain "VN / EN" text.** The boxed flag had become the loudest thing on the page.
+- **Google sign-in is hidden inside in-app browsers** (Facebook, Messenger, Instagram, Zalo, LINE, TikTok), where Google refuses to work. The gate offers a "copy page link" button instead.
+- **Not changed:** what the survey asks, its answers, what is stored, and all server code.
+- **How it was run:** separate builders on separate files (motion and teaser, survey, icons, title), two critics and one cold read, four rounds, until the critics had nothing to add.
+
 ## 4 Dec 2026 (afternoon) — `kodomare.com` acquired, OAuth & migrations live, Phase 1 Teaser + Pixel `/staff`
 
 - **`kodomare.com` acquired on Cloudflare** (Dex). Host split: **`kodomare.com`** = live site (starting next week as the dark coming-soon teaser + Wave 2 survey + `/p/<code>` links + `/staff`); **`dev.kodomare.com`** = live full-site preview behind a staff PIN stored only in Cloudflare env vars (never in the public repo). Hosted on **Cloudflare Workers Static Assets**.
