@@ -157,12 +157,16 @@
   z-index: 3;
 }
 
+/* Each notch paints only its half inside the paper. The other half used to hang 11px outside
+   the ticket and bit into the top border of the copy button right under it. */
 .reward__notch--top {
   top: calc(-1 * var(--rw-notch));
+  clip-path: inset(50% 0 0 0);
 }
 
 .reward__notch--bottom {
   bottom: calc(-1 * var(--rw-notch));
+  clip-path: inset(0 0 50% 0);
 }
 
 /* The head: the count, and at the cap the stamp in the same cell. */
