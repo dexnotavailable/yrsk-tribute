@@ -181,8 +181,8 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
     options: [
       { value: '150k_200k', label: { vi: '150.000 - 200.000 VNĐ', en: '150,000 – 200,000 VND' } },
       { value: '200k_250k', label: { vi: '200.000 - 250.000 VNĐ', en: '200,000 – 250,000 VND' } },
-      { value: '250k_300k', label: { vi: '250.000 - 300.000 VNĐ', en: '250,000 – 300,000 VND' } },
-      { value: '300k_450k', label: { vi: '300.000 - 450.000 VNĐ', en: '300,000 – 450,000 VND' } },
+      { value: '250k_350k', label: { vi: '250.000 - 350.000 VNĐ', en: '250,000 – 350,000 VND' } },
+      { value: '350k_450k', label: { vi: '350.000 - 450.000 VNĐ', en: '350,000 – 450,000 VND' } },
       { value: 'any_price', label: { vi: 'Bao nhiêu cũng chơi', en: 'Any price — count me in' } },
     ],
   },
@@ -202,35 +202,35 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
       {
         value: 'standard_only',
         label: {
-          vi: 'Mình chỉ cần vé xem diễn cơ bản thôi',
+          vi: 'Mình chỉ cần vé show cơ bản thôi',
           en: 'A standard show ticket is enough for me',
         },
       },
       {
-        value: '350k_500k',
+        value: '400k_600k',
         label: {
-          vi: 'Khoảng 350.000đ – 500.000đ',
-          en: 'Around 350,000 – 500,000 VND',
+          vi: 'Khoảng 400.000 - 600.000 VNĐ',
+          en: 'Around 400,000 – 600,000 VND',
         },
       },
       {
         value: '800k_1000k',
         label: {
-          vi: 'Khoảng 800.000đ – 1.000.000đ',
+          vi: 'Khoảng 800.000 - 1.000.000 VNĐ',
           en: 'Around 800,000 – 1,000,000 VND',
         },
       },
       {
-        value: '1000k_1500k',
+        value: '1200k_1500k',
         label: {
-          vi: 'Khoảng 1.000.000đ – 1.500.000đ',
-          en: 'Around 1,000,000 – 1,500,000 VND',
+          vi: 'Khoảng 1.200.000 - 1.500.000 VNĐ',
+          en: 'Around 1,200,000 – 1,500,000 VND',
         },
       },
       {
         value: 'depends',
         label: {
-          vi: 'Tuỳ mẫu thiết kế và ngân sách lúc công bố',
+          vi: 'Tùy mẫu thiết kế và ngân sách lúc công bố',
           en: 'Depends on the designs & my budget at launch',
         },
       },
