@@ -19,6 +19,10 @@
   If the picture is ever replaced, measure again.
 
   For the small places (headers), keep using LogoMark: this one is for the hero only.
+
+  Timing: glyphs at rest ~1.1 s after it starts, the light gone ~2.4 s after. Short enough
+  to sit beside the ~3 s hand-drawn title (round 2): start it with `delay`, or keep it
+  waiting with `hold` and release it when the title is done.
 */
 import { useState } from 'react';
 import { m, useReducedMotion } from 'motion/react';
@@ -72,10 +76,23 @@ type Props = {
   play?: boolean;
   /** Seconds before the first glyph. */
   delay?: number;
+  /**
+   * True: keep the mark hidden, waiting. Flip it to false to start the entrance then
+   * (for example from another element's onDone). `delay` still applies after the flip.
+   * The space stays reserved while waiting, so nothing below it moves.
+   */
+  hold?: boolean;
   label?: string;
 };
 
-export function LogoReveal({ className, play = true, delay = 0, label = 'Kodomare' }: Props) {
+const GLYPH_HIDDEN = { opacity: 0, y: '16%', scale: 0.9 };
+const GLYPH_SHOWN = { opacity: 1, y: 0, scale: 1 };
+const WORDMARK_HIDDEN = { opacity: 0, y: '4%' };
+const WORDMARK_SHOWN = { opacity: 1, y: 0 };
+const BAND_HIDDEN = { x: '-100%', opacity: 0 };
+const BAND_SHOWN = { x: '360%', opacity: [0, 1, 1, 0] };
+
+export function LogoReveal({ className, play = true, delay = 0, hold = false, label = 'Kodomare' }: Props) {
   const reduced = useReducedMotion() ?? false;
   const [sheenDone, setSheenDone] = useState(false);
 
@@ -85,7 +102,7 @@ export function LogoReveal({ className, play = true, delay = 0, label = 'Kodomar
       <m.span
         className="logo-reveal"
         initial={play ? { opacity: 0 } : false}
-        animate={{ opacity: 1 }}
+        animate={{ opacity: play && hold ? 0 : 1 }}
         transition={{ duration: dur.fade, delay }}
       >
         <img src={SRC} alt={label} width={W} height={H} decoding="async" draggable={false} className={className} />
@@ -105,8 +122,8 @@ export function LogoReveal({ className, play = true, delay = 0, label = 'Kodomar
         draggable={false}
         className={['logo-reveal__piece logo-reveal__sizer', className].filter(Boolean).join(' ')}
         style={{ clipPath: WORDMARK_CLIP }}
-        initial={{ opacity: 0, y: '4%' }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={WORDMARK_HIDDEN}
+        animate={hold ? WORDMARK_HIDDEN : WORDMARK_SHOWN}
         transition={{ duration: dur.enter, ease: ease.settle, delay: delay + LOGO_REVEAL.wordmark }}
       />
 
@@ -123,8 +140,8 @@ export function LogoReveal({ className, play = true, delay = 0, label = 'Kodomar
             draggable={false}
             className={['logo-reveal__piece logo-reveal__glyph', className].filter(Boolean).join(' ')}
             style={{ clipPath: glyph.clip, transformOrigin: glyph.origin }}
-            initial={{ opacity: 0, y: '16%', scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
+            initial={GLYPH_HIDDEN}
+            animate={hold ? GLYPH_HIDDEN : GLYPH_SHOWN}
             transition={{
               y: { ...spring.hero, delay: at },
               scale: { ...spring.hero, delay: at },
@@ -143,13 +160,15 @@ export function LogoReveal({ className, play = true, delay = 0, label = 'Kodomar
         >
           <m.span
             className="logo-reveal__band"
-            initial={{ x: '-100%', opacity: 0 }}
-            animate={{ x: '360%', opacity: [0, 1, 1, 0] }}
+            initial={BAND_HIDDEN}
+            animate={hold ? BAND_HIDDEN : BAND_SHOWN}
             transition={{
               x: { duration: SHEEN_S, ease: ease.inOut, delay: delay + LOGO_REVEAL.sheen },
               opacity: { duration: SHEEN_S, times: [0, 0.2, 0.75, 1], delay: delay + LOGO_REVEAL.sheen },
             }}
-            onAnimationComplete={() => setSheenDone(true)}
+            onAnimationComplete={() => {
+              if (!hold) setSheenDone(true);
+            }}
           />
         </span>
       )}
