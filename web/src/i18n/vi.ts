@@ -219,7 +219,7 @@ export const vi = {
   // ---- Teaser, Split Gate & Survey ----
   'teaser.location': 'HÀ NỘI · 2027',
   'teaser.cta': 'Làm khảo sát',
-  'teaser.cta_hint.before': 'Đăng nhập và làm khảo sát để được giảm ',
+  'teaser.cta_hint.before': 'Đăng nhập và làm khảo sát để được giảm ', // non-breaking spaces: the line may only wrap between its two halves
   'teaser.cta_hint.pct': '10%',
   'teaser.cta_hint.after': '',
   'teaser.done.thanks': 'Cảm ơn bạn đã làm khảo sát',

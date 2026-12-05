@@ -266,6 +266,7 @@ html:has(.teaser) body {
   line-height: 1.55;
   color: color-mix(in srgb, var(--gp-bone) 56%, transparent);
   max-width: 44ch;
+  text-wrap: balance; /* never leave the reward alone on a second line */
 }
 
 .teaser__cta-pct {
