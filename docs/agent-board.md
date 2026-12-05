@@ -19,7 +19,7 @@ Read [`AGENTS.md`](../AGENTS.md) first for the full protocol.
 
 | Claim ID | Requested By | Agent (Human + Tool) | Branch | Files / Area Locked | Started (VN) | Status |
 |---|---|---|---|---|---|---|
-| _None_ | — | — | — | _No active locks right now_ | — | — |
+| `LOCK-009` | Dex | `dexnotavailable` (Claude Code, coordinator + 2 builders) | `claude/polish` → `dev` | `web/src/teaser/*`, `web/src/survey/*`, `web/src/components/*`, `web/src/motion/*`, `web/src/styles/*`, `web/src/i18n/*` | 2026-12-05 19:45 | `CLAIMED` (REQ-009) |
 
 ---
 
@@ -37,6 +37,7 @@ Read [`AGENTS.md`](../AGENTS.md) first for the full protocol.
 | `REQ-006` | Dex | `dexnotavailable` (Claude Code) | `dev` → `main` | `DONE` | Polish rounds on the live teaser, sign-in gate and Wave 2 survey: the team artist's title drawn in by pen, slower deliberate pacing, the Kodomare logo signing letter by letter, a stripped-down survey, one reward block on the finish screen and the returning homepage, wording trims. Survey questions, answers and server calls unchanged. Live on `kodomare.com` since 5 Dec (Dex asked for it to go live once checked on `dev`). Details in `docs/decisions.md` (5 Dec). |
 | `REQ-007` | Dex (from the REQ-006 review) | Unclaimed | `web/src/survey/questions.ts` | `NEEDS DEX` | Survey content a reviewer flagged, for Dex / `maanx` to decide (not changed in REQ-006): Q4 dates are out of calendar order and "(ưu tiên)" nudges toward 11 Apr; Q6 ranges overlap at 200k and 250k; Q7 gift-bundle ranges skip 600–800k and 1.0–1.2M, so some budgets have no answer. |
 | `REQ-008` | Dex (from the REQ-006 review) | Unclaimed | `dev` (`web/src/poster/SiteHeader.tsx`) | `OPEN` | Phase 2 preview only: on upright phones the text-only "VN / EN" switch sits on the light sky with weak contrast. Pick the switch's ground from what is behind it. Not on the live teaser. |
+| `REQ-009` | Dex | `dexnotavailable` (Claude Code) | `dev` | `CLAIMED` | Second polish pass on the live teaser and survey, from Dex's notes on REQ-006: screens change by moving past the camera into the next layer (no fades), the Kodomare logo swings off one side and back in at the corner, the discount shown as a ticket with a cut line, "Continue with email" opens on Register, the boxed flag language switch comes back, and the "HÀ NỘI · 2027" line is re-placed to balance the title. Done when it is on `dev` with the build, the 38 stand-in checks and a homepage-first walk at phone and computer sizes. Going live waits for Dex. |
 
 ---
 
