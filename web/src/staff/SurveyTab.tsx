@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { api, isApiError, type StaffSurveySummary, type SurveyRecentItem } from '../api';
 import { SURVEY_QUESTIONS, otherAnswerKey, type SurveyQuestion } from '../survey/questions';
+import { staffLocale, useStaffCopy, useStaffLang, type StaffLang } from './i18n';
 
 function csvEscape(value: unknown): string {
   const raw =
@@ -43,10 +44,10 @@ function buildSurveyCsv(summary: StaffSurveySummary): string {
   return `\uFEFF${lines.join('\r\n')}\r\n`;
 }
 
-function formatDateTime(iso: string): string {
+function formatDateTime(iso: string, lang: StaffLang): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString('en-GB', {
+  return d.toLocaleString(staffLocale(lang), {
     month: 'short',
     day: '2-digit',
     hour: '2-digit',
@@ -65,7 +66,7 @@ type QuestionBreakdown = {
   rows: { value: string; label: string; count: number; pct: number }[];
 };
 
-function computeBreakdowns(recent: SurveyRecentItem[]): QuestionBreakdown[] {
+function computeBreakdowns(recent: SurveyRecentItem[], lang: StaffLang): QuestionBreakdown[] {
   const choiceQuestions = SURVEY_QUESTIONS.filter((q) => q.kind === 'single' || q.kind === 'multi');
 
   return choiceQuestions.map((question) => {
@@ -99,7 +100,7 @@ function computeBreakdowns(recent: SurveyRecentItem[]): QuestionBreakdown[] {
     const rows = (question.options ?? []).map((opt) => {
       const count = counts.get(opt.value) ?? 0;
       const pct = answeredCount > 0 ? (count / answeredCount) * 100 : 0;
-      return { value: opt.value, label: opt.label.en, count, pct };
+      return { value: opt.value, label: opt.label[lang], count, pct };
     });
 
     // Include any unexpected extra values gracefully
@@ -114,12 +115,12 @@ function computeBreakdowns(recent: SurveyRecentItem[]): QuestionBreakdown[] {
   });
 }
 
-function optionLabelLookup(): Map<string, Map<string, string>> {
-  const map = new Map<string, Map<string, string>>();
+function optionLabelLookup(): Map<string, Map<string, { vi: string; en: string }>> {
+  const map = new Map<string, Map<string, { vi: string; en: string }>>();
   for (const q of SURVEY_QUESTIONS) {
-    const inner = new Map<string, string>();
+    const inner = new Map<string, { vi: string; en: string }>();
     for (const opt of q.options ?? []) {
-      inner.set(opt.value, opt.label.en);
+      inner.set(opt.value, opt.label);
     }
     map.set(q.id, inner);
   }
@@ -128,13 +129,15 @@ function optionLabelLookup(): Map<string, Map<string, string>> {
 
 const OPTION_LABELS = optionLabelLookup();
 
-function formatAnswerHuman(questionId: string, value: unknown): string {
+function formatAnswerHuman(questionId: string, value: unknown, lang: StaffLang): string {
   const dict = OPTION_LABELS.get(questionId);
   if (typeof value === 'string') {
-    return dict?.get(value) ?? value;
+    return dict?.get(value)?.[lang] ?? value;
   }
   if (Array.isArray(value)) {
-    return value.map((v) => (typeof v === 'string' ? (dict?.get(v) ?? v) : String(v))).join(', ');
+    return value
+      .map((v) => (typeof v === 'string' ? (dict?.get(v)?.[lang] ?? v) : String(v)))
+      .join(', ');
   }
   if (value === null || value === undefined) return '—';
   return String(value);
@@ -149,7 +152,12 @@ const QUESTION_BAR_TONES = [
   'px-meter__fill--lavender',
 ] as const;
 
+const LOAD_FAILED_SENTINEL = '__SURVEY_LOAD_FAILED__';
+
 export function SurveyTab() {
+  const lang = useStaffLang();
+  const tx = useStaffCopy();
+
   const [summary, setSummary] = useState<StaffSurveySummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -163,7 +171,7 @@ export function SurveyTab() {
       const data = await api.staffSurveySummary();
       setSummary(data);
     } catch (err) {
-      setError(isApiError(err) ? `${err.code}: ${err.message}` : 'Failed to load survey telemetry');
+      setError(isApiError(err) ? `${err.code}: ${err.message}` : LOAD_FAILED_SENTINEL);
     } finally {
       setLoading(false);
     }
@@ -174,8 +182,8 @@ export function SurveyTab() {
   }, [load]);
 
   const breakdowns = useMemo(
-    () => (summary ? computeBreakdowns(summary.recent) : []),
-    [summary],
+    () => (summary ? computeBreakdowns(summary.recent, lang) : []),
+    [summary, lang],
   );
 
   const fanNotes = useMemo(() => {
@@ -217,6 +225,11 @@ export function SurveyTab() {
   const couponsCount = summary?.couponsIssued ?? 0;
   const authPct = total > 0 ? (authCount / total) * 100 : 0;
   const anonPct = total > 0 ? (anonCount / total) * 100 : 0;
+  const numLocale = lang === 'vi' ? 'vi-VN' : 'en-US';
+  const errorMessage =
+    error === LOAD_FAILED_SENTINEL
+      ? tx('Failed to load survey telemetry', 'Không tải được dữ liệu khảo sát')
+      : error;
 
   return (
     <>
@@ -234,11 +247,14 @@ export function SurveyTab() {
           <div>
             <div className="px-section-title">
               <span className="px-led px-led--sky" />
-              SURVEY ANALYTICS
+              {tx('SURVEY ANALYTICS', 'THỐNG KÊ KHẢO SÁT')}
               {summary && <span className="px-badge px-badge--lavender">{summary.version}</span>}
             </div>
             <div className="px-section-sub">
-              Wave 2 fan demand, pricing comfort, merch demand & song requests
+              {tx(
+                'Wave 2 fan demand, pricing comfort, merch demand & song requests',
+                'Khảo sát Đợt 2: nhu cầu khán giả, mức giá, merch & yêu cầu bài hát',
+              )}
             </div>
           </div>
 
@@ -249,7 +265,7 @@ export function SurveyTab() {
               disabled={!summary || summary.recent.length === 0}
               onClick={handleExportCsv}
             >
-              {exportedFlash ? 'CSV EXPORTED!' : 'EXPORT CSV'}
+              {exportedFlash ? tx('CSV EXPORTED!', 'ĐÃ XUẤT CSV!') : tx('EXPORT CSV', 'XUẤT CSV')}
             </button>
             <button
               type="button"
@@ -257,17 +273,17 @@ export function SurveyTab() {
               disabled={loading}
               onClick={() => void load()}
             >
-              {loading ? 'LOADING…' : 'REFRESH'}
+              {loading ? tx('LOADING…', 'ĐANG TẢI…') : tx('REFRESH', 'LÀM MỚI')}
             </button>
           </div>
         </div>
       </div>
 
-      {error && (
+      {errorMessage && (
         <div className="px-alert px-alert--crimson" role="alert">
-          <span>{error}</span>
+          <span>{errorMessage}</span>
           <button type="button" className="px-btn px-btn--sm px-btn--ghost" onClick={() => void load()}>
-            RETRY
+            {tx('RETRY', 'THỬ LẠI')}
           </button>
         </div>
       )}
@@ -275,46 +291,58 @@ export function SurveyTab() {
       {/* Top 5 KPI Summary Row */}
       <div className="px-kpi-grid">
         <div className="px-kpi px-kpi--lavender">
-          <div className="px-kpi__label">TOTAL RESPONSES</div>
-          <div className="px-kpi__val">{loading && !summary ? '…' : total.toLocaleString('en-US')}</div>
+          <div className="px-kpi__label">{tx('TOTAL RESPONSES', 'TỔNG PHẢN HỒI')}</div>
+          <div className="px-kpi__val">{loading && !summary ? '…' : total.toLocaleString(numLocale)}</div>
           <div className="px-kpi__sub">
-            <span>{summary ? `${summary.recent.length} loaded in detail` : '—'}</span>
+            <span>
+              {summary
+                ? lang === 'vi'
+                  ? `Đã tải chi tiết ${summary.recent.length} phản hồi`
+                  : `${summary.recent.length} loaded in detail`
+                : '—'}
+            </span>
           </div>
         </div>
 
         <div className="px-kpi px-kpi--sky">
-          <div className="px-kpi__label">SIGNED-UP (AUTH)</div>
-          <div className="px-kpi__val px-sky">{loading && !summary ? '…' : authCount.toLocaleString('en-US')}</div>
+          <div className="px-kpi__label">{tx('SIGNED-UP (AUTH)', 'ĐÃ ĐĂNG NHẬP')}</div>
+          <div className="px-kpi__val px-sky">{loading && !summary ? '…' : authCount.toLocaleString(numLocale)}</div>
           <div className="px-kpi__sub">
-            <span>Linked to account</span>
+            <span>{tx('Linked to account', 'Đã gắn tài khoản')}</span>
           </div>
         </div>
 
         <div className="px-kpi px-kpi--amber">
-          <div className="px-kpi__label">ANONYMOUS</div>
-          <div className="px-kpi__val">{loading && !summary ? '…' : anonCount.toLocaleString('en-US')}</div>
+          <div className="px-kpi__label">{tx('ANONYMOUS', 'ẨN DANH')}</div>
+          <div className="px-kpi__val">{loading && !summary ? '…' : anonCount.toLocaleString(numLocale)}</div>
           <div className="px-kpi__sub">
-            <span>No login / coupon skipped</span>
+            <span>{tx('No login / coupon skipped', 'Không đăng nhập / bỏ qua mã giảm giá')}</span>
           </div>
         </div>
 
         <div className="px-kpi px-kpi--emerald">
-          <div className="px-kpi__label">AUTH SHARE %</div>
+          <div className="px-kpi__label">{tx('AUTH SHARE %', 'TỶ LỆ ĐĂNG NHẬP %')}</div>
           <div className="px-kpi__val px-emerald">
             {loading && !summary ? '…' : `${authPct.toFixed(1)}%`}
           </div>
           <div className="px-kpi__sub">
-            <span>Signed-up ratio</span>
+            <span>{tx('Signed-up ratio', 'Tỷ lệ có tài khoản')}</span>
           </div>
         </div>
 
         <div className="px-kpi px-kpi--lavender">
-          <div className="px-kpi__label">COUPONS ISSUED</div>
+          <div className="px-kpi__label">{tx('COUPONS ISSUED', 'MÃ GIẢM GIÁ ĐÃ PHÁT')}</div>
           <div className="px-kpi__val px-lavender">
-            {loading && !summary ? '…' : couponsCount.toLocaleString('en-US')}
+            {loading && !summary ? '…' : couponsCount.toLocaleString(numLocale)}
           </div>
           <div className="px-kpi__sub">
-            <span>{authCount > 0 ? `${((couponsCount / authCount) * 100).toFixed(0)}% of auth users` : '—'}</span>
+            <span>
+              {authCount > 0
+                ? lang === 'vi'
+                  ? `${((couponsCount / authCount) * 100).toFixed(0)}% người đã đăng nhập`
+                  : `${((couponsCount / authCount) * 100).toFixed(0)}% of auth users`
+                : '—'}
+            </span>
           </div>
         </div>
       </div>
@@ -324,25 +352,40 @@ export function SurveyTab() {
         <div className="px-panel">
           <div className="px-section-head">
             <div>
-              <div className="px-section-title">SIGNED-UP VS ANONYMOUS</div>
-              <div className="px-section-sub">Account conversion inside the survey funnel</div>
+              <div className="px-section-title">{tx('SIGNED-UP VS ANONYMOUS', 'ĐÃ ĐĂNG NHẬP VS ẨN DANH')}</div>
+              <div className="px-section-sub">
+                {tx('Account conversion inside the survey funnel', 'Tỷ lệ tạo tài khoản trong phễu khảo sát')}
+              </div>
             </div>
-            <span className="px-badge px-badge--sky px-badge--num">{authPct.toFixed(1)}% AUTH</span>
+            <span className="px-badge px-badge--sky px-badge--num">
+              {authPct.toFixed(1)}% {tx('AUTH', 'CÓ TK')}
+            </span>
           </div>
 
-          <div className="px-meter px-meter--lg" aria-label="Signed up vs anonymous ratio">
+          <div
+            className="px-meter px-meter--lg"
+            aria-label={tx('Signed up vs anonymous ratio', 'Tỷ lệ đã đăng nhập so với ẩn danh')}
+          >
             {authPct > 0 && (
               <div
                 className="px-meter__fill px-meter__fill--sky"
                 style={{ width: `${authPct}%` }}
-                title={`Signed-Up: ${authCount} (${authPct.toFixed(1)}%)`}
+                title={
+                  lang === 'vi'
+                    ? `Đã đăng nhập: ${authCount} (${authPct.toFixed(1)}%)`
+                    : `Signed-Up: ${authCount} (${authPct.toFixed(1)}%)`
+                }
               />
             )}
             {anonPct > 0 && (
               <div
                 className="px-meter__fill px-meter__fill--muted"
                 style={{ width: `${anonPct}%` }}
-                title={`Anonymous: ${anonCount} (${anonPct.toFixed(1)}%)`}
+                title={
+                  lang === 'vi'
+                    ? `Ẩn danh: ${anonCount} (${anonPct.toFixed(1)}%)`
+                    : `Anonymous: ${anonCount} (${anonPct.toFixed(1)}%)`
+                }
               />
             )}
           </div>
@@ -358,13 +401,13 @@ export function SurveyTab() {
             }}
           >
             <span className="px-sky">
-              ■ AUTH: <strong>{authCount}</strong> ({authPct.toFixed(1)}%)
+              ■ {tx('AUTH', 'CÓ TK')}: <strong>{authCount}</strong> ({authPct.toFixed(1)}%)
             </span>
             <span className="px-dim">
-              ■ ANON: <strong>{anonCount}</strong> ({anonPct.toFixed(1)}%)
+              ■ {tx('ANON', 'ẨN DANH')}: <strong>{anonCount}</strong> ({anonPct.toFixed(1)}%)
             </span>
             <span className="px-lavender">
-              ★ COUPONS: <strong>{couponsCount}</strong>
+              ★ {tx('COUPONS', 'MÃ GIẢM GIÁ')}: <strong>{couponsCount}</strong>
             </span>
           </div>
         </div>
@@ -372,16 +415,24 @@ export function SurveyTab() {
         <div className="px-panel">
           <div className="px-section-head">
             <div>
-              <div className="px-section-title">DAILY RESPONSES</div>
-              <div className="px-section-sub">Stacked by Auth (sky) + Anon (slate)</div>
+              <div className="px-section-title">{tx('DAILY RESPONSES', 'PHẢN HỒI THEO NGÀY')}</div>
+              <div className="px-section-sub">
+                {tx('Stacked by Auth (sky) + Anon (slate)', 'Xếp chồng: Có TK (xanh dương) + Ẩn danh (xám)')}
+              </div>
             </div>
-            <span className="px-badge px-badge--muted px-badge--num">{summary?.byDay.length ?? 0} DAYS</span>
+            <span className="px-badge px-badge--muted px-badge--num">
+              {summary?.byDay.length ?? 0} {tx('DAYS', 'NGÀY')}
+            </span>
           </div>
 
           {!summary || summary.byDay.length === 0 ? (
-            <div className="px-empty">No daily buckets yet.</div>
+            <div className="px-empty">{tx('No daily buckets yet.', 'Chưa có dữ liệu theo ngày.')}</div>
           ) : (
-            <div className="px-bar-chart" role="img" aria-label="Daily survey response counts">
+            <div
+              className="px-bar-chart"
+              role="img"
+              aria-label={tx('Daily survey response counts', 'Số lượt phản hồi khảo sát theo ngày')}
+            >
               {summary.byDay.map((day) => {
                 const totalHeight = Math.max(8, Math.round((day.total / maxDayTotal) * 78));
                 const authHeight = day.total > 0 ? Math.round((day.auth / day.total) * totalHeight) : 0;
@@ -390,7 +441,11 @@ export function SurveyTab() {
                   <div
                     key={day.date}
                     className="px-bar-col"
-                    title={`${day.date}: ${day.total} total (${day.auth} auth, ${day.anon} anon)`}
+                    title={
+                      lang === 'vi'
+                        ? `${day.date}: tổng ${day.total} (${day.auth} có TK, ${day.anon} ẩn danh)`
+                        : `${day.date}: ${day.total} total (${day.auth} auth, ${day.anon} anon)`
+                    }
                   >
                     <span className="px-bar-col__num">{day.total}</span>
                     <div className="px-bar-col__stack" style={{ height: `${totalHeight}px` }}>
@@ -410,15 +465,17 @@ export function SurveyTab() {
       <div className="px-panel">
         <div className="px-section-head">
           <div>
-            <div className="px-section-title">WAVE 2 ANSWER BREAKDOWN</div>
+            <div className="px-section-title">{tx('WAVE 2 ANSWER BREAKDOWN', 'PHÂN TÍCH CÂU TRẢ LỜI ĐỢT 2')}</div>
             <div className="px-section-sub">
-              Computed live from {summary?.recent.length ?? 0} loaded responses (branch-aware denominators)
+              {lang === 'vi'
+                ? `Tính trực tiếp từ ${summary?.recent.length ?? 0} phản hồi đã tải (mẫu số theo nhánh câu hỏi)`
+                : `Computed live from ${summary?.recent.length ?? 0} loaded responses (branch-aware denominators)`}
             </div>
           </div>
         </div>
 
         {breakdowns.length === 0 ? (
-          <div className="px-empty">Waiting for survey responses…</div>
+          <div className="px-empty">{tx('Waiting for survey responses…', 'Đang chờ phản hồi khảo sát…')}</div>
         ) : (
           <div className="px-grid-cards">
             {breakdowns.map((b, idx) => {
@@ -440,10 +497,12 @@ export function SurveyTab() {
                   >
                     <div>
                       <div style={{ fontSize: '13.5px', fontWeight: 700, lineHeight: 1.35, color: 'var(--px-text)' }}>
-                        {b.question.prompt.en}
+                        {b.question.prompt[lang]}
                       </div>
                       <div className="px-muted" style={{ fontSize: '11px', marginTop: '3px', fontWeight: 600 }}>
-                        {b.question.kind === 'multi' ? 'MULTI-SELECT (% OF RESPONDENTS)' : 'SINGLE CHOICE'}
+                        {b.question.kind === 'multi'
+                          ? tx('MULTI-SELECT (% OF RESPONDENTS)', 'CHỌN NHIỀU (% NGƯỜI TRẢ LỜI)')
+                          : tx('SINGLE CHOICE', 'CHỌN MỘT')}
                       </div>
                     </div>
                     <span className="px-badge px-badge--muted px-badge--num">n={b.answeredCount}</span>
@@ -476,15 +535,22 @@ export function SurveyTab() {
         <div className="px-section-head">
           <div>
             <div className="px-section-title">
-              <span>FAN NOTES &amp; SUGGESTIONS</span>
+              <span>{tx('FAN NOTES & SUGGESTIONS', 'LỜI NHẮN & GÓP Ý TỪ KHÁN GIẢ')}</span>
               <span className="px-count">({fanNotes.length})</span>
             </div>
-            <div className="px-section-sub">Free-text notes from staff_note (and any legacy song_note responses)</div>
+            <div className="px-section-sub">
+              {tx(
+                'Free-text notes from staff_note (and any legacy song_note responses)',
+                'Lời nhắn tự do từ staff_note (và các phản hồi song_note cũ nếu có)',
+              )}
+            </div>
           </div>
         </div>
 
         {fanNotes.length === 0 ? (
-          <div className="px-empty">No fan notes or suggestions submitted yet.</div>
+          <div className="px-empty">
+            {tx('No fan notes or suggestions submitted yet.', 'Chưa có lời nhắn hay góp ý nào từ khán giả.')}
+          </div>
         ) : (
           <div className="px-quotes-grid">
             {fanNotes.map(({ item, text }) => (
@@ -493,12 +559,12 @@ export function SurveyTab() {
                 <div className="px-quote__meta">
                   <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
                     <span className={`px-badge ${item.authenticated ? 'px-badge--sky' : 'px-badge--muted'}`}>
-                      {item.authenticated ? 'AUTH' : 'ANON'}
+                      {item.authenticated ? tx('AUTH', 'CÓ TK') : tx('ANON', 'ẨN DANH')}
                     </span>
                     {item.linkCode && <span className="px-sky px-code">/p/{item.linkCode}</span>}
                     {item.couponCode && <span className="px-lavender px-code">{item.couponCode}</span>}
                   </div>
-                  <span>{formatDateTime(item.createdAt)}</span>
+                  <span>{formatDateTime(item.createdAt, lang)}</span>
                 </div>
               </div>
             ))}
@@ -511,45 +577,49 @@ export function SurveyTab() {
         <div className="px-section-head">
           <div>
             <div className="px-section-title">
-              <span>RECENT RESPONSES</span>
+              <span>{tx('RECENT RESPONSES', 'PHẢN HỒI GẦN ĐÂY')}</span>
               <span className="px-count">({summary?.recent.length ?? 0})</span>
             </div>
-            <div className="px-section-sub">Click any row to inspect full Q&A answers</div>
+            <div className="px-section-sub">
+              {tx('Click any row to inspect full Q&A answers', 'Nhấn XEM ở từng dòng để xem đầy đủ câu trả lời')}
+            </div>
           </div>
         </div>
 
         {!summary || summary.recent.length === 0 ? (
-          <div className="px-empty">No survey responses recorded yet.</div>
+          <div className="px-empty">
+            {tx('No survey responses recorded yet.', 'Chưa ghi nhận phản hồi khảo sát nào.')}
+          </div>
         ) : (
           <div className="px-table-wrap">
             <table className="px-table">
               <thead>
                 <tr>
-                  <th>Time</th>
-                  <th>Status</th>
-                  <th>Source</th>
-                  <th>Coupon</th>
-                  <th>Summary</th>
-                  <th>Detail</th>
+                  <th>{tx('Time', 'Thời gian')}</th>
+                  <th>{tx('Status', 'Trạng thái')}</th>
+                  <th>{tx('Source', 'Nguồn')}</th>
+                  <th>{tx('Coupon', 'Mã giảm giá')}</th>
+                  <th>{tx('Summary', 'Tóm tắt')}</th>
+                  <th>{tx('Detail', 'Chi tiết')}</th>
                 </tr>
               </thead>
               <tbody>
                 {summary.recent.map((row) => {
                   const isOpen = expandedId === row.id;
-                  const locationStr = formatAnswerHuman('location', row.answers.location);
+                  const locationStr = formatAnswerHuman('location', row.answers.location, lang);
                   const priceStr = row.answers.price_comfort
-                    ? formatAnswerHuman('price_comfort', row.answers.price_comfort)
+                    ? formatAnswerHuman('price_comfort', row.answers.price_comfort, lang)
                     : row.answers.remote_note
-                      ? formatAnswerHuman('remote_note', row.answers.remote_note)
+                      ? formatAnswerHuman('remote_note', row.answers.remote_note, lang)
                       : '—';
                   return (
                     <Fragment key={row.id}>
                       <tr>
-                        <td style={{ whiteSpace: 'nowrap' }}>{formatDateTime(row.createdAt)}</td>
+                        <td style={{ whiteSpace: 'nowrap' }}>{formatDateTime(row.createdAt, lang)}</td>
                         <td>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                             <span className={`px-badge ${row.authenticated ? 'px-badge--sky' : 'px-badge--muted'}`}>
-                              {row.authenticated ? 'AUTH' : 'ANON'}
+                              {row.authenticated ? tx('AUTH', 'CÓ TK') : tx('ANON', 'ẨN DANH')}
                             </span>
                             {row.userEmail && <span className="px-dim">{row.userEmail}</span>}
                           </div>
@@ -558,7 +628,7 @@ export function SurveyTab() {
                           {row.linkCode ? (
                             <span className="px-link-code">/p/{row.linkCode}</span>
                           ) : (
-                            <span className="px-muted">direct</span>
+                            <span className="px-muted">{tx('direct', 'trực tiếp')}</span>
                           )}
                         </td>
                         <td>
@@ -577,7 +647,7 @@ export function SurveyTab() {
                             className="px-btn px-btn--sm px-btn--ghost"
                             onClick={() => setExpandedId(isOpen ? null : row.id)}
                           >
-                            {isOpen ? 'HIDE' : 'VIEW'}
+                            {isOpen ? tx('HIDE', 'ẨN') : tx('VIEW', 'XEM')}
                           </button>
                         </td>
                       </tr>
@@ -608,11 +678,11 @@ export function SurveyTab() {
                                       padding: '8px 10px',
                                     }}
                                   >
-                                    <div className="px-muted px-mono" style={{ fontSize: '10.5px' }}>
+                                    <div className="px-muted px-mono" style={{ fontSize: '10.5px' }} title={q.prompt[lang]}>
                                       {q.id}
                                     </div>
                                     <div style={{ marginTop: '4px', color: 'var(--px-text)' }}>
-                                      {formatAnswerHuman(q.id, val)}
+                                      {formatAnswerHuman(q.id, val, lang)}
                                       {otherText ? ` — ${otherText}` : ''}
                                     </div>
                                   </div>
@@ -631,7 +701,7 @@ export function SurveyTab() {
                                     }}
                                   >
                                     <div className="px-muted px-mono" style={{ fontSize: '10.5px' }}>
-                                      {legacyKey} (legacy)
+                                      {legacyKey} ({tx('legacy', 'cũ')})
                                     </div>
                                     <div style={{ marginTop: '4px', color: 'var(--px-text)' }}>{val.trim()}</div>
                                   </div>

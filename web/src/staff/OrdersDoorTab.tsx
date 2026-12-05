@@ -9,6 +9,7 @@ import {
   type Role,
   type SearchTicketResult,
 } from '../api';
+import { staffLocale, useStaffCopy, useStaffLang, type StaffLang } from './i18n';
 
 export type OrdersDoorTabProps = {
   mode: 'orders' | 'door';
@@ -18,29 +19,34 @@ export type OrdersDoorTabProps = {
 
 type OrderFilter = 'all' | OrderStatus;
 
-const ORDER_FILTERS: readonly { id: OrderFilter; label: string }[] = [
-  { id: 'all', label: 'ALL' },
-  { id: 'paid', label: 'PAID' },
-  { id: 'held', label: 'HELD' },
-  { id: 'expired', label: 'EXPIRED' },
-  { id: 'cancelled', label: 'CANCELLED' },
+const ORDER_FILTERS: readonly { id: OrderFilter; label: { en: string; vi: string } }[] = [
+  { id: 'all', label: { en: 'ALL', vi: 'TẤT CẢ' } },
+  { id: 'paid', label: { en: 'PAID', vi: 'ĐÃ THANH TOÁN' } },
+  { id: 'held', label: { en: 'HELD', vi: 'GIỮ CHỖ' } },
+  { id: 'expired', label: { en: 'EXPIRED', vi: 'HẾT HẠN' } },
+  { id: 'cancelled', label: { en: 'CANCELLED', vi: 'ĐÃ HỦY' } },
 ];
 
 const STANDIN_SAMPLE_CODES = [
-  { code: 'YRSK2027VIP00001', tag: 'VIP PASS' },
-  { code: 'YRSK2027STD00002', tag: 'STD PASS' },
-  { code: 'YRSK2027VIP00003', tag: 'USED' },
+  { code: 'YRSK2027VIP00001', tag: { en: 'VIP PASS', vi: 'VÉ VIP' } },
+  { code: 'YRSK2027STD00002', tag: { en: 'STD PASS', vi: 'VÉ STANDARD' } },
+  { code: 'YRSK2027VIP00003', tag: { en: 'USED', vi: 'ĐÃ DÙNG' } },
 ] as const;
 
-function formatVnd(amount: number): string {
-  return `${Math.round(amount).toLocaleString('en-US')}đ`;
+const ERR_ORDERS_LOAD = '__ORDERS_LOAD_FAILED__';
+const ERR_CHECKIN_REQ = '__CHECKIN_REQ_FAILED__';
+const ERR_CHECKIN_FAILED = '__CHECKIN_FAILED__';
+const ERR_LOOKUP_FAILED = '__LOOKUP_FAILED__';
+
+function formatVnd(amount: number, lang: StaffLang): string {
+  return `${Math.round(amount).toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US')}đ`;
 }
 
-function formatDateTime(iso: string | null): string {
+function formatDateTime(iso: string | null, lang: StaffLang): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString('en-GB', {
+  return d.toLocaleString(staffLocale(lang), {
     year: '2-digit',
     month: 'short',
     day: '2-digit',
@@ -65,11 +71,30 @@ function orderStatusBadge(status: OrderStatus): string {
   }
 }
 
+function orderStatusLabel(status: OrderStatus, lang: StaffLang): string {
+  if (lang === 'en') return status;
+  switch (status) {
+    case 'paid':
+      return 'ĐÃ THANH TOÁN';
+    case 'held':
+      return 'GIỮ CHỖ';
+    case 'expired':
+      return 'HẾT HẠN';
+    case 'cancelled':
+      return 'ĐÃ HỦY';
+    default:
+      return status;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Orders Sub-View (admin only)
 // ---------------------------------------------------------------------------
 
 function OrdersView() {
+  const lang = useStaffLang();
+  const tx = useStaffCopy();
+
   const [status, setStatus] = useState<OrderFilter>('all');
   const [query, setQuery] = useState('');
   const [debouncedQ, setDebouncedQ] = useState('');
@@ -89,7 +114,7 @@ function OrdersView() {
       const data = await api.staffOrders(status === 'all' ? null : status, debouncedQ || null);
       setOrders(data);
     } catch (err) {
-      setError(isApiError(err) ? `${err.code}: ${err.message}` : 'Failed to load orders');
+      setError(isApiError(err) ? `${err.code}: ${err.message}` : ERR_ORDERS_LOAD);
     } finally {
       setLoading(false);
     }
@@ -101,6 +126,8 @@ function OrdersView() {
 
   const totalSeats = orders.reduce((s, o) => s + o.tickets.length, 0);
   const paidVnd = orders.filter((o) => o.status === 'paid').reduce((s, o) => s + o.totalVnd, 0);
+  const errorMessage =
+    error === ERR_ORDERS_LOAD ? tx('Failed to load orders', 'Không tải được danh sách đơn hàng') : error;
 
   return (
     <div className="px-panel px-panel--accent-sky">
@@ -108,11 +135,12 @@ function OrdersView() {
         <div>
           <div className="px-section-title">
             <span className="px-led px-led--sky" />
-            <span>ORDERS LEDGER</span>
+            <span>{tx('ORDERS LEDGER', 'SỔ ĐƠN HÀNG')}</span>
             <span className="px-count">({orders.length})</span>
           </div>
           <div className="px-section-sub">
-            {totalSeats} seats in view · Paid sum: <strong className="px-emerald">{formatVnd(paidVnd)}</strong>
+            {lang === 'vi' ? `${totalSeats} ghế đang hiển thị · Đã thu: ` : `${totalSeats} seats in view · Paid sum: `}
+            <strong className="px-emerald">{formatVnd(paidVnd, lang)}</strong>
           </div>
         </div>
 
@@ -122,7 +150,7 @@ function OrdersView() {
           disabled={loading}
           onClick={() => void loadOrders()}
         >
-          {loading ? 'LOADING…' : 'REFRESH'}
+          {loading ? tx('LOADING…', 'ĐANG TẢI…') : tx('REFRESH', 'LÀM MỚI')}
         </button>
       </div>
 
@@ -137,7 +165,7 @@ function OrdersView() {
           marginBottom: '14px',
         }}
       >
-        <div className="px-pills" role="tablist" aria-label="Order status filter">
+        <div className="px-pills" role="tablist" aria-label={tx('Order status filter', 'Lọc trạng thái đơn hàng')}>
           {ORDER_FILTERS.map((f) => (
             <button
               key={f.id}
@@ -155,7 +183,7 @@ function OrdersView() {
               } ${status === f.id ? 'px-pill--active' : ''}`}
               onClick={() => setStatus(f.id)}
             >
-              {f.label}
+              {f.label[lang]}
             </button>
           ))}
         </div>
@@ -165,40 +193,45 @@ function OrdersView() {
             type="search"
             className="px-input px-input--sm"
             style={{ width: '100%' }}
-            placeholder="Search order code, buyer name, phone, email…"
+            placeholder={tx(
+              'Search order code, buyer name, phone, email…',
+              'Tìm mã đơn, tên khách, SĐT, email…',
+            )}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search orders"
+            aria-label={tx('Search orders', 'Tìm đơn hàng')}
           />
           {query && (
             <button type="button" className="px-btn px-btn--sm px-btn--ghost" onClick={() => setQuery('')}>
-              CLEAR
+              {tx('CLEAR', 'XÓA')}
             </button>
           )}
         </div>
       </div>
 
-      {error && (
+      {errorMessage && (
         <div className="px-alert px-alert--crimson" role="alert" style={{ marginBottom: '12px' }}>
-          <span>{error}</span>
+          <span>{errorMessage}</span>
         </div>
       )}
 
       {loading && orders.length === 0 ? (
-        <div className="px-empty">Loading orders…</div>
+        <div className="px-empty">{tx('Loading orders…', 'Đang tải danh sách đơn…')}</div>
       ) : orders.length === 0 ? (
-        <div className="px-empty">No orders match the current filter.</div>
+        <div className="px-empty">
+          {tx('No orders match the current filter.', 'Không có đơn hàng nào khớp bộ lọc.')}
+        </div>
       ) : (
         <div className="px-table-wrap">
           <table className="px-table">
             <thead>
               <tr>
-                <th>Order Code</th>
-                <th>Status</th>
-                <th>Buyer</th>
-                <th>Seats & Tiers</th>
-                <th className="px-num">Total VND</th>
-                <th>Created / Paid</th>
+                <th>{tx('Order Code', 'Mã đơn')}</th>
+                <th>{tx('Status', 'Trạng thái')}</th>
+                <th>{tx('Buyer', 'Người mua')}</th>
+                <th>{tx('Seats & Tiers', 'Ghế & Hạng vé')}</th>
+                <th className="px-num">{tx('Total VND', 'Tổng tiền')}</th>
+                <th>{tx('Created / Paid', 'Tạo / Thanh toán')}</th>
               </tr>
             </thead>
             <tbody>
@@ -209,7 +242,9 @@ function OrdersView() {
                   </td>
 
                   <td>
-                    <span className={`px-badge ${orderStatusBadge(order.status)}`}>{order.status}</span>
+                    <span className={`px-badge ${orderStatusBadge(order.status)}`}>
+                      {orderStatusLabel(order.status, lang)}
+                    </span>
                   </td>
 
                   <td>
@@ -221,30 +256,39 @@ function OrdersView() {
 
                   <td>
                     <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                      {order.tickets.map((t) => (
-                        <span
-                          key={t.id}
-                          className={`px-badge ${t.tier.vip ? 'px-badge--amber' : 'px-badge--muted'}`}
-                          title={`${t.holderName} · ${t.tier.name.en}${t.checkedInAt ? ' · Checked in' : ''}`}
-                        >
-                          {t.seat.id}
-                          {t.tier.vip ? ' ★VIP' : ` · ${t.tier.name.en}`}
-                          {t.checkedInAt ? ' ✓' : ''}
-                        </span>
-                      ))}
+                      {order.tickets.map((t) => {
+                        const tierName = t.tier.name[lang] || t.tier.name.en;
+                        return (
+                          <span
+                            key={t.id}
+                            className={`px-badge ${t.tier.vip ? 'px-badge--amber' : 'px-badge--muted'}`}
+                            title={`${t.holderName} · ${tierName}${t.checkedInAt ? (lang === 'vi' ? ' · Đã check-in' : ' · Checked in') : ''}`}
+                          >
+                            {t.seat.id}
+                            {t.tier.vip ? ' ★VIP' : ` · ${tierName}`}
+                            {t.checkedInAt ? ' ✓' : ''}
+                          </span>
+                        );
+                      })}
                     </div>
                   </td>
 
                   <td className="px-num px-emerald" style={{ fontWeight: 700 }}>
-                    {formatVnd(order.totalVnd)}
+                    {formatVnd(order.totalVnd, lang)}
                   </td>
 
                   <td style={{ whiteSpace: 'nowrap', fontSize: '11px' }}>
-                    <div>Created: {formatDateTime(order.createdAt)}</div>
+                    <div>
+                      {tx('Created:', 'Tạo lúc:')} {formatDateTime(order.createdAt, lang)}
+                    </div>
                     {order.paidAt ? (
-                      <div className="px-emerald">Paid: {formatDateTime(order.paidAt)}</div>
+                      <div className="px-emerald">
+                        {tx('Paid:', 'Thanh toán:')} {formatDateTime(order.paidAt, lang)}
+                      </div>
                     ) : order.status === 'held' ? (
-                      <div className="px-amber">Hold ends: {formatDateTime(order.holdExpiresAt)}</div>
+                      <div className="px-amber">
+                        {tx('Hold ends:', 'Hết giữ chỗ:')} {formatDateTime(order.holdExpiresAt, lang)}
+                      </div>
                     ) : null}
                   </td>
                 </tr>
@@ -262,6 +306,9 @@ function OrdersView() {
 // ---------------------------------------------------------------------------
 
 function DoorView() {
+  const lang = useStaffLang();
+  const tx = useStaffCopy();
+
   const [scanCode, setScanCode] = useState('');
   const [checking, setChecking] = useState(false);
   const [lastAttempt, setLastAttempt] = useState<string | null>(null);
@@ -299,7 +346,7 @@ function DoorView() {
       setScanCode('');
       window.setTimeout(() => scanInputRef.current?.focus(), 40);
     } catch (err) {
-      setScanError(isApiError(err) ? `${err.code}: ${err.message}` : 'Check-in request failed');
+      setScanError(isApiError(err) ? `${err.code}: ${err.message}` : ERR_CHECKIN_REQ);
     } finally {
       setChecking(false);
     }
@@ -325,7 +372,7 @@ function DoorView() {
       setLookupResults(list);
       setLookupDone(true);
     } catch (err) {
-      setLookupError(isApiError(err) ? `${err.code}: ${err.message}` : 'Ticket lookup failed');
+      setLookupError(isApiError(err) ? `${err.code}: ${err.message}` : ERR_LOOKUP_FAILED);
     } finally {
       setLookupBusy(false);
     }
@@ -358,11 +405,21 @@ function DoorView() {
       }
       bannerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } catch (err) {
-      setScanError(isApiError(err) ? `${err.code}: ${err.message}` : 'Check-in failed');
+      setScanError(isApiError(err) ? `${err.code}: ${err.message}` : ERR_CHECKIN_FAILED);
     } finally {
       setCheckingTicketId(null);
     }
   };
+
+  const scanErrorMessage =
+    scanError === ERR_CHECKIN_REQ
+      ? tx('Check-in request failed', 'Gửi yêu cầu check-in thất bại')
+      : scanError === ERR_CHECKIN_FAILED
+        ? tx('Check-in failed', 'Check-in thất bại')
+        : scanError;
+
+  const lookupErrorMessage =
+    lookupError === ERR_LOOKUP_FAILED ? tx('Ticket lookup failed', 'Tra cứu vé thất bại') : lookupError;
 
   return (
     <>
@@ -372,14 +429,19 @@ function DoorView() {
           <div>
             <div className="px-section-title">
               <span className="px-led px-led--emerald" />
-              DOOR GATE SCANNER
+              {tx('DOOR GATE SCANNER', 'QUÉT VÉ TẠI CỔNG')}
             </div>
             <div className="px-section-sub">
-              Focus stays armed for USB/Bluetooth scanners, or type/paste a 16-char ticket code
+              {tx(
+                'Focus stays armed for USB/Bluetooth scanners, or type/paste a 16-char ticket code',
+                'Ô nhập luôn sẵn sàng cho máy quét QR USB/Bluetooth, hoặc gõ/dán mã vé 16 ký tự',
+              )}
             </div>
           </div>
 
-          <span className="px-badge px-badge--emerald px-badge--num">SESSION PASSES: {sessionCount}</span>
+          <span className="px-badge px-badge--emerald px-badge--num">
+            {tx('SESSION PASSES', 'ĐÃ SOÁT PHIÊN NÀY')}: {sessionCount}
+          </span>
         </div>
 
         <form className="px-door-scan-form" onSubmit={handleScanSubmit}>
@@ -387,12 +449,12 @@ function DoorView() {
             ref={scanInputRef}
             type="text"
             className="px-door-input"
-            placeholder="SCAN OR TYPE 16-CHAR TICKET CODE…"
+            placeholder={tx('SCAN OR TYPE 16-CHAR TICKET CODE…', 'QUÉT QR HOẶC NHẬP MÃ VÉ 16 KÝ TỰ…')}
             value={scanCode}
             autoComplete="off"
             autoCorrect="off"
             spellCheck={false}
-            aria-label="Ticket code"
+            aria-label={tx('Ticket code', 'Mã vé')}
             onChange={(e) => setScanCode(e.target.value.toUpperCase())}
           />
           <button
@@ -400,7 +462,7 @@ function DoorView() {
             className="px-btn px-btn--emerald px-btn--lg"
             disabled={checking || scanCode.trim() === ''}
           >
-            {checking ? 'CHECKING…' : 'SCAN / CHECK IN'}
+            {checking ? tx('CHECKING…', 'ĐANG KIỂM TRA…') : tx('SCAN / CHECK IN', 'QUÉT / CHECK-IN')}
           </button>
           {(scanCode || result) && (
             <button
@@ -413,7 +475,7 @@ function DoorView() {
                 scanInputRef.current?.focus();
               }}
             >
-              RESET
+              {tx('RESET', 'ĐẶT LẠI')}
             </button>
           )}
         </form>
@@ -422,7 +484,7 @@ function DoorView() {
         {isStandIn && (
           <div className="px-sample-chips">
             <span className="px-pixel px-amber" style={{ fontSize: '11px' }}>
-              DEV QUICK TEST:
+              {tx('DEV QUICK TEST:', 'TEST NHANH (DEV):')}
             </span>
             {STANDIN_SAMPLE_CODES.map((sample) => (
               <button
@@ -436,15 +498,15 @@ function DoorView() {
                 }}
               >
                 <span className="px-sky">{sample.code}</span>
-                <span className="px-amber">[{sample.tag}]</span>
+                <span className="px-amber">[{sample.tag[lang]}]</span>
               </button>
             ))}
           </div>
         )}
 
-        {scanError && (
+        {scanErrorMessage && (
           <div className="px-alert px-alert--crimson" role="alert" style={{ marginTop: '12px' }}>
-            <span>{scanError}</span>
+            <span>{scanErrorMessage}</span>
           </div>
         )}
       </div>
@@ -454,12 +516,16 @@ function DoorView() {
         {result && result.result === 'ok' && (
           <div className="px-door-result px-door-result--ok">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-              <div className="px-door-result__status">ACCESS GRANTED // OK</div>
-              <span className="px-badge px-badge--emerald">VERIFIED</span>
+              <div className="px-door-result__status">
+                {tx('ACCESS GRANTED // OK', 'VÉ HỢP LỆ // CHO VÀO')}
+              </div>
+              <span className="px-badge px-badge--emerald">{tx('VERIFIED', 'ĐÃ XÁC THỰC')}</span>
             </div>
 
             {result.ticket.tier.vip && (
-              <div className="px-vip-callout">★ VIP — HAND OVER VIP PACK ★</div>
+              <div className="px-vip-callout">
+                {tx('★ VIP — HAND OVER VIP PACK ★', '★ VIP — TRAO BỘ QUÀ VIP ★')}
+              </div>
             )}
 
             <div className="px-door-result__body">
@@ -467,22 +533,27 @@ function DoorView() {
                 <div className="px-door-holder">{result.ticket.holderName}</div>
                 <div className="px-door-meta">
                   <span>
-                    TIER: <strong className={result.ticket.tier.vip ? 'px-amber' : 'px-emerald'}>{result.ticket.tier.name.en}</strong>
+                    {tx('TIER:', 'HẠNG VÉ:')}{' '}
+                    <strong className={result.ticket.tier.vip ? 'px-amber' : 'px-emerald'}>
+                      {result.ticket.tier.name[lang] || result.ticket.tier.name.en}
+                    </strong>
                   </span>
                   <span>·</span>
                   <span>
-                    ORDER: <strong className="px-code">{result.ticket.orderCode}</strong>
+                    {tx('ORDER:', 'MÃ ĐƠN:')} <strong className="px-code">{result.ticket.orderCode}</strong>
                   </span>
                   <span>·</span>
                   <span>
-                    CHECKED IN: <strong>{formatDateTime(result.checkedInAt)}</strong> by {result.checkedInBy.name}
+                    {tx('CHECKED IN:', 'CHECK-IN:')}{' '}
+                    <strong>{formatDateTime(result.checkedInAt, lang)}</strong> {tx('by', 'bởi')}{' '}
+                    {result.checkedInBy.name}
                   </span>
                 </div>
               </div>
 
               <div className="px-door-seat px-emerald">
                 <div className="px-door-seat__code">{result.ticket.seat.id}</div>
-                <div className="px-door-seat__label">{result.ticket.seat.level || 'SEAT'}</div>
+                <div className="px-door-seat__label">{result.ticket.seat.level || tx('SEAT', 'GHẾ')}</div>
               </div>
             </div>
           </div>
@@ -491,13 +562,15 @@ function DoorView() {
         {result && result.result === 'already_used' && (
           <div className="px-door-result px-door-result--already_used">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-              <div className="px-door-result__status">ALREADY SCANNED</div>
-              <span className="px-badge px-badge--crimson">DUPLICATE ENTRY</span>
+              <div className="px-door-result__status">{tx('ALREADY SCANNED', 'VÉ ĐÃ ĐƯỢC QUÉT')}</div>
+              <span className="px-badge px-badge--crimson">{tx('DUPLICATE ENTRY', 'CẢNH BÁO QUÉT TRÙNG')}</span>
             </div>
 
             <div className="px-alert px-alert--crimson" style={{ fontSize: '14px', fontWeight: 700 }}>
               <span>
-                Checked in at {formatDateTime(result.checkedInAt)} by {result.checkedInBy.name}
+                {lang === 'vi'
+                  ? `Đã check-in lúc ${formatDateTime(result.checkedInAt, lang)} bởi ${result.checkedInBy.name}`
+                  : `Checked in at ${formatDateTime(result.checkedInAt, lang)} by ${result.checkedInBy.name}`}
               </span>
             </div>
 
@@ -506,19 +579,20 @@ function DoorView() {
                 <div className="px-door-holder">{result.ticket.holderName}</div>
                 <div className="px-door-meta">
                   <span>
-                    TIER: <strong>{result.ticket.tier.name.en}</strong>
+                    {tx('TIER:', 'HẠNG VÉ:')}{' '}
+                    <strong>{result.ticket.tier.name[lang] || result.ticket.tier.name.en}</strong>
                     {result.ticket.tier.vip ? ' (VIP)' : ''}
                   </span>
                   <span>·</span>
                   <span>
-                    ORDER: <strong className="px-code">{result.ticket.orderCode}</strong>
+                    {tx('ORDER:', 'MÃ ĐƠN:')} <strong className="px-code">{result.ticket.orderCode}</strong>
                   </span>
                 </div>
               </div>
 
               <div className="px-door-seat px-crimson">
                 <div className="px-door-seat__code">{result.ticket.seat.id}</div>
-                <div className="px-door-seat__label">{result.ticket.seat.level || 'SEAT'}</div>
+                <div className="px-door-seat__label">{result.ticket.seat.level || tx('SEAT', 'GHẾ')}</div>
               </div>
             </div>
           </div>
@@ -526,9 +600,19 @@ function DoorView() {
 
         {result && result.result === 'invalid' && (
           <div className="px-door-result px-door-result--invalid">
-            <div className="px-door-result__status">INVALID TICKET CODE</div>
+            <div className="px-door-result__status">{tx('INVALID TICKET CODE', 'MÃ VÉ KHÔNG HỢP LỆ')}</div>
             <div style={{ fontSize: '14px', color: '#ffd0d9' }}>
-              Code <strong>{lastAttempt ?? '—'}</strong> does not match any valid ticket. Verify using Dead-Phone Lookup below.
+              {lang === 'vi' ? (
+                <>
+                  Mã <strong>{lastAttempt ?? '—'}</strong> không khớp vé hợp lệ nào. Kiểm tra lại bằng mục Tra cứu
+                  thủ công bên dưới.
+                </>
+              ) : (
+                <>
+                  Code <strong>{lastAttempt ?? '—'}</strong> does not match any valid ticket. Verify using Dead-Phone
+                  Lookup below.
+                </>
+              )}
             </div>
           </div>
         )}
@@ -538,9 +622,14 @@ function DoorView() {
       <div className="px-panel px-panel--accent-sky">
         <div className="px-section-head">
           <div>
-            <div className="px-section-title">DEAD-PHONE LOOKUP</div>
+            <div className="px-section-title">
+              {tx('DEAD-PHONE LOOKUP', 'TRA CỨU THỦ CÔNG (HẾT PIN / MẤT QR)')}
+            </div>
             <div className="px-section-sub">
-              Search valid tickets by attendee name, order code, or phone digits (min 2 chars)
+              {tx(
+                'Search valid tickets by attendee name, order code, or phone digits (min 2 chars)',
+                'Tìm vé hợp lệ theo tên khán giả, mã đơn hoặc số điện thoại (tối thiểu 2 ký tự)',
+              )}
             </div>
           </div>
         </div>
@@ -556,17 +645,17 @@ function DoorView() {
             type="search"
             className="px-input"
             style={{ flex: '1 1 240px' }}
-            placeholder="e.g. Minh Anh, 0912, YT104201…"
+            placeholder={tx('e.g. Minh Anh, 0912, YT104201…', 'vd: Minh Anh, 0912, YT104201…')}
             value={lookupQuery}
             onChange={(e) => setLookupQuery(e.target.value)}
-            aria-label="Search attendee tickets"
+            aria-label={tx('Search attendee tickets', 'Tìm vé khán giả')}
           />
           <button
             type="submit"
             className="px-btn px-btn--sky"
             disabled={lookupBusy || lookupQuery.trim().length < 2}
           >
-            {lookupBusy ? 'SEARCHING…' : 'SEARCH'}
+            {lookupBusy ? tx('SEARCHING…', 'ĐANG TÌM…') : tx('SEARCH', 'TÌM KIẾM')}
           </button>
           {lookupQuery && (
             <button
@@ -578,14 +667,14 @@ function DoorView() {
                 setLookupDone(false);
               }}
             >
-              CLEAR
+              {tx('CLEAR', 'XÓA')}
             </button>
           )}
         </form>
 
-        {lookupError && (
+        {lookupErrorMessage && (
           <div className="px-alert px-alert--crimson" role="alert" style={{ marginTop: '10px' }}>
-            <span>{lookupError}</span>
+            <span>{lookupErrorMessage}</span>
           </div>
         )}
 
@@ -612,7 +701,8 @@ function DoorView() {
                         {item.tier.vip && <span className="px-badge px-badge--amber">★ VIP</span>}
                       </div>
                       <div className="px-dim" style={{ fontSize: '12px' }}>
-                        <span className="px-code">{item.orderCode}</span> · {item.buyerPhone} · {item.tier.name.en}
+                        <span className="px-code">{item.orderCode}</span> · {item.buyerPhone} ·{' '}
+                        {item.tier.name[lang] || item.tier.name.en}
                       </div>
                     </div>
                   </div>
@@ -620,7 +710,7 @@ function DoorView() {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     {checked ? (
                       <span className="px-badge px-badge--crimson px-badge--num">
-                        USED {formatDateTime(item.checkedInAt)}
+                        {tx('USED', 'ĐÃ DÙNG')} {formatDateTime(item.checkedInAt, lang)}
                       </span>
                     ) : (
                       <button
@@ -629,7 +719,7 @@ function DoorView() {
                         disabled={checkingTicketId !== null}
                         onClick={() => void handleLookupCheckIn(item)}
                       >
-                        {checkingTicketId === item.id ? 'CHECKING…' : 'CHECK IN'}
+                        {checkingTicketId === item.id ? tx('CHECKING…', 'ĐANG XỬ LÝ…') : tx('CHECK IN', 'CHECK-IN')}
                       </button>
                     )}
                   </div>
@@ -639,7 +729,9 @@ function DoorView() {
           </div>
         ) : lookupDone ? (
           <div className="px-empty" style={{ marginTop: '12px' }}>
-            No valid tickets matched “{lookupQuery.trim()}”.
+            {lang === 'vi'
+              ? `Không tìm thấy vé hợp lệ nào khớp “${lookupQuery.trim()}”.`
+              : `No valid tickets matched “${lookupQuery.trim()}”.`}
           </div>
         ) : null}
       </div>
@@ -652,6 +744,7 @@ function DoorView() {
 // ---------------------------------------------------------------------------
 
 export function OrdersDoorTab({ mode, role, onNavigate }: OrdersDoorTabProps) {
+  const tx = useStaffCopy();
   const isAdmin = role === 'admin';
   const effectiveMode: 'orders' | 'door' = isAdmin ? mode : 'door';
 
@@ -667,7 +760,11 @@ export function OrdersDoorTab({ mode, role, onNavigate }: OrdersDoorTabProps) {
             flexWrap: 'wrap',
           }}
         >
-          <div className="px-subnav" role="tablist" aria-label="Orders and door switcher">
+          <div
+            className="px-subnav"
+            role="tablist"
+            aria-label={tx('Orders and door switcher', 'Chuyển đổi giữa Sổ đơn hàng và Soát vé')}
+          >
             {isAdmin ? (
               <>
                 <button
@@ -677,7 +774,7 @@ export function OrdersDoorTab({ mode, role, onNavigate }: OrdersDoorTabProps) {
                   className={`px-btn ${effectiveMode === 'orders' ? 'px-btn--sky' : 'px-btn--ghost'}`}
                   onClick={() => onNavigate('/staff/orders')}
                 >
-                  ORDERS LEDGER
+                  {tx('ORDERS LEDGER', 'SỔ ĐƠN HÀNG')}
                 </button>
                 <button
                   type="button"
@@ -686,21 +783,23 @@ export function OrdersDoorTab({ mode, role, onNavigate }: OrdersDoorTabProps) {
                   className={`px-btn ${effectiveMode === 'door' ? 'px-btn--emerald' : 'px-btn--ghost'}`}
                   onClick={() => onNavigate('/staff/door')}
                 >
-                  DOOR SCAN
+                  {tx('DOOR SCAN', 'SOÁT VÉ CỔNG')}
                 </button>
               </>
             ) : (
               <>
                 <span className="px-badge px-badge--emerald" style={{ padding: '6px 10px' }}>
-                  DOOR CHECK-IN ACTIVE
+                  {tx('DOOR CHECK-IN ACTIVE', 'CHẾ ĐỘ SOÁT VÉ ĐANG BẬT')}
                 </span>
-                <span className="px-badge px-badge--muted">ORDERS LOCKED (ADMIN ONLY)</span>
+                <span className="px-badge px-badge--muted">
+                  {tx('ORDERS LOCKED (ADMIN ONLY)', 'ĐƠN HÀNG ĐÃ KHÓA (CHỈ ADMIN)')}
+                </span>
               </>
             )}
           </div>
 
           <span className="px-muted px-mono" style={{ fontSize: '11px' }}>
-            ROUTE: {effectiveMode === 'orders' ? '/staff/orders' : '/staff/door'}
+            {tx('ROUTE', 'ĐƯỜNG DẪN')}: {effectiveMode === 'orders' ? '/staff/orders' : '/staff/door'}
           </span>
         </div>
       </div>

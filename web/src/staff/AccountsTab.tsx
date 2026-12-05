@@ -25,6 +25,7 @@ import {
 } from '../api';
 import { SURVEY_QUESTIONS, otherAnswerKey } from '../survey/questions';
 import { notifyRewardUpdated } from '../teaser/referral';
+import { staffLocale, staffRoleLabel, useStaffCopy, useStaffLang, type StaffLang } from './i18n';
 
 export type AccountsTabProps = {
   currentUserId: string;
@@ -35,13 +36,13 @@ type PriceMode = 'tier' | 'comp' | 'custom';
 type GrantReason = 'comp' | 'guest' | 'door' | 'manual';
 type CouponDiscountMode = 'vnd' | 'pct';
 
-const ROLE_FILTERS: readonly { id: RoleFilter; label: string; activeTone: string }[] = [
-  { id: 'all', label: 'ALL', activeTone: '' },
-  { id: 'buyer', label: 'BUYER', activeTone: '' },
-  { id: 'marketing', label: 'MKTG', activeTone: '' },
-  { id: 'door', label: 'DOOR', activeTone: 'px-pill--emerald' },
-  { id: 'admin', label: 'ADMIN', activeTone: 'px-pill--amber' },
-  { id: 'stats', label: 'STATS', activeTone: 'px-pill--lavender' },
+const ROLE_FILTERS: readonly { id: RoleFilter; label: { en: string; vi: string }; activeTone: string }[] = [
+  { id: 'all', label: { en: 'ALL', vi: 'TẤT CẢ' }, activeTone: '' },
+  { id: 'buyer', label: { en: 'BUYER', vi: 'KHÁN GIẢ' }, activeTone: '' },
+  { id: 'marketing', label: { en: 'MKTG', vi: 'MKTG' }, activeTone: '' },
+  { id: 'door', label: { en: 'DOOR', vi: 'SOÁT VÉ' }, activeTone: 'px-pill--emerald' },
+  { id: 'admin', label: { en: 'ADMIN', vi: 'ADMIN' }, activeTone: 'px-pill--amber' },
+  { id: 'stats', label: { en: 'STATS', vi: 'STATS' }, activeTone: 'px-pill--lavender' },
 ];
 
 const ALL_ROLES: readonly { value: Role; label: string }[] = [
@@ -52,26 +53,34 @@ const ALL_ROLES: readonly { value: Role; label: string }[] = [
   { value: 'stats', label: 'stats' },
 ];
 
-const GRANT_REASONS: readonly { value: GrantReason; label: string }[] = [
-  { value: 'comp', label: 'comp — Complimentary' },
-  { value: 'guest', label: 'guest — Guest / Band / VIP' },
-  { value: 'door', label: 'door — Door / Box Office' },
-  { value: 'manual', label: 'manual — Manual Adjustment' },
+const GRANT_REASONS: readonly { value: GrantReason; label: { en: string; vi: string } }[] = [
+  { value: 'comp', label: { en: 'comp — Complimentary', vi: 'comp — Vé tặng miễn phí' } },
+  { value: 'guest', label: { en: 'guest — Guest / Band / VIP', vi: 'guest — Khách mời / Band / VIP' } },
+  { value: 'door', label: { en: 'door — Door / Box Office', vi: 'door — Quầy vé / Tại cửa' } },
+  { value: 'manual', label: { en: 'manual — Manual Adjustment', vi: 'manual — Cấp thủ công' } },
 ];
 
 // ---------------------------------------------------------------------------
 // Formatting & Lookup Helpers
 // ---------------------------------------------------------------------------
 
-function formatVnd(amount: number): string {
-  return `${Math.round(amount).toLocaleString('en-US')}đ`;
+function pickLocalText(text: { en: string; vi: string }, lang: StaffLang): string {
+  if (lang === 'vi') {
+    const vi = text.vi?.trim();
+    if (vi && vi !== '[copy needed]') return vi;
+  }
+  return text.en;
 }
 
-function formatDateTime(iso: string | null): string {
+function formatVnd(amount: number, lang: StaffLang = 'en'): string {
+  return `${Math.round(amount).toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US')}đ`;
+}
+
+function formatDateTime(iso: string | null, lang: StaffLang): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString('en-GB', {
+  return d.toLocaleString(staffLocale(lang), {
     day: '2-digit',
     month: 'short',
     year: '2-digit',
@@ -81,8 +90,34 @@ function formatDateTime(iso: string | null): string {
   });
 }
 
-function formatLevelLabel(level: string): string {
-  if (!level) return 'Hall';
+function formatLevelLabel(level: string, lang: StaffLang): string {
+  if (!level) return lang === 'vi' ? 'Khán phòng' : 'Hall';
+  if (lang === 'vi') {
+    const normalized = level.trim().toLowerCase().replace(/[\s-]+/g, '_');
+    switch (normalized) {
+      case 'ground':
+      case 'floor':
+      case 'main':
+      case 'main_floor':
+      case 'stalls':
+      case 'orchestra':
+        return 'Tầng trệt';
+      case 'balcony':
+      case 'mezzanine':
+      case 'upper':
+        return 'Ban công';
+      case 'floor_1':
+      case 'level_1':
+      case 'tier_1':
+        return 'Tầng 1';
+      case 'floor_2':
+      case 'level_2':
+      case 'tier_2':
+        return 'Tầng 2';
+      default:
+        break;
+    }
+  }
   return level
     .replace(/[_-]+/g, ' ')
     .replace(/\b\w/g, (ch) => ch.toUpperCase());
@@ -120,21 +155,23 @@ function providerChipClass(provider: string): string {
 
 function ticketStatusBadge(
   status: AdminTicketStatus,
+  lang: StaffLang,
   checkedInAt?: string | null,
 ): { cls: string; label: string } {
+  const vi = lang === 'vi';
   if (checkedInAt || status === 'checked_in') {
-    return { cls: 'px-badge--sky', label: 'CHECKED IN' };
+    return { cls: 'px-badge--sky', label: vi ? 'ĐÃ CHECK-IN' : 'CHECKED IN' };
   }
   switch (status) {
     case 'valid':
-      return { cls: 'px-badge--emerald', label: 'VALID' };
+      return { cls: 'px-badge--emerald', label: vi ? 'HỢP LỆ' : 'VALID' };
     case 'held':
-      return { cls: 'px-badge--amber', label: 'HELD' };
+      return { cls: 'px-badge--amber', label: vi ? 'ĐANG GIỮ' : 'HELD' };
     case 'released':
-      return { cls: 'px-badge--muted', label: 'RELEASED' };
+      return { cls: 'px-badge--muted', label: vi ? 'ĐÃ NHẢ' : 'RELEASED' };
     case 'cancelled':
     default:
-      return { cls: 'px-badge--crimson', label: 'CANCELLED' };
+      return { cls: 'px-badge--crimson', label: vi ? 'ĐÃ HỦY' : 'CANCELLED' };
   }
 }
 
@@ -151,17 +188,33 @@ function couponStatusBadge(status: string): string {
   }
 }
 
-function formatCouponDiscount(c: Coupon): string {
+function couponStatusLabel(status: string, lang: StaffLang): string {
+  if (lang === 'en') return status;
+  switch (status.toLowerCase()) {
+    case 'active':
+      return 'HIỆU LỰC';
+    case 'used':
+      return 'ĐÃ DÙNG';
+    case 'revoked':
+      return 'ĐÃ THU HỒI';
+    case 'expired':
+      return 'HẾT HẠN';
+    default:
+      return status;
+  }
+}
+
+function formatCouponDiscount(c: Coupon, lang: StaffLang): string {
   const hasVnd = c.discountVnd !== null && c.discountVnd !== undefined && c.discountVnd > 0;
   const hasPct = c.discountPct !== null && c.discountPct !== undefined && c.discountPct > 0;
   if (hasVnd && hasPct) {
-    return `${formatVnd(c.discountVnd!)} + ${c.discountPct}%`;
+    return `${formatVnd(c.discountVnd!, lang)} + ${c.discountPct}%`;
   }
   if (hasPct) {
-    return `${c.discountPct}% OFF`;
+    return lang === 'vi' ? `GIẢM ${c.discountPct}%` : `${c.discountPct}% OFF`;
   }
   if (c.discountVnd !== null && c.discountVnd !== undefined) {
-    return `${formatVnd(c.discountVnd)} OFF`;
+    return lang === 'vi' ? `GIẢM ${formatVnd(c.discountVnd, lang)}` : `${formatVnd(c.discountVnd, lang)} OFF`;
   }
   return '—';
 }
@@ -170,10 +223,20 @@ function isTierSoldOut(tier: Tier): boolean {
   return tier.left === 0 || tier.status === 'sold_out';
 }
 
-function formatTierOptionLabel(tier: Tier): string {
+function formatTierOptionLabel(tier: Tier, lang: StaffLang): string {
   const leftText =
-    tier.left === null ? 'unlimited' : tier.left === 0 ? 'SOLD OUT' : `${tier.left} left`;
-  return `${tier.name.en} — ${formatVnd(tier.priceVnd)} · ${leftText}`;
+    tier.left === null
+      ? lang === 'vi'
+        ? 'không giới hạn'
+        : 'unlimited'
+      : tier.left === 0
+        ? lang === 'vi'
+          ? 'HẾT VÉ'
+          : 'SOLD OUT'
+        : lang === 'vi'
+          ? `còn ${tier.left}`
+          : `${tier.left} left`;
+  return `${pickLocalText(tier.name, lang)} — ${formatVnd(tier.priceVnd, lang)} · ${leftText}`;
 }
 
 function pickDefaultTierId(tiers: readonly Tier[]): string {
@@ -184,25 +247,34 @@ function pickDefaultTierId(tiers: readonly Tier[]): string {
   return tiers[0]?.id ?? '';
 }
 
-function friendlyError(err: unknown, fallback: string): string {
+function friendlyError(err: unknown, fallback: string, lang: StaffLang): string {
+  const vi = lang === 'vi';
   if (isApiError(err)) {
     switch (err.code) {
       case 'cannot_demote_self':
-        return 'You cannot demote your own admin account.';
+        return vi
+          ? 'Bạn không thể tự hạ quyền tài khoản Admin của chính mình.'
+          : 'You cannot demote your own admin account.';
       case 'tier_sold_out':
-        return err.message || 'That ticket tier is sold out.';
+        return vi ? 'Hạng vé này đã hết vé.' : err.message || 'That ticket tier is sold out.';
       case 'seat_taken':
-        return err.message || 'That seat is already taken — live seat map refreshed.';
+        return vi
+          ? 'Ghế này đã có người đặt — đã làm mới sơ đồ ghế live.'
+          : err.message || 'That seat is already taken — live seat map refreshed.';
       case 'seat_blocked':
-        return err.message || 'That seat is blocked and cannot be assigned.';
+        return vi
+          ? 'Ghế này đang bị khóa và không thể gán.'
+          : err.message || 'That seat is blocked and cannot be assigned.';
       case 'checked_in':
-        return err.message || 'This ticket is already checked in and cannot be edited.';
+        return vi
+          ? 'Vé này đã check-in nên không thể chỉnh sửa.'
+          : err.message || 'This ticket is already checked in and cannot be edited.';
       case 'already_cancelled':
-        return err.message || 'This ticket is already cancelled.';
+        return vi ? 'Vé này đã bị hủy trước đó.' : err.message || 'This ticket is already cancelled.';
       case 'code_taken':
-        return err.message || 'That coupon code already exists.';
+        return vi ? 'Mã coupon này đã tồn tại.' : err.message || 'That coupon code already exists.';
       case 'not_found':
-        return err.message || 'Record not found.';
+        return vi ? 'Không tìm thấy bản ghi.' : err.message || 'Record not found.';
       case 'bad_request':
         return err.message || fallback;
       default:
@@ -238,26 +310,30 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-const OPTION_LABELS: Map<string, Map<string, string>> = (() => {
-  const map = new Map<string, Map<string, string>>();
+const OPTION_LABELS: Map<string, Map<string, { en: string; vi: string }>> = (() => {
+  const map = new Map<string, Map<string, { en: string; vi: string }>>();
   for (const q of SURVEY_QUESTIONS) {
-    const inner = new Map<string, string>();
+    const inner = new Map<string, { en: string; vi: string }>();
     for (const opt of q.options ?? []) {
-      inner.set(opt.value, opt.label.en);
+      inner.set(opt.value, opt.label);
     }
     map.set(q.id, inner);
   }
   return map;
 })();
 
-function formatSurveyAnswer(questionId: string, value: unknown): string {
+function formatSurveyAnswer(questionId: string, value: unknown, lang: StaffLang): string {
   const dict = OPTION_LABELS.get(questionId);
+  const resolve = (v: string) => {
+    const entry = dict?.get(v);
+    return entry ? pickLocalText(entry, lang) : v;
+  };
   if (typeof value === 'string') {
-    return dict?.get(value) ?? value;
+    return resolve(value);
   }
   if (Array.isArray(value)) {
     return value
-      .map((v) => (typeof v === 'string' ? (dict?.get(v) ?? v) : String(v)))
+      .map((v) => (typeof v === 'string' ? resolve(v) : String(v)))
       .join(', ');
   }
   if (value === null || value === undefined) return '—';
@@ -270,7 +346,7 @@ type SeatOptGroup = {
   seats: Seat[];
 };
 
-function buildFreeSeatGroups(hall: Hall | null, filter: string): {
+function buildFreeSeatGroups(hall: Hall | null, filter: string, lang: StaffLang): {
   totalFree: number;
   filteredCount: number;
   groups: SeatOptGroup[];
@@ -287,10 +363,12 @@ function buildFreeSeatGroups(hall: Hall | null, filter: string): {
     ? allFree.filter((s) => {
         const idLower = s.id.toLowerCase();
         const rowLower = `row ${s.row.toLowerCase()}`;
+        const hangLower = `hàng ${s.row.toLowerCase()}`;
         const levelLower = s.level.toLowerCase();
         return (
           idLower.includes(needle) ||
           rowLower.includes(needle) ||
+          hangLower.includes(needle) ||
           levelLower.includes(needle) ||
           `${levelLower} ${idLower}`.includes(needle)
         );
@@ -308,11 +386,12 @@ function buildFreeSeatGroups(hall: Hall | null, filter: string): {
     }
   }
 
+  const rowPrefix = lang === 'vi' ? 'Hàng' : 'Row';
   const seenKeys = new Set<string>();
   const groups: SeatOptGroup[] = [];
 
   for (const levelDef of hall.layout.levels) {
-    const levelLabel = formatLevelLabel(levelDef.id);
+    const levelLabel = formatLevelLabel(levelDef.id, lang);
     for (const row of levelDef.rows) {
       const key = `${levelDef.id}::${row}`;
       const seats = byKey.get(key);
@@ -321,7 +400,7 @@ function buildFreeSeatGroups(hall: Hall | null, filter: string): {
       seats.sort((a, b) => a.number - b.number);
       groups.push({
         key,
-        label: `${levelLabel} · Row ${row}`,
+        label: `${levelLabel} · ${rowPrefix} ${row}`,
         seats,
       });
     }
@@ -335,7 +414,7 @@ function buildFreeSeatGroups(hall: Hall | null, filter: string): {
     seats.sort((a, b) => a.number - b.number);
     groups.push({
       key,
-      label: `${formatLevelLabel(sample.level)} · Row ${sample.row}`,
+      label: `${formatLevelLabel(sample.level, lang)} · ${rowPrefix} ${sample.row}`,
       seats,
     });
   }
@@ -359,7 +438,8 @@ type CopyBtnProps = {
   title?: string;
 };
 
-function CopyBtn({ value, label = 'COPY', title }: CopyBtnProps) {
+function CopyBtn({ value, label, title }: CopyBtnProps) {
+  const tx = useStaffCopy();
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
 
@@ -383,10 +463,10 @@ function CopyBtn({ value, label = 'COPY', title }: CopyBtnProps) {
     <button
       type="button"
       className={`px-acc-micro-btn ${copied ? 'px-acc-micro-btn--copied' : ''}`}
-      title={title ?? `Copy ${value}`}
+      title={title ?? tx(`Copy ${value}`, `Sao chép ${value}`)}
       onClick={handleClick}
     >
-      {copied ? 'COPIED' : label}
+      {copied ? tx('COPIED', 'ĐÃ CHÉP') : (label ?? tx('COPY', 'SAO CHÉP'))}
     </button>
   );
 }
@@ -401,16 +481,18 @@ type SeatSelectProps = {
 };
 
 function SeatSelect({ idPrefix, hall, value, onChange, currentSeat = null, disabled = false }: SeatSelectProps) {
+  const lang = useStaffLang();
+  const tx = useStaffCopy();
   const [seatFilter, setSeatFilter] = useState('');
 
   const { totalFree, filteredCount, groups } = useMemo(
-    () => buildFreeSeatGroups(hall, seatFilter),
-    [hall, seatFilter],
+    () => buildFreeSeatGroups(hall, seatFilter, lang),
+    [hall, seatFilter, lang],
   );
 
   const handleFilterChange = (nextFilter: string) => {
     setSeatFilter(nextFilter);
-    const nextData = buildFreeSeatGroups(hall, nextFilter);
+    const nextData = buildFreeSeatGroups(hall, nextFilter, lang);
     if (nextData.filteredCount > 0) {
       const stillInFree = nextData.groups.some((g) => g.seats.some((s) => s.id === value));
       if (!stillInFree && nextData.firstMatchId) {
@@ -420,8 +502,8 @@ function SeatSelect({ idPrefix, hall, value, onChange, currentSeat = null, disab
   };
 
   const freeBadgeText = seatFilter.trim()
-    ? `${filteredCount} / ${totalFree} free`
-    : `${totalFree} free`;
+    ? tx(`${filteredCount} / ${totalFree} free`, `${filteredCount} / ${totalFree} trống`)
+    : tx(`${totalFree} free`, `${totalFree} trống`);
 
   return (
     <div className="px-acc-seat-picker">
@@ -434,7 +516,7 @@ function SeatSelect({ idPrefix, hall, value, onChange, currentSeat = null, disab
         }}
       >
         <label className="px-field__label" htmlFor={`${idPrefix}-select`}>
-          LIVE SEAT
+          {tx('LIVE SEAT', 'GHẾ LIVE')}
         </label>
         <span className="px-badge px-badge--muted px-badge--num">{freeBadgeText}</span>
       </div>
@@ -443,8 +525,8 @@ function SeatSelect({ idPrefix, hall, value, onChange, currentSeat = null, disab
           id={`${idPrefix}-filter`}
           type="text"
           className="px-input px-input--sm"
-          placeholder="Filter (B, A12…)"
-          aria-label="Filter free seats"
+          placeholder={tx('Filter (B, A12…)', 'Lọc ghế (B, A12…)')}
+          aria-label={tx('Filter free seats', 'Lọc ghế còn trống')}
           value={seatFilter}
           disabled={disabled || !hall}
           onChange={(e) => handleFilterChange(e.target.value)}
@@ -457,9 +539,10 @@ function SeatSelect({ idPrefix, hall, value, onChange, currentSeat = null, disab
           onChange={(e) => onChange(e.target.value)}
         >
           {currentSeat && (
-            <optgroup label="Current Seat">
+            <optgroup label={tx('Current Seat', 'Ghế hiện tại')}>
               <option value={currentSeat.id}>
-                {currentSeat.id} (current · {formatLevelLabel(currentSeat.level)} Row {currentSeat.row})
+                {currentSeat.id} ({tx('current', 'hiện tại')} · {formatLevelLabel(currentSeat.level, lang)}{' '}
+                {tx('Row', 'Hàng')} {currentSeat.row})
               </option>
             </optgroup>
           )}
@@ -467,10 +550,10 @@ function SeatSelect({ idPrefix, hall, value, onChange, currentSeat = null, disab
             !currentSeat && (
               <option value="">
                 {!hall
-                  ? 'Loading live hall…'
+                  ? tx('Loading live hall…', 'Đang tải sơ đồ ghế…')
                   : totalFree === 0
-                    ? 'No free seats available'
-                    : 'No free seats match filter'}
+                    ? tx('No free seats available', 'Không còn ghế trống')
+                    : tx('No free seats match filter', 'Không có ghế trống khớp bộ lọc')}
               </option>
             )
           ) : (
@@ -513,9 +596,11 @@ function AddTicketForm({
   onRefreshLive,
   onCancel,
 }: AddTicketFormProps) {
+  const lang = useStaffLang();
+  const tx = useStaffCopy();
   const defaultHolder = account.name || account.email.split('@')[0] || '';
   const [tierId, setTierId] = useState<string>(() => pickDefaultTierId(tiers));
-  const [seatId, setSeatId] = useState<string>(() => buildFreeSeatGroups(hall, '').firstMatchId);
+  const [seatId, setSeatId] = useState<string>(() => buildFreeSeatGroups(hall, '', 'en').firstMatchId);
   const [holderName, setHolderName] = useState<string>(defaultHolder);
   const [priceMode, setPriceMode] = useState<PriceMode>('tier');
   const [customVnd, setCustomVnd] = useState<string>('0');
@@ -536,7 +621,7 @@ function AddTicketForm({
     if (!hall) return;
     const stillFree = Boolean(seatId) && hall.seats.some((s) => s.id === seatId && s.state === 'free');
     if (!stillFree) {
-      const next = buildFreeSeatGroups(hall, '').firstMatchId;
+      const next = buildFreeSeatGroups(hall, '', 'en').firstMatchId;
       if (next !== seatId) setSeatId(next);
     }
   }, [seatId, hall]);
@@ -577,19 +662,24 @@ function AddTicketForm({
     setError(null);
 
     if (!selectedTier) {
-      setError('Select a live ticket tier.');
+      setError(tx('Select a live ticket tier.', 'Vui lòng chọn hạng vé live.'));
       return;
     }
     if (isTierSoldOut(selectedTier)) {
-      setError(`Tier "${selectedTier.name.en}" is sold out.`);
+      setError(
+        tx(
+          `Tier "${selectedTier.name.en}" is sold out.`,
+          `Hạng vé "${pickLocalText(selectedTier.name, 'vi')}" đã hết vé.`,
+        ),
+      );
       return;
     }
     if (!seatId.trim()) {
-      setError('Select a free seat from the live hall.');
+      setError(tx('Select a free seat from the live hall.', 'Vui lòng chọn một ghế trống trên sơ đồ live.'));
       return;
     }
     if (effectivePrice === null) {
-      setError('Enter a valid non-negative VND price.');
+      setError(tx('Enter a valid non-negative VND price.', 'Vui lòng nhập giá VND hợp lệ (không âm).'));
       return;
     }
 
@@ -604,10 +694,13 @@ function AddTicketForm({
         reason,
       });
       await onGranted(
-        `Granted seat ${res.ticket.seatId} (${res.ticket.tierName.en}, ${formatVnd(res.ticket.priceVnd)}) · Order ${res.order.code}`,
+        tx(
+          `Granted seat ${res.ticket.seatId} (${res.ticket.tierName.en}, ${formatVnd(res.ticket.priceVnd, 'en')}) · Order ${res.order.code}`,
+          `Đã cấp ghế ${res.ticket.seatId} (${pickLocalText(res.ticket.tierName, 'vi')}, ${formatVnd(res.ticket.priceVnd, 'vi')}) · Đơn ${res.order.code}`,
+        ),
       );
     } catch (err) {
-      setError(friendlyError(err, 'Failed to grant ticket.'));
+      setError(friendlyError(err, tx('Failed to grant ticket.', 'Không thể cấp vé.'), lang));
       if (
         isApiError(err) &&
         (err.code === 'tier_sold_out' || err.code === 'seat_taken' || err.code === 'seat_blocked')
@@ -622,9 +715,9 @@ function AddTicketForm({
   return (
     <form className="px-acc-subform" onSubmit={(e) => void handleSubmit(e)}>
       <div className="px-acc-subform__title">
-        <span>+ GRANT LIVE-TIER TICKET</span>
+        <span>{tx('+ GRANT LIVE-TIER TICKET', '+ CẤP VÉ THEO HẠNG LIVE')}</span>
         <button type="button" className="px-acc-micro-btn" onClick={onCancel}>
-          CLOSE
+          {tx('CLOSE', 'ĐÓNG')}
         </button>
       </div>
 
@@ -636,20 +729,30 @@ function AddTicketForm({
 
       {allTiersSoldOut && (
         <div className="px-alert px-alert--amber">
-          <span>All live ticket tiers are currently sold out.</span>
+          <span>
+            {tx(
+              'All live ticket tiers are currently sold out.',
+              'Tất cả hạng vé live hiện đã hết vé.',
+            )}
+          </span>
         </div>
       )}
 
       {hall && freeSeatsCount === 0 && (
         <div className="px-alert px-alert--amber">
-          <span>No free seats remain in the live hall.</span>
+          <span>
+            {tx(
+              'No free seats remain in the live hall.',
+              'Sơ đồ khán phòng hiện không còn ghế trống.',
+            )}
+          </span>
         </div>
       )}
 
       <div className="px-acc-form-grid">
         <div className="px-field px-acc-field-full">
           <label className="px-field__label" htmlFor="px-grant-tier">
-            LIVE TIER
+            {tx('LIVE TIER', 'HẠNG VÉ LIVE')}
           </label>
           <select
             id="px-grant-tier"
@@ -659,11 +762,15 @@ function AddTicketForm({
             onChange={(e) => setTierId(e.target.value)}
           >
             {tiers.length === 0 ? (
-              <option value="">{liveLoading ? 'Loading live tiers…' : 'No live tiers available'}</option>
+              <option value="">
+                {liveLoading
+                  ? tx('Loading live tiers…', 'Đang tải hạng vé live…')
+                  : tx('No live tiers available', 'Không có hạng vé live khả dụng')}
+              </option>
             ) : (
               tiers.map((t) => (
                 <option key={t.id} value={t.id} disabled={isTierSoldOut(t)}>
-                  {formatTierOptionLabel(t)}
+                  {formatTierOptionLabel(t, lang)}
                 </option>
               ))
             )}
@@ -682,14 +789,14 @@ function AddTicketForm({
 
         <div className="px-field">
           <label className="px-field__label" htmlFor="px-grant-holder">
-            HOLDER NAME
+            {tx('HOLDER NAME', 'TÊN NGƯỜI GIỮ VÉ')}
           </label>
           <input
             id="px-grant-holder"
             type="text"
             className="px-input px-input--sm"
             maxLength={60}
-            placeholder="Ticket holder name"
+            placeholder={tx('Ticket holder name', 'Tên người giữ vé')}
             value={holderName}
             disabled={busy}
             onChange={(e) => setHolderName(e.target.value)}
@@ -698,7 +805,7 @@ function AddTicketForm({
 
         <div className="px-field">
           <label className="px-field__label" htmlFor="px-grant-reason">
-            REASON
+            {tx('REASON', 'LÝ DO')}
           </label>
           <select
             id="px-grant-reason"
@@ -709,15 +816,15 @@ function AddTicketForm({
           >
             {GRANT_REASONS.map((r) => (
               <option key={r.value} value={r.value}>
-                {r.label}
+                {r.label[lang]}
               </option>
             ))}
           </select>
         </div>
 
         <div className="px-field px-acc-field-full">
-          <span className="px-field__label">PRICE MODE</span>
-          <div className="px-acc-seg" role="radiogroup" aria-label="Ticket price mode">
+          <span className="px-field__label">{tx('PRICE MODE', 'CHẾ ĐỘ GIÁ')}</span>
+          <div className="px-acc-seg" role="radiogroup" aria-label={tx('Ticket price mode', 'Chế độ giá vé')}>
             <button
               type="button"
               role="radio"
@@ -726,8 +833,8 @@ function AddTicketForm({
               disabled={busy}
               onClick={() => handlePriceModeChange('tier')}
             >
-              LIVE TIER PRICE
-              {selectedTier ? ` (${formatVnd(selectedTier.priceVnd)})` : ''}
+              {tx('LIVE TIER PRICE', 'GIÁ HẠNG VÉ LIVE')}
+              {selectedTier ? ` (${formatVnd(selectedTier.priceVnd, lang)})` : ''}
             </button>
             <button
               type="button"
@@ -737,7 +844,7 @@ function AddTicketForm({
               disabled={busy}
               onClick={() => handlePriceModeChange('comp')}
             >
-              0đ COMP
+              {tx('0đ COMP', '0đ VÉ TẶNG')}
             </button>
             <button
               type="button"
@@ -747,7 +854,7 @@ function AddTicketForm({
               disabled={busy}
               onClick={() => handlePriceModeChange('custom')}
             >
-              CUSTOM VND
+              {tx('CUSTOM VND', 'TÙY CHỈNH VND')}
             </button>
           </div>
         </div>
@@ -755,7 +862,7 @@ function AddTicketForm({
         {priceMode === 'custom' && (
           <div className="px-field px-acc-field-full">
             <label className="px-field__label" htmlFor="px-grant-custom-vnd">
-              CUSTOM AMOUNT (VND)
+              {tx('CUSTOM AMOUNT (VND)', 'SỐ TIỀN TÙY CHỈNH (VND)')}
             </label>
             <input
               id="px-grant-custom-vnd"
@@ -763,7 +870,7 @@ function AddTicketForm({
               min={0}
               step={1000}
               className="px-input px-input--sm"
-              placeholder="e.g. 150000"
+              placeholder={tx('e.g. 150000', 'vd: 150000')}
               value={customVnd}
               disabled={busy}
               onChange={(e) => setCustomVnd(e.target.value)}
@@ -774,11 +881,14 @@ function AddTicketForm({
 
       <div className="px-acc-form-footer">
         <span className="px-acc-help">
-          Issues a paid ticket immediately from live tier &amp; seat inventory.
+          {tx(
+            'Issues a paid ticket immediately from live tier & seat inventory.',
+            'Phát hành ngay vé đã thanh toán từ quỹ hạng vé & ghế trống live.',
+          )}
         </span>
         <div className="px-toolbar">
           <button type="button" className="px-btn px-btn--sm px-btn--ghost" disabled={busy} onClick={onCancel}>
-            CANCEL
+            {tx('CANCEL', 'HỦY')}
           </button>
           <button
             type="submit"
@@ -786,10 +896,13 @@ function AddTicketForm({
             disabled={busy || liveLoading || !selectedTier || isTierSoldOut(selectedTier) || !seatId}
           >
             {busy
-              ? 'GRANTING…'
+              ? tx('GRANTING…', 'ĐANG CẤP…')
               : effectivePrice !== null
-                ? `GRANT TICKET · ${formatVnd(effectivePrice)}`
-                : 'GRANT TICKET'}
+                ? tx(
+                    `GRANT TICKET · ${formatVnd(effectivePrice, 'en')}`,
+                    `CẤP VÉ · ${formatVnd(effectivePrice, 'vi')}`,
+                  )
+                : tx('GRANT TICKET', 'CẤP VÉ')}
           </button>
         </div>
       </div>
@@ -818,6 +931,8 @@ function TicketRowCard({
   onMutated,
   onRefreshLive,
 }: TicketRowCardProps) {
+  const lang = useStaffLang();
+  const tx = useStaffCopy();
   const [mode, setMode] = useState<'idle' | 'edit' | 'revoke'>('idle');
   const [holderName, setHolderName] = useState(ticket.holderName);
   const [seatId, setSeatId] = useState(ticket.seatId);
@@ -844,7 +959,8 @@ function TicketRowCard({
   const isClosed = ticket.status === 'cancelled' || ticket.status === 'released';
   const canMutate = !isClosed && !isCheckedIn;
 
-  const badge = ticketStatusBadge(ticket.status, ticket.checkedInAt);
+  const badge = ticketStatusBadge(ticket.status, lang, ticket.checkedInAt);
+  const displayTierName = pickLocalText(ticket.tierName, lang);
 
   const cardToneClass = isClosed
     ? 'px-acc-ticket-card--cancelled'
@@ -886,13 +1002,13 @@ function TicketRowCard({
 
     const cleanHolder = holderName.trim();
     if (!cleanHolder) {
-      setError('Holder name cannot be blank.');
+      setError(tx('Holder name cannot be blank.', 'Tên người giữ vé không được để trống.'));
       return;
     }
 
     const nextSeat = seatId.trim().toUpperCase();
     if (!nextSeat) {
-      setError('Select a seat.');
+      setError(tx('Select a seat.', 'Vui lòng chọn ghế.'));
       return;
     }
 
@@ -906,10 +1022,13 @@ function TicketRowCard({
       });
       setMode('idle');
       await onMutated(
-        `Updated ticket #${res.ticket.id} → ${res.ticket.seatId} · ${res.ticket.tierName.en} · ${res.ticket.holderName}`,
+        tx(
+          `Updated ticket #${res.ticket.id} → ${res.ticket.seatId} · ${res.ticket.tierName.en} · ${res.ticket.holderName}`,
+          `Đã cập nhật vé #${res.ticket.id} → ${res.ticket.seatId} · ${pickLocalText(res.ticket.tierName, 'vi')} · ${res.ticket.holderName}`,
+        ),
       );
     } catch (err) {
-      setError(friendlyError(err, 'Failed to update ticket.'));
+      setError(friendlyError(err, tx('Failed to update ticket.', 'Không thể cập nhật vé.'), lang));
       if (
         isApiError(err) &&
         (err.code === 'seat_taken' || err.code === 'seat_blocked' || err.code === 'tier_sold_out')
@@ -928,7 +1047,12 @@ function TicketRowCard({
 
     const cleanReason = revokeReason.trim();
     if (!cleanReason) {
-      setError('A revoke reason is required (e.g. "Refunded / duplicate grant").');
+      setError(
+        tx(
+          'A revoke reason is required (e.g. "Refunded / duplicate grant").',
+          'Cần nhập lý do thu hồi (vd: "Hoàn tiền / cấp trùng").',
+        ),
+      );
       return;
     }
 
@@ -936,9 +1060,14 @@ function TicketRowCard({
     try {
       await api.staffRevokeTicket(ticket.id, cleanReason);
       setMode('idle');
-      await onMutated(`Revoked ticket #${ticket.id} (seat ${ticket.seatId} released).`);
+      await onMutated(
+        tx(
+          `Revoked ticket #${ticket.id} (seat ${ticket.seatId} released).`,
+          `Đã thu hồi vé #${ticket.id} (đã nhả ghế ${ticket.seatId}).`,
+        ),
+      );
     } catch (err) {
-      setError(friendlyError(err, 'Failed to revoke ticket.'));
+      setError(friendlyError(err, tx('Failed to revoke ticket.', 'Không thể thu hồi vé.'), lang));
     } finally {
       setBusy(false);
     }
@@ -960,18 +1089,18 @@ function TicketRowCard({
           </span>
           <span className={`px-badge ${ticket.vip ? 'px-badge--amber' : 'px-badge--muted'}`}>
             {ticket.vip
-              ? ticket.tierName.en.trim().toUpperCase() === 'VIP'
+              ? displayTierName.trim().toUpperCase() === 'VIP'
                 ? '★ VIP'
-                : `★ VIP · ${ticket.tierName.en}`
-              : ticket.tierName.en}
+                : `★ VIP · ${displayTierName}`
+              : displayTierName}
           </span>
           <span className={`px-badge ${badge.cls}`}>{badge.label}</span>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span className="px-acc-ticket-card__price">{formatVnd(ticket.priceVnd)}</span>
+          <span className="px-acc-ticket-card__price">{formatVnd(ticket.priceVnd, lang)}</span>
           {ticket.priceVnd === 0 && ticket.status !== 'cancelled' && (
-            <span className="px-badge px-badge--muted">COMP</span>
+            <span className="px-badge px-badge--muted">{tx('COMP', 'VÉ TẶNG')}</span>
           )}
         </div>
       </div>
@@ -980,7 +1109,7 @@ function TicketRowCard({
         <div>
           <span className="px-acc-ticket-card__holder">{ticket.holderName}</span>
           <span className="px-muted" style={{ marginLeft: '8px' }}>
-            {formatLevelLabel(ticket.level)} · Row {ticket.row}
+            {formatLevelLabel(ticket.level, lang)} · {tx('Row', 'Hàng')} {ticket.row}
           </span>
         </div>
 
@@ -991,14 +1120,14 @@ function TicketRowCard({
               className={`px-btn px-btn--sm ${mode === 'edit' ? 'px-btn--sky' : 'px-btn--ghost'}`}
               onClick={openEdit}
             >
-              {mode === 'edit' ? 'CLOSE' : 'EDIT'}
+              {mode === 'edit' ? tx('CLOSE', 'ĐÓNG') : tx('EDIT', 'SỬA')}
             </button>
             <button
               type="button"
               className={`px-btn px-btn--sm ${mode === 'revoke' ? 'px-btn--crimson' : 'px-btn--ghost'}`}
               onClick={openRevoke}
             >
-              REVOKE
+              {tx('REVOKE', 'THU HỒI')}
             </button>
           </div>
         )}
@@ -1006,7 +1135,7 @@ function TicketRowCard({
 
       <div className="px-acc-ticket-card__codes">
         <span>
-          Order: <span className="px-code px-sky">{ticket.orderCode}</span>
+          {tx('Order:', 'Đơn:')} <span className="px-code px-sky">{ticket.orderCode}</span>
         </span>
         {ticket.code && (
           <span className="px-acc-inline">
@@ -1014,12 +1143,13 @@ function TicketRowCard({
             <span className="px-code" style={{ color: 'var(--px-text)' }}>
               {ticket.code}
             </span>
-            <CopyBtn value={ticket.code} title="Copy 16-char QR code" />
+            <CopyBtn value={ticket.code} title={tx('Copy 16-char QR code', 'Sao chép mã QR 16 ký tự')} />
           </span>
         )}
         {ticket.checkedInAt && (
           <span className="px-sky">
-            Checked in: <strong className="px-count">{formatDateTime(ticket.checkedInAt)}</strong>
+            {tx('Checked in:', 'Check-in lúc:')}{' '}
+            <strong className="px-count">{formatDateTime(ticket.checkedInAt, lang)}</strong>
           </span>
         )}
       </div>
@@ -1027,7 +1157,7 @@ function TicketRowCard({
       {mode === 'edit' && (
         <form className="px-acc-subform px-acc-subform--sky" onSubmit={(e) => void handleSaveEdit(e)}>
           <div className="px-acc-subform__title" style={{ color: 'var(--px-sky)' }}>
-            <span>EDIT TICKET #{ticket.id}</span>
+            <span>{tx(`EDIT TICKET #${ticket.id}`, `SỬA VÉ #${ticket.id}`)}</span>
           </div>
 
           {error && (
@@ -1039,7 +1169,7 @@ function TicketRowCard({
           <div className="px-acc-form-grid">
             <div className="px-field px-acc-field-full">
               <label className="px-field__label" htmlFor={`px-tk-holder-${ticket.id}`}>
-                HOLDER NAME
+                {tx('HOLDER NAME', 'TÊN NGƯỜI GIỮ VÉ')}
               </label>
               <input
                 id={`px-tk-holder-${ticket.id}`}
@@ -1065,7 +1195,7 @@ function TicketRowCard({
 
             <div className="px-field px-acc-field-full">
               <label className="px-field__label" htmlFor={`px-tk-tier-${ticket.id}`}>
-                LIVE TIER
+                {tx('LIVE TIER', 'HẠNG VÉ LIVE')}
               </label>
               <select
                 id={`px-tk-tier-${ticket.id}`}
@@ -1076,7 +1206,7 @@ function TicketRowCard({
               >
                 {!hasCurrentTierInList && (
                   <option value={ticket.tierId}>
-                    {ticket.tierName.en} (current)
+                    {displayTierName} ({tx('current', 'hiện tại')})
                   </option>
                 )}
                 {tiers.map((t) => {
@@ -1084,8 +1214,8 @@ function TicketRowCard({
                   const disabledOpt = isTierSoldOut(t) && !isCurrent;
                   return (
                     <option key={t.id} value={t.id} disabled={disabledOpt}>
-                      {formatTierOptionLabel(t)}
-                      {isCurrent ? ' (current)' : ''}
+                      {formatTierOptionLabel(t, lang)}
+                      {isCurrent ? tx(' (current)', ' (hiện tại)') : ''}
                     </option>
                   );
                 })}
@@ -1094,62 +1224,11 @@ function TicketRowCard({
           </div>
 
           <div className="px-acc-form-footer">
-            <span className="px-acc-help">Updates holder, seat, or tier on live inventory.</span>
-            <div className="px-toolbar">
-              <button
-                type="button"
-                className="px-btn px-btn--sm px-btn--ghost"
-                disabled={busy}
-                onClick={() => {
-                  setError(null);
-                  setMode('idle');
-                }}
-              >
-                CANCEL
-              </button>
-              <button
-                type="submit"
-                className="px-btn px-btn--sm px-btn--sky"
-                disabled={busy || !hasEditChanges}
-              >
-                {busy ? 'SAVING…' : 'SAVE TICKET'}
-              </button>
-            </div>
-          </div>
-        </form>
-      )}
-
-      {mode === 'revoke' && (
-        <form className="px-acc-subform px-acc-subform--crimson" onSubmit={(e) => void handleConfirmRevoke(e)}>
-          <div className="px-acc-subform__title" style={{ color: 'var(--px-crimson)' }}>
-            <span>REVOKE TICKET #{ticket.id} ({ticket.seatId})</span>
-          </div>
-
-          {error && (
-            <div className="px-alert px-alert--crimson" role="alert">
-              <span>{error}</span>
-            </div>
-          )}
-
-          <div className="px-field">
-            <label className="px-field__label" htmlFor={`px-tk-revoke-${ticket.id}`}>
-              REVOKE REASON (REQUIRED)
-            </label>
-            <input
-              id={`px-tk-revoke-${ticket.id}`}
-              type="text"
-              className="px-input px-input--sm"
-              placeholder="Refunded / duplicate grant"
-              value={revokeReason}
-              disabled={busy}
-              onChange={(e) => setRevokeReason(e.target.value)}
-              autoFocus
-            />
-          </div>
-
-          <div className="px-acc-form-footer">
-            <span className="px-acc-help" style={{ color: '#ffc2cd' }}>
-              Cancels QR code and releases seat {ticket.seatId} back to live hall.
+            <span className="px-acc-help">
+              {tx(
+                'Updates holder, seat, or tier on live inventory.',
+                'Cập nhật tên người giữ vé, ghế hoặc hạng vé trên hệ thống live.',
+              )}
             </span>
             <div className="px-toolbar">
               <button
@@ -1161,14 +1240,78 @@ function TicketRowCard({
                   setMode('idle');
                 }}
               >
-                CANCEL
+                {tx('CANCEL', 'HỦY')}
+              </button>
+              <button
+                type="submit"
+                className="px-btn px-btn--sm px-btn--sky"
+                disabled={busy || !hasEditChanges}
+              >
+                {busy ? tx('SAVING…', 'ĐANG LƯU…') : tx('SAVE TICKET', 'LƯU VÉ')}
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
+
+      {mode === 'revoke' && (
+        <form className="px-acc-subform px-acc-subform--crimson" onSubmit={(e) => void handleConfirmRevoke(e)}>
+          <div className="px-acc-subform__title" style={{ color: 'var(--px-crimson)' }}>
+            <span>
+              {tx(
+                `REVOKE TICKET #${ticket.id} (${ticket.seatId})`,
+                `THU HỒI VÉ #${ticket.id} (${ticket.seatId})`,
+              )}
+            </span>
+          </div>
+
+          {error && (
+            <div className="px-alert px-alert--crimson" role="alert">
+              <span>{error}</span>
+            </div>
+          )}
+
+          <div className="px-field">
+            <label className="px-field__label" htmlFor={`px-tk-revoke-${ticket.id}`}>
+              {tx('REVOKE REASON (REQUIRED)', 'LÝ DO THU HỒI (BẮT BUỘC)')}
+            </label>
+            <input
+              id={`px-tk-revoke-${ticket.id}`}
+              type="text"
+              className="px-input px-input--sm"
+              placeholder={tx('Refunded / duplicate grant', 'Hoàn tiền / cấp trùng')}
+              value={revokeReason}
+              disabled={busy}
+              onChange={(e) => setRevokeReason(e.target.value)}
+              autoFocus
+            />
+          </div>
+
+          <div className="px-acc-form-footer">
+            <span className="px-acc-help" style={{ color: '#ffc2cd' }}>
+              {tx(
+                `Cancels QR code and releases seat ${ticket.seatId} back to live hall.`,
+                `Hủy mã QR và nhả ghế ${ticket.seatId} về lại sơ đồ khán phòng live.`,
+              )}
+            </span>
+            <div className="px-toolbar">
+              <button
+                type="button"
+                className="px-btn px-btn--sm px-btn--ghost"
+                disabled={busy}
+                onClick={() => {
+                  setError(null);
+                  setMode('idle');
+                }}
+              >
+                {tx('CANCEL', 'HỦY')}
               </button>
               <button
                 type="submit"
                 className="px-btn px-btn--sm px-btn--crimson"
                 disabled={busy || !revokeReason.trim()}
               >
-                {busy ? 'REVOKING…' : 'CONFIRM REVOKE'}
+                {busy ? tx('REVOKING…', 'ĐANG THU HỒI…') : tx('CONFIRM REVOKE', 'XÁC NHẬN THU HỒI')}
               </button>
             </div>
           </div>
@@ -1189,6 +1332,8 @@ type GrantCouponFormProps = {
 };
 
 function GrantCouponForm({ userId, onGranted, onCancel }: GrantCouponFormProps) {
+  const lang = useStaffLang();
+  const tx = useStaffCopy();
   const [customCode, setCustomCode] = useState('');
   const [discountMode, setDiscountMode] = useState<CouponDiscountMode>('vnd');
   const [amount, setAmount] = useState('20000');
@@ -1214,19 +1359,19 @@ function GrantCouponForm({ userId, onGranted, onCancel }: GrantCouponFormProps) 
     const parsedAmt = Number(amount.trim());
     if (discountMode === 'pct') {
       if (!Number.isFinite(parsedAmt) || parsedAmt <= 0 || parsedAmt > 100) {
-        setError('Discount % must be between 1 and 100.');
+        setError(tx('Discount % must be between 1 and 100.', 'Phần trăm giảm phải từ 1 đến 100.'));
         return;
       }
     } else {
       if (!Number.isFinite(parsedAmt) || parsedAmt < 0) {
-        setError('Discount VND must be 0 or greater.');
+        setError(tx('Discount VND must be 0 or greater.', 'Số tiền giảm VND phải từ 0 trở lên.'));
         return;
       }
     }
 
     const parsedUses = Math.round(Number(maxUses.trim()));
     if (!Number.isFinite(parsedUses) || parsedUses < 1) {
-      setError('Max uses must be at least 1.');
+      setError(tx('Max uses must be at least 1.', 'Số lượt dùng tối đa phải ít nhất là 1.'));
       return;
     }
 
@@ -1241,9 +1386,14 @@ function GrantCouponForm({ userId, onGranted, onCancel }: GrantCouponFormProps) 
         maxUses: parsedUses,
         reason: reason.trim() || null,
       });
-      await onGranted(`Issued coupon ${res.coupon.code} (${formatCouponDiscount(res.coupon)}).`);
+      await onGranted(
+        tx(
+          `Issued coupon ${res.coupon.code} (${formatCouponDiscount(res.coupon, 'en')}).`,
+          `Đã phát hành coupon ${res.coupon.code} (${formatCouponDiscount(res.coupon, 'vi')}).`,
+        ),
+      );
     } catch (err) {
-      setError(friendlyError(err, 'Failed to grant coupon.'));
+      setError(friendlyError(err, tx('Failed to grant coupon.', 'Không thể cấp coupon.'), lang));
     } finally {
       setBusy(false);
     }
@@ -1252,9 +1402,9 @@ function GrantCouponForm({ userId, onGranted, onCancel }: GrantCouponFormProps) 
   return (
     <form className="px-acc-subform px-acc-subform--lavender" onSubmit={(e) => void handleSubmit(e)}>
       <div className="px-acc-subform__title" style={{ color: 'var(--px-lavender)' }}>
-        <span>+ GRANT COUPON</span>
+        <span>{tx('+ GRANT COUPON', '+ CẤP COUPON')}</span>
         <button type="button" className="px-acc-micro-btn" onClick={onCancel}>
-          CLOSE
+          {tx('CLOSE', 'ĐÓNG')}
         </button>
       </div>
 
@@ -1267,13 +1417,16 @@ function GrantCouponForm({ userId, onGranted, onCancel }: GrantCouponFormProps) 
       <div className="px-acc-form-grid">
         <div className="px-field px-acc-field-full">
           <label className="px-field__label" htmlFor="px-cpn-code">
-            CUSTOM CODE (OPTIONAL — BLANK AUTO-GENERATES)
+            {tx(
+              'CUSTOM CODE (OPTIONAL — BLANK AUTO-GENERATES)',
+              'MÃ TÙY CHỈNH (TÙY CHỌN — ĐỂ TRỐNG SẼ TỰ TẠO)',
+            )}
           </label>
           <input
             id="px-cpn-code"
             type="text"
             className="px-input px-input--sm px-code"
-            placeholder="e.g. KODOMARE-VIP10"
+            placeholder={tx('e.g. KODOMARE-VIP10', 'vd: KODOMARE-VIP10')}
             maxLength={32}
             value={customCode}
             disabled={busy}
@@ -1282,8 +1435,8 @@ function GrantCouponForm({ userId, onGranted, onCancel }: GrantCouponFormProps) 
         </div>
 
         <div className="px-field px-acc-field-full">
-          <span className="px-field__label">DISCOUNT MODE</span>
-          <div className="px-acc-seg" role="radiogroup" aria-label="Coupon discount mode">
+          <span className="px-field__label">{tx('DISCOUNT MODE', 'KIỂU GIẢM GIÁ')}</span>
+          <div className="px-acc-seg" role="radiogroup" aria-label={tx('Coupon discount mode', 'Kiểu giảm giá coupon')}>
             <button
               type="button"
               role="radio"
@@ -1294,7 +1447,7 @@ function GrantCouponForm({ userId, onGranted, onCancel }: GrantCouponFormProps) 
               disabled={busy}
               onClick={() => handleModeChange('vnd')}
             >
-              VND AMOUNT
+              {tx('VND AMOUNT', 'GIẢM THEO VND')}
             </button>
             <button
               type="button"
@@ -1306,14 +1459,14 @@ function GrantCouponForm({ userId, onGranted, onCancel }: GrantCouponFormProps) 
               disabled={busy}
               onClick={() => handleModeChange('pct')}
             >
-              % OFF
+              {tx('% OFF', 'GIẢM THEO %')}
             </button>
           </div>
         </div>
 
         <div className="px-field">
           <label className="px-field__label" htmlFor="px-cpn-amt">
-            {discountMode === 'pct' ? 'DISCOUNT % (1–100)' : 'DISCOUNT VND'}
+            {discountMode === 'pct' ? tx('DISCOUNT % (1–100)', 'GIẢM % (1–100)') : tx('DISCOUNT VND', 'GIẢM VND')}
           </label>
           <input
             id="px-cpn-amt"
@@ -1331,7 +1484,7 @@ function GrantCouponForm({ userId, onGranted, onCancel }: GrantCouponFormProps) 
 
         <div className="px-field">
           <label className="px-field__label" htmlFor="px-cpn-uses">
-            MAX USES
+            {tx('MAX USES', 'SỐ LƯỢT TỐI ĐA')}
           </label>
           <input
             id="px-cpn-uses"
@@ -1348,13 +1501,13 @@ function GrantCouponForm({ userId, onGranted, onCancel }: GrantCouponFormProps) 
 
         <div className="px-field px-acc-field-full">
           <label className="px-field__label" htmlFor="px-cpn-reason">
-            SOURCE / REASON
+            {tx('SOURCE / REASON', 'NGUỒN / LÝ DO')}
           </label>
           <input
             id="px-cpn-reason"
             type="text"
             className="px-input px-input--sm"
-            placeholder="staff_grant, apology, influencer…"
+            placeholder={tx('staff_grant, apology, influencer…', 'staff_grant, xin lỗi, influencer…')}
             maxLength={60}
             value={reason}
             disabled={busy}
@@ -1364,13 +1517,18 @@ function GrantCouponForm({ userId, onGranted, onCancel }: GrantCouponFormProps) 
       </div>
 
       <div className="px-acc-form-footer">
-        <span className="px-acc-help">Max uses &gt; 1 marks the coupon shareable.</span>
+        <span className="px-acc-help">
+          {tx(
+            'Max uses > 1 marks the coupon shareable.',
+            'Số lượt tối đa > 1 sẽ đánh dấu coupon có thể chia sẻ.',
+          )}
+        </span>
         <div className="px-toolbar">
           <button type="button" className="px-btn px-btn--sm px-btn--ghost" disabled={busy} onClick={onCancel}>
-            CANCEL
+            {tx('CANCEL', 'HỦY')}
           </button>
           <button type="submit" className="px-btn px-btn--sm px-btn--lavender" disabled={busy}>
-            {busy ? 'ISSUING…' : 'ISSUE COUPON'}
+            {busy ? tx('ISSUING…', 'ĐANG PHÁT HÀNH…') : tx('ISSUE COUPON', 'PHÁT HÀNH COUPON')}
           </button>
         </div>
       </div>
@@ -1384,6 +1542,8 @@ type CouponRowCardProps = {
 };
 
 function CouponRowCard({ coupon, onMutated }: CouponRowCardProps) {
+  const lang = useStaffLang();
+  const tx = useStaffCopy();
   const [mode, setMode] = useState<'idle' | 'edit' | 'revoke'>('idle');
   const [editPct, setEditPct] = useState<string>(
     coupon.discountPct !== null && coupon.discountPct !== undefined ? String(coupon.discountPct) : '',
@@ -1428,19 +1588,19 @@ function CouponRowCard({ coupon, onMutated }: CouponRowCardProps) {
     const nextMaxUses = Math.round(Number(editMaxUses.trim()));
 
     if (nextPct === null && nextVnd === null) {
-      setError('Specify at least a discount % or VND amount.');
+      setError(tx('Specify at least a discount % or VND amount.', 'Cần nhập ít nhất mức giảm % hoặc số tiền VND.'));
       return;
     }
     if (nextPct !== null && (!Number.isFinite(nextPct) || nextPct <= 0 || nextPct > 100)) {
-      setError('Discount % must be between 1 and 100.');
+      setError(tx('Discount % must be between 1 and 100.', 'Phần trăm giảm phải từ 1 đến 100.'));
       return;
     }
     if (nextVnd !== null && (!Number.isFinite(nextVnd) || nextVnd < 0)) {
-      setError('Discount VND must be >= 0.');
+      setError(tx('Discount VND must be >= 0.', 'Số tiền giảm VND phải >= 0.'));
       return;
     }
     if (!Number.isFinite(nextMaxUses) || nextMaxUses < 1) {
-      setError('Max uses must be >= 1.');
+      setError(tx('Max uses must be >= 1.', 'Số lượt tối đa phải >= 1.'));
       return;
     }
 
@@ -1454,9 +1614,14 @@ function CouponRowCard({ coupon, onMutated }: CouponRowCardProps) {
         maxUses: nextMaxUses,
       });
       setMode('idle');
-      await onMutated(`Updated coupon ${res.coupon.code} (${formatCouponDiscount(res.coupon)}).`);
+      await onMutated(
+        tx(
+          `Updated coupon ${res.coupon.code} (${formatCouponDiscount(res.coupon, 'en')}).`,
+          `Đã cập nhật coupon ${res.coupon.code} (${formatCouponDiscount(res.coupon, 'vi')}).`,
+        ),
+      );
     } catch (err) {
-      setError(friendlyError(err, 'Failed to update coupon.'));
+      setError(friendlyError(err, tx('Failed to update coupon.', 'Không thể cập nhật coupon.'), lang));
     } finally {
       setBusy(false);
     }
@@ -1472,9 +1637,9 @@ function CouponRowCard({ coupon, onMutated }: CouponRowCardProps) {
         couponCode: coupon.code,
       });
       setMode('idle');
-      await onMutated(`Revoked coupon ${coupon.code}.`);
+      await onMutated(tx(`Revoked coupon ${coupon.code}.`, `Đã thu hồi coupon ${coupon.code}.`));
     } catch (err) {
-      setError(friendlyError(err, 'Failed to revoke coupon.'));
+      setError(friendlyError(err, tx('Failed to revoke coupon.', 'Không thể thu hồi coupon.'), lang));
     } finally {
       setBusy(false);
     }
@@ -1485,26 +1650,30 @@ function CouponRowCard({ coupon, onMutated }: CouponRowCardProps) {
       <div className="px-acc-coupon-card__top">
         <div className="px-acc-inline">
           <span className="px-badge px-badge--lavender px-badge--code">{coupon.code}</span>
-          <CopyBtn value={coupon.code} title="Copy coupon code" />
-          <span className={`px-badge ${couponStatusBadge(coupon.status)}`}>{coupon.status}</span>
-          {(coupon.shareable || maxUses > 1) && <span className="px-badge px-badge--muted">MULTI</span>}
+          <CopyBtn value={coupon.code} title={tx('Copy coupon code', 'Sao chép mã coupon')} />
+          <span className={`px-badge ${couponStatusBadge(coupon.status)}`}>
+            {couponStatusLabel(coupon.status, lang)}
+          </span>
+          {(coupon.shareable || maxUses > 1) && (
+            <span className="px-badge px-badge--muted">{tx('MULTI', 'NHIỀU LƯỢT')}</span>
+          )}
         </div>
 
-        <span className="px-acc-coupon-card__discount">{formatCouponDiscount(coupon)}</span>
+        <span className="px-acc-coupon-card__discount">{formatCouponDiscount(coupon, lang)}</span>
       </div>
 
       <div className="px-acc-coupon-card__meta">
         <div className="px-acc-inline" style={{ gap: '10px' }}>
           <span>
-            Uses:{' '}
+            {tx('Uses:', 'Đã dùng:')}{' '}
             <strong className="px-count" style={{ color: 'var(--px-text)' }}>
               {usesCount} / {maxUses}
             </strong>
           </span>
           <span>
-            Source: <span className="px-code">{coupon.source}</span>
+            {tx('Source:', 'Nguồn:')} <span className="px-code">{coupon.source}</span>
           </span>
-          <span>{formatDateTime(coupon.createdAt)}</span>
+          <span>{formatDateTime(coupon.createdAt, lang)}</span>
         </div>
 
         {isActive && (
@@ -1517,7 +1686,7 @@ function CouponRowCard({ coupon, onMutated }: CouponRowCardProps) {
                 setMode((prev) => (prev === 'edit' ? 'idle' : 'edit'));
               }}
             >
-              {mode === 'edit' ? 'CLOSE' : 'EDIT'}
+              {mode === 'edit' ? tx('CLOSE', 'ĐÓNG') : tx('EDIT', 'SỬA')}
             </button>
             <button
               type="button"
@@ -1527,7 +1696,7 @@ function CouponRowCard({ coupon, onMutated }: CouponRowCardProps) {
                 setMode((prev) => (prev === 'revoke' ? 'idle' : 'revoke'));
               }}
             >
-              REVOKE
+              {tx('REVOKE', 'THU HỒI')}
             </button>
           </div>
         )}
@@ -1536,7 +1705,7 @@ function CouponRowCard({ coupon, onMutated }: CouponRowCardProps) {
       {mode === 'edit' && (
         <form className="px-acc-subform px-acc-subform--lavender" onSubmit={(e) => void handleSaveEdit(e)}>
           <div className="px-acc-subform__title" style={{ color: 'var(--px-lavender)' }}>
-            <span>EDIT COUPON {coupon.code}</span>
+            <span>{tx(`EDIT COUPON ${coupon.code}`, `SỬA COUPON ${coupon.code}`)}</span>
           </div>
 
           {error && (
@@ -1548,14 +1717,14 @@ function CouponRowCard({ coupon, onMutated }: CouponRowCardProps) {
           <div className="px-acc-form-grid px-acc-form-grid--3">
             <div className="px-field">
               <label className="px-field__label" htmlFor={`px-cpn-vnd-${coupon.code}`}>
-                DISCOUNT VND
+                {tx('DISCOUNT VND', 'GIẢM VND')}
               </label>
               <input
                 id={`px-cpn-vnd-${coupon.code}`}
                 type="number"
                 min={0}
                 step={5000}
-                placeholder="blank = none"
+                placeholder={tx('blank = none', 'để trống = không')}
                 className="px-input px-input--sm"
                 value={editVnd}
                 disabled={busy}
@@ -1565,7 +1734,7 @@ function CouponRowCard({ coupon, onMutated }: CouponRowCardProps) {
 
             <div className="px-field">
               <label className="px-field__label" htmlFor={`px-cpn-pct-${coupon.code}`}>
-                DISCOUNT %
+                {tx('DISCOUNT %', 'GIẢM %')}
               </label>
               <input
                 id={`px-cpn-pct-${coupon.code}`}
@@ -1573,7 +1742,7 @@ function CouponRowCard({ coupon, onMutated }: CouponRowCardProps) {
                 min={1}
                 max={100}
                 step={1}
-                placeholder="blank = none"
+                placeholder={tx('blank = none', 'để trống = không')}
                 className="px-input px-input--sm"
                 value={editPct}
                 disabled={busy}
@@ -1583,7 +1752,7 @@ function CouponRowCard({ coupon, onMutated }: CouponRowCardProps) {
 
             <div className="px-field">
               <label className="px-field__label" htmlFor={`px-cpn-max-${coupon.code}`}>
-                MAX USES
+                {tx('MAX USES', 'SỐ LƯỢT TỐI ĐA')}
               </label>
               <input
                 id={`px-cpn-max-${coupon.code}`}
@@ -1599,42 +1768,11 @@ function CouponRowCard({ coupon, onMutated }: CouponRowCardProps) {
           </div>
 
           <div className="px-acc-form-footer">
-            <span className="px-acc-help">Leave VND or % blank to clear that discount field.</span>
-            <div className="px-toolbar">
-              <button
-                type="button"
-                className="px-btn px-btn--sm px-btn--ghost"
-                disabled={busy}
-                onClick={() => {
-                  setError(null);
-                  setMode('idle');
-                }}
-              >
-                CANCEL
-              </button>
-              <button type="submit" className="px-btn px-btn--sm px-btn--lavender" disabled={busy}>
-                {busy ? 'SAVING…' : 'SAVE COUPON'}
-              </button>
-            </div>
-          </div>
-        </form>
-      )}
-
-      {mode === 'revoke' && (
-        <div className="px-acc-subform px-acc-subform--crimson">
-          <div className="px-acc-subform__title" style={{ color: 'var(--px-crimson)' }}>
-            <span>REVOKE COUPON {coupon.code}?</span>
-          </div>
-
-          {error && (
-            <div className="px-alert px-alert--crimson" role="alert">
-              <span>{error}</span>
-            </div>
-          )}
-
-          <div className="px-acc-form-footer">
-            <span className="px-acc-help" style={{ color: '#ffc2cd' }}>
-              Marks this coupon revoked so it can no longer be redeemed.
+            <span className="px-acc-help">
+              {tx(
+                'Leave VND or % blank to clear that discount field.',
+                'Để trống VND hoặc % để xóa mức giảm tương ứng.',
+              )}
             </span>
             <div className="px-toolbar">
               <button
@@ -1646,7 +1784,46 @@ function CouponRowCard({ coupon, onMutated }: CouponRowCardProps) {
                   setMode('idle');
                 }}
               >
-                CANCEL
+                {tx('CANCEL', 'HỦY')}
+              </button>
+              <button type="submit" className="px-btn px-btn--sm px-btn--lavender" disabled={busy}>
+                {busy ? tx('SAVING…', 'ĐANG LƯU…') : tx('SAVE COUPON', 'LƯU COUPON')}
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
+
+      {mode === 'revoke' && (
+        <div className="px-acc-subform px-acc-subform--crimson">
+          <div className="px-acc-subform__title" style={{ color: 'var(--px-crimson)' }}>
+            <span>{tx(`REVOKE COUPON ${coupon.code}?`, `THU HỒI COUPON ${coupon.code}?`)}</span>
+          </div>
+
+          {error && (
+            <div className="px-alert px-alert--crimson" role="alert">
+              <span>{error}</span>
+            </div>
+          )}
+
+          <div className="px-acc-form-footer">
+            <span className="px-acc-help" style={{ color: '#ffc2cd' }}>
+              {tx(
+                'Marks this coupon revoked so it can no longer be redeemed.',
+                'Đánh dấu coupon đã bị thu hồi để không thể sử dụng nữa.',
+              )}
+            </span>
+            <div className="px-toolbar">
+              <button
+                type="button"
+                className="px-btn px-btn--sm px-btn--ghost"
+                disabled={busy}
+                onClick={() => {
+                  setError(null);
+                  setMode('idle');
+                }}
+              >
+                {tx('CANCEL', 'HỦY')}
               </button>
               <button
                 type="button"
@@ -1654,7 +1831,7 @@ function CouponRowCard({ coupon, onMutated }: CouponRowCardProps) {
                 disabled={busy}
                 onClick={() => void handleRevoke()}
               >
-                {busy ? 'REVOKING…' : 'CONFIRM REVOKE'}
+                {busy ? tx('REVOKING…', 'ĐANG THU HỒI…') : tx('CONFIRM REVOKE', 'XÁC NHẬN THU HỒI')}
               </button>
             </div>
           </div>
@@ -1705,6 +1882,8 @@ function AccountInspector({
   onAfterTicketMutation,
   onAfterCouponMutation,
 }: AccountInspectorProps) {
+  const lang = useStaffLang();
+  const tx = useStaffCopy();
   const account = detail?.account ?? summaryHint;
   const isSelf = account?.id === currentUserId;
 
@@ -1766,7 +1945,12 @@ function AccountInspector({
     setProfileError(null);
 
     if (isSelf && roleInput !== 'admin') {
-      setProfileError('You cannot demote your own admin account.');
+      setProfileError(
+        tx(
+          'You cannot demote your own admin account.',
+          'Bạn không thể tự hạ quyền tài khoản Admin của chính mình.',
+        ),
+      );
       return;
     }
 
@@ -1788,7 +1972,9 @@ function AccountInspector({
       if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
       savedTimerRef.current = window.setTimeout(() => setProfileSavedFlash(false), 2000);
     } catch (err) {
-      setProfileError(friendlyError(err, 'Failed to save account changes.'));
+      setProfileError(
+        friendlyError(err, tx('Failed to save account changes.', 'Không thể lưu thay đổi tài khoản.'), lang),
+      );
     } finally {
       setProfileBusy(false);
     }
@@ -1852,18 +2038,41 @@ function AccountInspector({
       setResetClearReferrals(false);
 
       const parts: string[] = [];
-      if (res.responsesDeleted > 0) parts.push(`${res.responsesDeleted} response${res.responsesDeleted === 1 ? '' : 's'} removed`);
-      if (res.couponCleared) parts.push('Wave 2 discount cleared');
-      if (res.incomingReferralCleared) parts.push('incoming referral rolled back');
-      if (res.earnedReferralsCleared > 0) parts.push(`${res.earnedReferralsCleared} earned referral${res.earnedReferralsCleared === 1 ? '' : 's'} cleared`);
+      if (res.responsesDeleted > 0) {
+        parts.push(
+          tx(
+            `${res.responsesDeleted} response${res.responsesDeleted === 1 ? '' : 's'} removed`,
+            `đã xóa ${res.responsesDeleted} bài khảo sát`,
+          ),
+        );
+      }
+      if (res.couponCleared) parts.push(tx('Wave 2 discount cleared', 'đã xóa ưu đãi Wave 2'));
+      if (res.incomingReferralCleared) {
+        parts.push(tx('incoming referral rolled back', 'đã hoàn tác lượt referral đến'));
+      }
+      if (res.earnedReferralsCleared > 0) {
+        parts.push(
+          tx(
+            `${res.earnedReferralsCleared} earned referral${res.earnedReferralsCleared === 1 ? '' : 's'} cleared`,
+            `đã xóa ${res.earnedReferralsCleared} lượt referral đã tích lũy`,
+          ),
+        );
+      }
       const detailNote = parts.length > 0 ? ` (${parts.join(' · ')})` : '';
-      setSurveyFlash(`Survey reset — account can now redo Wave 2 from scratch.${detailNote}`);
+      setSurveyFlash(
+        tx(
+          `Survey reset — account can now redo Wave 2 from scratch.${detailNote}`,
+          `Đã reset khảo sát — tài khoản có thể làm lại Wave 2 từ đầu.${detailNote}`,
+        ),
+      );
 
       onAccountSaved(res.account);
       notifyRewardUpdated();
-      await onAfterCouponMutation('Survey reset');
+      await onAfterCouponMutation(tx('Survey reset', 'Đã reset khảo sát'));
     } catch (err) {
-      setResetError(friendlyError(err, 'Failed to reset Wave 2 survey.'));
+      setResetError(
+        friendlyError(err, tx('Failed to reset Wave 2 survey.', 'Không thể reset khảo sát Wave 2.'), lang),
+      );
     } finally {
       setResetBusy(false);
     }
@@ -1896,7 +2105,11 @@ function AccountInspector({
       className="px-acc-drawer-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label={account ? `Account inspector for ${account.email}` : 'Account inspector'}
+      aria-label={
+        account
+          ? tx(`Account inspector for ${account.email}`, `Chi tiết tài khoản ${account.email}`)
+          : tx('Account inspector', 'Chi tiết tài khoản')
+      }
       onClick={onClose}
     >
       <aside className="px-acc-drawer" onClick={(e) => e.stopPropagation()}>
@@ -1905,12 +2118,19 @@ function AccountInspector({
           <div className="px-acc-drawer__title-block">
             <div className="px-acc-drawer__eyebrow">
               <span className="px-led px-led--sky" />
-              <span>ACCOUNT INSPECTOR</span>
-              {account && <span className={`px-badge ${roleBadgeClass(account.role)}`}>{account.role}</span>}
-              {isSelf && <span className="px-badge px-badge--amber">YOU</span>}
+              <span>{tx('ACCOUNT INSPECTOR', 'CHI TIẾT TÀI KHOẢN')}</span>
+              {account && (
+                <span className={`px-badge ${roleBadgeClass(account.role)}`}>
+                  {staffRoleLabel(account.role, lang)}
+                </span>
+              )}
+              {isSelf && <span className="px-badge px-badge--amber">{tx('YOU', 'BẠN')}</span>}
               {account && (account.referralCount ?? 0) > 0 && (
                 <span className="px-badge px-badge--emerald px-badge--num">
-                  {account.referralCount} REFERRAL{account.referralCount === 1 ? '' : 'S'}
+                  {tx(
+                    `${account.referralCount} REFERRAL${account.referralCount === 1 ? '' : 'S'}`,
+                    `${account.referralCount} REFERRAL`,
+                  )}
                 </span>
               )}
               {account?.referralCode && (
@@ -1919,7 +2139,7 @@ function AccountInspector({
             </div>
 
             <div className="px-acc-drawer__name">
-              {account?.name ? account.name : <span className="px-muted">(no name)</span>}
+              {account?.name ? account.name : <span className="px-muted">{tx('(no name)', '(chưa có tên)')}</span>}
             </div>
 
             {account && (
@@ -1927,19 +2147,19 @@ function AccountInspector({
                 <span className="px-code px-acc-email" style={{ color: 'var(--px-text)' }}>
                   {account.email}
                 </span>
-                <CopyBtn value={account.email} title="Copy email" />
+                <CopyBtn value={account.email} title={tx('Copy email', 'Sao chép email')} />
                 <a
                   href={`mailto:${account.email}`}
                   className="px-acc-micro-btn px-acc-micro-btn--mail"
-                  title={`Email ${account.email}`}
+                  title={tx(`Email ${account.email}`, `Gửi email tới ${account.email}`)}
                 >
-                  ✉ MAIL
+                  {tx('✉ MAIL', '✉ EMAIL')}
                 </a>
                 {account.phone && (
                   <>
                     <span className="px-muted">·</span>
                     <span className="px-acc-phone">{account.phone}</span>
-                    <CopyBtn value={account.phone} title="Copy phone" />
+                    <CopyBtn value={account.phone} title={tx('Copy phone', 'Sao chép số điện thoại')} />
                   </>
                 )}
               </div>
@@ -1948,11 +2168,13 @@ function AccountInspector({
             {account && (
               <div className="px-acc-drawer__meta">
                 <span>
-                  Joined: <strong className="px-count">{formatDateTime(account.createdAt)}</strong>
+                  {tx('Joined:', 'Tham gia:')}{' '}
+                  <strong className="px-count">{formatDateTime(account.createdAt, lang)}</strong>
                 </span>
                 {account.lastSignInAt && (
                   <span>
-                    Last sign-in: <strong className="px-count">{formatDateTime(account.lastSignInAt)}</strong>
+                    {tx('Last sign-in:', 'Đăng nhập gần nhất:')}{' '}
+                    <strong className="px-count">{formatDateTime(account.lastSignInAt, lang)}</strong>
                   </span>
                 )}
                 {account.firstSource && (
@@ -1966,7 +2188,7 @@ function AccountInspector({
             type="button"
             className="px-btn px-btn--sm px-btn--ghost"
             onClick={onClose}
-            aria-label="Close account inspector"
+            aria-label={tx('Close account inspector', 'Đóng bảng chi tiết tài khoản')}
           >
             ✕ ESC
           </button>
@@ -1978,13 +2200,18 @@ function AccountInspector({
             <div className="px-alert px-alert--crimson" role="alert">
               <span>{error}</span>
               <button type="button" className="px-btn px-btn--sm px-btn--ghost" onClick={onRetryDetail}>
-                RETRY
+                {tx('RETRY', 'THỬ LẠI')}
               </button>
             </div>
           )}
 
           {loading && !detail ? (
-            <div className="px-empty">Loading full account dossier, live tiers &amp; hall inventory…</div>
+            <div className="px-empty">
+              {tx(
+                'Loading full account dossier, live tiers & hall inventory…',
+                'Đang tải hồ sơ tài khoản, hạng vé live & sơ đồ ghế…',
+              )}
+            </div>
           ) : (
             detail && (
               <>
@@ -1992,9 +2219,9 @@ function AccountInspector({
                 <section className="px-acc-section px-acc-section--sky">
                   <div className="px-acc-section__head">
                     <div className="px-acc-section__title">
-                      <span>01 // CONTACT &amp; ROLE</span>
+                      <span>{tx('01 // CONTACT & ROLE', '01 // LIÊN HỆ & VAI TRÒ')}</span>
                     </div>
-                    {profileSavedFlash && <span className="px-saved-flash">✓ SAVED</span>}
+                    {profileSavedFlash && <span className="px-saved-flash">{tx('✓ SAVED', '✓ ĐÃ LƯU')}</span>}
                   </div>
 
                   {profileError && (
@@ -2006,14 +2233,14 @@ function AccountInspector({
                   <form className="px-acc-form-grid" onSubmit={(e) => void handleSaveProfile(e)}>
                     <div className="px-field">
                       <label className="px-field__label" htmlFor="px-acc-name">
-                        FULL NAME
+                        {tx('FULL NAME', 'HỌ VÀ TÊN')}
                       </label>
                       <input
                         id="px-acc-name"
                         type="text"
                         className="px-input px-input--sm"
                         maxLength={60}
-                        placeholder="(no name)"
+                        placeholder={tx('(no name)', '(chưa có tên)')}
                         value={nameInput}
                         disabled={profileBusy}
                         onChange={(e) => setNameInput(e.target.value)}
@@ -2022,7 +2249,7 @@ function AccountInspector({
 
                     <div className="px-field">
                       <label className="px-field__label" htmlFor="px-acc-phone">
-                        PHONE
+                        {tx('PHONE', 'SỐ ĐIỆN THOẠI')}
                       </label>
                       <input
                         id="px-acc-phone"
@@ -2037,7 +2264,7 @@ function AccountInspector({
 
                     <div className="px-field px-acc-field-full">
                       <label className="px-field__label" htmlFor="px-acc-role">
-                        STAFF ROLE
+                        {tx('STAFF ROLE', 'VAI TRÒ TÀI KHOẢN')}
                       </label>
                       <select
                         id="px-acc-role"
@@ -2048,12 +2275,17 @@ function AccountInspector({
                       >
                         {ALL_ROLES.map((r) => (
                           <option key={r.value} value={r.value} disabled={isSelf && r.value !== 'admin'}>
-                            {r.label.toUpperCase()}
+                            {staffRoleLabel(r.value, lang)}
                           </option>
                         ))}
                       </select>
                       {isSelf && (
-                        <span className="px-acc-help">You cannot demote your own admin account.</span>
+                        <span className="px-acc-help">
+                          {tx(
+                            'You cannot demote your own admin account.',
+                            'Bạn không thể tự hạ quyền tài khoản Admin của chính mình.',
+                          )}
+                        </span>
                       )}
                     </div>
 
@@ -2066,7 +2298,7 @@ function AccountInspector({
                         ))}
                       </div>
                       <button type="submit" className="px-btn px-btn--sm px-btn--sky" disabled={profileBusy}>
-                        {profileBusy ? 'SAVING…' : 'SAVE'}
+                        {profileBusy ? tx('SAVING…', 'ĐANG LƯU…') : tx('SAVE', 'LƯU')}
                       </button>
                     </div>
                   </form>
@@ -2077,22 +2309,23 @@ function AccountInspector({
                   <div className="px-acc-section__head">
                     <div>
                       <div className="px-acc-section__title">
-                        <span>02 // TICKETS</span>
+                        <span>{tx('02 // TICKETS', '02 // VÉ')}</span>
                         <span className="px-count">({detail.tickets.length})</span>
                       </div>
                       <div className="px-section-sub">
-                        Live hall:{' '}
+                        {tx('Live hall:', 'Khán phòng live:')}{' '}
                         <strong className="px-count">
                           {liveLoading && freeSeatCount === null
-                            ? 'loading…'
+                            ? tx('loading…', 'đang tải…')
                             : freeSeatCount !== null
-                              ? `${freeSeatCount} free seats`
-                              : 'unavailable'}
+                              ? tx(`${freeSeatCount} free seats`, `${freeSeatCount} ghế trống`)
+                              : tx('unavailable', 'không khả dụng')}
                         </strong>
                         {tiers.length > 0 && (
                           <>
                             {' '}
-                            · <strong className="px-count">{tiers.length}</strong> live tiers
+                            · <strong className="px-count">{tiers.length}</strong>{' '}
+                            {tx('live tiers', 'hạng vé live')}
                           </>
                         )}
                       </div>
@@ -2110,19 +2343,21 @@ function AccountInspector({
                         }
                       }}
                     >
-                      {showAddTicket ? 'HIDE FORM' : '+ ADD TICKET'}
+                      {showAddTicket ? tx('HIDE FORM', 'ẨN FORM') : tx('+ ADD TICKET', '+ CẤP VÉ')}
                     </button>
                   </div>
 
                   {liveError && (
                     <div className="px-alert px-alert--amber" role="alert">
-                      <span>Live hall/tiers warning: {liveError}</span>
+                      <span>
+                        {tx('Live hall/tiers warning:', 'Cảnh báo ghế/hạng vé live:')} {liveError}
+                      </span>
                       <button
                         type="button"
                         className="px-btn px-btn--sm px-btn--ghost"
                         onClick={() => void onRefreshLive()}
                       >
-                        RETRY
+                        {tx('RETRY', 'THỬ LẠI')}
                       </button>
                     </div>
                   )}
@@ -2153,7 +2388,9 @@ function AccountInspector({
                   )}
 
                   {detail.tickets.length === 0 ? (
-                    <div className="px-empty">No tickets on this account yet.</div>
+                    <div className="px-empty">
+                      {tx('No tickets on this account yet.', 'Tài khoản này chưa có vé nào.')}
+                    </div>
                   ) : (
                     <div className="px-acc-card-list">
                       {detail.tickets.map((tk) => (
@@ -2175,7 +2412,7 @@ function AccountInspector({
                 <section className="px-acc-section px-acc-section--lavender">
                   <div className="px-acc-section__head">
                     <div className="px-acc-section__title">
-                      <span>03 // COUPONS</span>
+                      <span>{tx('03 // COUPONS', '03 // COUPON')}</span>
                       <span className="px-count">({detail.coupons.length})</span>
                     </div>
 
@@ -2187,7 +2424,7 @@ function AccountInspector({
                         setShowGrantCoupon((prev) => !prev);
                       }}
                     >
-                      {showGrantCoupon ? 'HIDE FORM' : '+ GRANT COUPON'}
+                      {showGrantCoupon ? tx('HIDE FORM', 'ẨN FORM') : tx('+ GRANT COUPON', '+ CẤP COUPON')}
                     </button>
                   </div>
 
@@ -2213,7 +2450,9 @@ function AccountInspector({
                   )}
 
                   {detail.coupons.length === 0 ? (
-                    <div className="px-empty">No coupons issued to this account.</div>
+                    <div className="px-empty">
+                      {tx('No coupons issued to this account.', 'Chưa có coupon nào được cấp cho tài khoản này.')}
+                    </div>
                   ) : (
                     <div className="px-acc-card-list">
                       {detail.coupons.map((cpn) => (
@@ -2231,7 +2470,7 @@ function AccountInspector({
                 <section className="px-acc-section px-acc-section--amber">
                   <div className="px-acc-section__head">
                     <div className="px-acc-section__title">
-                      <span>04 // WAVE 2 SURVEY</span>
+                      <span>{tx('04 // WAVE 2 SURVEY', '04 // KHẢO SÁT WAVE 2')}</span>
                       {detail.survey && (
                         <span className="px-badge px-badge--lavender">{detail.survey.version}</span>
                       )}
@@ -2246,7 +2485,7 @@ function AccountInspector({
                           setShowResetSurvey((prev) => !prev);
                         }}
                       >
-                        {showResetSurvey ? 'CLOSE' : 'RESET SURVEY'}
+                        {showResetSurvey ? tx('CLOSE', 'ĐÓNG') : tx('RESET SURVEY', 'RESET KHẢO SÁT')}
                       </button>
                     )}
                   </div>
@@ -2270,7 +2509,12 @@ function AccountInspector({
                       onSubmit={(e) => void handleConfirmResetSurvey(e)}
                     >
                       <div className="px-acc-subform__title" style={{ color: 'var(--px-crimson)' }}>
-                        <span>RESET WAVE 2 SURVEY // ALLOW REDO</span>
+                        <span>
+                          {tx(
+                            'RESET WAVE 2 SURVEY // ALLOW REDO',
+                            'RESET KHẢO SÁT WAVE 2 // CHO LÀM LẠI',
+                          )}
+                        </span>
                       </div>
 
                       {resetError && (
@@ -2281,7 +2525,7 @@ function AccountInspector({
 
                       <div className="px-field">
                         <label className="px-field__label" htmlFor={`px-reset-reason-${detail.account.id}`}>
-                          REASON (OPTIONAL)
+                          {tx('REASON (OPTIONAL)', 'LÝ DO (TÙY CHỌN)')}
                         </label>
                         <input
                           id={`px-reset-reason-${detail.account.id}`}
@@ -2289,7 +2533,7 @@ function AccountInspector({
                           className="px-input px-input--sm"
                           value={resetReason}
                           onChange={(e) => setResetReason(e.target.value)}
-                          placeholder="Test reset / allow redo"
+                          placeholder={tx('Test reset / allow redo', 'Reset để test / cho làm lại')}
                           maxLength={160}
                         />
                       </div>
@@ -2301,7 +2545,12 @@ function AccountInspector({
                             checked={resetRevokeCoupon}
                             onChange={(e) => setResetRevokeCoupon(e.target.checked)}
                           />
-                          <span>Clear unused Wave 2 discount (allows full re-test)</span>
+                          <span>
+                            {tx(
+                              'Clear unused Wave 2 discount (allows full re-test)',
+                              'Xóa ưu đãi Wave 2 chưa sử dụng (cho phép test lại từ đầu)',
+                            )}
+                          </span>
                         </label>
 
                         <label className="px-check">
@@ -2310,13 +2559,21 @@ function AccountInspector({
                             checked={resetClearReferrals}
                             onChange={(e) => setResetClearReferrals(e.target.checked)}
                           />
-                          <span>Also clear earned friend referrals (reset to 0/3)</span>
+                          <span>
+                            {tx(
+                              'Also clear earned friend referrals (reset to 0/3)',
+                              'Xóa luôn lượt referral bạn bè đã tích lũy (đặt lại 0/3)',
+                            )}
+                          </span>
                         </label>
                       </div>
 
                       <div className="px-acc-form-footer">
                         <span className="px-acc-help">
-                          Removes Wave 2 response so this account can retake the survey once more.
+                          {tx(
+                            'Removes Wave 2 response so this account can retake the survey once more.',
+                            'Xóa bài khảo sát Wave 2 để tài khoản này có thể làm lại khảo sát một lần nữa.',
+                          )}
                         </span>
                         <div className="px-acc-inline">
                           <button
@@ -2325,14 +2582,14 @@ function AccountInspector({
                             disabled={resetBusy}
                             onClick={() => setShowResetSurvey(false)}
                           >
-                            CANCEL
+                            {tx('CANCEL', 'HỦY')}
                           </button>
                           <button
                             type="submit"
                             className="px-btn px-btn--sm px-btn--crimson"
                             disabled={resetBusy}
                           >
-                            {resetBusy ? 'RESETTING…' : 'CONFIRM RESET'}
+                            {resetBusy ? tx('RESETTING…', 'ĐANG RESET…') : tx('CONFIRM RESET', 'XÁC NHẬN RESET')}
                           </button>
                         </div>
                       </div>
@@ -2341,24 +2598,27 @@ function AccountInspector({
 
                   {!detail.survey ? (
                     <div className="px-acc-help" style={{ padding: '4px 0' }}>
-                      No Wave 2 survey submitted by this account.
+                      {tx(
+                        'No Wave 2 survey submitted by this account.',
+                        'Tài khoản này chưa nộp khảo sát Wave 2.',
+                      )}
                     </div>
                   ) : (
                     <>
                       <div className="px-acc-survey-meta">
                         <span>
-                          Submitted:{' '}
+                          {tx('Submitted:', 'Đã nộp:')}{' '}
                           <strong className="px-count" style={{ color: 'var(--px-text)' }}>
-                            {formatDateTime(detail.survey.createdAt)}
+                            {formatDateTime(detail.survey.createdAt, lang)}
                           </strong>
                         </span>
                         <span>·</span>
                         <span>
-                          Source:{' '}
+                          {tx('Source:', 'Nguồn:')}{' '}
                           {detail.survey.linkCode ? (
                             <span className="px-link-code">/p/{detail.survey.linkCode}</span>
                           ) : (
-                            <span className="px-muted">direct</span>
+                            <span className="px-muted">{tx('direct', 'trực tiếp')}</span>
                           )}
                         </span>
                       </div>
@@ -2375,9 +2635,9 @@ function AccountInspector({
                           return (
                             <div key={q.id} className="px-acc-survey-qa">
                               <div className="px-acc-survey-qa__q">{q.id}</div>
-                              <div className="px-acc-survey-qa__prompt">{q.prompt.en}</div>
+                              <div className="px-acc-survey-qa__prompt">{pickLocalText(q.prompt, lang)}</div>
                               <div className="px-acc-survey-qa__a">
-                                {formatSurveyAnswer(q.id, val)}
+                                {formatSurveyAnswer(q.id, val, lang)}
                                 {otherText ? ` — ${otherText}` : ''}
                               </div>
                             </div>
@@ -2386,7 +2646,7 @@ function AccountInspector({
                         {extraSurveyEntries.map(([key, val]) => (
                           <div key={key} className="px-acc-survey-qa">
                             <div className="px-acc-survey-qa__q">{key}</div>
-                            <div className="px-acc-survey-qa__a">{formatSurveyAnswer(key, val)}</div>
+                            <div className="px-acc-survey-qa__a">{formatSurveyAnswer(key, val, lang)}</div>
                           </div>
                         ))}
                       </div>
@@ -2407,6 +2667,11 @@ function AccountInspector({
 // ---------------------------------------------------------------------------
 
 export function AccountsTab({ currentUserId }: AccountsTabProps) {
+  const lang = useStaffLang();
+  const tx = useStaffCopy();
+  const langRef = useRef<StaffLang>(lang);
+  langRef.current = lang;
+
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all');
   const [query, setQuery] = useState('');
   const [debouncedQ, setDebouncedQ] = useState('');
@@ -2453,7 +2718,14 @@ export function AccountsTab({ currentUserId }: AccountsTabProps) {
         setTotal(res.total);
       } catch (err) {
         if (reqId !== listReqRef.current) return;
-        setError(friendlyError(err, 'Failed to load accounts ledger.'));
+        const curLang = langRef.current;
+        setError(
+          friendlyError(
+            err,
+            curLang === 'vi' ? 'Không thể tải danh sách tài khoản.' : 'Failed to load accounts ledger.',
+            curLang,
+          ),
+        );
       } finally {
         if (reqId === listReqRef.current) {
           setLoading(false);
@@ -2476,7 +2748,16 @@ export function AccountsTab({ currentUserId }: AccountsTabProps) {
       setHall(liveHall);
     } catch (err) {
       if (!silent) {
-        setLiveError(friendlyError(err, 'Could not load live tiers or hall map.'));
+        const curLang = langRef.current;
+        setLiveError(
+          friendlyError(
+            err,
+            curLang === 'vi'
+              ? 'Không thể tải hạng vé live hoặc sơ đồ khán phòng.'
+              : 'Could not load live tiers or hall map.',
+            curLang,
+          ),
+        );
       }
     } finally {
       if (!silent) setLiveLoading(false);
@@ -2493,7 +2774,14 @@ export function AccountsTab({ currentUserId }: AccountsTabProps) {
       setDetail(data);
     } catch (err) {
       if (reqId !== detailReqRef.current) return;
-      setDetailError(friendlyError(err, 'Failed to load account detail.'));
+      const curLang = langRef.current;
+      setDetailError(
+        friendlyError(
+          err,
+          curLang === 'vi' ? 'Không thể tải chi tiết tài khoản.' : 'Failed to load account detail.',
+          curLang,
+        ),
+      );
     } finally {
       if (reqId === detailReqRef.current) {
         setDetailLoading(false);
@@ -2597,16 +2885,29 @@ export function AccountsTab({ currentUserId }: AccountsTabProps) {
             <div>
               <div className="px-section-title">
                 <span className="px-led px-led--amber" />
-                <span>ACCOUNTS LEDGER</span>
-                <span className="px-count">({total.toLocaleString('en-US')})</span>
+                <span>{tx('ACCOUNTS LEDGER', 'DANH SÁCH TÀI KHOẢN')}</span>
+                <span className="px-count">({total.toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US')})</span>
               </div>
               <div className="px-section-sub">
-                Inspect fans &amp; staff, manage roles, grant live-tier tickets, and issue coupons
+                {tx(
+                  'Inspect fans & staff, manage roles, grant live-tier tickets, and issue coupons',
+                  'Tra cứu khán giả & staff, phân quyền, cấp vé theo hạng live và phát hành coupon',
+                )}
                 {accounts.length < total && (
                   <>
                     {' '}
-                    · Showing first <strong className="px-count">{accounts.length}</strong> of{' '}
-                    <strong className="px-count">{total}</strong>
+                    ·{' '}
+                    {lang === 'vi' ? (
+                      <>
+                        Đang hiển thị <strong className="px-count">{accounts.length}</strong> /{' '}
+                        <strong className="px-count">{total}</strong> tài khoản đầu
+                      </>
+                    ) : (
+                      <>
+                        Showing first <strong className="px-count">{accounts.length}</strong> of{' '}
+                        <strong className="px-count">{total}</strong>
+                      </>
+                    )}
                   </>
                 )}
               </div>
@@ -2618,7 +2919,7 @@ export function AccountsTab({ currentUserId }: AccountsTabProps) {
               disabled={loading}
               onClick={() => void loadAccounts()}
             >
-              {loading ? 'LOADING…' : 'REFRESH'}
+              {loading ? tx('LOADING…', 'ĐANG TẢI…') : tx('REFRESH', 'LÀM MỚI')}
             </button>
           </div>
 
@@ -2627,8 +2928,11 @@ export function AccountsTab({ currentUserId }: AccountsTabProps) {
               <input
                 type="search"
                 className="px-input px-input--sm px-acc-search-input"
-                placeholder="Search email, name, phone, order/ticket code, or /p/source…"
-                aria-label="Search accounts"
+                placeholder={tx(
+                  'Search email, name, phone, order/ticket code, or /p/source…',
+                  'Tìm email, tên, SĐT, mã đơn/vé hoặc nguồn /p/…',
+                )}
+                aria-label={tx('Search accounts', 'Tìm kiếm tài khoản')}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -2641,11 +2945,11 @@ export function AccountsTab({ currentUserId }: AccountsTabProps) {
                   setDebouncedQ('');
                 }}
               >
-                CLEAR
+                {tx('CLEAR', 'XÓA')}
               </button>
             </div>
 
-            <div className="px-pills" role="group" aria-label="Filter accounts by role">
+            <div className="px-pills" role="group" aria-label={tx('Filter accounts by role', 'Lọc tài khoản theo vai trò')}>
               {ROLE_FILTERS.map((rf) => {
                 const active = roleFilter === rf.id;
                 return (
@@ -2656,7 +2960,7 @@ export function AccountsTab({ currentUserId }: AccountsTabProps) {
                     aria-pressed={active}
                     onClick={() => setRoleFilter(rf.id)}
                   >
-                    {rf.label}
+                    {rf.label[lang]}
                   </button>
                 );
               })}
@@ -2669,7 +2973,7 @@ export function AccountsTab({ currentUserId }: AccountsTabProps) {
         <div className="px-alert px-alert--crimson" role="alert">
           <span>{error}</span>
           <button type="button" className="px-btn px-btn--sm px-btn--ghost" onClick={() => void loadAccounts()}>
-            RETRY
+            {tx('RETRY', 'THỬ LẠI')}
           </button>
         </div>
       )}
@@ -2677,24 +2981,26 @@ export function AccountsTab({ currentUserId }: AccountsTabProps) {
       {/* Accounts Ledger Table */}
       <div className="px-panel">
         {loading && accounts.length === 0 ? (
-          <div className="px-empty">Loading accounts ledger…</div>
+          <div className="px-empty">
+            {tx('Loading accounts ledger…', 'Đang tải danh sách tài khoản…')}
+          </div>
         ) : accounts.length === 0 ? (
           <div className="px-empty">
-            No accounts match the current filter.
+            {tx('No accounts match the current filter.', 'Không có tài khoản nào khớp bộ lọc hiện tại.')}
           </div>
         ) : (
           <div className="px-table-wrap">
             <table className="px-table">
               <thead>
                 <tr>
-                  <th>Account</th>
-                  <th>Phone</th>
-                  <th>Role</th>
-                  <th>Auth / Source</th>
-                  <th>Survey / Coupons</th>
-                  <th>Tickets</th>
-                  <th>Joined</th>
-                  <th className="px-num">Inspect</th>
+                  <th>{tx('Account', 'Tài khoản')}</th>
+                  <th>{tx('Phone', 'Điện thoại')}</th>
+                  <th>{tx('Role', 'Vai trò')}</th>
+                  <th>{tx('Auth / Source', 'Đăng nhập / Nguồn')}</th>
+                  <th>{tx('Survey / Coupons', 'Khảo sát / Coupon')}</th>
+                  <th>{tx('Tickets', 'Vé')}</th>
+                  <th>{tx('Joined', 'Ngày tham gia')}</th>
+                  <th className="px-num">{tx('Inspect', 'Chi tiết')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -2722,22 +3028,22 @@ export function AccountsTab({ currentUserId }: AccountsTabProps) {
                             {acc.name ? (
                               <span className="px-acc-name">{acc.name}</span>
                             ) : (
-                              <span className="px-muted">(no name)</span>
+                              <span className="px-muted">{tx('(no name)', '(chưa có tên)')}</span>
                             )}
                             {acc.id === currentUserId && (
-                              <span className="px-badge px-badge--amber">YOU</span>
+                              <span className="px-badge px-badge--amber">{tx('YOU', 'BẠN')}</span>
                             )}
                           </div>
                           <div className="px-acc-email-row">
                             <span className="px-code px-acc-email">{acc.email}</span>
-                            <CopyBtn value={acc.email} title="Copy email address" />
+                            <CopyBtn value={acc.email} title={tx('Copy email address', 'Sao chép địa chỉ email')} />
                             <a
                               href={`mailto:${acc.email}`}
                               className="px-acc-micro-btn px-acc-micro-btn--mail"
-                              title={`Send email to ${acc.email}`}
+                              title={tx(`Send email to ${acc.email}`, `Gửi email tới ${acc.email}`)}
                               onClick={(e) => e.stopPropagation()}
                             >
-                              ✉ MAIL
+                              {tx('✉ MAIL', '✉ EMAIL')}
                             </a>
                           </div>
                         </div>
@@ -2748,7 +3054,7 @@ export function AccountsTab({ currentUserId }: AccountsTabProps) {
                         {acc.phone ? (
                           <div className="px-acc-phone-row">
                             <span className="px-acc-phone">{acc.phone}</span>
-                            <CopyBtn value={acc.phone} title="Copy phone number" />
+                            <CopyBtn value={acc.phone} title={tx('Copy phone number', 'Sao chép số điện thoại')} />
                           </div>
                         ) : (
                           <span className="px-muted">—</span>
@@ -2757,7 +3063,9 @@ export function AccountsTab({ currentUserId }: AccountsTabProps) {
 
                       {/* 3. Role */}
                       <td>
-                        <span className={`px-badge ${roleBadgeClass(acc.role)}`}>{acc.role}</span>
+                        <span className={`px-badge ${roleBadgeClass(acc.role)}`}>
+                          {staffRoleLabel(acc.role, lang)}
+                        </span>
                       </td>
 
                       {/* 4. Auth / Source */}
@@ -2778,7 +3086,7 @@ export function AccountsTab({ currentUserId }: AccountsTabProps) {
                             <span className="px-acc-source-tag">/p/{singleSource}</span>
                           ) : (
                             <span className="px-muted" style={{ fontSize: '11px' }}>
-                              direct
+                              {tx('direct', 'trực tiếp')}
                             </span>
                           )}
                         </div>
@@ -2788,13 +3096,14 @@ export function AccountsTab({ currentUserId }: AccountsTabProps) {
                       <td>
                         <div className="px-acc-stack">
                           {acc.surveyCompleted ? (
-                            <span className="px-badge px-badge--emerald">W2 DONE</span>
+                            <span className="px-badge px-badge--emerald">{tx('W2 DONE', 'ĐÃ LÀM W2')}</span>
                           ) : (
                             <span className="px-muted">—</span>
                           )}
                           {acc.activeCoupons > 0 && (
                             <span className="px-badge px-badge--lavender px-badge--num">
-                              {acc.activeCoupons} {acc.activeCoupons === 1 ? 'COUPON' : 'COUPONS'}
+                              {acc.activeCoupons}{' '}
+                              {tx(acc.activeCoupons === 1 ? 'COUPON' : 'COUPONS', 'COUPON')}
                             </span>
                           )}
                         </div>
@@ -2805,12 +3114,16 @@ export function AccountsTab({ currentUserId }: AccountsTabProps) {
                         {acc.ticketsValid > 0 || acc.ticketsHeld > 0 ? (
                           <div className="px-acc-stack">
                             <div className="px-acc-ticket-nums">
-                              <span>{acc.ticketsValid} valid</span>
+                              <span>
+                                {acc.ticketsValid} {tx('valid', 'hợp lệ')}
+                              </span>
                               {acc.ticketsHeld > 0 && (
-                                <span className="px-amber">+{acc.ticketsHeld} held</span>
+                                <span className="px-amber">
+                                  +{acc.ticketsHeld} {tx('held', 'đang giữ')}
+                                </span>
                               )}
                             </div>
-                            <span className="px-acc-vnd">{formatVnd(acc.totalPaidVnd)}</span>
+                            <span className="px-acc-vnd">{formatVnd(acc.totalPaidVnd, lang)}</span>
                           </div>
                         ) : (
                           <span className="px-muted px-count">0</span>
@@ -2819,7 +3132,7 @@ export function AccountsTab({ currentUserId }: AccountsTabProps) {
 
                       {/* 7. Joined */}
                       <td>
-                        <span className="px-acc-date">{formatDateTime(acc.createdAt)}</span>
+                        <span className="px-acc-date">{formatDateTime(acc.createdAt, lang)}</span>
                       </td>
 
                       {/* 8. Accessible Inspect Button */}
@@ -2832,7 +3145,7 @@ export function AccountsTab({ currentUserId }: AccountsTabProps) {
                             openInspector(acc.id);
                           }}
                         >
-                          {isSelected ? 'OPEN' : 'VIEW'}
+                          {isSelected ? tx('OPEN', 'ĐANG MỞ') : tx('VIEW', 'XEM')}
                         </button>
                       </td>
                     </tr>

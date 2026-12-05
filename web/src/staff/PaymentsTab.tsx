@@ -7,22 +7,23 @@ import {
   type StaffBankTx,
   type StaffPayment,
 } from '../api';
+import { staffLocale, useStaffCopy, useStaffLang, type StaffLang } from './i18n';
 
 type PaymentFilter = 'queued' | 'matched' | 'dismissed' | 'all';
 type CategoryFilter = 'all' | BankTxCategory;
 
-const PAYMENT_FILTERS: readonly { id: PaymentFilter; label: string }[] = [
-  { id: 'queued', label: 'QUEUED' },
-  { id: 'matched', label: 'MATCHED' },
-  { id: 'dismissed', label: 'DISMISSED' },
-  { id: 'all', label: 'ALL' },
+const PAYMENT_FILTERS: readonly { id: PaymentFilter; label: { en: string; vi: string } }[] = [
+  { id: 'queued', label: { en: 'QUEUED', vi: 'CHƯA KHỚP' } },
+  { id: 'matched', label: { en: 'MATCHED', vi: 'ĐÃ KHỚP' } },
+  { id: 'dismissed', label: { en: 'DISMISSED', vi: 'ĐÃ BỎ QUA' } },
+  { id: 'all', label: { en: 'ALL', vi: 'TẤT CẢ' } },
 ];
 
 const AUTO_SYNC_MS = 60_000;
 const MIN_FOCUS_SYNC_GAP_MS = 15_000;
 
-function formatClockTime(): string {
-  return new Date().toLocaleTimeString('en-GB', {
+function formatClockTime(lang: StaffLang): string {
+  return new Date().toLocaleTimeString(staffLocale(lang), {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
@@ -30,23 +31,23 @@ function formatClockTime(): string {
   });
 }
 
-const CATEGORIES: readonly { value: BankTxCategory; label: string }[] = [
-  { value: 'fund', label: 'FUND' },
-  { value: 'ticket', label: 'TICKET' },
-  { value: 'expense', label: 'EXPENSE' },
-  { value: 'other', label: 'OTHER' },
-  { value: 'personal_ignored', label: 'PERSONAL_IGNORED' },
+const CATEGORIES: readonly { value: BankTxCategory; label: { en: string; vi: string } }[] = [
+  { value: 'fund', label: { en: 'FUND', vi: 'QUỸ CHUNG' } },
+  { value: 'ticket', label: { en: 'TICKET', vi: 'TIỀN VÉ' } },
+  { value: 'expense', label: { en: 'EXPENSE', vi: 'CHI PHÍ' } },
+  { value: 'other', label: { en: 'OTHER', vi: 'KHÁC' } },
+  { value: 'personal_ignored', label: { en: 'PERSONAL_IGNORED', vi: 'CÁ NHÂN (BỎ QUA)' } },
 ];
 
-function formatVnd(amount: number): string {
-  return `${Math.round(amount).toLocaleString('en-US')}đ`;
+function formatVnd(amount: number, lang: StaffLang): string {
+  return `${Math.round(amount).toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-US')}đ`;
 }
 
-function formatDateTime(iso: string | null): string {
+function formatDateTime(iso: string | null, lang: StaffLang): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString('en-GB', {
+  return d.toLocaleString(staffLocale(lang), {
     year: '2-digit',
     month: 'short',
     day: '2-digit',
@@ -71,20 +72,45 @@ function reasonBadgeClass(reason: string | null): string {
   }
 }
 
-function reasonLabel(reason: string | null): string {
+function reasonLabel(reason: string | null, lang: StaffLang): string {
+  const vi = lang === 'vi';
   switch (reason) {
     case 'wrong_amount':
-      return 'WRONG AMOUNT';
+      return vi ? 'SAI SỐ TIỀN' : 'WRONG AMOUNT';
     case 'unknown_code':
-      return 'UNKNOWN CODE';
+      return vi ? 'MÃ KHÔNG TỒN TẠI' : 'UNKNOWN CODE';
     case 'no_code':
-      return 'NO CODE';
+      return vi ? 'THIẾU MÃ ĐƠN' : 'NO CODE';
     case 'already_paid':
-      return 'ALREADY PAID';
+      return vi ? 'ĐÃ THANH TOÁN' : 'ALREADY PAID';
     case 'seats_taken':
-      return 'SEATS TAKEN';
+      return vi ? 'GHẾ ĐÃ CÓ NGƯỜI ĐẶT' : 'SEATS TAKEN';
     default:
-      return reason ? reason.toUpperCase() : 'UNSPECIFIED';
+      return reason ? reason.toUpperCase() : vi ? 'CHƯA RÕ LÝ DO' : 'UNSPECIFIED';
+  }
+}
+
+function paymentStatusLabel(status: StaffPayment['status'], lang: StaffLang): string {
+  if (lang !== 'vi') return status;
+  switch (status) {
+    case 'queued':
+      return 'CHƯA KHỚP';
+    case 'matched':
+      return 'ĐÃ KHỚP';
+    case 'dismissed':
+      return 'ĐÃ BỎ QUA';
+  }
+}
+
+function paymentSourceLabel(source: StaffPayment['source'], lang: StaffLang): string {
+  if (lang !== 'vi') return source;
+  switch (source) {
+    case 'poll':
+      return 'ĐỒNG BỘ';
+    case 'webhook':
+      return 'WEBHOOK';
+    case 'test':
+      return 'THỬ NGHIỆM';
   }
 }
 
@@ -94,6 +120,8 @@ type PaymentQueueCardProps = {
 };
 
 function PaymentQueueCard({ payment, onResolved }: PaymentQueueCardProps) {
+  const lang = useStaffLang();
+  const tx = useStaffCopy();
   const [orderCode, setOrderCode] = useState(payment.orderCode ?? payment.code ?? '');
   const [attachNote, setAttachNote] = useState('');
   const [dismissNote, setDismissNote] = useState('');
@@ -103,7 +131,12 @@ function PaymentQueueCard({ payment, onResolved }: PaymentQueueCardProps) {
   const handleAttach = async () => {
     const cleanCode = orderCode.trim().toUpperCase();
     if (!cleanCode) {
-      setLocalError('Enter an order code (e.g. YT104202) to attach this transfer.');
+      setLocalError(
+        tx(
+          'Enter an order code (e.g. YT104202) to attach this transfer.',
+          'Vui lòng nhập mã đơn (VD: YT104202) để gắn giao dịch chuyển khoản này.',
+        ),
+      );
       return;
     }
     setBusy('attach');
@@ -115,11 +148,17 @@ function PaymentQueueCard({ payment, onResolved }: PaymentQueueCardProps) {
         orderCode: cleanCode,
         note: attachNote.trim() || null,
       });
+      const resolvedCode = res.payment.orderCode ?? cleanCode;
       onResolved(
-        `Attached SePay #${payment.sepayId} (${formatVnd(payment.amountVnd)}) to order ${res.payment.orderCode ?? cleanCode}.`,
+        tx(
+          `Attached SePay #${payment.sepayId} (${formatVnd(payment.amountVnd, lang)}) to order ${resolvedCode}.`,
+          `Đã gắn SePay #${payment.sepayId} (${formatVnd(payment.amountVnd, lang)}) vào đơn ${resolvedCode}.`,
+        ),
       );
     } catch (err) {
-      setLocalError(isApiError(err) ? `${err.code}: ${err.message}` : 'Failed to attach payment');
+      setLocalError(
+        isApiError(err) ? `${err.code}: ${err.message}` : tx('Failed to attach payment', 'Không thể gắn giao dịch vào đơn'),
+      );
     } finally {
       setBusy(null);
     }
@@ -128,7 +167,12 @@ function PaymentQueueCard({ payment, onResolved }: PaymentQueueCardProps) {
   const handleDismiss = async () => {
     const cleanNote = dismissNote.trim();
     if (!cleanNote) {
-      setLocalError('A resolution note is required before dismissing a payment.');
+      setLocalError(
+        tx(
+          'A resolution note is required before dismissing a payment.',
+          'Cần nhập ghi chú xử lý trước khi bỏ qua giao dịch.',
+        ),
+      );
       return;
     }
     setBusy('dismiss');
@@ -139,9 +183,16 @@ function PaymentQueueCard({ payment, onResolved }: PaymentQueueCardProps) {
         action: 'dismiss',
         note: cleanNote,
       });
-      onResolved(`Dismissed SePay #${payment.sepayId} (${formatVnd(payment.amountVnd)}).`);
+      onResolved(
+        tx(
+          `Dismissed SePay #${payment.sepayId} (${formatVnd(payment.amountVnd, lang)}).`,
+          `Đã bỏ qua SePay #${payment.sepayId} (${formatVnd(payment.amountVnd, lang)}).`,
+        ),
+      );
     } catch (err) {
-      setLocalError(isApiError(err) ? `${err.code}: ${err.message}` : 'Failed to dismiss payment');
+      setLocalError(
+        isApiError(err) ? `${err.code}: ${err.message}` : tx('Failed to dismiss payment', 'Không thể bỏ qua giao dịch'),
+      );
     } finally {
       setBusy(null);
     }
@@ -159,7 +210,7 @@ function PaymentQueueCard({ payment, onResolved }: PaymentQueueCardProps) {
       <div className="px-pay-card__top">
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
           <span className="px-badge px-badge--muted px-badge--code">SEPAY #{payment.sepayId}</span>
-          <span className="px-badge px-badge--sky">{payment.source}</span>
+          <span className="px-badge px-badge--sky">{paymentSourceLabel(payment.source, lang)}</span>
           <span
             className={`px-badge ${
               payment.status === 'matched'
@@ -169,31 +220,31 @@ function PaymentQueueCard({ payment, onResolved }: PaymentQueueCardProps) {
                   : 'px-badge--amber'
             }`}
           >
-            {payment.status}
+            {paymentStatusLabel(payment.status, lang)}
           </span>
           {payment.reason && (
-            <span className={`px-badge ${reasonBadgeClass(payment.reason)}`}>{reasonLabel(payment.reason)}</span>
+            <span className={`px-badge ${reasonBadgeClass(payment.reason)}`}>{reasonLabel(payment.reason, lang)}</span>
           )}
           <span className="px-muted" style={{ fontSize: '11px' }}>
-            Bank time: {formatDateTime(payment.bankTime)}
+            {tx('Bank time:', 'Giờ ngân hàng:')} {formatDateTime(payment.bankTime, lang)}
           </span>
         </div>
 
-        <div className="px-pay-card__amount">{formatVnd(payment.amountVnd)}</div>
+        <div className="px-pay-card__amount">{formatVnd(payment.amountVnd, lang)}</div>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
         <div className="px-pay-card__note" style={{ flex: '1 1 280px' }}>
-          {payment.note || <span className="px-muted">(empty transfer note)</span>}
+          {payment.note || <span className="px-muted">{tx('(empty transfer note)', '(không có nội dung chuyển khoản)')}</span>}
         </div>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
           <span className="px-muted" style={{ fontSize: '11px' }}>
-            EXTRACTED CODE:
+            {tx('EXTRACTED CODE:', 'MÃ TRÍCH XUẤT:')}
           </span>
           {payment.code ? (
             <span className="px-badge px-badge--sky px-badge--code">{payment.code}</span>
           ) : (
-            <span className="px-badge px-badge--muted">NONE</span>
+            <span className="px-badge px-badge--muted">{tx('NONE', 'KHÔNG CÓ')}</span>
           )}
         </div>
       </div>
@@ -207,23 +258,23 @@ function PaymentQueueCard({ payment, onResolved }: PaymentQueueCardProps) {
       {payment.status === 'queued' ? (
         <div className="px-pay-actions">
           <div className="px-pay-action-box">
-            <div className="px-field__label px-emerald">ATTACH TO ORDER</div>
+            <div className="px-field__label px-emerald">{tx('ATTACH TO ORDER', 'GẮN VÀO ĐƠN HÀNG')}</div>
             <div className="px-pay-action-box__row">
               <input
                 type="text"
                 className="px-input px-input--sm"
-                placeholder="Order code (YT…)"
+                placeholder={tx('Order code (YT…)', 'Mã đơn (YT…)')}
                 value={orderCode}
                 onChange={(e) => setOrderCode(e.target.value.toUpperCase())}
-                aria-label={`Order code for payment ${payment.sepayId}`}
+                aria-label={tx(`Order code for payment ${payment.sepayId}`, `Mã đơn cho giao dịch SePay ${payment.sepayId}`)}
               />
               <input
                 type="text"
                 className="px-input px-input--sm"
-                placeholder="Optional note…"
+                placeholder={tx('Optional note…', 'Ghi chú (không bắt buộc)…')}
                 value={attachNote}
                 onChange={(e) => setAttachNote(e.target.value)}
-                aria-label={`Attach note for payment ${payment.sepayId}`}
+                aria-label={tx(`Attach note for payment ${payment.sepayId}`, `Ghi chú gắn đơn cho giao dịch SePay ${payment.sepayId}`)}
               />
               <button
                 type="button"
@@ -231,21 +282,21 @@ function PaymentQueueCard({ payment, onResolved }: PaymentQueueCardProps) {
                 disabled={busy !== null}
                 onClick={() => void handleAttach()}
               >
-                {busy === 'attach' ? 'ATTACHING…' : 'ATTACH'}
+                {busy === 'attach' ? tx('ATTACHING…', 'ĐANG GẮN…') : tx('ATTACH', 'GẮN ĐƠN')}
               </button>
             </div>
           </div>
 
           <div className="px-pay-action-box">
-            <div className="px-field__label px-crimson">DISMISS TRANSFER</div>
+            <div className="px-field__label px-crimson">{tx('DISMISS TRANSFER', 'BỎ QUA GIAO DỊCH')}</div>
             <div className="px-pay-action-box__row">
               <input
                 type="text"
                 className="px-input px-input--sm"
-                placeholder="Required reason (e.g. personal transfer)…"
+                placeholder={tx('Required reason (e.g. personal transfer)…', 'Lý do bắt buộc (VD: chuyển khoản cá nhân)…')}
                 value={dismissNote}
                 onChange={(e) => setDismissNote(e.target.value)}
-                aria-label={`Dismiss reason for payment ${payment.sepayId}`}
+                aria-label={tx(`Dismiss reason for payment ${payment.sepayId}`, `Lý do bỏ qua giao dịch SePay ${payment.sepayId}`)}
               />
               <button
                 type="button"
@@ -253,7 +304,7 @@ function PaymentQueueCard({ payment, onResolved }: PaymentQueueCardProps) {
                 disabled={busy !== null}
                 onClick={() => void handleDismiss()}
               >
-                {busy === 'dismiss' ? 'DISMISSING…' : 'DISMISS'}
+                {busy === 'dismiss' ? tx('DISMISSING…', 'ĐANG BỎ QUA…') : tx('DISMISS', 'BỎ QUA')}
               </button>
             </div>
           </div>
@@ -261,15 +312,22 @@ function PaymentQueueCard({ payment, onResolved }: PaymentQueueCardProps) {
       ) : (
         <div className="px-dim" style={{ fontSize: '12px', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
           <span>
-            Resolved by: <strong style={{ color: 'var(--px-text)' }}>{payment.resolvedBy ?? '—'}</strong>
+            {tx('Resolved by:', 'Người xử lý:')}{' '}
+            <strong style={{ color: 'var(--px-text)' }}>{payment.resolvedBy ?? '—'}</strong>
           </span>
-          <span>At: {formatDateTime(payment.resolvedAt)}</span>
+          <span>
+            {tx('At:', 'Lúc:')} {formatDateTime(payment.resolvedAt, lang)}
+          </span>
           {payment.orderCode && (
             <span>
-              Order: <strong className="px-emerald px-code">{payment.orderCode}</strong>
+              {tx('Order:', 'Đơn:')} <strong className="px-emerald px-code">{payment.orderCode}</strong>
             </span>
           )}
-          {payment.resolutionNote && <span>Note: “{payment.resolutionNote}”</span>}
+          {payment.resolutionNote && (
+            <span>
+              {tx('Note:', 'Ghi chú:')} “{payment.resolutionNote}”
+            </span>
+          )}
         </div>
       )}
     </div>
@@ -283,6 +341,8 @@ type BankTxRowProps = {
 };
 
 function BankTxRow({ tx, onSaved, onError }: BankTxRowProps) {
+  const lang = useStaffLang();
+  const t = useStaffCopy();
   const [displayNote, setDisplayNote] = useState(tx.displayNote ?? '');
   const [category, setCategory] = useState<BankTxCategory>(tx.category);
   const [saving, setSaving] = useState(false);
@@ -330,7 +390,9 @@ function BankTxRow({ tx, onSaved, onError }: BankTxRowProps) {
       if (flashRef.current !== null) window.clearTimeout(flashRef.current);
       flashRef.current = window.setTimeout(() => setSavedFlash(false), 1800);
     } catch (err) {
-      onError(isApiError(err) ? `${err.code}: ${err.message}` : 'Failed to classify transaction');
+      onError(
+        isApiError(err) ? `${err.code}: ${err.message}` : t('Failed to classify transaction', 'Không thể phân loại giao dịch'),
+      );
     } finally {
       setSaving(false);
     }
@@ -341,13 +403,13 @@ function BankTxRow({ tx, onSaved, onError }: BankTxRowProps) {
       <td style={{ whiteSpace: 'nowrap' }}>
         <div className="px-code" style={{ fontWeight: 700 }}>#{tx.sepayId}</div>
         <div className="px-muted" style={{ fontSize: '11px' }}>
-          {formatDateTime(tx.bankTime)}
+          {formatDateTime(tx.bankTime, lang)}
         </div>
       </td>
 
       <td>
         <span className={`px-badge ${tx.direction === 'in' ? 'px-badge--emerald' : 'px-badge--crimson'}`}>
-          {tx.direction === 'in' ? '+IN' : '-OUT'}
+          {tx.direction === 'in' ? t('+IN', '+THU') : t('-OUT', '-CHI')}
         </span>
       </td>
 
@@ -356,7 +418,7 @@ function BankTxRow({ tx, onSaved, onError }: BankTxRowProps) {
         style={{ fontWeight: 700 }}
       >
         {tx.direction === 'in' ? '+' : '-'}
-        {formatVnd(tx.amountVnd)}
+        {formatVnd(tx.amountVnd, lang)}
       </td>
 
       <td style={{ minWidth: '190px', maxWidth: '280px' }}>
@@ -375,9 +437,9 @@ function BankTxRow({ tx, onSaved, onError }: BankTxRowProps) {
           type="text"
           className="px-input px-input--sm"
           style={{ width: '100%' }}
-          placeholder="Public Sao Ke display note…"
+          placeholder={t('Public Sao Ke display note…', 'Ghi chú hiển thị trên Sao kê công khai…')}
           value={displayNote}
-          aria-label={`Display note for SePay ${tx.sepayId}`}
+          aria-label={t(`Display note for SePay ${tx.sepayId}`, `Ghi chú hiển thị cho SePay ${tx.sepayId}`)}
           onChange={(e) => setDisplayNote(e.target.value)}
         />
       </td>
@@ -386,12 +448,12 @@ function BankTxRow({ tx, onSaved, onError }: BankTxRowProps) {
         <select
           className="px-select px-select--sm"
           value={category}
-          aria-label={`Category for SePay ${tx.sepayId}`}
+          aria-label={t(`Category for SePay ${tx.sepayId}`, `Phân loại cho SePay ${tx.sepayId}`)}
           onChange={(e) => setCategory(e.target.value as BankTxCategory)}
         >
           {CATEGORIES.map((c) => (
             <option key={c.value} value={c.value}>
-              {c.label}
+              {c.label[lang]}
             </option>
           ))}
         </select>
@@ -401,14 +463,14 @@ function BankTxRow({ tx, onSaved, onError }: BankTxRowProps) {
         {isUnreviewed ? (
           <span className="px-badge px-badge--amber">
             <span className="px-led px-led--amber" />
-            UNREVIEWED
+            {t('UNREVIEWED', 'CHỜ DUYỆT')}
           </span>
         ) : (
           <div>
-            <span className="px-badge px-badge--emerald">REVIEWED</span>
+            <span className="px-badge px-badge--emerald">{t('REVIEWED', 'ĐÃ DUYỆT')}</span>
             {tx.reviewedBy && (
               <div className="px-muted" style={{ fontSize: '10px', marginTop: '2px' }}>
-                by {tx.reviewedBy}
+                {t('by', 'bởi')} {tx.reviewedBy}
               </div>
             )}
           </div>
@@ -423,9 +485,9 @@ function BankTxRow({ tx, onSaved, onError }: BankTxRowProps) {
             disabled={saving}
             onClick={() => void handleSave()}
           >
-            {saving ? 'SAVING…' : 'SAVE'}
+            {saving ? t('SAVING…', 'ĐANG LƯU…') : t('SAVE', 'LƯU')}
           </button>
-          {savedFlash && <span className="px-saved-flash">SAVED</span>}
+          {savedFlash && <span className="px-saved-flash">{t('SAVED', 'ĐÃ LƯU')}</span>}
         </div>
       </td>
     </tr>
@@ -433,6 +495,11 @@ function BankTxRow({ tx, onSaved, onError }: BankTxRowProps) {
 }
 
 export function PaymentsTab() {
+  const lang = useStaffLang();
+  const tx = useStaffCopy();
+  const langRef = useRef(lang);
+  langRef.current = lang;
+
   // Section 1: Unmatched Payments
   const [payFilter, setPayFilter] = useState<PaymentFilter>('queued');
   const [payments, setPayments] = useState<StaffPayment[]>([]);
@@ -479,7 +546,13 @@ export function PaymentsTab() {
         if (silent) setPayError(null);
       } catch (err) {
         if (!silent) {
-          setPayError(isApiError(err) ? `${err.code}: ${err.message}` : 'Failed to load payment queue');
+          setPayError(
+            isApiError(err)
+              ? `${err.code}: ${err.message}`
+              : langRef.current === 'vi'
+                ? 'Không thể tải hàng đợi đối soát'
+                : 'Failed to load payment queue',
+          );
         }
       } finally {
         if (!silent) setPayLoading(false);
@@ -494,7 +567,13 @@ export function PaymentsTab() {
       setFund(status);
     } catch (err) {
       if (!silent) {
-        setBankError(isApiError(err) ? `${err.code}: ${err.message}` : 'Failed to load fund balance');
+        setBankError(
+          isApiError(err)
+            ? `${err.code}: ${err.message}`
+            : langRef.current === 'vi'
+              ? 'Không thể tải số dư quỹ'
+              : 'Failed to load fund balance',
+        );
       }
     }
   }, []);
@@ -511,7 +590,13 @@ export function PaymentsTab() {
         if (silent) setBankError(null);
       } catch (err) {
         if (!silent) {
-          setBankError(isApiError(err) ? `${err.code}: ${err.message}` : 'Failed to load bank transactions');
+          setBankError(
+            isApiError(err)
+              ? `${err.code}: ${err.message}`
+              : langRef.current === 'vi'
+                ? 'Không thể tải danh sách giao dịch ngân hàng'
+                : 'Failed to load bank transactions',
+          );
         }
       } finally {
         if (!silent) setBankLoading(false);
@@ -524,14 +609,14 @@ export function PaymentsTab() {
     async (silent = false) => {
       lastSyncAtRef.current = Date.now();
       await Promise.allSettled([loadPayments(silent), loadFund(silent), loadBankTxs(silent)]);
-      setLastSynced(formatClockTime());
+      setLastSynced(formatClockTime(langRef.current));
     },
     [loadPayments, loadFund, loadBankTxs],
   );
 
   useEffect(() => {
     lastSyncAtRef.current = Date.now();
-    void loadPayments(false).then(() => setLastSynced(formatClockTime()));
+    void loadPayments(false).then(() => setLastSynced(formatClockTime(langRef.current)));
   }, [loadPayments]);
 
   useEffect(() => {
@@ -540,7 +625,7 @@ export function PaymentsTab() {
 
   useEffect(() => {
     lastSyncAtRef.current = Date.now();
-    void loadBankTxs(false).then(() => setLastSynced(formatClockTime()));
+    void loadBankTxs(false).then(() => setLastSynced(formatClockTime(langRef.current)));
   }, [loadBankTxs]);
 
   // Silent 60s auto-sync while visible + throttled focus/visibilitychange refresh
@@ -591,13 +676,19 @@ export function PaymentsTab() {
 
   const hasQueued = (queuedCount ?? 0) > 0;
   const isAllClearCompact = !hasQueued && payFilter === 'queued' && payments.length === 0 && !payLoading;
+  const activePayFilterLabel =
+    PAYMENT_FILTERS.find((f) => f.id === payFilter)?.label[lang] ?? payFilter.toUpperCase();
 
   const autoSyncBadge = (
     <span
       className="px-badge px-badge--muted px-badge--num"
-      title="Silently refreshes every 60s and when returning to this tab"
+      title={tx(
+        'Silently refreshes every 60s and when returning to this tab',
+        'Tự động làm mới mỗi 60 giây và khi quay lại tab này',
+      )}
     >
-      AUTO-SYNC 60S{lastSynced ? ` · ${lastSynced}` : ''}
+      {tx('AUTO-SYNC 60S', 'TỰ ĐỒNG BỘ 60S')}
+      {lastSynced ? ` · ${lastSynced}` : ''}
     </span>
   );
 
@@ -620,22 +711,39 @@ export function PaymentsTab() {
             <span className={`px-led ${hasQueued ? 'px-led--amber' : 'px-led--emerald'}`} />
             <span>
               {hasQueued
-                ? 'PAYMENT QUEUE // UNMATCHED'
+                ? tx('PAYMENT QUEUE // UNMATCHED', 'ĐỐI SOÁT THANH TOÁN // CHƯA KHỚP')
                 : payFilter === 'queued'
-                  ? 'PAYMENT QUEUE // ALL CLEAR'
-                  : `PAYMENT QUEUE // ALL CLEAR · ${payFilter.toUpperCase()}`}
+                  ? tx('PAYMENT QUEUE // ALL CLEAR', 'ĐỐI SOÁT THANH TOÁN // ĐÃ XỬ LÝ HẾT')
+                  : tx(
+                      `PAYMENT QUEUE // ALL CLEAR · ${payFilter.toUpperCase()}`,
+                      `ĐỐI SOÁT THANH TOÁN // ĐÃ XỬ LÝ HẾT · ${activePayFilterLabel}`,
+                    )}
             </span>
             <span className="px-count">({payments.length})</span>
           </div>
           <div className="px-section-sub">
-            Matched <span className="px-code">YTxxxxxx</span> ticket payments confirm automatically and non-ticket
-            inflows auto-file into the BTC Fund. This queue only flags broken ticket codes, wrong amounts, or uncoded
-            transfers while a checkout hold is active.
+            {lang === 'vi' ? (
+              <>
+                Chuyển khoản mua vé đúng mã <span className="px-code">YTxxxxxx</span> sẽ tự động xác nhận, còn khoản
+                thu ngoài vé sẽ tự ghi nhận vào Quỹ BTC. Hàng đợi này chỉ giữ lại giao dịch sai mã đơn, sai số tiền
+                hoặc thiếu mã khi đang có đơn giữ chỗ.
+              </>
+            ) : (
+              <>
+                Matched <span className="px-code">YTxxxxxx</span> ticket payments confirm automatically and non-ticket
+                inflows auto-file into the BTC Fund. This queue only flags broken ticket codes, wrong amounts, or
+                uncoded transfers while a checkout hold is active.
+              </>
+            )}
           </div>
         </div>
 
         <div className="px-toolbar">
-          <div className="px-pills" role="tablist" aria-label="Payment queue status filter">
+          <div
+            className="px-pills"
+            role="tablist"
+            aria-label={tx('Payment queue status filter', 'Lọc trạng thái hàng đợi thanh toán')}
+          >
             {PAYMENT_FILTERS.map((f) => (
               <button
                 key={f.id}
@@ -653,7 +761,7 @@ export function PaymentsTab() {
                 } ${payFilter === f.id ? 'px-pill--active' : ''}`}
                 onClick={() => setPayFilter(f.id)}
               >
-                {f.label}
+                {f.label[lang]}
               </button>
             ))}
           </div>
@@ -664,10 +772,10 @@ export function PaymentsTab() {
             disabled={payLoading}
             onClick={() => {
               lastSyncAtRef.current = Date.now();
-              void loadPayments(false).then(() => setLastSynced(formatClockTime()));
+              void loadPayments(false).then(() => setLastSynced(formatClockTime(langRef.current)));
             }}
           >
-            {payLoading ? '…' : 'REFRESH'}
+            {payLoading ? '…' : tx('REFRESH', 'LÀM MỚI')}
           </button>
         </div>
       </div>
@@ -685,12 +793,19 @@ export function PaymentsTab() {
       )}
 
       {payLoading && payments.length === 0 ? (
-        <div className="px-empty">Loading SePay queue…</div>
+        <div className="px-empty">{tx('Loading SePay queue…', 'Đang tải hàng đợi SePay…')}</div>
       ) : payments.length === 0 ? (
         <div className="px-empty" style={isAllClearCompact ? { padding: '14px 16px' } : undefined}>
           {payFilter === 'queued'
-            ? 'All clear — 0 unmatched transfers waiting. Switch to MATCHED, DISMISSED, or ALL to inspect past transfers.'
-            : `No ${payFilter === 'all' ? '' : `${payFilter} `}payments found.`}
+            ? tx(
+                'All clear — 0 unmatched transfers waiting. Switch to MATCHED, DISMISSED, or ALL to inspect past transfers.',
+                'Đã xử lý hết — không có giao dịch chưa khớp nào đang chờ. Chuyển sang ĐÃ KHỚP, ĐÃ BỎ QUA hoặc TẤT CẢ để xem lịch sử.',
+              )
+            : payFilter === 'matched'
+              ? tx('No matched payments found.', 'Không tìm thấy giao dịch đã khớp nào.')
+              : payFilter === 'dismissed'
+                ? tx('No dismissed payments found.', 'Không tìm thấy giao dịch đã bỏ qua nào.')
+                : tx('No payments found.', 'Chưa có giao dịch thanh toán nào.')}
         </div>
       ) : (
         <div className="px-pay-list">
@@ -708,12 +823,18 @@ export function PaymentsTab() {
         <div>
           <div className="px-section-title">
             <span className="px-led px-led--emerald" />
-            BTC FUND ("SAO KE") LEDGER
+            {tx('BTC FUND ("SAO KE") LEDGER', 'SỔ QUỸ BTC ("SAO KÊ")')}
           </div>
           <div className="px-section-sub">
             {fund
-              ? `${fund.accountLabel} · Bank synced ${formatDateTime(fund.lastSyncedAt)}`
-              : 'Classify bank movements and set public display notes'}
+              ? tx(
+                  `${fund.accountLabel} · Bank synced ${formatDateTime(fund.lastSyncedAt, lang)}`,
+                  `${fund.accountLabel} · Đồng bộ ngân hàng lúc ${formatDateTime(fund.lastSyncedAt, lang)}`,
+                )
+              : tx(
+                  'Classify bank movements and set public display notes',
+                  'Phân loại giao dịch ngân hàng và đặt ghi chú hiển thị công khai',
+                )}
           </div>
         </div>
 
@@ -725,7 +846,7 @@ export function PaymentsTab() {
             disabled={bankLoading}
             onClick={() => void syncAll(false)}
           >
-            {bankLoading ? 'SYNCING…' : 'REFRESH LEDGER'}
+            {bankLoading ? tx('SYNCING…', 'ĐANG ĐỒNG BỘ…') : tx('REFRESH LEDGER', 'LÀM MỚI SỔ QUỸ')}
           </button>
         </div>
       </div>
@@ -735,48 +856,60 @@ export function PaymentsTab() {
         <div style={{ marginBottom: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <div className="px-kpi-grid">
             <div className="px-kpi px-kpi--emerald">
-              <div className="px-kpi__label">PROJECT FUND BALANCE</div>
+              <div className="px-kpi__label">{tx('PROJECT FUND BALANCE', 'SỐ DƯ QUỸ DỰ ÁN')}</div>
               <div className="px-kpi__val px-kpi__val--vnd px-emerald">
-                {formatVnd(fund.balanceVnd)}
+                {formatVnd(fund.balanceVnd, lang)}
               </div>
               <div className="px-kpi__sub">
-                <span>{fundPct.toFixed(1)}% of target</span>
-                <span>{fund.txCount} included tx</span>
+                <span>
+                  {tx(`${fundPct.toFixed(1)}% of target`, `Đạt ${fundPct.toFixed(1)}% mục tiêu`)}
+                </span>
+                <span>
+                  {tx(`${fund.txCount} included tx`, `${fund.txCount} giao dịch tính quỹ`)}
+                </span>
               </div>
             </div>
 
             <div className="px-kpi px-kpi--sky">
-              <div className="px-kpi__label">TOTAL INFLOWS</div>
+              <div className="px-kpi__label">{tx('TOTAL INFLOWS', 'TỔNG THU')}</div>
               <div className="px-kpi__val px-kpi__val--vnd px-emerald">
-                +{formatVnd(fund.totalInVnd)}
+                +{formatVnd(fund.totalInVnd, lang)}
               </div>
               <div className="px-kpi__sub">
-                <span>Excludes personal_ignored</span>
+                <span>{tx('Excludes personal_ignored', 'Không tính khoản cá nhân (bỏ qua)')}</span>
               </div>
             </div>
 
             <div className="px-kpi px-kpi--crimson">
-              <div className="px-kpi__label">TOTAL OUTFLOWS</div>
+              <div className="px-kpi__label">{tx('TOTAL OUTFLOWS', 'TỔNG CHI')}</div>
               <div className="px-kpi__val px-kpi__val--vnd px-crimson">
-                -{formatVnd(fund.totalOutVnd)}
+                -{formatVnd(fund.totalOutVnd, lang)}
               </div>
               <div className="px-kpi__sub">
-                <span>Recorded expenses</span>
+                <span>{tx('Recorded expenses', 'Chi phí đã ghi nhận')}</span>
               </div>
             </div>
 
             <div className="px-kpi px-kpi--amber">
-              <div className="px-kpi__label">TARGET BUDGET</div>
+              <div className="px-kpi__label">{tx('TARGET BUDGET', 'NGÂN SÁCH MỤC TIÊU')}</div>
               <div className="px-kpi__val px-kpi__val--vnd px-amber">
-                {formatVnd(fund.targetVnd)}
+                {formatVnd(fund.targetVnd, lang)}
               </div>
               <div className="px-kpi__sub">
-                <span>Synced {formatDateTime(fund.lastSyncedAt)}</span>
+                <span>
+                  {tx(
+                    `Synced ${formatDateTime(fund.lastSyncedAt, lang)}`,
+                    `Đồng bộ ${formatDateTime(fund.lastSyncedAt, lang)}`,
+                  )}
+                </span>
               </div>
             </div>
           </div>
 
-          <div className="px-meter px-meter--lg" aria-label="BTC Fund progress toward target">
+          <div
+            className="px-meter px-meter--lg"
+            aria-label={tx('BTC Fund progress toward target', 'Tiến độ Quỹ BTC so với mục tiêu')}
+          >
             <div className="px-meter__fill px-meter__fill--emerald" style={{ width: `${fundPct}%` }} />
           </div>
         </div>
@@ -793,7 +926,11 @@ export function PaymentsTab() {
           marginBottom: '12px',
         }}
       >
-        <div className="px-pills" role="tablist" aria-label="Bank transaction category filter">
+        <div
+          className="px-pills"
+          role="tablist"
+          aria-label={tx('Bank transaction category filter', 'Lọc phân loại giao dịch ngân hàng')}
+        >
           <button
             type="button"
             role="tab"
@@ -801,7 +938,7 @@ export function PaymentsTab() {
             className={`px-pill ${catFilter === 'all' ? 'px-pill--active' : ''}`}
             onClick={() => setCatFilter('all')}
           >
-            ALL
+            {tx('ALL', 'TẤT CẢ')}
           </button>
           {CATEGORIES.map((c) => (
             <button
@@ -812,7 +949,7 @@ export function PaymentsTab() {
               className={`px-pill ${catFilter === c.value ? 'px-pill--active' : ''}`}
               onClick={() => setCatFilter(c.value)}
             >
-              {c.label}
+              {c.label[lang]}
             </button>
           ))}
         </div>
@@ -823,7 +960,7 @@ export function PaymentsTab() {
             checked={onlyUnreviewed}
             onChange={(e) => setOnlyUnreviewed(e.target.checked)}
           />
-          UNREVIEWED ONLY
+          {tx('UNREVIEWED ONLY', 'CHỈ CHỜ DUYỆT')}
         </label>
       </div>
 
@@ -834,27 +971,29 @@ export function PaymentsTab() {
       )}
 
       {bankLoading && bankTxs.length === 0 ? (
-        <div className="px-empty">Loading bank transactions…</div>
+        <div className="px-empty">{tx('Loading bank transactions…', 'Đang tải giao dịch ngân hàng…')}</div>
       ) : bankTxs.length === 0 ? (
-        <div className="px-empty">No bank transactions match the current filters.</div>
+        <div className="px-empty">
+          {tx('No bank transactions match the current filters.', 'Không có giao dịch ngân hàng nào khớp bộ lọc hiện tại.')}
+        </div>
       ) : (
         <div className="px-table-wrap">
           <table className="px-table">
             <thead>
               <tr>
-                <th>SePay ID</th>
-                <th>Dir</th>
-                <th className="px-num">Amount</th>
-                <th>Raw Bank Note</th>
-                <th>Display Note (Inline)</th>
-                <th>Category</th>
-                <th>Review</th>
-                <th>Action</th>
+                <th>{tx('SePay ID', 'Mã SePay')}</th>
+                <th>{tx('Dir', 'Thu/Chi')}</th>
+                <th className="px-num">{tx('Amount', 'Số tiền')}</th>
+                <th>{tx('Raw Bank Note', 'Nội dung gốc')}</th>
+                <th>{tx('Display Note (Inline)', 'Ghi chú Sao kê')}</th>
+                <th>{tx('Category', 'Phân loại')}</th>
+                <th>{tx('Review', 'Duyệt')}</th>
+                <th>{tx('Action', 'Thao tác')}</th>
               </tr>
             </thead>
             <tbody>
-              {bankTxs.map((tx) => (
-                <BankTxRow key={tx.id} tx={tx} onSaved={handleBankTxSaved} onError={setBankError} />
+              {bankTxs.map((row) => (
+                <BankTxRow key={row.id} tx={row} onSaved={handleBankTxSaved} onError={setBankError} />
               ))}
             </tbody>
           </table>

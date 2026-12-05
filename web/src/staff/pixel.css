@@ -83,7 +83,7 @@
   --px-lavender-bd: #6b49a8;
 
   --px-font-pixel: 'Silkscreen', ui-monospace, 'Cascadia Mono', monospace;
-  --px-font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --px-font-sans: 'Be Vietnam Pro', 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --px-font-mono: 'Cascadia Mono', 'JetBrains Mono', ui-monospace, Consolas, monospace;
 
   min-height: 100dvh;
@@ -343,6 +343,64 @@
   color: #141006;
   border-color: #fff2c6;
   font-weight: 700;
+}
+
+/* Staff Console EN / VN Language Switcher */
+.px-root .px-lang-switcher {
+  display: inline-flex;
+  align-items: center;
+  background: var(--px-well);
+  border: 2px solid var(--px-sky-bd);
+  padding: 2px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.px-root .px-lang-switcher__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--px-font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 4px 8px;
+  color: var(--px-text-dim);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background-color 80ms linear, color 80ms linear;
+}
+
+.px-root .px-lang-switcher__btn:not(.px-lang-switcher__btn--active):hover {
+  color: var(--px-text);
+  background: var(--px-bezel);
+}
+
+.px-root .px-lang-switcher__btn.px-lang-switcher__btn--active {
+  background: var(--px-sky);
+  color: #061422;
+  border-color: #d7f1ff;
+  font-weight: 700;
+}
+
+.px-root .px-lang-switcher__flag {
+  display: inline-flex;
+  width: 14px;
+  height: 10px;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+}
+
+.px-root .px-lang-switcher__flag svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.px-root[data-lang='vi'] .px-gate__title {
+  font-family: var(--px-font-sans);
+  letter-spacing: 0.03em;
 }
 
 /* Main Tab Nav */

@@ -8,19 +8,20 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { api, isApiError, qrPngDataUrl, type StaffLink, type StaffUpdateLinkPatch } from '../api';
+import { useStaffCopy, useStaffLang } from './i18n';
 
 const SHARE_ORIGIN = 'https://kodomare.com';
 
 const PLATFORMS = [
-  { value: '', label: '—' },
-  { value: 'facebook', label: 'FB' },
-  { value: 'tiktok', label: 'TT' },
-  { value: 'instagram', label: 'IG' },
-  { value: 'threads', label: 'TH' },
-  { value: 'youtube', label: 'YT' },
-  { value: 'discord', label: 'DC' },
-  { value: 'flyer', label: 'FLYER' },
-  { value: 'other', label: 'OTHER' },
+  { value: '', label: { en: '—', vi: '—' } },
+  { value: 'facebook', label: { en: 'FB', vi: 'FB' } },
+  { value: 'tiktok', label: { en: 'TT', vi: 'TT' } },
+  { value: 'instagram', label: { en: 'IG', vi: 'IG' } },
+  { value: 'threads', label: { en: 'TH', vi: 'TH' } },
+  { value: 'youtube', label: { en: 'YT', vi: 'YT' } },
+  { value: 'discord', label: { en: 'DC', vi: 'DC' } },
+  { value: 'flyer', label: { en: 'FLYER', vi: 'TỜ RƠI' } },
+  { value: 'other', label: { en: 'OTHER', vi: 'KHÁC' } },
 ] as const;
 
 function normalizePlatform(raw: string | null | undefined): string {
@@ -127,6 +128,9 @@ type LinkRowProps = {
 };
 
 function LinkRow({ link, registerPostUrlRef, onUpdated, onError }: LinkRowProps) {
+  const lang = useStaffLang();
+  const tx = useStaffCopy();
+
   const [postUrl, setPostUrl] = useState(link.postUrl ?? '');
   const [label, setLabel] = useState(link.label ?? '');
   const [savingField, setSavingField] = useState<string | null>(null);
@@ -162,7 +166,9 @@ function LinkRow({ link, registerPostUrlRef, onUpdated, onError }: LinkRowProps)
       onUpdated(updated);
       flashSaved(field);
     } catch (err) {
-      const msg = isApiError(err) ? `${err.code}: ${err.message}` : 'Could not save link update';
+      const msg = isApiError(err)
+        ? `${err.code}: ${err.message}`
+        : tx('Could not save link update', 'Không thể lưu thay đổi link');
       onError(msg);
     } finally {
       setSavingField(null);
@@ -215,7 +221,7 @@ function LinkRow({ link, registerPostUrlRef, onUpdated, onError }: LinkRowProps)
       a.click();
       document.body.removeChild(a);
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Failed to generate QR PNG');
+      onError(err instanceof Error ? err.message : tx('Failed to generate QR PNG', 'Không thể tạo ảnh QR PNG'));
     } finally {
       setQrBusy(false);
     }
@@ -234,15 +240,15 @@ function LinkRow({ link, registerPostUrlRef, onUpdated, onError }: LinkRowProps)
           <button
             type="button"
             className={`px-btn px-btn--sm ${copied ? 'px-btn--emerald' : 'px-btn--ghost'}`}
-            title={`Copy ${shareUrl(link.code)}`}
+            title={tx(`Copy ${shareUrl(link.code)}`, `Sao chép ${shareUrl(link.code)}`)}
             onClick={() => void handleCopy()}
           >
-            {copied ? 'COPIED' : 'COPY'}
+            {copied ? tx('COPIED', 'ĐÃ CHÉP') : tx('COPY', 'CHÉP')}
           </button>
           <button
             type="button"
             className="px-btn px-btn--sm px-btn--ghost"
-            title="Download printable QR PNG"
+            title={tx('Download printable QR PNG', 'Tải ảnh QR PNG để in')}
             disabled={qrBusy}
             onClick={() => void handleQrDownload()}
           >
@@ -253,7 +259,7 @@ function LinkRow({ link, registerPostUrlRef, onUpdated, onError }: LinkRowProps)
 
       <td>
         <select
-          aria-label={`Platform for ${link.code}`}
+          aria-label={tx(`Platform for ${link.code}`, `Nền tảng cho ${link.code}`)}
           className={`px-select px-plat-select ${platformClass(link.platform)}`}
           value={normalizePlatform(link.platform)}
           disabled={savingField !== null}
@@ -261,7 +267,7 @@ function LinkRow({ link, registerPostUrlRef, onUpdated, onError }: LinkRowProps)
         >
           {PLATFORMS.map((p) => (
             <option key={p.value || 'none'} value={p.value}>
-              {p.label}
+              {p.label[lang]}
             </option>
           ))}
         </select>
@@ -274,20 +280,20 @@ function LinkRow({ link, registerPostUrlRef, onUpdated, onError }: LinkRowProps)
             type="url"
             className="px-input px-input--inline"
             value={postUrl}
-            placeholder="Paste FB/TikTok/IG post URL…"
-            aria-label={`Post URL for ${link.code}`}
+            placeholder={tx('Paste FB/TikTok/IG post URL…', 'Dán link bài đăng FB/TikTok/IG…')}
+            aria-label={tx(`Post URL for ${link.code}`, `Link bài đăng cho ${link.code}`)}
             onChange={(e) => setPostUrl(e.target.value)}
             onBlur={handlePostUrlCommit}
             onKeyDown={(e) => handleKeyDown(e, () => setPostUrl(link.postUrl ?? ''))}
           />
-          {savedField === 'postUrl' && <span className="px-saved-flash">SAVED</span>}
+          {savedField === 'postUrl' && <span className="px-saved-flash">{tx('SAVED', 'ĐÃ LƯU')}</span>}
           {link.postUrl && (
             <a
               href={link.postUrl}
               target="_blank"
               rel="noreferrer"
               className="px-btn px-btn--sm px-btn--ghost"
-              title="Open post URL in new tab"
+              title={tx('Open post URL in new tab', 'Mở link bài đăng trong tab mới')}
             >
               ↗
             </a>
@@ -301,13 +307,15 @@ function LinkRow({ link, registerPostUrlRef, onUpdated, onError }: LinkRowProps)
             type="text"
             className="px-input px-input--inline"
             value={label}
-            placeholder="Campaign / post note…"
-            aria-label={`Label for ${link.code}`}
+            placeholder={tx('Campaign / post note…', 'Ghi chú chiến dịch / bài đăng…')}
+            aria-label={tx(`Label for ${link.code}`, `Nhãn cho ${link.code}`)}
             onChange={(e) => setLabel(e.target.value)}
             onBlur={handleLabelCommit}
             onKeyDown={(e) => handleKeyDown(e, () => setLabel(link.label ?? ''))}
           />
-          {(savedField === 'label' || savedField === 'platform') && <span className="px-saved-flash">SAVED</span>}
+          {(savedField === 'label' || savedField === 'platform') && (
+            <span className="px-saved-flash">{tx('SAVED', 'ĐÃ LƯU')}</span>
+          )}
         </div>
       </td>
 
@@ -320,8 +328,15 @@ function LinkRow({ link, registerPostUrlRef, onUpdated, onError }: LinkRowProps)
       <td className="px-num">
         <div>{doneTotal.toLocaleString('en-US')}</div>
         <div style={{ fontSize: '11px', fontWeight: 600 }} className="px-muted">
-          <span className="px-sky">{link.metrics.surveyCompletedAuth}A</span> /{' '}
-          <span>{link.metrics.surveyCompletedAnon}U</span>
+          <span className="px-sky">
+            {link.metrics.surveyCompletedAuth}
+            {tx('A', ' TK')}
+          </span>{' '}
+          /{' '}
+          <span>
+            {link.metrics.surveyCompletedAnon}
+            {tx('U', ' Ẩn')}
+          </span>
         </div>
       </td>
 
@@ -340,10 +355,10 @@ function LinkRow({ link, registerPostUrlRef, onUpdated, onError }: LinkRowProps)
         {isReady ? (
           <span className="px-badge px-badge--ready">
             <span className="px-led px-led--emerald" />
-            READY
+            {tx('READY', 'SẴN SÀNG')}
           </span>
         ) : link.archived ? (
-          <span className="px-badge px-badge--crimson">ARCHIVED</span>
+          <span className="px-badge px-badge--crimson">{tx('ARCHIVED', 'ĐÃ LƯU TRỮ')}</span>
         ) : (
           <span className="px-dim">{link.claimedBy ?? '—'}</span>
         )}
@@ -356,7 +371,7 @@ function LinkRow({ link, registerPostUrlRef, onUpdated, onError }: LinkRowProps)
           disabled={savingField !== null}
           onClick={() => void commitPatch('archived', { archived: !link.archived })}
         >
-          {link.archived ? 'RESTORE' : 'ARCHIVE'}
+          {link.archived ? tx('RESTORE', 'KHÔI PHỤC') : tx('ARCHIVE', 'LƯU TRỮ')}
         </button>
       </td>
     </tr>
@@ -364,6 +379,11 @@ function LinkRow({ link, registerPostUrlRef, onUpdated, onError }: LinkRowProps)
 }
 
 export function LinksTab() {
+  const lang = useStaffLang();
+  const tx = useStaffCopy();
+  const langRef = useRef(lang);
+  langRef.current = lang;
+
   const [links, setLinks] = useState<StaffLink[]>([]);
   const [loading, setLoading] = useState(true);
   const [showArchived, setShowArchived] = useState(false);
@@ -393,7 +413,13 @@ export function LinksTab() {
       const data = await api.staffListLinks(showArchived);
       setLinks(data);
     } catch (err) {
-      setError(isApiError(err) ? `${err.code}: ${err.message}` : 'Failed to load links');
+      setError(
+        isApiError(err)
+          ? `${err.code}: ${err.message}`
+          : langRef.current === 'vi'
+            ? 'Không thể tải danh sách link'
+            : 'Failed to load links',
+      );
     } finally {
       setLoading(false);
     }
@@ -436,7 +462,11 @@ export function LinksTab() {
     const copied = await copyText(fullUrl);
     setClaiming(true);
     setError(null);
-    setClaimFlash(copied ? `COPIED + CLAIMED /p/${targetCode}!` : `CLAIMED /p/${targetCode} (COPY BLOCKED)`);
+    setClaimFlash(
+      copied
+        ? tx(`COPIED + CLAIMED /p/${targetCode}!`, `ĐÃ CHÉP + NHẬN /p/${targetCode}!`)
+        : tx(`CLAIMED /p/${targetCode} (COPY BLOCKED)`, `ĐÃ NHẬN /p/${targetCode} (CHẶN SAO CHÉP)`),
+    );
 
     try {
       await api.staffClaimLink(targetCode);
@@ -449,7 +479,7 @@ export function LinksTab() {
       pendingFocusCode.current = targetCode;
       await loadLinks();
     } catch (err) {
-      setError(isApiError(err) ? `${err.code}: ${err.message}` : 'Failed to claim link');
+      setError(isApiError(err) ? `${err.code}: ${err.message}` : tx('Failed to claim link', 'Không thể nhận link'));
     } finally {
       setClaiming(false);
       window.setTimeout(() => setClaimFlash(null), 2600);
@@ -464,7 +494,7 @@ export function LinksTab() {
       await api.staffCreateLink();
       await loadLinks();
     } catch (err) {
-      setError(isApiError(err) ? `${err.code}: ${err.message}` : 'Could not spawn link');
+      setError(isApiError(err) ? `${err.code}: ${err.message}` : tx('Could not spawn link', 'Không thể tạo link mới'));
     } finally {
       setSpawning(false);
     }
@@ -474,7 +504,12 @@ export function LinksTab() {
     e.preventDefault();
     const cleaned = customSlug.trim().toLowerCase();
     if (!cleaned) {
-      setError('Enter a custom slug (2–32 chars, a–z, 0–9, -, _).');
+      setError(
+        tx(
+          'Enter a custom slug (2–32 chars, a–z, 0–9, -, _).',
+          'Nhập mã link tùy chỉnh (2–32 ký tự: a–z, 0–9, -, _).',
+        ),
+      );
       return;
     }
     setCreatingCustom(true);
@@ -490,7 +525,7 @@ export function LinksTab() {
       pendingFocusCode.current = created.code;
       await loadLinks();
     } catch (err) {
-      setError(isApiError(err) ? err.message : 'Failed to create custom slug');
+      setError(isApiError(err) ? err.message : tx('Failed to create custom slug', 'Không thể tạo link tùy chỉnh'));
     } finally {
       setCreatingCustom(false);
     }
@@ -516,7 +551,7 @@ export function LinksTab() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <span className="px-badge px-badge--ready">
                 <span className="px-led px-led--emerald" />
-                NEXT READY LINK
+                {tx('NEXT READY LINK', 'LINK SẴN SÀNG TIẾP THEO')}
               </span>
               {readyLink && <span className="px-muted px-count" style={{ fontSize: '12px' }}>#{readyLink.seq}</span>}
               {claimFlash && <span className="px-badge px-badge--emerald">{claimFlash}</span>}
@@ -526,11 +561,14 @@ export function LinksTab() {
               <>
                 <div className="px-grab-bar__url">{shareUrl(readyLink.code)}</div>
                 <div className="px-dim" style={{ fontSize: '11px' }}>
-                  1-click grabs this link, copies it, spawns the next fresh code, and focuses the Post URL cell below.
+                  {tx(
+                    '1-click grabs this link, copies it, spawns the next fresh code, and focuses the Post URL cell below.',
+                    'Bấm 1 lần để nhận và chép link này, tự tạo sẵn mã mới tiếp theo, rồi nhảy ngay vào ô Link bài đăng bên dưới.',
+                  )}
                   {localPreviewOrigin && (
                     <>
                       {' '}
-                      · Local test:{' '}
+                      · {tx('Local test:', 'Thử local:')}{' '}
                       <a
                         href={`${localPreviewOrigin}/p/${readyLink.code}`}
                         target="_blank"
@@ -546,7 +584,10 @@ export function LinksTab() {
               </>
             ) : (
               <div className="px-dim" style={{ fontSize: '13px', marginTop: '4px' }}>
-                All active short links have been claimed. Spawn a fresh code to keep the grab bar armed.
+                {tx(
+                  'All active short links have been claimed. Spawn a fresh code to keep the grab bar armed.',
+                  'Tất cả link rút gọn đang hoạt động đều đã được nhận. Tạo thêm mã mới để sẵn sàng lấy nhanh.',
+                )}
               </div>
             )}
           </div>
@@ -559,7 +600,11 @@ export function LinksTab() {
                 disabled={claiming}
                 onClick={() => void handleCopyAndClaim()}
               >
-                {claiming ? 'CLAIMING…' : claimFlash ? 'COPIED + CLAIMED!' : 'COPY & CLAIM'}
+                {claiming
+                  ? tx('CLAIMING…', 'ĐANG NHẬN…')
+                  : claimFlash
+                    ? tx('COPIED + CLAIMED!', 'ĐÃ CHÉP + NHẬN!')
+                    : tx('COPY & CLAIM', 'CHÉP & NHẬN LINK')}
               </button>
             ) : (
               <button
@@ -568,7 +613,7 @@ export function LinksTab() {
                 disabled={spawning}
                 onClick={() => void handleSpawnReady()}
               >
-                {spawning ? 'SPAWNING…' : 'SPAWN READY LINK'}
+                {spawning ? tx('SPAWNING…', 'ĐANG TẠO…') : tx('SPAWN READY LINK', 'TẠO LINK SẴN SÀNG')}
               </button>
             )}
 
@@ -577,7 +622,7 @@ export function LinksTab() {
               className={`px-btn ${showCustom ? 'px-btn--sky' : 'px-btn--ghost'}`}
               onClick={() => setShowCustom((v) => !v)}
             >
-              {showCustom ? 'CLOSE SLUG' : '+ CUSTOM SLUG'}
+              {showCustom ? tx('CLOSE SLUG', 'ĐÓNG TẠO MÃ') : tx('+ CUSTOM SLUG', '+ TẠO LINK RIÊNG')}
             </button>
 
             <label className="px-check">
@@ -586,7 +631,7 @@ export function LinksTab() {
                 checked={showArchived}
                 onChange={(e) => setShowArchived(e.target.checked)}
               />
-              SHOW ARCHIVED
+              {tx('SHOW ARCHIVED', 'HIỆN ĐÃ LƯU TRỮ')}
             </label>
           </div>
         </div>
@@ -596,13 +641,13 @@ export function LinksTab() {
           <form className="px-custom-form" onSubmit={(e) => void handleCreateCustom(e)}>
             <div className="px-field" style={{ flex: '1 1 180px' }}>
               <label className="px-field__label" htmlFor="px-custom-slug">
-                CUSTOM SLUG (kodomare.com/p/…)
+                {tx('CUSTOM SLUG (kodomare.com/p/…)', 'MÃ LINK TÙY CHỈNH (kodomare.com/p/…)')}
               </label>
               <input
                 id="px-custom-slug"
                 type="text"
                 className="px-input"
-                placeholder="e.g. hanoi-flyer-01"
+                placeholder={tx('e.g. hanoi-flyer-01', 'VD: hanoi-flyer-01')}
                 value={customSlug}
                 onChange={(e) => setCustomSlug(e.target.value)}
                 required
@@ -611,20 +656,20 @@ export function LinksTab() {
 
             <div className="px-field" style={{ flex: '2 1 240px' }}>
               <label className="px-field__label" htmlFor="px-custom-label">
-                OPTIONAL LABEL
+                {tx('OPTIONAL LABEL', 'NHÃN GHI CHÚ (TÙY CHỌN)')}
               </label>
               <input
                 id="px-custom-label"
                 type="text"
                 className="px-input"
-                placeholder="e.g. Cafe QR standee batch 2"
+                placeholder={tx('e.g. Cafe QR standee batch 2', 'VD: Standee QR quán cafe đợt 2')}
                 value={customLabel}
                 onChange={(e) => setCustomLabel(e.target.value)}
               />
             </div>
 
             <button type="submit" className="px-btn px-btn--sky" disabled={creatingCustom}>
-              {creatingCustom ? 'CREATING…' : 'CREATE'}
+              {creatingCustom ? tx('CREATING…', 'ĐANG TẠO…') : tx('CREATE', 'TẠO LINK')}
             </button>
           </form>
         )}
@@ -634,7 +679,7 @@ export function LinksTab() {
         <div className="px-alert px-alert--crimson" role="alert">
           <span>{error}</span>
           <button type="button" className="px-btn px-btn--sm px-btn--ghost" onClick={() => setError(null)}>
-            DISMISS
+            {tx('DISMISS', 'ĐÓNG')}
           </button>
         </div>
       )}
@@ -644,12 +689,14 @@ export function LinksTab() {
         <div className="px-section-head">
           <div>
             <div className="px-section-title">
-              <span>ATTRIBUTION LINKS LEDGER</span>
+              <span>{tx('ATTRIBUTION LINKS LEDGER', 'DANH SÁCH LINK SHARE & HIỆU QUẢ')}</span>
               <span className="px-count">({sortedLinks.length})</span>
             </div>
             <div className="px-section-sub">
-              Inline edit Post URL or Label (saves on blur or Enter) · {totalVisits.toLocaleString('en-US')} total visits ·{' '}
-              {totalTickets} tickets attributed
+              {tx(
+                `Inline edit Post URL or Label (saves on blur or Enter) · ${totalVisits.toLocaleString('en-US')} total visits · ${totalTickets} tickets attributed`,
+                `Sửa trực tiếp Link bài đăng hoặc Nhãn (tự lưu khi rời ô hoặc nhấn Enter) · ${totalVisits.toLocaleString('en-US')} tổng lượt xem · ${totalTickets} vé ghi nhận`,
+              )}
             </div>
           </div>
           <div className="px-toolbar">
@@ -659,32 +706,37 @@ export function LinksTab() {
               disabled={loading}
               onClick={() => void loadLinks()}
             >
-              {loading ? 'LOADING…' : 'REFRESH'}
+              {loading ? tx('LOADING…', 'ĐANG TẢI…') : tx('REFRESH', 'LÀM MỚI')}
             </button>
           </div>
         </div>
 
         {loading && sortedLinks.length === 0 ? (
-          <div className="px-empty">Loading attribution links…</div>
+          <div className="px-empty">{tx('Loading attribution links…', 'Đang tải danh sách link…')}</div>
         ) : sortedLinks.length === 0 ? (
-          <div className="px-empty">No links yet. Spawn a ready link above to begin tracking posts.</div>
+          <div className="px-empty">
+            {tx(
+              'No links yet. Spawn a ready link above to begin tracking posts.',
+              'Chưa có link nào. Tạo một link sẵn sàng ở trên để bắt đầu theo dõi bài đăng.',
+            )}
+          </div>
         ) : (
           <div className="px-table-wrap">
             <table className="px-table">
               <thead>
                 <tr>
                   <th className="px-num">#</th>
-                  <th>Short Link</th>
-                  <th>Plat</th>
-                  <th>Post URL</th>
-                  <th>Label</th>
-                  <th className="px-num">Visits</th>
-                  <th className="px-num">Starts</th>
-                  <th className="px-num">Done (A/U)</th>
-                  <th className="px-num">Conv %</th>
-                  <th className="px-num">Tickets / VND</th>
-                  <th>Claimed By</th>
-                  <th>Action</th>
+                  <th>{tx('Short Link', 'Link rút gọn')}</th>
+                  <th>{tx('Plat', 'Kênh')}</th>
+                  <th>{tx('Post URL', 'Link bài đăng')}</th>
+                  <th>{tx('Label', 'Nhãn')}</th>
+                  <th className="px-num">{tx('Visits', 'Lượt xem')}</th>
+                  <th className="px-num">{tx('Starts', 'Bắt đầu')}</th>
+                  <th className="px-num">{tx('Done (A/U)', 'Xong (TK/Ẩn)')}</th>
+                  <th className="px-num">{tx('Conv %', 'Tỷ lệ %')}</th>
+                  <th className="px-num">{tx('Tickets / VND', 'Vé / VND')}</th>
+                  <th>{tx('Claimed By', 'Người nhận')}</th>
+                  <th>{tx('Action', 'Thao tác')}</th>
                 </tr>
               </thead>
               <tbody>
