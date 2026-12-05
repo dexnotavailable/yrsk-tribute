@@ -3,11 +3,18 @@
   Records the short code locally, fires a `visit` attribution event, and hands
   off smoothly to the target path (defaulting to `/`) within 350 ms so the
   redirect feels instant even on slow connections.
+
+  Hand-off: it draws the same loading line as the boot screen, in the same spot.
+  If the boot screen's line was already showing, this one takes over at once and the
+  boot screen fades over it; otherwise it waits its usual pause, so the usual sub-350 ms
+  redirect shows nothing but the calm ground.
 */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useParams, useRoute } from 'wouter';
 import { ROUTES } from '../data/event';
+import { LoadingLine } from '../components/LoadingLine';
 import { useT } from '../i18n';
+import { dismissBoot } from '../motion/boot';
 import { setActiveLinkCode, trackLinkEvent } from '../state/attribution';
 
 const REDIRECT_TIMEOUT_MS = 350;
@@ -30,9 +37,14 @@ export function LinkRedirectPage() {
   } | null>(null);
 
   const code = (params.code ?? routeParams?.code ?? '').trim();
+  const [bootLineShowing] = useState(() => {
+    if (typeof document === 'undefined') return false;
+    const line = document.querySelector('#boot .boot-line');
+    return line ? Number(getComputedStyle(line).opacity) > 0.5 : false;
+  });
 
   useEffect(() => {
-    document.getElementById('boot')?.remove();
+    dismissBoot();
   }, []);
 
   useEffect(() => {
@@ -88,16 +100,15 @@ export function LinkRedirectPage() {
       style={{
         minHeight: '100dvh',
         display: 'grid',
-        placeItems: 'center',
+        // Same rows as the boot screen in index.html, so the line does not jump.
+        gridTemplateRows: '1fr auto 0.34fr',
+        justifyItems: 'center',
         background: 'var(--teaser-bg)',
-        color: 'color-mix(in srgb, var(--cloud) 72%, transparent)',
-        fontFamily: 'var(--font-plain)',
-        fontSize: 'var(--text-sm)',
-        fontWeight: 500,
-        padding: 'var(--s5)',
       }}
     >
-      <p>{t('boot.loading')}</p>
+      <div style={{ gridRow: 2 }}>
+        <LoadingLine text={t('boot.loading')} instant={bootLineShowing} />
+      </div>
     </main>
   );
 }

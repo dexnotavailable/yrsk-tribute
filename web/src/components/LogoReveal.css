@@ -1,0 +1,57 @@
+/* The logo arriving glyph by glyph (LogoReveal.tsx). */
+.logo-reveal {
+  position: relative;
+  display: block;
+  width: fit-content;
+  line-height: 0;
+  user-select: none;
+}
+
+.logo-reveal img {
+  -webkit-user-drag: none;
+}
+
+/*
+  Every glyph copy lies exactly over the sizing copy. It carries the same sizing class
+  as the sizer, so both are resampled identically; only the position differs.
+*/
+.logo-reveal__glyph {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* The light: a narrow, soft band of white sliding across, seen only through the logo's shape. */
+.logo-reveal__sheen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mask-size: 100% 100%;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+}
+
+.logo-reveal__band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 28%;
+  opacity: 0;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.3) 35%,
+    rgba(255, 255, 255, 0.62) 50%,
+    rgba(255, 255, 255, 0.3) 65%,
+    rgba(255, 255, 255, 0) 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-reveal__sheen {
+    display: none;
+  }
+}
