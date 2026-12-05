@@ -1,0 +1,59 @@
+# Shared Agent Board (`yrsk-tribute` / `kodomare.com`)
+
+Central coordination board for **all humans and AI agents** collaborating on this repo.
+Read [`AGENTS.md`](../AGENTS.md) first for the full protocol.
+
+**Status legend:**
+- `OPEN` — Ready for any invited collaborator's agent to claim on `dev`
+- `CLAIMED` — Actively being worked on (must have a matching row in **Active Locks**)
+- `ON DEV` — Live on `https://dev.kodomare.com`, ready for Dex review
+- `NEEDS DEX` — Waiting on a Dex-only gate (merge to `main`, live Supabase SQL/Functions, secrets, DNS, or public launch flip)
+- `BLOCKED` — Waiting on an external decision or meeting outcome
+- `DONE` — Shipped and verified
+
+---
+
+## 1. Active Locks (Who Is Editing What Right Now)
+
+> Before editing code, pull `origin/dev`, check that nobody already locked your files, add a row here, and clear it once pushed.
+
+| Claim ID | Requested By | Agent (Human + Tool) | Branch | Files / Area Locked | Started (VN) | Status |
+|---|---|---|---|---|---|---|
+| _None_ | — | — | — | _No active locks right now_ | — | — |
+
+---
+
+## 2. Requests & Handoff Queue
+
+> Use sequential IDs (`REQ-001`, `REQ-002`, …). For long specs or multi-file handoffs, drop a note in [`docs/agent-handoffs/`](agent-handoffs/README.md) and link it here to avoid merge conflicts.
+
+| ID | Requested By | Claimed By | Target | Status | Summary & Done Criteria |
+|---|---|---|---|---|---|
+| `REQ-001` | Dex / Team | Unclaimed | `dev` → `main` | `BLOCKED` | Lock official show name & subtitle after Sat 5 Dec 21:00 VN meeting (candidates include *Nhất Dạ Thập Niên*, *Thập Niên Nhất Dạ*, *Một Đêm Trọn Thập Niên* + `maanx` / `Kylain` options) and update teaser/OG copy if chosen. |
+| `REQ-002` | Dex / `maanx` | Unclaimed | `docs/logistics/` | `BLOCKED` | Log Mon 7 Dec back-to-back site visits (**Rạp Đại Nam** noon quote → **Hub Cổng Nối** 20M all-in inspection) in `docs/logistics/venues.md` and lock Plan A / Plan B venue. |
+| `REQ-003` | Mel | Dex | Cloudflare DNS | `NEEDS DEX` | Add single-level `<name>.kodomare.com` CNAME record for Mel's self-hosted music service once Mel shares the target hostname/IP in `#backend`. |
+| `REQ-004` | Dex | Dex | Live `/staff` | `NEEDS DEX` | Pre-drop Wave 2 ops: generate channel tracking links (`/p/<code>`) in `/staff/links`, grant `marketing` / `admin` roles to `maanx`, `Mel`, `Kylain` in `/staff/accounts` once they sign in on `kodomare.com`, and run 1 real mobile end-to-end check. |
+| `REQ-005` | Dex | Unclaimed | `dev` | `OPEN` | When Dex invites a 2nd GitHub collaborator, add `.github/CODEOWNERS` (`* @dexnotavailable`) and enable `require_code_owner_reviews` on `main` so only Dex can approve prod merges. |
+
+---
+
+## 3. Recent Shipped Log (Newest First)
+
+> Always record **Requested By**, **Built By (Human + Agent)**, **Branch & Commit**, and **Proof**.
+
+| Date (VN) | Ref | Requested By | Built By (Human + Agent) | Branch & Commit | What Shipped & Verification Proof |
+|---|---|---|---|---|---|
+| 2026-12-05 | — | Dex | `dexnotavailable` (Antigravity) | `main` & `dev` | Established shared multi-agent protocol (`AGENTS.md`, `docs/agent-board.md`, `docs/agent-handoffs/`, aligned `CLAUDE.md` & `CONTRIBUTING.md`). |
+| 2026-12-05 | — | `maanx` / Dex | `eiraine` (Claude) → merged by `dexnotavailable` (Antigravity) | `main` `8929c91` | Full EN/VI language switcher & Vietnamese localization across `/staff/*`, updated Q6a/Q6b survey brackets (`4a21028`), new Kodomare mascot favicons (`5a6e2ba`). CI `#47501158400` green; live `kodomare.com` HTTP `200`. |
+| 2026-12-05 | — | `maanx` / Dex | `eiraine` (Claude) → merged by `dexnotavailable` (Antigravity) | `main` `ea3917d` | Official 2027 Kodomare logo (`dc42f7b`), solid `#191B20` matte ground (`ea3917d`), tightened Wave 2 survey copy & `gift_bundle_budget` Q6b (`3f7656f`, `cb1fcc2`). CI `#47429509520` green; live `kodomare.com` HTTP `200`. |
+| 2026-12-05 | — | Dex | `dexnotavailable` (Antigravity) | `main` `245af90`, `79cdff6` | Admin 1-click `RESET SURVEY` in `/staff/accounts` (`staff_reset_survey` SQL live 15/15) + strict 1-time `/survey` guard & cross-tab hot-reset. **69/69** PG17, **38/38** stand-in, E2E browser verified. |
+| 2026-12-05 | — | Dex | `dexnotavailable` (Antigravity) | `main` `be30f28`, `871fe8e`, `6013413` | Direction B Gallery Poster redesign, self-hosted `Be Vietnam Pro` Vietnamese typography, tactile `motion/react` choreography, pixel-locked `44×360` auth stack, and account-bound viral referrals (`10%` base + `+5%`/friend up to `25%` via `/r/<code>`; SQL live 14/14). |
+| 2026-12-05 | — | Dex | `dexnotavailable` (Antigravity) | `main` `1e7d70f`, `c95e7ea`, `b1b1449` | Auto-filing non-ticket SePay inflows straight into BTC Fund Ledger (`858k` backfilled, `0` unmatched), fixed `pg-safeupdate` on `staff_set_banner`, deployed `sepay-pull` & `sepay-webhook` v4, and 60s auto-sync on `/staff/payments` & `/staff` HQ. |
+| 2026-12-04 | — | Dex | `dexnotavailable` (Antigravity) | Cloudflare Worker `kodomare-dev-placeholders` | Mounted dev-only preview wallpapers/audio on `dev.kodomare.com/placeholders/*` (`noindex, nofollow`) so `dev` keeps preview art across deploys without putting third-party art in git or prod. |
+| 2026-12-04 | — | Dex | `dexnotavailable` (Antigravity) | `main` `ef6d6cd`, `356c895`, `532b848` | Admin `/staff/accounts` ledger + live-tier ticket/coupon controls, yellow/red Emergency Site Banner, readable `Inter` `/staff` typography, `notranslate` meta guard, FB/Zalo in-app browser login hint, contact footer, and `other_acts` + `staff_note` final survey questions. |
+
+---
+
+## 4. Handoff Notes
+
+Detailed specs, design briefs, or review notes live as individual files under [`docs/agent-handoffs/`](agent-handoffs/README.md) so parallel agents never clash on a single file.

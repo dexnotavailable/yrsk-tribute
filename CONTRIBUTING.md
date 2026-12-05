@@ -2,6 +2,8 @@
 
 Anyone on the team — **human or AI assistant** — can freely iterate on colors, wording, survey questions, docs, or features on the **`dev` branch**, which auto-deploys to **`https://dev.kodomare.com`**. Only **Dex** merges `dev` → `main` to ship live to **`https://kodomare.com`**.
 
+> **Using an AI coding agent?** Read **[`AGENTS.md`](AGENTS.md)** and check **[`docs/agent-board.md`](docs/agent-board.md)** first so every agent shares locks, logs **who requested / who built**, and respects `dev` vs `NEEDS DEX` gates.
+
 ---
 
 ## Branch & Deploy Flow
@@ -32,11 +34,11 @@ Anyone on the team — **human or AI assistant** — can freely iterate on color
 
 ## How to Make a Change (Human or Agent)
 
-1. **Pull latest `dev` (or branch off `dev`):**
+1. **Pull latest `dev` and check [`docs/agent-board.md`](docs/agent-board.md):**
    ```bash
    git checkout dev && git pull
    ```
-   *(Collaborators can push directly to `dev` or open a PR into `dev` to test live on `dev.kodomare.com` right away without affecting `kodomare.com`!)*
+   Check **Active Locks** so two agents do not edit the same file at once; add a short lock row before editing and include `Requested-by: <human>` / `Built-by: <collaborator> (<tool>)` in your commit message & board log.
 2. **Make your edit** (stay inside the folder your change needs).
 3. **Preview & test locally** (requires Node.js 24+):
    - **Web:** `npm --prefix web install && npm --prefix web run dev` (open `http://localhost:5173/teaser`, `/survey`, `/staff`, or `/?mode=full`). Before pushing, run:
@@ -47,10 +49,11 @@ Anyone on the team — **human or AI assistant** — can freely iterate on color
    - **Server:** `npm --prefix server run typecheck && npm --prefix server test`
    - **Bot:** `npm --prefix bot run typecheck && npm --prefix bot test`
 4. **Push to `dev` (or open a PR into `dev`):**
-   - GitHub Actions runs **Web build + 32 checks**, **Server 56 PG17 tests**, **Bot tests**, and **secret/placeholder preflight**.
-   - Every push to **`dev`** auto-deploys **`https://dev.kodomare.com`** (~25 seconds) so the team can poke it live with zero risk to **`kodomare.com`**.
+   - GitHub Actions runs **Web build + 38 checks**, **Server 69 PG17 tests**, **Bot tests**, and **secret/placeholder preflight**.
+   - Every push to **`dev`** auto-deploys **`https://dev.kodomare.com`** (~30 seconds) so the team can poke it live with zero risk to **`kodomare.com`**.
+   - Clear your Active Lock on [`docs/agent-board.md`](docs/agent-board.md), mark the request `ON DEV` or `NEEDS DEX`, and add a 1-line row to the Shipped Log.
 5. **Going live on `kodomare.com`:**
-   - Open a PR from **`dev` → `main`** (or ping Dex in `#backend`). Only Dex reviews and merges to **`main`**, which auto-deploys **`https://kodomare.com`**.
+   - Open a PR from **`dev` → `main`**, mark `NEEDS DEX` on [`docs/agent-board.md`](docs/agent-board.md), or ping Dex in `#backend`. Only Dex reviews and merges to **`main`**, which auto-deploys **`https://kodomare.com`**.
 6. **Instant Rollback / Reset:**
    - If `dev.kodomare.com` ever breaks, run **Actions → Rollback / Reset Site** (`environment: dev`, `ref: main`, optionally check `reset_dev_branch`) to restore `dev.kodomare.com` to clean `main` in ~25 seconds (production rollbacks are owner-only).
 

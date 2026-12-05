@@ -1,75 +1,65 @@
 # Rules for any agent working in this repo
 
-This is the Yorushika tribute show project (Hanoi, April 2027). Dex is the event coordinator and drives.
+This is the Yorushika tribute show project (Hanoi, April 2027). Dex is the event coordinator and owns live production (`main` / `kodomare.com`).
+
+> **Start here for every agent (Claude Code, Antigravity, Codex, Cursor):**
+> Read **[`AGENTS.md`](AGENTS.md)** and **[`docs/agent-board.md`](docs/agent-board.md)** first. They define the shared multi-agent protocol: **Active Locks**, **`Requested-by` / `Built-by` attribution**, the **`dev`-branch workflow**, and **`NEEDS DEX` gates**.
 
 ## Before you do anything
 
-1. Read `README.md`, `docs/board.md`, and your lane page in `docs/lanes/`.
+1. Read `AGENTS.md`, `docs/agent-board.md`, `README.md`, and (for Dex's internal lanes) `docs/board.md` + your lane page in `docs/lanes/`.
 2. Read the part of `docs/spec.md` your job touches. Check `docs/decisions.md` before reopening a settled question.
 3. Building anything people see? Read `docs/design.md`.
 
-## Lanes
+## Branching & Pushing (All Agents)
+
+- **Collaborator agents:** Work on **`dev`** (`git checkout dev && git pull`). Pushing to `dev` auto-deploys **`https://dev.kodomare.com`**. Never push directly to `main` — mark completed `dev` work as `ON DEV` or `NEEDS DEX` on [`docs/agent-board.md`](docs/agent-board.md) (or open a PR into `main`).
+- **Every commit & board entry** must record **`Requested-by: <human>`** and **`Built-by: <collaborator> (<agent tool>)`**.
+- **Dex's internal lane sessions:** Only push to `main` when explicitly executing Dex-approved work; always keep `dev` cleanly merged and update `docs/agent-board.md`.
+
+## Internal Lanes (Dex's Multi-Lane Sessions)
 
 | Lane | Owns | Leaves alone |
 |---|---|---|
-| Coordinator | `docs/` (except `docs/logistics/`, `docs/api.md`) | Feature code |
+| Coordinator | `docs/` (except `docs/logistics/`, `docs/api.md`), `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md` | Feature code |
 | Web | `web/`, finished assets in `art/brand/` | `server/`, `bot/` |
 | Server | `server/`, `deploy/`, `venue/`, `docs/api.md` | `web/`, `bot/` |
 | Bot | `bot/` | `server/`, `web/` |
 | Logistics | The Drive sheets, `docs/logistics/` | Code |
 
-Stay in your folders. If Dex tells you something that belongs to another lane, write it as one line in `docs/inbox.md` and carry on.
+Stay in your folders. For cross-team or cross-agent requests, add a `REQ-xxx` row in [`docs/agent-board.md`](docs/agent-board.md) (and use `docs/agent-handoffs/` for long writeups). For Dex's internal lane status, update your lines on `docs/board.md` and `docs/inbox.md`.
 
-When you stop, update your three lines on `docs/board.md`: done, next, blocked.
-
-## Which model does which work
+## Which model does which work (Dex's internal sessions)
 
 Dex's rule (1 Dec 2026): the strongest model makes the decisions and hands the rest down.
 
 | Work | Model |
 |---|---|
-| Decisions, coordination, design | Fable |
-| Building: writing the site, server and bot | Opus |
-| Running: searches, lookups, checks, bulk edits, anything mechanical | Sonnet |
+| Decisions, coordination, design | Strongest available |
+| Building: writing the site, server and bot | Strong builder model |
+| Running: searches, lookups, checks, bulk edits, anything mechanical | Fast model |
 
-When you start a helper agent or a lane session, set its model by this table. Do not spend the top model on work a cheaper one does as well.
+## Always ask Dex first (`NEEDS DEX`)
 
-Two standing arrangements from Dex:
-
-- **The Web lane's head runs on Fable** and hands building to Opus helpers and mechanical work to Sonnet helpers. Dex asked for helpers there so every part is fleshed out.
-- **The coordinator runs on Opus while it is only tracking the lanes,** and goes back to Fable for planning and decisions. Dex switches it.
-
-Each lane has its own worktree. Commit as you go, rebase on `origin/main`, and push with `git push origin HEAD:main`. Touch only your own folders, your lines on `docs/board.md`, and `docs/inbox.md`.
-
-## What Dex has already said yes to (1 Dec 2026)
-
-- Commit and push to `main` without asking each time. Keep asking to a minimum.
-- Logistics: fix stale content, leftovers from other events, formatting and mismatches in the sheets without asking.
-
-## Always ask Dex first
-
+- Merging `dev` → `main` (live `kodomare.com`), applying live Supabase SQL migrations or Edge Functions, changing Cloudflare DNS / OAuth / secrets.
 - Spending money, signing up for anything paid, buying a domain.
-- Going live, or anything that makes real customers or real payments possible.
-- In the sheets: money figures, who holds which role, deadlines other people rely on, deleting something with real content, anything sponsors will see.
-- Sending anything to people outside the team.
-- Moving or deleting this folder, or deleting the database.
+- Going live (`PREVIEW_MODE=false` / `SITE_MODE=full`), or anything that makes real customers or real payments possible.
+- In the Drive sheets: money figures, who holds which role, deadlines other people rely on, deleting real content, anything sponsors will see.
+- Sending anything to people outside the team or posting outside `#backend`.
+- Moving or deleting this folder, or deleting any database.
 
 ## Hard rules
 
-- **Not in service.** The site runs in preview mode until Dex says "go live".
-- **Secrets never enter the repo or the chat.** They live in Windows Credential Manager and are referred to as `wincred://name`. See `deploy/secrets/README.md`. Never print a secret, and never pass one as a command argument.
+- **Not in service (ticketing):** Ticketing stays in `PREVIEW_MODE=true` until Dex says "go live". Phase 1 public teaser + Wave 2 survey runs live on `kodomare.com` (`SITE_MODE=teaser`).
+- **Secrets never enter the repo or the chat.** Refer to secrets by reference only (e.g. `wincred://name`; see `deploy/secrets/README.md`). Never print a secret or pass one as a CLI argument.
 - **No scraping** of Facebook, TikTok or any other platform.
-- **Nothing released uses official Yorushika artwork or logos, or anyone else's art.** The pictures in `art/placeholders/` are for building only: never committed, always labelled "placeholder" on screen, shown only on the private preview, and all replaced before go-live.
+- **Nothing released uses official Yorushika artwork or logos, or anyone else's art.** `art/placeholders/`, `art/refs/`, and `web/public/placeholders/` stay local and gitignored; dev preview placeholders are served via a separate dev-only Cloudflare Worker and never enter git or prod.
 - **No filler copy.** Every line on the site is a fact or an action. If you have nothing real to write, leave `[copy needed]`.
-- The public site is in Vietnamese and English, Vietnamese first. Staff screens are Vietnamese. Docs are plain English.
+- The public site and `/staff` console are bilingual Vietnamese & English (Vietnamese first on public). Docs are plain English.
 - Never invent numbers. Prices, capacities and dates come from Dex, the sheets or a cited source.
 
 ## Useful facts
 
-- The planning files are in the Google Drive folder "2704_YRSK Tribute". Sheet IDs are in `deploy/settings.md`.
-- The main planning sheet is now titled "TỔNG" (it was "TRIBUTE: YRSK").
-- Reading the Drive files works through the Google Drive connector. The Google Sheets connector is still refused on them, so cell edits go through the Claude browser extension, which lives in **Brave**, not Chrome. Step by step: `docs/logistics/reading-the-drive.md`.
-- Dex's project ledger: slug `yrsk-tribute`, ID `bc79c3ab-7119-43f6-be88-5ae8e1223a77`.
-- GitHub: `dexnotavailable/yrsk-tribute`, **public** since 2 Dec 2026. Anyone can read every file and the whole history, so nothing secret, personal or borrowed goes in.
-- Discord bot token: `wincred://yrsk-tribute-discord-bot`.
-- Dex's machine-wide agent rules still apply: `D:\Dex\Automation\Instructions\SHARED.md`.
+- The planning files live in the Google Drive folder `"2704_YRSK Tribute"` (main sheet titled `"TỔNG"`). Sheet IDs are in `deploy/settings.md`; reading/editing notes in `docs/logistics/reading-the-drive.md`.
+- GitHub: `dexnotavailable/yrsk-tribute`, **public** since 2 Dec 2026. Anyone can read every file and the whole git history — zero secrets, personal PII, preview PINs, or borrowed art.
+- Discord bot token ref: `wincred://yrsk-tribute-discord-bot`. Dex's machine-wide workspace rules apply on Dex's local PC only.
