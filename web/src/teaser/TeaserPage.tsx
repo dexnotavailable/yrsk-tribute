@@ -45,11 +45,16 @@ export type TeaserPageProps = {
 const REWARD_POLL_MS = 60_000;
 
 /*
-  The opening sequence, in seconds from the first paint. Everything after the logo hangs
-  off TEXT_AT, one --t-stagger apart, so the order reads as one deliberate line.
+  The opening sequence, in seconds from the first paint. The text column hangs off TEXT_AT,
+  one --t-stagger apart, so the order reads as one deliberate line.
+
+  The logo and the column are timed independently on purpose: LOGO_AT can move (round 2
+  puts the hand-drawn TitleLockup first and the logo after it as the band's signature)
+  without ever holding back the button, which must stay usable within ~2 s of load.
+  The logo glyphs are at rest ~1.1 s after LOGO_AT; the light across it ends ~2.4 s after.
 */
 const LOGO_AT = 0.15;
-const TEXT_AT = LOGO_AT + LOGO_REVEAL.wordmark + 0.02;
+const TEXT_AT = 0.8;
 const AT = {
   rule: TEXT_AT - stagger.items,
   title: TEXT_AT,
@@ -59,7 +64,7 @@ const AT = {
   chrome: TEXT_AT + 7 * stagger.items,
 } as const;
 /** After this the sequence counts as seen for the rest of the visit. */
-const INTRO_DONE_MS = (AT.chrome + dur.enter) * 1000;
+const INTRO_DONE_MS = Math.max(AT.chrome + dur.enter, LOGO_AT + LOGO_REVEAL.settled) * 1000;
 
 /** Once per visit (per page load): coming back from the gate, or remounting, does not replay it. */
 let introPlayedThisVisit = false;
@@ -325,6 +330,7 @@ export function TeaserPage(props?: TeaserPageProps) {
                     })}
               />
 
+              {/* Typeset title: one element, one entrance. Swapped for TitleLockup in round 2. */}
               <m.h1 className="teaser__masthead" {...reveal(AT.title, 14, dur.enterSlow)}>
                 {t('teaser.title.full')}
               </m.h1>
