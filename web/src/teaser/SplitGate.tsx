@@ -171,6 +171,16 @@ export function SplitGate({ onAuthenticated, onAnonymous, onBack, redirectPath }
                 redirectPath={redirectPath}
                 onSuccess={onAuthenticated}
                 onError={setAuthError}
+                exclude={inApp ? ['google'] : undefined}
+                email={{
+                  label: t(emailOpen ? 'gate.login.email_hide' : 'gate.login.email_toggle'),
+                  open: emailOpen,
+                  controls: emailPanelId,
+                  onToggle: () => {
+                    setEmailOpen((open) => !open);
+                    setAuthError('');
+                  },
+                }}
               />
             </div>
 
@@ -181,28 +191,6 @@ export function SplitGate({ onAuthenticated, onAnonymous, onBack, redirectPath }
             ) : null}
 
             <div className="split-gate__email-wrap">
-              <button
-                type="button"
-                className="split-gate__email-toggle u-pop"
-                aria-expanded={emailOpen}
-                aria-controls={emailPanelId}
-                onClick={() => {
-                  setEmailOpen((open) => !open);
-                  setAuthError('');
-                }}
-              >
-                <Icon name="mail" className="split-gate__mail-icon" />
-                <span>{t(emailOpen ? 'gate.login.email_hide' : 'gate.login.email_toggle')}</span>
-                <m.span
-                  className="split-gate__chevron"
-                  aria-hidden="true"
-                  animate={{ rotate: emailOpen ? 180 : 0 }}
-                  transition={reduced ? { duration: 0 } : spring.hover}
-                >
-                  <Icon name="chevron-down" />
-                </m.span>
-              </button>
-
               <AnimatePresence initial={false}>
                 {emailOpen ? (
                   <m.div
@@ -352,7 +340,6 @@ export function SplitGate({ onAuthenticated, onAnonymous, onBack, redirectPath }
           <span>{t('gate.anon.cta')}</span>
           <Icon name="arrow-right" />
         </button>
-        <p className="split-gate__anon-note">{t('gate.anon.note')}</p>
       </div>
     </section>
   );

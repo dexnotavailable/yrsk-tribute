@@ -9,11 +9,12 @@
   account chooser shows "to continue to kodomare.com". Gracefully falls back
   to standard redirect OAuth if GIS is blocked, unavailable, or in stand-in.
 */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api, googleClientId, isApiError, isStandIn, type AuthProviders, type OAuthProvider } from '../api';
 import { translate, useLang, useT, type MessageKey } from '../i18n';
 import { refreshSession } from '../state/session';
 import type { Lang } from '../state/prefs';
+import { Icon } from '../components/icons';
 import { DiscordMark, FacebookMark, GoogleMark } from '../components/icons/BrandMarks';
 import { canUseGoogleGis, createNoncePair, loadGoogleGis } from './googleGis';
 import './OAuthButtons.css';
@@ -33,6 +34,18 @@ export type OAuthButtonsProps = {
   onSuccess?: () => void;
   /** Called with a localized error message if OAuth fails. */
   onError?: (message: string) => void;
+  /** Providers to leave out (e.g. Google inside social in-app browsers, where it refuses to sign in).
+      Leaving Google out also skips loading Google's sign-in script. */
+  exclude?: readonly OAuthProvider[];
+  /** An "use email" row drawn as the last button of the same stack (mail mark left, label centred,
+      chevron right). The caller owns the email form it opens. */
+  email?: {
+    label: string;
+    open: boolean;
+    controls: string;
+    disabled?: boolean;
+    onToggle: () => void;
+  };
 };
 
 const PROVIDERS: readonly { id: OAuthProvider; key: 'login.google' | 'login.discord' | 'login.facebook' }[] = [
@@ -41,10 +54,33 @@ const PROVIDERS: readonly { id: OAuthProvider; key: 'login.google' | 'login.disc
   { id: 'facebook', key: 'login.facebook' },
 ];
 
+// One optical size: Google's and Facebook's round marks fill about 17-18 px of their 20 px box;
+// Discord is wide and short and reads larger at full width, so it is drawn a step smaller.
 function ProviderIcon({ provider }: { provider: OAuthProvider }) {
   if (provider === 'google') return <GoogleMark className="oauth__icon" />;
-  if (provider === 'discord') return <DiscordMark className="oauth__icon" />;
+  if (provider === 'discord') return <DiscordMark className="oauth__icon" size={18} />;
   return <FacebookMark className="oauth__icon" />;
+}
+
+function EmailRow({ email }: { email: NonNullable<OAuthButtonsProps['email']> }): ReactNode {
+  return (
+    <button
+      type="button"
+      className="oauth__btn oauth__btn--email u-pop"
+      aria-expanded={email.open}
+      aria-controls={email.controls}
+      disabled={email.disabled}
+      onClick={email.onToggle}
+    >
+      <span className="oauth__icon oauth__icon--mono" aria-hidden="true">
+        <Icon name="mail" size={18} />
+      </span>
+      <span className="oauth__label">{email.label}</span>
+      <span className="oauth__chevron" data-open={email.open || undefined} aria-hidden="true">
+        <Icon name="chevron-down" />
+      </span>
+    </button>
+  );
 }
 
 /** The button's face: brand mark on the left edge, label centred, a quiet spinner on the right while busy. */
@@ -58,7 +94,16 @@ function Face({ provider, label, busy }: { provider: OAuthProvider; label: strin
   );
 }
 
-export function OAuthButtons({ theme = 'dark', langOverride, redirectPath, onBeforeAuth, onSuccess, onError }: OAuthButtonsProps) {
+export function OAuthButtons({
+  theme = 'dark',
+  langOverride,
+  redirectPath,
+  onBeforeAuth,
+  onSuccess,
+  onError,
+  exclude,
+  email,
+}: OAuthButtonsProps) {
   const hookT = useT();
   const activeLang = useLang();
   const effectiveLang: Lang = langOverride ?? activeLang;
@@ -88,8 +133,10 @@ export function OAuthButtons({ theme = 'dark', langOverride, redirectPath, onBef
     };
   }, []);
 
-  const enabled = providers ? PROVIDERS.filter((p) => providers[p.id]) : [];
-  const shouldUseGis = Boolean(providers?.google && !gisFailed && canUseGoogleGis(googleClientId, isStandIn));
+  const excludeKey = (exclude ?? []).join(',');
+  const enabled = providers ? PROVIDERS.filter((p) => providers[p.id] && !excludeKey.split(',').includes(p.id)) : [];
+  const googleShown = enabled.some((p) => p.id === 'google');
+  const shouldUseGis = Boolean(googleShown && !gisFailed && canUseGoogleGis(googleClientId, isStandIn));
 
   useEffect(() => {
     if (!shouldUseGis) {
@@ -232,11 +279,19 @@ export function OAuthButtons({ theme = 'dark', langOverride, redirectPath, onBef
       <div className="oauth" data-theme={theme} aria-busy="true">
         <div className="oauth__skeleton" />
         <div className="oauth__skeleton" />
+        {email ? <EmailRow email={email} /> : null}
       </div>
     );
   }
 
   if (enabled.length === 0) {
+    if (email) {
+      return (
+        <div className="oauth" data-theme={theme}>
+          <EmailRow email={email} />
+        </div>
+      );
+    }
     return (
       <p className="oauth__empty" data-theme={theme}>
         {t('login.oauth.unavailable')}
@@ -285,6 +340,7 @@ export function OAuthButtons({ theme = 'dark', langOverride, redirectPath, onBef
           </button>
         );
       })}
+      {email ? <EmailRow email={email} /> : null}
     </div>
   );
 }

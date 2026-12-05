@@ -45,6 +45,9 @@ export function SurveyPage(): JSX.Element {
   const [enteredSurvey, setEnteredSurvey] = useState<boolean>(() => directQuery || hasRescue);
 
   const [reward, setReward] = useState<SurveyReward | null>(null);
+  // Finished here, this visit: keep showing the flow's own finish screen rather than swapping in
+  // the "already done" one when the reward refresh arrives (that would replay the screen).
+  const [finishedHere, setFinishedHere] = useState(false);
   const [checkedUserId, setCheckedUserId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -101,7 +104,9 @@ export function SurveyPage(): JSX.Element {
   const showSurvey = enteredSurvey || session.user !== null || directQuery || hasRescue;
   const waitingAuth = !showSurvey && !session.ready && api.isLoggedIn();
   const waitingRewardCheck = Boolean(userId && !hasRescue && checkedUserId !== userId);
-  const alreadyCompleted = Boolean(userId && !hasRescue && checkedUserId === userId && reward?.completed);
+  const alreadyCompleted = Boolean(
+    userId && !hasRescue && !finishedHere && checkedUserId === userId && reward?.completed,
+  );
 
   const handleFlowBack = () => {
     if (session.user === null && !directQuery && !hasRescue) {
@@ -154,7 +159,11 @@ export function SurveyPage(): JSX.Element {
                 animate={stageAnimate}
                 exit={stageExit}
               >
-                <SurveyFlow onBack={handleFlowBack} onDoneExit={() => navigate(ROUTES.home)} />
+                <SurveyFlow
+                  onBack={handleFlowBack}
+                  onFinished={() => setFinishedHere(true)}
+                  onDoneExit={() => navigate(ROUTES.home)}
+                />
               </m.div>
             ) : (
               <m.div

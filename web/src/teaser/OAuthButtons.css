@@ -3,10 +3,11 @@
   Max 360 px wide, 44 px tall, square corners, a hairline frame, so Google's own
   GIS button sits flush with the others and with the gate's email toggle.
 
-  The face is a three-column grid: the brand mark on a fixed 20 px column 15 px
+  The face is a three-column grid: the brand mark on a fixed 20 px column 16 px
   from the left edge (so all three marks stand on one vertical line), the label
   centred across the button, and a matching 20 px column on the right that holds
-  the busy spinner. Labels never wrap.
+  the busy spinner (or the email row's chevron). The email row is a member of the
+  same stack, with the same fill. Labels never wrap.
 */
 .oauth {
   display: flex;
@@ -25,7 +26,7 @@
   width: 100%;
   height: 44px;
   min-height: 44px;
-  padding: 0 15px;
+  padding: 0 16px;
   font-family: var(--font-plain);
   font-size: 15px;
   font-weight: 500;
@@ -40,8 +41,27 @@
 
 .oauth__icon {
   display: block;
+  justify-self: center;
+}
+
+/* One-colour marks (the email row) sit in the same 20 px box, centred. */
+.oauth__icon--mono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 20px;
   height: 20px;
+}
+
+.oauth__chevron {
+  display: inline-flex;
+  justify-self: end;
+  opacity: 0.7;
+  transition: transform var(--t-hover) var(--ease-settle);
+}
+
+.oauth__chevron[data-open] {
+  transform: rotate(180deg);
 }
 
 .oauth__label {

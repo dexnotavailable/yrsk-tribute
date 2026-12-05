@@ -7,13 +7,13 @@
   - Number keys and Enter still work, silently.
   - Passes stored referral code (`yrsk_referrer_code`) into `api.submitSurvey`.
 */
-import { useCallback, useEffect, useId, useRef, useState, type JSX, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type JSX, type KeyboardEvent, type ReactNode } from 'react';
 import { AnimatePresence, m, useReducedMotion, type Variants } from 'motion/react';
 import { api, isApiError, type Coupon, type SurveyReward } from '../api';
 import { pick } from '../booking/format';
 import { useLang, useT } from '../i18n';
 import { Icon } from '../components/icons';
-import { dur, spring, stagger } from '../motion/springs';
+import { dur, ease, spring, stagger } from '../motion/springs';
 import {
   clearPendingSurveyRescue,
   getActiveLinkCode,
@@ -36,6 +36,8 @@ import './SurveyFlow.css';
 
 export type SurveyFlowProps = {
   onBack?: () => void;
+  /** Called once the answers are sent and the finish screen is showing. */
+  onFinished?: () => void;
   onDoneExit?: () => void;
 };
 
@@ -45,8 +47,12 @@ type DoneState = {
   reward: SurveyReward | null;
 };
 
-/** The beat between picking a single answer and moving on: long enough to see it land. */
-const AUTO_ADVANCE_MS = dur.enter * 1000;
+/** The beat between picking a single answer and moving on: long enough to see it land,
+    short enough that the next question is readable about a second after the tap (owner-tuned). */
+const AUTO_ADVANCE_MS = 480;
+/** Answers arrive one by one, about 45 ms apart, and the wave stops after six. */
+const OPTION_STAGGER = stagger.items / 2;
+const OPTION_STAGGER_CAP = 5;
 
 function isQuestionAnswered(question: SurveyQuestion, answers: SurveyAnswers): boolean {
   const val = answers[question.id];
@@ -73,17 +79,27 @@ function isQuestionAnswered(question: SurveyQuestion, answers: SurveyAnswers): b
 
 type CardCustom = { dir: 1 | -1; reduced: boolean };
 
+/** Lets a textarea grow with its text instead of showing a resize grip. */
+function growToFit(el: HTMLTextAreaElement | null): void {
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight + 2}px`;
+}
+
+// Moving forward the next question rises from below; going back it comes down from above.
 const cardVariants: Variants = {
-  enter: (c: CardCustom) => (c.reduced ? { opacity: 0 } : { opacity: 0, y: c.dir > 0 ? 16 : -16 }),
+  enter: (c: CardCustom) => (c.reduced ? { opacity: 0 } : { opacity: 0, y: c.dir > 0 ? 12 : -12 }),
   center: (c: CardCustom) =>
-    c.reduced ? { opacity: 1, transition: { duration: dur.fade } } : { opacity: 1, y: 0, transition: spring.settle },
+    c.reduced
+      ? { opacity: 1, transition: { duration: dur.fade } }
+      : { opacity: 1, y: 0, transition: { duration: dur.enter, ease: ease.settle } },
   exit: (c: CardCustom) =>
     c.reduced
       ? { opacity: 0, transition: { duration: dur.exit } }
-      : { opacity: 0, y: c.dir > 0 ? -10 : 10, transition: { duration: dur.exit } },
+      : { opacity: 0, y: c.dir > 0 ? -8 : 8, transition: { duration: dur.exit, ease: ease.out } },
 };
 
-export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element {
+export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps): JSX.Element {
   const t = useT();
   const lang = useLang();
   const reduced = useReducedMotion() ?? false;
@@ -106,7 +122,32 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
   const lastStepAdvanceAtRef = useRef<number>(0);
   const startedTrackedRef = useRef(false);
   const submitInFlightRef = useRef(false);
-  const otherInputRef = useRef<HTMLTextAreaElement>(null);
+  const otherInputRef = useRef<HTMLInputElement>(null);
+  const noteRef = useRef<HTMLTextAreaElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+
+  // On phones the main button is pinned to the bottom of the screen. It lines up with this
+  // column whichever page hosts the survey, so measure the column's edges and hand them over.
+  useLayoutEffect(() => {
+    const el = sectionRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const box = el.getBoundingClientRect();
+      el.style.setProperty('--sf-left', `${Math.max(0, box.left)}px`);
+      el.style.setProperty('--sf-right', `${Math.max(0, document.documentElement.clientWidth - box.right)}px`);
+    };
+    measure();
+    // The host page may still be settling in (a small rise or scale); measure again once it has.
+    const settled = window.setTimeout(measure, (dur.enter + dur.exit) * 1000);
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    window.addEventListener('resize', measure);
+    return () => {
+      window.clearTimeout(settled);
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [done, step]);
 
   const clearAutoAdvance = useCallback(() => {
     if (autoAdvanceRef.current !== null) {
@@ -173,6 +214,7 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
         clearReferrerCode();
         notifyRewardUpdated();
       }
+      onFinished?.();
       setDone({
         responseId: res.responseId,
         coupon: res.coupon,
@@ -185,7 +227,7 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
       submitInFlightRef.current = false;
       setSubmitting(false);
     }
-  }, [answers, canAdvance, clearAutoAdvance, submitting, t]);
+  }, [answers, canAdvance, clearAutoAdvance, onFinished, submitting, t]);
 
   const selectSingle = useCallback(
     (question: SurveyQuestion, optionValue: string) => {
@@ -301,6 +343,12 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [canAdvance, current, done, goBack, goNext, handleSubmit, isLast, safeStep, selectSingle, submitting, toggleMulti]);
 
+  // Coming back to the last question with text already typed: size the box to it.
+  const currentId = current?.id;
+  useEffect(() => {
+    growToFit(noteRef.current);
+  }, [currentId]);
+
   if (done !== null) {
     return (
       <SurveyDone
@@ -354,7 +402,11 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
         data-selected={selected || undefined}
         initial={reduced ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={reduced ? { duration: 0 } : { ...spring.settle, delay: idx * stagger.items }}
+        transition={
+          reduced
+            ? { duration: 0 }
+            : { duration: dur.enter, ease: ease.settle, delay: Math.min(idx, OPTION_STAGGER_CAP) * OPTION_STAGGER }
+        }
       >
         <button
           type="button"
@@ -394,15 +446,16 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
               transition={reduced ? { duration: dur.fade } : spring.settle}
             >
               <div className="sflow__other-wrap">
-                <textarea
+                <input
                   ref={otherInputRef}
-                  rows={2}
+                  type="text"
                   className="sflow__other-input"
                   maxLength={120}
                   value={currentOtherText}
                   aria-label={pick(opt.label, lang)}
                   placeholder={opt.otherPlaceholder ? pick(opt.otherPlaceholder, lang) : undefined}
-                  onChange={(e) => updateOtherText(current, e.target.value.replace(/\n/g, ' '))}
+                  enterKeyHint={isLast ? 'send' : 'next'}
+                  onChange={(e) => updateOtherText(current, e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       e.preventDefault();
@@ -421,7 +474,7 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
   };
 
   return (
-    <section className="sflow on-dark" aria-label={t('gate.kicker')}>
+    <section ref={sectionRef} className="sflow on-dark" aria-label={t('gate.kicker')}>
       <div className="sflow__top">
         {canGoBack ? (
           <button
@@ -490,12 +543,17 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
             {current.kind === 'text' ? (
               <div className="sflow__text-wrap">
                 <textarea
+                  ref={noteRef}
+                  rows={4}
                   className="sflow__textarea"
                   aria-labelledby={headingId}
                   value={currentText}
                   maxLength={maxLen}
                   placeholder={current.placeholder ? pick(current.placeholder, lang) : undefined}
-                  onChange={(e) => updateText(current, e.target.value)}
+                  onChange={(e) => {
+                    updateText(current, e.target.value);
+                    growToFit(e.currentTarget);
+                  }}
                   onKeyDown={onTextareaKeyDown}
                 />
                 {currentText.length >= maxLen - 50 ? (
@@ -518,33 +576,44 @@ export function SurveyFlow({ onBack, onDoneExit }: SurveyFlowProps): JSX.Element
         </div>
       ) : null}
 
-      {showPrimary ? (
-        <div className="sflow__actions">
-          {isLast ? (
-            <button
-              type="button"
-              data-survey-nav="next"
-              className="sflow__btn sflow__btn--primary u-pop"
-              disabled={!canAdvance || submitting}
-              aria-busy={submitting || undefined}
-              onClick={() => void handleSubmit()}
-            >
-              <span>{submitting ? t('survey.submitting') : t('survey.submit')}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              data-survey-nav="next"
-              className={`sflow__btn ${showSkipStyle ? 'sflow__btn--skip' : 'sflow__btn--primary'} u-pop`}
-              disabled={!canAdvance || submitting}
-              onClick={goNext}
-            >
-              <span>{showSkipStyle ? t('survey.skip') : t('survey.next')}</span>
-              <Icon name="arrow-right" />
-            </button>
-          )}
-        </div>
-      ) : null}
+      {/* The main button belongs to its question: it fades out with the leaving one and
+          fades in once that has gone. Opacity only, so a pinned bar never moves. */}
+      <AnimatePresence mode="wait" initial={false}>
+        {showPrimary ? (
+          <m.div
+            key={current.id}
+            className="sflow__actions"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { duration: reduced ? dur.fade : dur.enter, ease: ease.settle, delay: dur.exit } }}
+            exit={{ opacity: 0, transition: { duration: dur.exit } }}
+          >
+            {isLast ? (
+              <button
+                type="button"
+                data-survey-nav="next"
+                className="sflow__btn sflow__btn--primary u-pop"
+                disabled={!canAdvance || submitting}
+                aria-busy={submitting || undefined}
+                onClick={() => void handleSubmit()}
+              >
+                <span>{submitting ? t('survey.submitting') : t('survey.submit')}</span>
+                <Icon name="check" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-survey-nav="next"
+                className={`sflow__btn ${showSkipStyle ? 'sflow__btn--skip' : 'sflow__btn--primary'} u-pop`}
+                disabled={!canAdvance || submitting}
+                onClick={goNext}
+              >
+                <span>{showSkipStyle ? t('survey.skip') : t('survey.next')}</span>
+                <Icon name="arrow-right" />
+              </button>
+            )}
+          </m.div>
+        ) : null}
+      </AnimatePresence>
     </section>
   );
 }

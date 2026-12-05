@@ -5,7 +5,8 @@
 */
 .split-gate {
   width: 100%;
-  max-width: 360px; /* matches the sign-in buttons' own width, so every edge lines up */
+  /* One column for gate, questions and finish: same width, same left edge. */
+  max-width: var(--survey-col, 560px);
   margin-inline: auto;
   display: flex;
   flex-direction: column;
@@ -56,6 +57,7 @@
 
 .split-gate__auth-stack {
   width: 100%;
+  max-width: 360px; /* the sign-in buttons' own width, on the column's left edge */
   margin-top: var(--s6);
   display: flex;
   flex-direction: column;
@@ -64,13 +66,6 @@
 
 .split-gate__oauth {
   width: 100%;
-}
-
-/* Google refuses to sign in inside social in-app browsers, so it is not offered there.
-   (OAuthButtons has no prop to leave a provider out yet; see the round report.) */
-.split-gate[data-inapp] .oauth__btn--google,
-.split-gate[data-inapp] .oauth__gis-wrap {
-  display: none;
 }
 
 .split-gate__inapp {
@@ -122,44 +117,6 @@
 /* ---------- Email / password ---------- */
 .split-gate__email-wrap {
   width: 100%;
-}
-
-.split-gate__email-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid rgba(246, 243, 234, 0.2);
-  background: transparent;
-  font-size: 14px;
-  font-weight: 500;
-  color: rgba(246, 243, 234, 0.86);
-  transition:
-    color var(--t-hover) var(--ease-settle),
-    border-color var(--t-hover) var(--ease-settle),
-    background-color var(--t-hover) var(--ease-settle);
-}
-
-@media (hover: hover) {
-  .split-gate__email-toggle:hover {
-    color: var(--bone);
-    border-color: rgba(246, 243, 234, 0.48);
-    background: rgba(246, 243, 234, 0.04);
-  }
-}
-
-.split-gate__mail-icon {
-  flex-shrink: 0;
-  opacity: 0.82;
-}
-
-.split-gate__chevron {
-  display: inline-flex;
-  flex-shrink: 0;
-  color: rgba(246, 243, 234, 0.62);
 }
 
 .split-gate__email-collapse {
@@ -303,25 +260,22 @@
   }
 }
 
-/* ---------- Quiet anonymous path ---------- */
+/* ---------- Quiet anonymous path, on the same left edge as the heading ---------- */
 .split-gate__anon {
   margin-top: var(--s6);
-  padding-top: var(--s5);
+  padding-top: var(--s4);
   border-top: 1px solid rgba(246, 243, 234, 0.12);
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--s1);
-  text-align: center;
+  justify-content: flex-start;
 }
 
 .split-gate__anon-cta {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 8px;
   min-height: 44px;
-  padding: 0 var(--s3);
+  margin-left: -2px;
+  padding: 0 2px;
   color: var(--bone);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -336,10 +290,4 @@
   .split-gate__anon-cta:hover {
     text-decoration-color: var(--bone);
   }
-}
-
-.split-gate__anon-note {
-  font-size: var(--text-xs);
-  line-height: 1.5;
-  color: rgba(246, 243, 234, 0.6);
 }

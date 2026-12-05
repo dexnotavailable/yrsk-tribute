@@ -84,7 +84,7 @@ html:has(.spage) body {
    lands in the same place on every question and nothing jumps between screens. */
 @media (min-width: 768px) and (min-height: 640px) {
   .spage__main {
-    padding-top: clamp(40px, 11vh, 120px);
+    padding-top: var(--survey-top, clamp(40px, 11vh, 120px));
   }
 
   .sflow__card {
@@ -123,7 +123,7 @@ html:has(.spage) body {
   --sf-border-hi: rgba(246, 243, 234, 0.4);
 
   width: 100%;
-  max-width: 600px;
+  max-width: var(--survey-col, 560px);
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -230,10 +230,11 @@ html:has(.spage) body {
   border: 1px solid var(--sf-border);
   background: var(--sf-tile);
   color: var(--sf-bone);
+  /* The fill eases at the hover pace; the text colour switches at once, so a picked card
+     never passes through an unreadable grey. */
   transition:
     background-color var(--t-hover) var(--ease-settle),
-    border-color var(--t-hover) var(--ease-settle),
-    color var(--t-hover) var(--ease-settle);
+    border-color var(--t-hover) var(--ease-settle);
 }
 
 @media (hover: hover) {
@@ -253,7 +254,7 @@ html:has(.spage) body {
 .sflow__option {
   width: 100%;
   min-height: 56px;
-  padding: 14px 16px 14px 18px;
+  padding: 16px 16px 16px 18px;
   display: flex;
   align-items: center;
   gap: var(--s4);
@@ -275,8 +276,8 @@ html:has(.spage) body {
 }
 
 .sflow__opt-label {
-  font-size: var(--text-body);
-  font-weight: 500;
+  font-size: 1rem;
+  font-weight: 400;
   line-height: 1.5;
 }
 
@@ -305,9 +306,7 @@ html:has(.spage) body {
   width: 20px;
   height: 20px;
   border: 1px solid rgba(246, 243, 234, 0.38);
-  transition:
-    background-color var(--t-hover) var(--ease-settle),
-    border-color var(--t-hover) var(--ease-settle);
+  transition: background-color var(--t-hover) var(--ease-settle);
 }
 
 .sflow__option-item[data-selected='true'] .sflow__mark--box {
@@ -330,25 +329,30 @@ html:has(.spage) body {
   padding: 0 18px 16px;
 }
 
+/* The typed text sits on its line: a 44 px field, 8 px under the text, a 1 px rule at 40% ink
+   that thickens to 2 px when focused (the padding gives back the extra pixel, so nothing shifts). */
 .sflow__other-input {
   display: block;
   width: 100%;
-  padding: 4px 0 8px;
+  height: 44px;
+  padding: 0 0 8px;
   border: 0;
   border-bottom: 1px solid rgba(25, 27, 32, 0.4);
+  border-radius: 0;
   background: transparent;
   color: var(--teaser-bg);
   font-family: var(--font-plain);
-  font-size: max(16px, var(--text-body));
-  font-weight: 500;
-  line-height: 1.5;
-  resize: none;
-  transition: border-color var(--t-hover) var(--ease-settle);
+  font-size: max(16px, 1rem);
+  font-weight: 400;
+  line-height: 1.25;
+  vertical-align: bottom;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .sflow__other-input::placeholder {
-  color: rgba(25, 27, 32, 0.5);
-  font-weight: 400;
+  color: rgba(25, 27, 32, 0.55);
+  opacity: 1;
 }
 
 .sflow__other-input:focus,
@@ -369,7 +373,7 @@ html:has(.spage) body {
 
 .sflow__textarea {
   width: 100%;
-  min-height: 160px;
+  min-height: calc(4lh + 34px);
   padding: 16px 18px;
   border: 1px solid var(--sf-border-hi);
   background: var(--sf-tile);
@@ -377,7 +381,8 @@ html:has(.spage) body {
   font-family: var(--font-plain);
   font-size: max(16px, var(--text-body));
   line-height: 1.6;
-  resize: vertical;
+  resize: none;
+  overflow: hidden;
   transition:
     border-color var(--t-hover) var(--ease-settle),
     background-color var(--t-hover) var(--ease-settle);
@@ -484,8 +489,11 @@ html:has(.spage) body {
   }
 }
 
+/* Not ready yet: an outline with quiet text, not a heavy grey block. */
 .sflow__btn:disabled {
-  opacity: 0.32;
+  border-color: rgba(246, 243, 234, 0.22);
+  background: transparent;
+  color: rgba(246, 243, 234, 0.45);
   cursor: not-allowed;
 }
 
@@ -496,42 +504,28 @@ html:has(.spage) body {
 /* ---- Phone ---- */
 
 @media (max-width: 640px) {
-  /* Let the flow fill the screen so its main button can rest at the bottom, within thumb reach. */
   .spage__main {
     padding-top: var(--s3);
-    padding-bottom: 0;
-  }
-
-  .spage__main > div:not(.spage__loading) {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
   }
 
   .sflow {
-    flex: 1;
     gap: var(--s5);
+    /* room for the pinned bar: button + its padding + the home-bar inset */
+    padding-bottom: calc(52px + var(--s3) + var(--s4) + var(--s4) + env(safe-area-inset-bottom, 0px));
   }
 
-  .sflow__stage {
-    padding-bottom: var(--s5);
-  }
-
-  .split-gate,
-  .sdone {
-    padding-bottom: calc(var(--s7) + env(safe-area-inset-bottom, 0px));
-  }
-
+  /* The main button rests at the bottom of the screen, within thumb reach, in either host page. */
   .sflow__actions {
-    position: sticky;
+    position: fixed;
+    left: 0;
+    right: 0;
     bottom: 0;
-    z-index: 3;
-    margin-top: auto;
-    margin-inline: calc(-1 * var(--gp-pad));
+    z-index: 20;
     padding:
       var(--s3)
-      var(--gp-pad)
-      max(var(--s4), env(safe-area-inset-bottom, 0px));
+      var(--sf-right, 20px)
+      max(var(--s4), env(safe-area-inset-bottom, 0px))
+      var(--sf-left, 20px);
     background: var(--teaser-bg);
     border-top: 1px solid rgba(246, 243, 234, 0.1);
   }
@@ -548,11 +542,6 @@ html:has(.spage) body {
 
   .sflow__card {
     gap: var(--s4);
-  }
-
-  .sflow__option {
-    min-height: 50px;
-    padding-block: 11px;
   }
 
   .sflow__prompt {
