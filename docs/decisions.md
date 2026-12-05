@@ -2,6 +2,16 @@
 
 What we decided and why, newest first. One line each where possible. Add to the top.
 
+## 6 Dec 2026 — Light on any device (REQ-009)
+
+Dex saw buttons twitch for a few frames on the teaser while his graphics memory was nearly full, and asked for the site to run light on any device.
+
+- **Nothing reacts to the mouse while its screen is moving.** The twitch was hover: a card or button passing under a resting cursor flipped to its hover look (lighter fill, border, 2px lift) for a few frames and back. A moving screen now takes no pointer. A tap during the arrival is passed on to the control under it, so early taps still work.
+- **A page at rest holds no extra graphics memory.** The homepage used to keep seven pieces on graphics layers of their own all the time. They are now set up when the pointer reaches a control and let go 1.6 seconds later or when the move ends. Moving screens use fewer and smaller layers, and pieces grow less as they pass (at most 1.3× for big ones, 1.55× for small ones). The builder's estimate from layer sizes, on a phone: 15.6 → 11.3 MB at rest, about 31 → 20 MB at the peak of a screen change.
+- **The teaser's first download carries only the teaser and the survey.** The full concert site (home poster, opening, log-in page, preview panel) and the pretend backend used in development are separate downloads now. Compressed script 197 → 165 kB, styles 16.3 → 11.7 kB. A direct link to a full-site page fetches it before the first screen, behind the loading line.
+- **No top-level `await` in the site's code.** Every Safari before 27 mishandles a waiting file that several other files import (WebKit bug 242740), and iPhones are a large part of the audience. The pretend backend loads behind a plain promise instead: `apiReady` in `web/src/api/index.ts`, which says what may use `api` early.
+- **Not changed:** how anything looks at rest, and the timing and direction of every move. Big pieces rise a little smaller as they pass.
+
 ## 6 Dec 2026 — Admin reset on the teaser (REQ-010)
 
 - **An admin can reset their own survey from the homepage** (Dex). A small "Reset khảo sát" link beside "Đăng xuất", shown only to an admin who has done the survey. Two presses, so a slip does not wipe a survey. It calls the same admin-only server function as `RESET SURVEY` in `/staff/accounts`: the admin's own answer and unused discount are deleted, the friends they referred are kept, and the ticket's first-sight moment plays again on the next run. For walking the flow; nobody else sees it.

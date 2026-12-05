@@ -2,6 +2,8 @@
 
 The look and feel of the public site: mood, colours, type, layout, motion, and what the artists deliver. The Web lane builds from this page. Its build notes, screen by screen and with every small design call, are in `web/README.md`.
 
+**Version 3.4, 6 Dec 2026.** "What is live now" gains "Light on any device": nothing reacts to the pointer while its screen moves, and a page at rest holds no extra graphics layers.
+
 **Version 3.3, 5 Dec 2026 (evening).** "What is live now" is updated for the second polish pass (REQ-009): screens change by travelling instead of fading, the discount is a ticket, the flag language switch is back, and the city line sits inside the title.
 
 **Version 3.2, 5 Dec 2026.** The Phase 1 teaser and survey that are live on `kodomare.com` now have their own section, "What is live now", below. It is the accurate description of the live pages. The rest of this page still describes the full Phase 2 site as planned on 2 Dec, and differs from the live teaser in places (the teaser uses a dark matte ground, Be Vietnam Pro, and the band's 2027 logo).
@@ -22,7 +24,7 @@ So version 2's paper objects with hard shadows, hand-cut edges, tilts, swinging 
 
 ## What is live now (Phase 1 teaser and survey)
 
-Polished on 5 Dec 2026: four rounds with critics (REQ-006), then a second pass on Dex's notes the same evening (REQ-009). The decisions are in `docs/decisions.md` under that date.
+Polished on 5 Dec 2026: four rounds with critics (REQ-006), then a second pass on Dex's notes the same evening and a performance pass on 6 Dec (REQ-009). The decisions are in `docs/decisions.md` under that date.
 
 - **Ground and ink.** Dark matte `#191B20`, bone-white type, Be Vietnam Pro. Flat, straight, square. No shadows, glows or tilts.
 - **The teaser, top to bottom.** The title artwork by the team's artist with "HÀ NỘI · 2027" set into its lower left, then the one button, the discount line, open space, the Kodomare logo as the band's signature, and a one-line footer. On the teaser the band signs at the bottom; this is the one place that departs from rule 2's order.
@@ -31,6 +33,7 @@ Polished on 5 Dec 2026: four rounds with critics (REQ-006), then a second pass o
 - **Nobody waits.** The button works from the first frame. Any tap, key or scroll settles the opening. It plays once per browser session. People who asked their phone for less motion get the finished page in one fade.
 - **Pace.** A little slow, deliberate. Presses answer at once. Things you can press lift 2px on hover and sink a little when pressed.
 - **Screens change by travelling.** Nothing fades out between screens. Going forward, the pieces of the current screen fly out past the edges, growing as they pass, and the next screen comes up from depth: small and dim, then full size and bright by half-way. Going back is the reverse: the screen shrinks away and the previous one's pieces return from beyond the edges. About 0.84 seconds for a whole screen, about half a second between questions. The language switch stays where it is throughout. Rule 6's "the title stays still" holds while a screen is at rest. With reduced motion, screens change with a short plain fade.
+- **Light on any device.** A screen takes no pointer while it moves, so nothing flips to its hover look in mid-flight; a tap during the arrival still reaches the control under it. Pieces get a graphics layer only for the move and give it back after. Hover never changes opacity. New motion follows the same three rules.
 - **The logo swings.** Leaving the homepage, the signature at the bottom whips off the left edge with a stretch, and the small mark comes in from the same side at the top-left corner, overshoots a little and settles. Coming back runs the mirror.
 - **The language switch** is the boxed flag switch, top right, solid white on the dark ground: the same one the full site uses.
 - **The gate.** One column: back, the heading, one line, four sign-in buttons built the same way, then a quiet "Tiếp tục ẩn danh". "Dùng email" opens on Register; an email that already has an account moves to Log in with the fields kept.
