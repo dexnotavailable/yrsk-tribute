@@ -181,8 +181,10 @@ html.lenis body {
 */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .u-pop.u-pop {
-    transition-property: translate, scale, background-color, border-color, color, opacity;
-    transition-duration: var(--t-release), var(--t-release), var(--t-hover), var(--t-hover), var(--t-hover), var(--t-hover);
+    /* No opacity here: the camera moves and motion/react write opacity on some of these
+       elements, and a transition on it would chase every write. */
+    transition-property: translate, scale, background-color, border-color, color;
+    transition-duration: var(--t-release), var(--t-release), var(--t-hover), var(--t-hover), var(--t-hover);
     transition-timing-function: var(--ease-settle);
   }
 

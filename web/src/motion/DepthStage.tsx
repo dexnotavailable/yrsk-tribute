@@ -15,9 +15,9 @@
   `direction` says which way the camera moves for this change: 1 forward (push in), -1 back.
   The focal point is the control the visitor just tapped on a forward change, otherwise the centre.
 */
-import { useCallback, useLayoutEffect, useReducer, useRef, type PointerEvent, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useReducer, useRef, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
 import { useReducedMotion } from 'motion/react';
-import { arrive, focalFrom, leave, prepareLeave, splitFrom, takeCarried, type Direction, type Point, type Strength } from './depth';
+import { arrive, focalFrom, leave, prepareLeave, prime, splitFrom, takeCarried, type Direction, type Point, type Strength } from './depth';
 import './DepthStage.css';
 
 type Entry = { key: string; node: ReactNode; leaving: boolean; ready: boolean };
@@ -179,7 +179,41 @@ export function DepthStage({
     arriveNow(p);
   });
 
+  // The screen at rest whose control the pointer is on (this stage's own, not a nested one's).
+  const screenOf = (target: Element | null): HTMLDivElement | null => {
+    const host = target?.closest?.('.depth-screen');
+    if (!host || host.parentElement !== root.current || host.hasAttribute('data-leaving')) return null;
+    return host as HTMLDivElement;
+  };
+  const primeFor = (target: Element | null) => {
+    if (!target?.closest?.(TAPPABLE)) return;
+    const s = screenOf(target);
+    if (s) prime(s, strength === 'step');
+  };
+  const onPointerOver = (event: PointerEvent) => primeFor(event.target as Element | null);
+
+  // A screen still arriving takes no pointer (see depth.ts), so a tap on it lands on the stage:
+  // pass it on to the control under the finger, so its controls still work at once.
+  const onClick = (event: MouseEvent) => {
+    if (event.target !== root.current) return;
+    const arriving = Array.from(root.current.children).filter(
+      (n): n is HTMLElement => n instanceof HTMLElement && n.hasAttribute('data-depth-arriving'),
+    );
+    for (const screen of arriving) {
+      const hits = Array.from(screen.querySelectorAll<HTMLElement>(`${TAPPABLE}, input, textarea, select`)).filter((el) => {
+        const r = el.getBoundingClientRect();
+        return event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom;
+      });
+      const hit = hits[hits.length - 1];
+      if (!hit) continue;
+      if (hit.matches('input, textarea, select')) hit.focus();
+      else hit.click();
+      return;
+    }
+  };
+
   const onPointerDown = (event: PointerEvent) => {
+    primeFor(event.target as Element | null);
     const target = (event.target as Element | null)?.closest?.(TAPPABLE);
     if (target) {
       const r = target.getBoundingClientRect();
@@ -195,6 +229,8 @@ export function DepthStage({
       className={['depth-stage', `depth-stage--${layout}`, className].filter(Boolean).join(' ')}
       data-clip-top={clipTop || undefined}
       onPointerDownCapture={onPointerDown}
+      onPointerOver={onPointerOver}
+      onClick={onClick}
     >
       {entries.current.map((e) => (
         <div

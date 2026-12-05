@@ -487,14 +487,6 @@ html:has(.teaser) body {
   }
 }
 
-/* The homepage pieces that fly past on the first tap get their own layers up front, so the
-   frame at the tap does not stall on painting them (measured: ~70 ms -> ~40 ms at 4x CPU). */
-.teaser__title,
-.teaser__thanks,
-.teaser__reward,
-.teaser__cta,
-.teaser__cta-hint,
-.teaser__sign .logo-reveal,
-.teaser__foot {
-  will-change: transform;
-}
+/* No permanent layers here: the pieces that fly on a tap are promoted when the pointer comes
+   onto a control and released if nothing moves (motion/depth.ts prime), so a resting homepage
+   holds no extra GPU memory. */
