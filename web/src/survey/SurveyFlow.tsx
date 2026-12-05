@@ -32,6 +32,7 @@ import {
   type SurveyQuestion,
 } from './questions';
 import { SurveyDone } from './SurveyDone';
+import { keepTogether } from './keepTogether';
 import './SurveyFlow.css';
 
 export type SurveyFlowProps = {
@@ -123,6 +124,7 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
   const startedTrackedRef = useRef(false);
   const submitInFlightRef = useRef(false);
   const otherInputRef = useRef<HTMLInputElement>(null);
+  const arrivalRef = useRef<{ id: string; picked: ReadonlySet<string> } | null>(null);
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
 
@@ -369,6 +371,12 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
   const headingId = `${headingPrefix}-${current.id}`;
   const currentSingle = typeof answers[current.id] === 'string' ? (answers[current.id] as string) : '';
   const currentMulti = Array.isArray(answers[current.id]) ? (answers[current.id] as string[]) : [];
+  // Answers already picked when a question arrives (coming back to it) show their tick at rest
+  // instead of replaying it; only a fresh tap animates.
+  if (arrivalRef.current?.id !== current.id) {
+    arrivalRef.current = { id: current.id, picked: new Set(currentSingle ? [currentSingle] : currentMulti) };
+  }
+  const pickedOnArrival = arrivalRef.current.picked;
   const currentText = typeof answers[current.id] === 'string' ? (answers[current.id] as string) : '';
   const currentOtherRaw = answers[otherAnswerKey(current.id)];
   const currentOtherText = typeof currentOtherRaw === 'string' ? currentOtherRaw : '';
@@ -413,20 +421,20 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
           role={multi ? 'checkbox' : 'radio'}
           aria-checked={selected}
           data-selected={selected || undefined}
-          className="sflow__option u-pop"
+          className={multi ? 'sflow__option u-pop' : 'sflow__option sflow__option--single u-pop'}
           onClick={onPick}
         >
           <span className="sflow__opt-body">
-            <span className="sflow__opt-label">{pick(opt.label, lang)}</span>
+            <span className="sflow__opt-label">{keepTogether(pick(opt.label, lang))}</span>
             {opt.sub && !(selected && opt.otherText) ? (
-              <span className="sflow__opt-sub">{pick(opt.sub, lang)}</span>
+              <span className="sflow__opt-sub">{keepTogether(pick(opt.sub, lang))}</span>
             ) : null}
           </span>
           <span className={multi ? 'sflow__mark sflow__mark--box' : 'sflow__mark'} aria-hidden="true">
             {selected ? (
               <m.span
                 className="sflow__mark-icon"
-                initial={reduced ? false : { opacity: 0, scale: 0.7 }}
+                initial={reduced || pickedOnArrival.has(opt.value) ? false : { opacity: 0, scale: 0.7 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={reduced ? { duration: 0 } : spring.hover}
               >
@@ -519,9 +527,9 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
           >
             <div className="sflow__head">
               <h2 id={headingId} className="sflow__prompt">
-                {pick(current.prompt, lang)}
+                {keepTogether(pick(current.prompt, lang))}
               </h2>
-              {current.hint ? <p className="sflow__hint">{pick(current.hint, lang)}</p> : null}
+              {current.hint ? <p className="sflow__hint">{keepTogether(pick(current.hint, lang))}</p> : null}
             </div>
 
             {current.kind === 'single' && current.options ? (
