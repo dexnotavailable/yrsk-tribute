@@ -135,6 +135,15 @@ html:has(.teaser) body {
   width: 100%;
   padding: var(--s3) max(28px, 7.2vw) var(--hero-lift, 0px);
   text-align: center;
+  /*
+    The artwork's size, shared by the title and by the city line that sits in its lower left:
+    it fills the column on phones (334 px at 390), 280 px on a 360 x 640 phone, 560 px on a
+    computer, and is never taller than 44% of the screen so the button stays above the fold at
+    1366 x 768. The 100% resolves against this column wherever the value is used.
+  */
+  --art-h: max(150px, min(44dvh, 100dvh - 455px));
+  --title-max: 560px;
+  --title-w: min(100%, var(--title-max), calc(var(--art-h) * 1600 / 1058));
 }
 
 /* Upright phones, new visitor: the group sits ~32 px higher (bottom padding = twice the lift). */
@@ -144,20 +153,15 @@ html:has(.teaser) body {
   }
 }
 
-/*
-  The artwork: fills the column on phones (334 px at 390), 280 px on a 360 x 640 phone,
-  560 px on a computer, and never taller than 44% of the screen so the button stays above
-  the fold at 1366 x 768. Its box is reserved from the first frame (aspect ratio in TitleLockup.css).
-*/
+/* The artwork. Its box is reserved from the first frame (aspect ratio in TitleLockup.css). */
 .teaser__title {
-  --art-h: max(150px, min(44dvh, 100dvh - 455px));
-  width: min(100%, 560px, calc(var(--art-h) * 1600 / 1058));
+  width: var(--title-w);
 }
 
 /* A finished visitor: the title steps back a little to make room for the reward block. */
-.teaser[data-state='done'] .teaser__title {
+.teaser[data-state='done'] .teaser__hero {
   --art-h: max(120px, min(30dvh, 100dvh - 560px));
-  width: min(100%, 260px, calc(var(--art-h) * 1600 / 1058));
+  --title-max: 260px;
 }
 
 @media (min-width: 768px) {
@@ -166,10 +170,10 @@ html:has(.teaser) body {
     56 px from the reward block to the logo and ~32 px from the logo to the footer's text
     (the footer's 44 px tap row adds ~15 px above its text, hence 16 px of padding here).
   */
-  .teaser[data-state='done'] .teaser__title {
+  .teaser[data-state='done'] .teaser__hero {
     /* follows the screen height so the artwork keeps air under the header (~318 px at 900 tall) */
     --art-h: max(150px, min(30dvh, 100dvh - 690px));
-    width: min(100%, 340px, calc(var(--art-h) * 1600 / 1058));
+    --title-max: 340px;
   }
 
   .teaser[data-state='done'] .teaser__thanks {
@@ -182,16 +186,36 @@ html:has(.teaser) body {
   }
 }
 
-/* HÀ NỘI · 2027 */
+/*
+  HÀ NỘI · 2027. The artwork is heavy on its lower right: the script "Tribute" hangs under
+  the last letters and leaves the lower left empty. The city line fills that corner, flush
+  with the wordmark's left edge and standing on the script's baseline (97.5% down the art),
+  so the title reads as one balanced block: wordmark on top, city left, script right.
+  (Dex, 5 Dec 2026: centred under the art, it pointed at the imbalance.)
+  The pull-up is the art's last 2.5% (1.65% of its width) plus this line's own baseline.
+*/
 .teaser__meta {
-  margin-top: clamp(20px, 2.7vh, 26px); /* the script's tail sits at the art's bottom edge */
+  width: var(--title-w);
+  margin-top: calc(var(--title-w) * -0.0165 - 1.15em);
+  text-align: left;
   font-size: 13px;
   font-weight: 500;
   letter-spacing: 0.28em;
-  padding-left: 0.28em; /* balances the tracking after the last letter */
   line-height: 1.6;
   color: color-mix(in srgb, var(--gp-bone) 64%, transparent);
   text-transform: uppercase;
+}
+
+/* A finished visitor's smaller artwork: the line steps down with it and stays clear of the script. */
+.teaser[data-state='done'] .teaser__meta {
+  font-size: 10.5px;
+  letter-spacing: 0.24em;
+}
+
+@media (min-width: 768px) {
+  .teaser[data-state='done'] .teaser__meta {
+    font-size: 11.5px;
+  }
 }
 
 /* ---------- Action ---------- */

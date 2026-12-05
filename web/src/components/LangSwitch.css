@@ -56,39 +56,9 @@
   transition: border-color var(--t-fade) var(--ease-out);
 }
 
-/*
-  On the dark matte ground (polish round, 5 Dec 2026): framed, not a white
-  block. A bone hairline box, bone code, the flag the only colour. Quieter on
-  #191B20 and of a piece with the sign-in buttons' hairlines.
-*/
-.ls[data-ground='dark'] {
-  background: transparent;
-  color: var(--bone);
-  transition:
-    background-color var(--t-hover) var(--ease-settle),
-    color var(--t-hover) var(--ease-settle);
-}
-
+/* On black or over a picture: solid white, no frame. */
 .ls[data-ground='dark']::after {
-  border-width: 1px;
-  border-color: color-mix(in srgb, var(--bone) 30%, transparent);
-  transition: border-color var(--t-hover) var(--ease-settle);
-}
-
-@media (hover: hover) {
-  .ls[data-ground='dark']:hover {
-    background: color-mix(in srgb, var(--bone) 5%, transparent);
-  }
-  .ls[data-ground='dark']:hover::after {
-    border-color: color-mix(in srgb, var(--bone) 62%, transparent);
-  }
-  .ls[data-ground='light']:hover {
-    background: var(--paper);
-  }
-}
-
-.ls[data-ground='dark']:active::after {
-  border-color: var(--bone);
+  border-color: transparent;
 }
 
 /* The art panel's variants (preview only; see src/preview/previewState.ts). */
@@ -104,14 +74,13 @@
   border-color: transparent;
 }
 
-/* 'solid' on dark brings back the white block of the first build. */
-:root[data-ls-look='solid'] .ls[data-ground='dark'] {
-  background: #fff;
-  color: var(--ink);
+:root[data-ls-look='framed'] .ls[data-ground='dark'] {
+  background: transparent;
+  color: #fff;
 }
 
-:root[data-ls-look='solid'] .ls[data-ground='dark']::after {
-  border-color: transparent;
+:root[data-ls-look='framed'] .ls[data-ground='dark']::after {
+  border-color: #fff;
 }
 
 /* The code, centred in the half the flag is not in. */
@@ -226,46 +195,5 @@
   }
   .ls__squish[data-dir] {
     animation: none;
-  }
-}
-
-/*
-  The quiet switch on dark matte pages: text only, "VN / EN". The chosen code in bone,
-  the other at 45%; under the pointer the other brightens to say it can be picked.
-*/
-.ls-quiet {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45em;
-  min-height: 44px;
-  padding: 0 2px;
-  color: var(--bone);
-  font-family: var(--font-plain);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0.08em;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.ls-quiet__code {
-  color: color-mix(in srgb, var(--bone) 45%, transparent);
-  transition: color var(--t-hover) var(--ease-settle);
-}
-
-.ls-quiet__code[data-on='true'] {
-  color: var(--bone);
-}
-
-.ls-quiet__sep {
-  color: color-mix(in srgb, var(--bone) 28%, transparent);
-  font-weight: 400;
-}
-
-@media (hover: hover) {
-  .ls-quiet:hover .ls-quiet__code[data-on='false'] {
-    color: color-mix(in srgb, var(--bone) 78%, transparent);
   }
 }

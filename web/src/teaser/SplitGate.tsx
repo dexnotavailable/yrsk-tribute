@@ -25,7 +25,8 @@ export type SplitGateProps = {
 };
 
 type EmailMode = 'login' | 'register';
-const EMAIL_MODES: readonly EmailMode[] = ['login', 'register'];
+/** Register first: most people who pick email here are new (Dex, 5 Dec 2026). */
+const EMAIL_MODES: readonly EmailMode[] = ['register', 'login'];
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
 
@@ -49,7 +50,7 @@ export function SplitGate({ onAuthenticated, onAnonymous, onBack, redirectPath }
 
   const [authError, setAuthError] = useState('');
   const [emailOpen, setEmailOpen] = useState(false);
-  const [mode, setMode] = useState<EmailMode>('login');
+  const [mode, setMode] = useState<EmailMode>('register');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
@@ -101,9 +102,9 @@ export function SplitGate({ onAuthenticated, onAnonymous, onBack, redirectPath }
     } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
       next = EMAIL_MODES[(idx + EMAIL_MODES.length - 1) % EMAIL_MODES.length] ?? null;
     } else if (event.key === 'Home') {
-      next = 'login';
+      next = EMAIL_MODES[0] ?? null;
     } else if (event.key === 'End') {
-      next = 'register';
+      next = EMAIL_MODES[EMAIL_MODES.length - 1] ?? null;
     }
     if (next) {
       event.preventDefault();
@@ -145,6 +146,9 @@ export function SplitGate({ onAuthenticated, onAnonymous, onBack, redirectPath }
       onAuthenticated();
     } catch (error) {
       setAuthError(formatAuthError(error, t));
+      // Registering with an email that already has an account: move to Log in with what was
+      // typed still in place, so the message's advice is one press away.
+      if (mode === 'register' && isApiError(error) && error.code === 'email_taken') setMode('login');
       setBusy(false);
     }
   };
