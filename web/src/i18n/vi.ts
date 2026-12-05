@@ -260,8 +260,8 @@ export const vi = {
   'survey.done.ref.maxed': 'Đã đạt mức ưu đãi tối đa {max}%. Cảm ơn bạn!',
   'survey.done.rescue.title': 'Đăng nhập để nhận ưu đãi vé 10%',
   'survey.done.rescue.body': 'Mời bạn bè để tăng lên tới 25%.',
-  'survey.done.rescue.claiming': 'Đang đính kèm ưu đãi vào tài khoản…',
-  'survey.done.rescue.error': 'Chưa đính kèm được ưu đãi. Thử lại nhé.',
+  'survey.done.rescue.claiming': 'Đang gắn ưu đãi vào tài khoản…',
+  'survey.done.rescue.error': 'Chưa gắn được ưu đãi. Thử lại nhé.',
   'survey.done.home': 'Về trang chủ',
 
   // ---- Privacy & Data Deletion ----

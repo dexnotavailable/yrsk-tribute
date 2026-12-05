@@ -2,6 +2,8 @@
 
 The look and feel of the public site: mood, colours, type, layout, motion, and what the artists deliver. The Web lane builds from this page. Its build notes, screen by screen and with every small design call, are in `web/README.md`.
 
+**Version 3.3, 5 Dec 2026 (evening).** "What is live now" is updated for the second polish pass (REQ-009): screens change by travelling instead of fading, the discount is a ticket, the flag language switch is back, and the city line sits inside the title.
+
 **Version 3.2, 5 Dec 2026.** The Phase 1 teaser and survey that are live on `kodomare.com` now have their own section, "What is live now", below. It is the accurate description of the live pages. The rest of this page still describes the full Phase 2 site as planned on 2 Dec, and differs from the live teaser in places (the teaser uses a dark matte ground, Be Vietnam Pro, and the band's 2027 logo).
 
 **Version 3.1, 2 Dec 2026.** Dex went through the built site screen by screen with the Web lane and set seven rules (below). Changes from version 3 that he approved there: black instead of navy for the cinema bars, the main button and the end screen; no bars on upright phones; the title is "YORUSHIKA *Tribute*" with the Kodomare logo under it; a bare booking button; a vertical programme; no motion that follows the mouse; the music bars are off until he places them.
@@ -20,16 +22,20 @@ So version 2's paper objects with hard shadows, hand-cut edges, tilts, swinging 
 
 ## What is live now (Phase 1 teaser and survey)
 
-Polished on 5 Dec 2026 over four rounds with critics. The decisions are in `docs/decisions.md` under that date.
+Polished on 5 Dec 2026: four rounds with critics (REQ-006), then a second pass on Dex's notes the same evening (REQ-009). The decisions are in `docs/decisions.md` under that date.
 
 - **Ground and ink.** Dark matte `#191B20`, bone-white type, Be Vietnam Pro. Flat, straight, square. No shadows, glows or tilts.
-- **The teaser, top to bottom.** The title artwork by the team's artist, then "HÀ NỘI · 2027", the one button, the discount line, open space, the Kodomare logo as the band's signature, and a one-line footer. On the teaser the band signs at the bottom; this is the one place that departs from rule 2's order.
+- **The teaser, top to bottom.** The title artwork by the team's artist with "HÀ NỘI · 2027" set into its lower left, then the one button, the discount line, open space, the Kodomare logo as the band's signature, and a one-line footer. On the teaser the band signs at the bottom; this is the one place that departs from rule 2's order.
+- **The city line balances the title.** The artwork is heavy on its lower right, where the script "Tribute" hangs under the last letters. "HÀ NỘI · 2027" fills the empty lower left: flush with the wordmark's left edge, standing on the script's baseline. Wordmark on top, city left, script right.
 - **The title draws itself in.** Her artwork is shown as she made it, uncovered along 44 pen strokes in a hand's order: the girl, then YORUSHIKA letter by letter, then "Tribute". About 3.5 seconds. The logo signs after the pen stops, letter by letter with a small bounce.
 - **Nobody waits.** The button works from the first frame. Any tap, key or scroll settles the opening. It plays once per browser session. People who asked their phone for less motion get the finished page in one fade.
-- **Pace.** A little slow, deliberate. Arrivals about half a second, exits about a quarter, presses at once. Things you can press lift 2px on hover and sink a little when pressed.
-- **The gate.** One column: back, the heading, one line, four sign-in buttons built the same way, then a quiet "Tiếp tục ẩn danh".
+- **Pace.** A little slow, deliberate. Presses answer at once. Things you can press lift 2px on hover and sink a little when pressed.
+- **Screens change by travelling.** Nothing fades out between screens. Going forward, the pieces of the current screen fly out past the edges, growing as they pass, and the next screen comes up from depth: small and dim, then full size and bright by half-way. Going back is the reverse: the screen shrinks away and the previous one's pieces return from beyond the edges. About 0.84 seconds for a whole screen, about half a second between questions. The language switch stays where it is throughout. Rule 6's "the title stays still" holds while a screen is at rest. With reduced motion, screens change with a short plain fade.
+- **The logo swings.** Leaving the homepage, the signature at the bottom whips off the left edge with a stretch, and the small mark comes in from the same side at the top-left corner, overshoots a little and settles. Coming back runs the mirror.
+- **The language switch** is the boxed flag switch, top right, solid white on the dark ground: the same one the full site uses.
+- **The gate.** One column: back, the heading, one line, four sign-in buttons built the same way, then a quiet "Tiếp tục ẩn danh". "Dùng email" opens on Register; an email that already has an account moves to Log in with the fields kept.
 - **The survey.** One question per screen. No card numbers, no counter, no tips. A hairline shows progress beside the back control. A picked card turns bone-white with a tick; multi-choice cards carry a box. Single-choice answers move on by themselves.
-- **The finish and the returning homepage** share one reward block: the percentage as the big number, a four-step meter from 10 to 25%, the friend count, a copy-link button.
+- **The discount ticket.** The finish screen and the returning homepage share it. Bone paper, a dotted cut line with a half-circle notch at each end. Main part: the percentage as the big number, the invite link printed along the bottom. Stub: a progress track from the base discount at the top down to the cap, one node per friend, with the friend count above it. When a friend's survey counts, the line inks down to the next node, the node is punched and its paper dot falls away, and the number steps up; at the cap a "TỐI ĐA" / "MAX" stamp lands. The first time it is seen the ticket feeds out of a slot. Copy-link and share buttons sit under it. Ink on bone only.
 - **Icons.** One drawn set (16px grid, 1.5px line, flat ends, sharp corners) in `web/src/components/icons/`. An icon goes on a button only when it helps: an arrow on the main button, a tick on submit, copy and share on the invite link.
 - **Words.** Every line is a fact the visitor needs or an action. Nothing reassures about a worry nobody raised.
 

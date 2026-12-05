@@ -2,6 +2,18 @@
 
 What we decided and why, newest first. One line each where possible. Add to the top.
 
+## 5 Dec 2026 (evening) — Second polish pass (REQ-009)
+
+Dex went through the live teaser after REQ-006 and gave five notes, then one more on the ticket.
+
+- **Screens change by travelling, not by fading** (Dex: "stuff moves past the screen as you basically zoom into the next layer"). Going forward, the pieces of the current screen fly out past the edges, growing as they pass, while the next screen comes up from depth: small and dim at first, full size and bright by half-way. Going back is the same in reverse: the screen shrinks away and the previous screen's pieces come back in from beyond the edges. A whole-screen change takes about 0.84 seconds, question to question about half a second. People who asked their phone for less motion keep short plain fades. The engine is `web/src/motion/depth.ts`.
+- **The Kodomare logo swings off and back in** (Dex). Leaving the homepage, the signature at the bottom whips off the left edge with a stretch, and the small mark comes in from the same side at the top-left corner, overshoots a little and settles. Coming back runs the mirror.
+- **The discount is a ticket** (Dex: "make it pop more... maybe put it on a ticket with the dotted cut line"). Bone paper with a notch at each end of a dotted cut line. The main part carries the percentage as the big number and the invite link printed along the bottom. The stub is a progress track (Dex: "more like a progress node than just individual checkboxes"): the base discount at the top, one node per friend down to the cap. When a friend's survey counts, the line inks down to the next node, the node is punched, its paper dot falls away, and the number steps up. At the cap a "TỐI ĐA" / "MAX" stamp lands. The first time it is seen, the ticket feeds out of a slot. The same ticket is on the finish screen and on the homepage of someone who already did the survey. Still ink on bone only; no new colour.
+- **"Continue with email" opens on Register** (Dex). Most people who pick email on this page are new. Registering with an email that already has an account moves to Log in with what was typed still in place.
+- **The boxed flag language switch is back** (Dex: "use the one from before... i feel its not bad"). This reverses the plain "VN / EN" text from the REQ-006 block below.
+- **"HÀ NỘI · 2027" sits in the title's lower left.** Centred under the artwork it pointed at the imbalance Dex noticed ("Tribute" hangs to the right). It now stands on the script's baseline, flush with the wordmark's left edge, so the title reads as one block: wordmark on top, city left, script right.
+- **Not changed:** what the survey asks, its answers, what is stored, and all server code.
+
 ## 5 Dec 2026 — Teaser and survey polish (REQ-006)
 
 Dex asked for improvement rounds on the live teaser, gate and survey: slower and more deliberate motion, a simpler survey, small confident details. maanx delivered the title artwork the same afternoon.
@@ -13,7 +25,7 @@ Dex asked for improvement rounds on the live teaser, gate and survey: slower and
 - **Wording rule: no line that answers a question nobody asked** (Dex, on "Không cần nhớ mã"). Every line is a fact the visitor needs or an action. Cut under it: the reassurances on the gate and the finish screen, and the survey hints that repeated what the checkboxes and the Skip button already show.
 - **The survey screen is stripped down.** No numbers on the answer cards, no question counter, no key tips, no title strip. Single-choice answers move on by themselves; multi-choice and text use one main button. One back control. One 560px column on computers, shared by the gate, the questions and the finish screen.
 - **One reward block** for the finish screen and for the homepage of someone who already did the survey: the percentage as the big number, a 10 to 25% meter, the friend count, a labelled copy-link button. When a friend's survey has raised the discount since the last visit, the number counts up and the next step fills.
-- **The language switch is plain "VN / EN" text.** The boxed flag had become the loudest thing on the page.
+- **The language switch is plain "VN / EN" text.** The boxed flag had become the loudest thing on the page. *(Reversed the same evening: see REQ-009 above.)*
 - **Google sign-in is hidden inside in-app browsers** (Facebook, Messenger, Instagram, Zalo, LINE, TikTok), where Google refuses to work. The gate offers a "copy page link" button instead.
 - **Not changed:** what the survey asks, its answers, what is stored, and all server code.
 - **How it was run:** separate builders on separate files (motion and teaser, survey, icons, title), two critics and one cold read, four rounds, until the critics had nothing to add.

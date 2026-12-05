@@ -211,7 +211,7 @@ export const en: Record<MessageKey, string> = {
   'teaser.ref.friends': '{count}/{max} friends',
   'teaser.ref.share': 'Share',
   'teaser.ref.share_title': 'Yorushika Tribute — Hanoi 2027',
-  'teaser.ref.share_text': 'Take the Yorushika Tribute Hanoi audience survey to attach a ticket discount!',
+  'teaser.ref.share_text': 'Take the Yorushika Tribute Hanoi audience survey to get a ticket discount!',
   'teaser.privacy': 'Privacy',
   'teaser.discord_copied': 'Copied',
   'teaser.signed_in_as': 'Signed in as {email}',
@@ -221,7 +221,7 @@ export const en: Record<MessageKey, string> = {
   'gate.inapp.notice': 'To sign in with Google, open this page in Safari or Chrome.',
   'gate.inapp.copied': 'Link copied',
   'gate.inapp.copy': 'Copy page link',
-  'gate.login.title': 'Sign in to attach your 10% ticket discount',
+  'gate.login.title': 'Sign in to get 10% off tickets',
   'gate.login.body': 'Invite friends to raise it to 25%.',
   'gate.login.email_toggle': 'Use email',
   'gate.login.email_hide': 'Hide email',
@@ -241,8 +241,8 @@ export const en: Record<MessageKey, string> = {
   'survey.done.ref.maxed': 'Maximum {max}% discount reached. Thank you!',
   'survey.done.rescue.title': 'Sign in to get 10% off tickets',
   'survey.done.rescue.body': 'Invite friends to raise it to 25%.',
-  'survey.done.rescue.claiming': 'Attaching discount to your account…',
-  'survey.done.rescue.error': 'Could not attach your discount right now. Try again.',
+  'survey.done.rescue.claiming': 'Adding the discount to your account…',
+  'survey.done.rescue.error': 'Could not add your discount right now. Try again.',
   'survey.done.home': 'Back to home',
 
   // ---- Privacy & Data Deletion ----

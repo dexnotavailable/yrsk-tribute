@@ -223,6 +223,14 @@ html:has(.teaser) body {
   text-transform: uppercase;
 }
 
+/* Computer: under the 560px title the phone size nearly disappears. It still ends well short
+   of the script (187px of 234). */
+@media (min-width: 768px) {
+  .teaser__meta {
+    font-size: 16px;
+  }
+}
+
 /* A finished visitor's smaller artwork: the line steps down with it and stays clear of the script. */
 .teaser[data-state='done'] .teaser__meta {
   font-size: 10.5px;
