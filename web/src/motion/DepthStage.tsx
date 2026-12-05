@@ -7,15 +7,20 @@
   and nothing jumps when the old one finally unmounts. The new screen's controls work at once.
   Changing the key back mid-flight brings the leaving screen back from wherever it is.
 
+  The old screen starts flying in the very commit of the tap; the new screen mounts once that
+  first frame of flight has been painted (two animation frames later). Mounting a screen is the expensive part (on a slow phone it can take a couple of hundred
+  ms), and by then the flight is already running on the compositor, so the first frame of
+  movement is cheap and nothing waits.
+
   `direction` says which way the camera moves for this change: 1 forward (push in), -1 back.
   The focal point is the control the visitor just tapped on a forward change, otherwise the centre.
 */
 import { useCallback, useLayoutEffect, useReducer, useRef, type PointerEvent, type ReactNode } from 'react';
 import { useReducedMotion } from 'motion/react';
-import { arrive, focalFrom, leave, prepareLeave, type Direction, type Strength } from './depth';
+import { arrive, focalFrom, leave, prepareLeave, splitFrom, type Direction, type Point, type Strength } from './depth';
 import './DepthStage.css';
 
-type Entry = { key: string; node: ReactNode; leaving: boolean };
+type Entry = { key: string; node: ReactNode; leaving: boolean; ready: boolean };
 
 type Props = {
   screenKey: string;
@@ -32,9 +37,15 @@ type Props = {
   scrollToTop?: boolean;
   /** Delay before a logo marked data-depth-swing comes back in, seconds. */
   swingDelay?: number;
+  /** Always travel toward the centre of the screen, whatever was tapped (a new place). */
+  centred?: boolean;
+  /** Pieces leaving upward pass under the stage's top edge (it is clipped there). */
+  clipTop?: boolean;
 };
 
 const TAPPABLE = 'button, a, [role="radio"], [role="checkbox"], label';
+
+type Pending = { key: string; direction: Direction; focal: Point; split?: number; topLine?: number };
 
 export function DepthStage({
   screenKey,
@@ -46,23 +57,28 @@ export function DepthStage({
   initialEnter = false,
   scrollToTop = false,
   swingDelay,
+  centred = false,
+  clipTop = false,
 }: Props) {
   const reduced = useReducedMotion() ?? false;
   const [, rerender] = useReducer((n: number) => n + 1, 0);
+  const root = useRef<HTMLDivElement>(null);
   const nodes = useRef(new Map<string, HTMLDivElement>());
   const shownKey = useRef<string | null>(null);
   const tap = useRef<{ x: number; y: number; at: number } | null>(null);
+  const pending = useRef<Pending | null>(null);
 
   // Which screens are on stage: the current one, plus any still leaving (kept as they last were).
   const entries = useRef<Entry[] | null>(null);
   if (entries.current === null) {
-    entries.current = [{ key: screenKey, node: children, leaving: false }];
+    entries.current = [{ key: screenKey, node: children, leaving: false, ready: true }];
   } else {
     const list = entries.current;
     const next = list.map((e) =>
-      e.key === screenKey ? { key: e.key, node: children, leaving: false } : e.leaving ? e : { ...e, leaving: true },
+      e.key === screenKey ? { ...e, node: children, leaving: false } : e.leaving ? e : { ...e, leaving: true },
     );
-    if (!list.some((e) => e.key === screenKey)) next.push({ key: screenKey, node: children, leaving: false });
+    // A new screen is mounted one frame after the change (see above).
+    if (!list.some((e) => e.key === screenKey)) next.push({ key: screenKey, node: children, leaving: false, ready: false });
     entries.current = next;
   }
 
@@ -75,6 +91,15 @@ export function DepthStage({
       rerender();
     }
   }, []);
+
+  const arriveNow = useCallback(
+    (p: Pending) => {
+      const el = nodes.current.get(p.key);
+      if (!el) return;
+      arrive(el, { direction: p.direction, focal: p.focal, split: p.split, topLine: p.topLine, strength, reduced, swingDelay });
+    },
+    [strength, reduced, swingDelay],
+  );
 
   useLayoutEffect(() => {
     const prev = shownKey.current;
@@ -90,14 +115,18 @@ export function DepthStage({
     }
     if (prev === screenKey) return;
 
-    const focal = focalFrom(tap.current, direction);
+    const focal = focalFrom(tap.current, direction, centred);
+    // Centred (a new place): only the top band goes up, everything else goes down and out the
+    // bottom, so nothing big passes over the top of the screen, where the new place's heading
+    // is arriving.
+    const split = centred ? vh * 0.3 : splitFrom(tap.current, direction);
     tap.current = null;
     const old = nodes.current.get(prev);
     const scroll = scrollToTop ? window.scrollY : 0;
+    const topLine = clipTop && root.current ? root.current.getBoundingClientRect().top + scroll : undefined;
 
     // Leaving first: out of the flow before the new screen is measured. The new screen is
-    // hidden for that moment so the old one is measured at the size it had on screen (in a flex
-    // stage the two would otherwise share the height).
+    // hidden for that moment so the old one is measured at the size it had on screen.
     let prep = null;
     if (old) {
       const display = current?.style.display ?? '';
@@ -109,11 +138,40 @@ export function DepthStage({
     // Forward the old screen flies past in front; back, the returning one comes in over it.
     if (old) old.style.zIndex = direction > 0 ? '2' : '1';
     if (current) current.style.zIndex = direction > 0 ? '1' : '2';
-    if (prep) leave(prep, { direction, focal, strength, reduced }, () => remove(prev));
-    if (current) arrive(current, { direction, focal, strength, reduced, swingDelay });
+    if (prep) leave(prep, { direction, focal, split, topLine, strength, reduced }, () => remove(prev));
+
+    const next: Pending = { key: screenKey, direction, focal, split, topLine };
+    const entry = entries.current?.find((e) => e.key === screenKey);
+    if (entry && !entry.ready) {
+      // Mount it next frame; it arrives from its first painted frame.
+      pending.current = next;
+      // Two frames: the first rAF runs before the frame that shows the flight starting, so
+      // mounting there would hold that frame back. The second runs once it has been painted.
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          const e = entries.current?.find((x) => x.key === next.key);
+          if (!e || e.ready || e.leaving) return;
+          entries.current = (entries.current ?? []).map((x) => (x.key === next.key ? { ...x, ready: true } : x));
+          rerender();
+        }),
+      );
+    } else {
+      pending.current = null;
+      arriveNow(next);
+    }
     // Only the props at the moment of the change matter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screenKey]);
+
+  // The deferred screen has just mounted: it arrives now, before its first paint.
+  useLayoutEffect(() => {
+    const p = pending.current;
+    if (!p) return;
+    const e = entries.current?.find((x) => x.key === p.key);
+    if (!e || !e.ready || e.leaving) return;
+    pending.current = null;
+    arriveNow(p);
+  });
 
   const onPointerDown = (event: PointerEvent) => {
     const target = (event.target as Element | null)?.closest?.(TAPPABLE);
@@ -127,6 +185,7 @@ export function DepthStage({
 
   return (
     <div
+      ref={root}
       className={['depth-stage', `depth-stage--${layout}`, className].filter(Boolean).join(' ')}
       onPointerDownCapture={onPointerDown}
     >
@@ -142,7 +201,7 @@ export function DepthStage({
             else nodes.current.delete(e.key);
           }}
         >
-          {e.node}
+          {e.ready ? e.node : null}
         </div>
       ))}
     </div>
