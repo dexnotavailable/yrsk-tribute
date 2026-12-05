@@ -96,7 +96,9 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
     if (atRest) return 0;
     if (!hasBoundReward) return 0.6 + stagger.items;
     const pct = (initialReward ?? fallbackRewardFromCoupon(initialCoupon))?.discountPct ?? 0;
-    return rewardIntroPending(session.user?.id ?? null, pct) ? REWARD_BEAT.rest + 3 * stagger.items : 0;
+    return rewardIntroPending(session.user?.id ?? null, pct)
+      ? REWARD_BEAT.reveal + REWARD_BEAT.rest + 3 * stagger.items
+      : 0;
   });
   const claimInFlightRef = useRef(false);
   const autoAttemptedUserRef = useRef<string | null>(null);
