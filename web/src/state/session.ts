@@ -4,7 +4,7 @@
   the Teaser Split Gate, Survey Done coupon claim, and /staff role gating.
 */
 import { useSyncExternalStore } from 'react';
-import { api, isApiError, type Role } from '../api';
+import { api, apiReady, isApiError, type Role } from '../api';
 import { recordSignupIfAttributed } from './attribution';
 
 export type SessionUser = {
@@ -150,6 +150,10 @@ export function setPreviewSession(
 }
 
 if (typeof window !== 'undefined') {
-  api.subscribeAuth(() => void refreshSession());
-  void refreshSession();
+  // On the real backend `api` is here already and this runs before the first render. The
+  // stand-in arrives a moment later (api/index.ts), and the first render waits for it too.
+  void apiReady.then(() => {
+    api.subscribeAuth(() => void refreshSession());
+    void refreshSession();
+  });
 }

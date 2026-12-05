@@ -57,13 +57,29 @@ export const isStandIn: boolean = backend === 'standin';
 
 /*
   The stand-in is large (it is a whole pretend backend) and real visitors never use it, so it
-  is fetched only when it is the one chosen. The await holds every module that imports `api`
-  until it is here, so `api` is still a plain synchronous object everywhere and nothing renders
-  before it exists. With Supabase chosen nothing is awaited and the stand-in is never fetched.
-*/
-const standInModule = isStandIn ? await import('./standin') : null;
+  is fetched only when it is the one chosen.
 
-export const api: ApiClient = standInModule ? standInModule.standIn : createSupabaseClient(url, key);
+  With Supabase chosen, `api` exists at once and nothing waits. With the stand-in chosen, `api`
+  is empty until its file arrives: `apiReady` says when. The first render (main.tsx), the
+  session (state/session.ts) and the early fetch of the full site (App.tsx) wait on `apiReady`.
+  Using `api` inside a function, effect or handler is always fine. Using it as a file loads is
+  fine only in files fetched after the first render (the lazy pages); anything fetched earlier
+  must wait on `apiReady` first, or it finds `api` empty on the stand-in.
+
+  Do not turn this into a top-level `await`. Every Safari before 27 mishandles a paused module
+  that several files import (WebKit bug 242740), and nearly every file imports this one.
+*/
+let standInModule: typeof import('./standin') | null = null;
+
+export let api: ApiClient = isStandIn ? (null as unknown as ApiClient) : createSupabaseClient(url, key);
+
+/** Resolves once `api` can be used. Already resolved unless the stand-in is answering. */
+export const apiReady: Promise<void> = isStandIn
+  ? import('./standin').then((module) => {
+      standInModule = module;
+      api = module.standIn;
+    })
+  : Promise.resolve();
 
 /** Pretend to be another staff role (stand-in only; does nothing on the real backend). */
 export function setStandInRole(role: Role): void {

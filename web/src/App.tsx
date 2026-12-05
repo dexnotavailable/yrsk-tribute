@@ -11,6 +11,7 @@ import { EmergencyBanner } from './components/EmergencyBanner';
 import { useDocumentLang } from './i18n';
 import { ROUTES } from './data/event';
 import { getSiteMode, useSiteMode } from './state/siteMode';
+import { apiReady } from './api';
 
 /*
   The full concert site (home poster, opening, log-in page, preview panel) is not part of the
@@ -47,8 +48,11 @@ function needsFullSiteAtStart(): boolean {
   return getSiteMode() === 'full' || path === ROUTES.login || path === ROUTES.tickets;
 }
 
-/** Resolves when everything the first screen needs has loaded. */
-export const appReady: Promise<unknown> = needsFullSiteAtStart() ? loadFullSite() : Promise.resolve();
+/**
+  Resolves when everything the first screen needs has loaded. The full site is fetched only once
+  the backend can answer (`apiReady`), because some of its files use `api` as they load.
+*/
+export const appReady: Promise<unknown> = needsFullSiteAtStart() ? apiReady.then(loadFullSite) : Promise.resolve();
 
 function Full({ render }: { render: (site: FullSite) => ReactNode }) {
   const [, loaded] = useReducer((n: number) => n + 1, 0);
