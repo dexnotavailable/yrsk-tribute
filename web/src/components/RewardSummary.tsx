@@ -407,7 +407,9 @@ export function RewardSummary({ reward, variant = 'page', revealDelay = REWARD_B
       </button>
     ) : null;
 
-  const descLine = maxed
+  // The lines under the ticket tell the cap only once the ticket shows it (stamp landed).
+  const capShown = maxed && stamped;
+  const descLine = capShown
     ? t('survey.done.ref.maxed', { max: reward.maxPct, maxRef: reward.maxReferrals })
     : t('reward.desc', { step: reward.bonusPerReferralPct });
 
@@ -556,7 +558,7 @@ export function RewardSummary({ reward, variant = 'page', revealDelay = REWARD_B
                   className="reward__sheen"
                   initial={{ x: '-100%' }}
                   animate={{ x: '100%' }}
-                  transition={{ duration: 1.1, ease: ease.inOut }}
+                  transition={{ duration: 0.85, ease: ease.inOut }}
                 />
               ) : null}
             </span>
@@ -572,8 +574,28 @@ export function RewardSummary({ reward, variant = 'page', revealDelay = REWARD_B
       ) : null}
 
       <m.div className="reward__boost" {...part(1)}>
-        {!home && !maxed ? <h2 className="reward__boost-title">{t('reward.boost', { max: reward.maxPct })}</h2> : null}
-        <p className="reward__desc">{descLine}</p>
+        <AnimatePresence initial={false}>
+          {!home && !capShown ? (
+            <m.h2
+              key="boost"
+              className="reward__boost-title"
+              exit={{ opacity: 0, transition: { duration: dur.exit } }}
+            >
+              {t('reward.boost', { max: reward.maxPct })}
+            </m.h2>
+          ) : null}
+        </AnimatePresence>
+        <AnimatePresence mode="wait" initial={false}>
+          <m.p
+            key={capShown ? 'cap' : 'more'}
+            className="reward__desc"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { duration: dur.fade, ease: ease.settle } }}
+            exit={{ opacity: 0, transition: { duration: dur.exit } }}
+          >
+            {descLine}
+          </m.p>
+        </AnimatePresence>
       </m.div>
 
       {!home ? (
