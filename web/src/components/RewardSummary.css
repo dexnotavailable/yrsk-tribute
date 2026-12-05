@@ -1,6 +1,290 @@
-/* First pass; the survey builder replaces this. */
-.reward { display: grid; gap: 12px; justify-items: start; }
-.reward--home { justify-items: center; text-align: center; }
-.reward__pct { font-size: 56px; font-weight: 700; line-height: 1; margin: 0; }
-.reward__label, .reward__count { margin: 0; opacity: 0.7; }
-.reward__copy { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; background: #f6f3ea; color: #191b20; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+/*
+  RewardSummary — the discount and the invite link.
+  page: left-aligned, the full block (finish screen, column up to 560 px).
+  home: centred, compact, 360 px wide (homepage of a visitor who already did the survey).
+  Square corners, 1px lines, no shadows. The step strip is a meter, never a row of tabs.
+*/
+.reward {
+  --rw-bone: #f6f3ea;
+  --rw-line: rgba(246, 243, 234, 0.14);
+
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+  color: var(--rw-bone);
+  font-family: var(--font-plain);
+}
+
+.reward p {
+  margin: 0;
+}
+
+/* ---- The discount ---- */
+
+.reward__hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+}
+
+.reward__label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.4;
+  color: rgba(246, 243, 234, 0.72);
+}
+
+.reward__pct {
+  font-family: var(--font-loud);
+  font-size: clamp(3.5rem, 2.8rem + 3vw, 4.75rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  transform-origin: left center;
+}
+
+.reward__note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s1);
+  margin-top: var(--s1);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: rgba(246, 243, 234, 0.78);
+}
+
+.reward__account {
+  font-size: var(--text-xs);
+  color: rgba(246, 243, 234, 0.56);
+  overflow-wrap: anywhere;
+}
+
+/* ---- Raising it ---- */
+
+.reward__boost {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s3);
+  padding-top: var(--s5);
+  border-top: 1px solid var(--rw-line);
+}
+
+.reward__boost-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s4);
+}
+
+.reward__boost-title {
+  margin: 0;
+  font-family: var(--font-loud);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.reward__count {
+  flex-shrink: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: rgba(246, 243, 234, 0.72);
+}
+
+.reward__desc {
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: rgba(246, 243, 234, 0.7);
+  text-wrap: pretty;
+}
+
+/* Meter: four bars, 6 px tall, 4 px apart. Reached bars are bone; the rest are a hairline track. */
+.reward__meter-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  margin-top: var(--s1);
+}
+
+.reward__meter {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.reward__seg {
+  position: relative;
+  height: 6px;
+  background: rgba(246, 243, 234, 0.14);
+  overflow: hidden;
+}
+
+.reward__seg-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--rw-bone);
+  transform-origin: left center;
+}
+
+.reward__ticks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  color: rgba(246, 243, 234, 0.5);
+}
+
+.reward__ticks [data-lit] {
+  color: var(--rw-bone);
+}
+
+/* ---- Invite link ---- */
+
+.reward__link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--s2);
+}
+
+.reward__url {
+  flex: 1 1 220px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid rgba(246, 243, 234, 0.2);
+  background: var(--teaser-inset);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: all;
+}
+
+.reward__link-actions {
+  display: inline-flex;
+  align-items: stretch;
+  gap: var(--s2);
+  flex: 0 0 auto;
+}
+
+/* The button keeps its bone fill when copied; only the icon and label swap. */
+.reward__copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  min-width: 168px;
+  padding: 0 20px;
+  border: 1px solid var(--rw-bone);
+  background: var(--rw-bone);
+  color: var(--teaser-bg);
+  font-family: var(--font-plain);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  line-height: 1.2;
+  transition:
+    background-color var(--t-hover) var(--ease-settle),
+    border-color var(--t-hover) var(--ease-settle);
+}
+
+@media (hover: hover) {
+  .reward__copy:hover {
+    background: #ffffff;
+    border-color: #ffffff;
+  }
+}
+
+.reward__copy-face {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reward__share {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  min-height: 48px;
+  border: 1px solid rgba(246, 243, 234, 0.34);
+  color: var(--rw-bone);
+  transition:
+    background-color var(--t-hover) var(--ease-settle),
+    border-color var(--t-hover) var(--ease-settle);
+}
+
+@media (hover: hover) {
+  .reward__share:hover {
+    border-color: var(--rw-bone);
+    background: rgba(246, 243, 234, 0.06);
+  }
+}
+
+/* ---- home: centred, compact ---- */
+
+.reward--home {
+  max-width: 360px;
+  margin-inline: auto;
+  align-items: center;
+  gap: var(--s4);
+  text-align: center;
+}
+
+.reward--home .reward__hero {
+  align-items: center;
+  gap: var(--s1);
+}
+
+.reward--home .reward__pct {
+  font-size: clamp(3rem, 2.6rem + 2vw, 3.75rem);
+  transform-origin: center;
+}
+
+.reward--home .reward__boost {
+  width: 100%;
+  padding-top: 0;
+  border-top: 0;
+  gap: var(--s2);
+}
+
+.reward--home .reward__desc {
+  font-size: var(--text-xs);
+}
+
+.reward--home .reward__desc .reward__count {
+  color: var(--rw-bone);
+}
+
+.reward--home .reward__link {
+  width: 100%;
+  justify-content: center;
+}
+
+.reward--home .reward__link-actions {
+  width: 100%;
+}
+
+.reward--home .reward__copy {
+  flex: 1 1 auto;
+}
+
+@media (max-width: 520px) {
+  .reward--page .reward__link-actions {
+    width: 100%;
+  }
+
+  .reward--page .reward__copy {
+    flex: 1 1 auto;
+  }
+}

@@ -235,7 +235,6 @@ export const en: Record<MessageKey, string> = {
   'gate.login.email_toggle': 'Use email',
   'gate.login.email_hide': 'Hide email',
   'gate.anon.cta': 'Continue anonymously',
-  'gate.anon.note': 'You can still sign in at the end.',
 
   'survey.progress': 'Question {current} of {total}',
   'survey.back': 'Back',
@@ -263,7 +262,6 @@ export const en: Record<MessageKey, string> = {
   'survey.done.rescue.body': 'Invite friends to raise it to 25%.',
   'survey.done.rescue.claiming': 'Attaching discount to your account…',
   'survey.done.rescue.error': 'Could not attach your discount right now. Try again.',
-  'survey.done.keep_anon': 'Back to home',
   'survey.done.home': 'Back to home',
 
   // ---- Privacy & Data Deletion ----

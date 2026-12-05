@@ -254,7 +254,6 @@ export const vi = {
   'gate.login.email_toggle': 'Dùng email',
   'gate.login.email_hide': 'Ẩn khung email',
   'gate.anon.cta': 'Tiếp tục ẩn danh',
-  'gate.anon.note': 'Bạn vẫn có thể đăng nhập ở bước cuối.',
 
   'survey.progress': 'Câu {current} / {total}',
   'survey.back': 'Quay lại',
@@ -282,7 +281,6 @@ export const vi = {
   'survey.done.rescue.body': 'Mời bạn bè để tăng lên tới 25%.',
   'survey.done.rescue.claiming': 'Đang đính kèm ưu đãi vào tài khoản…',
   'survey.done.rescue.error': 'Chưa đính kèm được ưu đãi. Thử lại nhé.',
-  'survey.done.keep_anon': 'Về trang chủ',
   'survey.done.home': 'Về trang chủ',
 
   // ---- Privacy & Data Deletion ----

@@ -9,13 +9,28 @@
   --sd-line: rgba(246, 243, 234, 0.12);
 
   width: 100%;
-  max-width: 560px;
+  max-width: var(--survey-col, 560px);
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: var(--s6);
   color: var(--sd-bone);
   font-family: var(--font-plain);
+}
+
+.sdone__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+}
+
+/* Anonymous finish: a small check draws itself beside the thanks. */
+.sdone__check {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  margin-top: 0.35em;
+  color: var(--sd-bone);
 }
 
 .sdone__title {
@@ -26,222 +41,6 @@
   letter-spacing: -0.015em;
   color: var(--sd-bone);
   text-wrap: pretty;
-}
-
-/* ---- Signed in ---- */
-
-.sdone__reward {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s6);
-}
-
-.sdone__discount {
-  display: flex;
-  align-items: center;
-  gap: var(--s5);
-}
-
-.sdone__pct {
-  flex-shrink: 0;
-  font-family: var(--font-loud);
-  font-size: clamp(3.25rem, 2.6rem + 3vw, 4.5rem);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-  color: var(--sd-bone);
-}
-
-.sdone__discount-text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s1);
-  min-width: 0;
-}
-
-.sdone__attached-note {
-  font-size: var(--text-sm);
-  line-height: 1.55;
-  color: rgba(246, 243, 234, 0.78);
-  text-wrap: pretty;
-}
-
-.sdone__account {
-  font-size: var(--text-xs);
-  line-height: 1.5;
-  color: rgba(246, 243, 234, 0.56);
-  overflow-wrap: anywhere;
-}
-
-.sdone__ref {
-  padding-top: var(--s5);
-  border-top: 1px solid var(--sd-line);
-  display: flex;
-  flex-direction: column;
-  gap: var(--s4);
-}
-
-.sdone__ref-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--s4);
-}
-
-.sdone__ref-title {
-  font-family: var(--font-loud);
-  font-size: var(--text-lg);
-  font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: -0.01em;
-}
-
-.sdone__ref-counter {
-  flex-shrink: 0;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: rgba(246, 243, 234, 0.66);
-}
-
-.sdone__ref-desc {
-  margin-top: calc(-1 * var(--s2));
-  font-size: var(--text-sm);
-  line-height: 1.6;
-  color: rgba(246, 243, 234, 0.7);
-}
-
-/* Steps: a row of four cells; reached cells are lit, the current one is solid. */
-.sdone__tiers {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  border: 1px solid rgba(246, 243, 234, 0.18);
-}
-
-.sdone__tier {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: rgba(246, 243, 234, 0.5);
-  transition:
-    background-color var(--t-hover) var(--ease-settle),
-    color var(--t-hover) var(--ease-settle);
-}
-
-.sdone__tier + .sdone__tier {
-  border-left: 1px solid rgba(246, 243, 234, 0.18);
-}
-
-.sdone__tier[data-reached='true'] {
-  background: rgba(246, 243, 234, 0.08);
-  color: var(--sd-bone);
-}
-
-.sdone__tier[data-current='true'] {
-  background: var(--sd-bone);
-  color: var(--teaser-bg);
-}
-
-.sdone__ref-maxed {
-  font-size: var(--text-sm);
-  font-weight: 500;
-  line-height: 1.6;
-  color: var(--sd-bone);
-}
-
-/* Invite link + copy */
-.sdone__link-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: var(--s2);
-  margin-top: var(--s1);
-}
-
-.sdone__link-display {
-  flex: 1 1 220px;
-  min-width: 0;
-  min-height: 48px;
-  padding: 0 14px;
-  border: 1px solid rgba(246, 243, 234, 0.2);
-  background: var(--teaser-inset);
-  color: var(--sd-bone);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  display: inline-flex;
-  align-items: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  user-select: all;
-}
-
-.sdone__link-actions {
-  display: inline-flex;
-  align-items: stretch;
-  gap: var(--s2);
-  flex: 0 0 auto;
-}
-
-.sdone__copy {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 48px;
-  min-width: 152px;
-  padding: 0 20px;
-  background: var(--sd-bone);
-  color: var(--teaser-bg);
-  border: 1px solid var(--sd-bone);
-  font-size: var(--text-sm);
-  font-weight: 700;
-  line-height: 1.2;
-  transition:
-    background-color var(--t-hover) var(--ease-settle),
-    color var(--t-hover) var(--ease-settle),
-    border-color var(--t-hover) var(--ease-settle);
-}
-
-.sdone__copy[data-copied='true'] {
-  background: transparent;
-  color: var(--sd-bone);
-}
-
-@media (hover: hover) {
-  .sdone__copy:hover:not([data-copied='true']) {
-    background: #ffffff;
-    border-color: #ffffff;
-  }
-}
-
-.sdone__share {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  min-height: 48px;
-  border: 1px solid rgba(246, 243, 234, 0.34);
-  color: var(--sd-bone);
-  transition:
-    background-color var(--t-hover) var(--ease-settle),
-    border-color var(--t-hover) var(--ease-settle);
-}
-
-@media (hover: hover) {
-  .sdone__share:hover {
-    border-color: var(--sd-bone);
-    background: rgba(246, 243, 234, 0.06);
-  }
 }
 
 /* ---- Anonymous: the sign-in offer ---- */
@@ -260,9 +59,10 @@
   gap: var(--s2);
 }
 
+/* The thanks is the heading; the offer is a quieter line under it. */
 .sdone__rescue-title {
-  font-family: var(--font-loud);
-  font-size: var(--text-lg);
+  font-family: var(--font-plain);
+  font-size: var(--text-body);
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: -0.01em;
@@ -277,16 +77,10 @@
 
 .sdone__rescue-auth {
   width: 100%;
-  max-width: 360px; /* matches the sign-in buttons' own width */
+  max-width: 360px; /* the sign-in buttons' own width, on the column's left edge */
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-
-/* Google refuses to sign in inside social in-app browsers, so it is not offered there. */
-.sdone__rescue-auth[data-inapp] .oauth__btn--google,
-.sdone__rescue-auth[data-inapp] .oauth__gis-wrap {
-  display: none;
 }
 
 .sdone__claiming {
@@ -350,50 +144,6 @@
   color: var(--sd-bone);
   font-size: var(--text-xs);
   font-weight: 600;
-}
-
-.sdone__email-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid rgba(246, 243, 234, 0.2);
-  background: transparent;
-  color: rgba(246, 243, 234, 0.86);
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.4;
-  transition:
-    border-color var(--t-hover) var(--ease-settle),
-    background-color var(--t-hover) var(--ease-settle),
-    color var(--t-hover) var(--ease-settle);
-}
-
-.sdone__mail-icon {
-  flex-shrink: 0;
-  opacity: 0.82;
-}
-
-.sdone__chevron {
-  display: inline-flex;
-  flex-shrink: 0;
-  color: rgba(246, 243, 234, 0.62);
-}
-
-@media (hover: hover) {
-  .sdone__email-toggle:hover:not(:disabled) {
-    border-color: rgba(246, 243, 234, 0.48);
-    background: rgba(246, 243, 234, 0.04);
-    color: var(--sd-bone);
-  }
-}
-
-.sdone__email-toggle:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .sdone__email-wrap {
@@ -543,19 +293,5 @@
   .sdone {
     gap: var(--s5);
     padding-top: var(--s4);
-  }
-
-  .sdone__discount {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--s3);
-  }
-
-  .sdone__link-actions {
-    width: 100%;
-  }
-
-  .sdone__copy {
-    flex: 1 1 auto;
   }
 }
