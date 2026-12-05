@@ -51,8 +51,9 @@ export const REWARD_BEAT = {
   reveal: 0.35,
   /** The ticket feeds out of its slot. */
   feed: 0,
-  /** The percentage starts counting (first sight). */
-  count: 0.5,
+  /** The percentage starts counting (first sight): as its row leaves the slot, so the first
+      thing a visitor reads on their ticket is a number already climbing, never a resting "0%". */
+  count: 0.3,
   /** How long the first count takes. */
   countFor: 0.9,
   /** The buttons and the lines under the ticket arrive, one stagger apart. */
