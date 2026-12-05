@@ -6,16 +6,18 @@
   The ticket: bone paper, ink type, on the dark matte page. The main part carries the label, the
   percentage as the hero, and the invite link printed along the bottom like a serial line. A dotted
   cut line with a half-circle notch at each end separates the stub. The stub carries the friend
-  count and one punch slot per friend who can still raise the discount; finished friends are holes.
+  count and a progress track: the base discount at the top, one node per friend down to the cap,
+  joined by a line that is ink up to the current node. Reached nodes are punched holes.
 
   Moments (seconds after `revealDelay`; reduced motion gets the finished ticket in one fade):
   - First sight (finish screen): the ticket feeds down out of a slot at its top edge (0 to ~0.9),
-    the percentage counts up from 0 (0.5 to 1.4) and lands with a small pop, any friend holes are
-    punched one by one, then one sheen passes across the paper.
-  - Raised since this visitor last saw it (remembered per user in localStorage): each new hole is
-    punched with a thunk and its paper dot falls away (from 0.3, 0.32 apart), the number counts up
-    from the old value, the sheen passes again.
-  - At the cap: every slot punched and a "max" stamp lands on the stub.
+    the percentage counts up from 0 (0.5 to 1.4) and lands with a small pop; with no friends yet the
+    sheen crosses the paper on that same beat.
+  - Each new friend (a raise since the last visit, remembered per user in localStorage, or friends
+    already there at first sight): the line inks down to the next node (0.24), the node punches with
+    a thunk and its paper dot falls away, the number and the count step with it; 0.62 per friend.
+    Then the sheen.
+  - At the cap: the whole track is ink and a "max" stamp lands where the count was, then the sheen.
   - Otherwise the ticket is simply there.
 */
 import { useEffect, useRef, useState } from 'react';
@@ -55,10 +57,12 @@ export const REWARD_BEAT = {
   countFor: 0.9,
   /** The buttons and the lines under the ticket arrive, one stagger apart. */
   rest: 0.75,
-  /** A raise: the first new hole is punched. */
+  /** A raise: the line starts toward the first new node. */
   punch: 0.3,
-  /** Between two punches. */
-  punchGap: 0.32,
+  /** Between two friends' steps (line, then punch). */
+  punchGap: 0.62,
+  /** The line inks down to the next node before it punches. */
+  ink: 0.24,
 } as const;
 
 const COPY_HOLD_MS = 2200;
@@ -120,6 +124,8 @@ export function RewardSummary({ reward, variant = 'page', revealDelay = REWARD_B
   const pct = reward.discountPct;
   const home = variant === 'home';
   const tiers = slotTiers(reward);
+  // The track's nodes: the base discount (reached by finishing the survey), then one per friend.
+  const nodes = [Math.min(reward.maxPct, reward.basePct), ...tiers];
   const friends = Math.max(0, Math.min(reward.referralCount, reward.maxReferrals));
   const maxed = pct >= reward.maxPct || reward.referralCount >= reward.maxReferrals;
 
@@ -147,6 +153,8 @@ export function RewardSummary({ reward, variant = 'page', revealDelay = REWARD_B
   };
   // Holes punched while this block was on screen play their punch; the others are simply there.
   const [liveFrom, setLiveFrom] = useState<number | null>(null);
+  // How far the line is inked (in friends); it runs a moment ahead of each punch.
+  const [inked, setInked] = useState<number>(punched);
   const [stamped, setStamped] = useState<boolean>(() => maxed && (still || punched >= friends));
   const [stampLive, setStampLive] = useState(false);
   const [sheen, setSheen] = useState(0);
@@ -167,6 +175,7 @@ export function RewardSummary({ reward, variant = 'page', revealDelay = REWARD_B
     if (reduced || !animating) {
       count.set(pct);
       setPunched(friends);
+      setInked(friends);
       setStamped(maxed);
       introDoneRef.current = true;
       writeSeen(userId, pct);
@@ -175,52 +184,86 @@ export function RewardSummary({ reward, variant = 'page', revealDelay = REWARD_B
     if (userId) startedThisLoad.set(userId, pct);
 
     const timers: number[] = [];
+    const runs: { stop: () => void }[] = [];
     const at = (s: number, fn: () => void) => timers.push(window.setTimeout(fn, Math.max(0, s) * 1000));
+    const pop = () => {
+      if (pctRef.current) {
+        animate(pctRef.current, { scale: [1, 1.07, 1] }, { duration: 0.5, times: [0, 0.32, 1], ease: ['easeOut', 'easeInOut'] });
+      }
+    };
+    // Started on a timer, not with a delay: a new animation on the same value stops the one before it.
+    // The pop (and `onLand`) fire when the shown figure reaches its value, not at the end of the
+    // curve's long tail.
+    const countTo = (value: number, delay: number, duration: number, onLand?: () => void) => {
+      at(delay, () => {
+        let landed = false;
+        const land = () => {
+          if (landed) return;
+          landed = true;
+          pop();
+          onLand?.();
+        };
+        runs.push(
+          animate(count, value, {
+            duration,
+            ease: ease.settle,
+            onUpdate: (v) => {
+              if (Math.round(v) === Math.round(value)) land();
+            },
+            onComplete: land,
+          }),
+        );
+      });
+    };
+    const ding = () => setSheen((n) => n + 1);
     const fullArrival = first && intro;
     const start = first ? revealDelay : 0.15;
     const startPunched = punchedRef.current;
     const newPunches = Math.max(0, friends - startPunched);
+    // The figure each node stands for, from the reward data; the last step lands on the real value.
+    const tierAt = (n: number) => Math.min(reward.maxPct, reward.basePct + n * reward.bonusPerReferralPct);
+    const stepTarget = (k: number) => (k === newPunches - 1 ? pct : Math.min(pct, tierAt(startPunched + k + 1)));
 
-    let countAt: number;
-    let countFor: number;
-    let punchAt: number;
+    // First sight: the number counts up to where the track stands before any new punch.
+    let stepsAt = start + REWARD_BEAT.punch;
+    let countEnd = start;
     if (fullArrival) {
-      countAt = start + REWARD_BEAT.count;
-      countFor = REWARD_BEAT.countFor;
-      punchAt = countAt + countFor + 0.2;
-    } else {
-      punchAt = start + REWARD_BEAT.punch;
-      countAt = punchAt + (newPunches > 0 ? 0.18 : 0);
-      countFor = 0.55 + 0.1 * Math.max(1, newPunches);
+      const countAt = start + REWARD_BEAT.count;
+      countTo(newPunches > 0 ? Math.min(pct, tierAt(startPunched)) : pct, countAt, REWARD_BEAT.countFor, newPunches > 0 ? undefined : ding);
+      countEnd = countAt + REWARD_BEAT.countFor;
+      stepsAt = countEnd + 0.2;
+    } else if (newPunches === 0) {
+      countTo(pct, start + REWARD_BEAT.punch, 0.65, ding);
+      countEnd = start + REWARD_BEAT.punch + 0.65;
     }
-    const countEnd = countAt + countFor;
-    const punchEnd = newPunches > 0 ? punchAt + (newPunches - 1) * REWARD_BEAT.punchGap + 0.35 : 0;
-    const landAt = Math.max(countEnd, punchEnd);
 
-    const controls = animate(count, pct, {
-      duration: countFor,
-      delay: countAt,
-      ease: ease.settle,
-      onComplete: () => {
-        if (pctRef.current) {
-          animate(pctRef.current, { scale: [1, 1.07, 1] }, { duration: 0.5, times: [0, 0.32, 1], ease: ['easeOut', 'easeInOut'] });
-        }
-      },
-    });
-
+    // Each new friend: the line inks down to the next node, then the node punches and the
+    // number and the count step with it.
     for (let k = 0; k < newPunches; k++) {
-      at(punchAt + k * REWARD_BEAT.punchGap, () => {
+      const lineAt = stepsAt + k * REWARD_BEAT.punchGap;
+      const punchAt = lineAt + REWARD_BEAT.ink;
+      at(lineAt, () => {
         setLiveFrom((old) => (old === null ? startPunched : Math.min(old, startPunched)));
+        setInked(startPunched + k + 1);
+      });
+      at(punchAt, () => {
         setPunched(startPunched + k + 1);
         // The thunk: the paper gives a little under the punch and comes back.
         if (paperRef.current) {
           animate(paperRef.current, { y: [0, 2.5, 0] }, { duration: 0.34, times: [0, 0.3, 1], ease: ['easeOut', 'easeInOut'] });
         }
       });
+      countTo(stepTarget(k), punchAt, 0.32);
     }
-    at(landAt + 0.05, () => setSheen((n) => n + 1));
+    const landAt =
+      newPunches > 0 ? stepsAt + (newPunches - 1) * REWARD_BEAT.punchGap + REWARD_BEAT.ink + 0.4 : countEnd;
+
+    // No punch: the sheen starts as the figure lands, with its pop (one "ding", see countTo).
+    // Punches: the sheen follows the last punch, and the stamp too at the cap.
+    const stampAt = landAt + 0.2;
+    if (newPunches > 0) at(maxed ? stampAt + 0.4 : landAt + 0.05, ding);
     if (maxed) {
-      at(landAt + 0.3, () => {
+      at(stampAt, () => {
         setStampLive(true);
         setStamped(true);
         if (paperRef.current) {
@@ -234,11 +277,11 @@ export function RewardSummary({ reward, variant = 'page', revealDelay = REWARD_B
     });
 
     return () => {
-      controls.stop();
+      runs.forEach((r) => r.stop());
       timers.forEach((id) => window.clearTimeout(id));
     };
     // Keyed by the values the moment shows; the setters and refs it uses are stable.
-  }, [pct, friends, maxed, reduced, userId, count, intro, bump, revealDelay]);
+  }, [pct, friends, maxed, reduced, userId, count, intro, bump, revealDelay, reward.basePct, reward.bonusPerReferralPct, reward.maxPct]);
 
   // Copy: the outline button fills with paper and its face swaps.
   const code = normalizeReferralCode(reward.referralCode);
@@ -417,14 +460,27 @@ export function RewardSummary({ reward, variant = 'page', revealDelay = REWARD_B
             <div className="reward__stub" aria-hidden="true">
               <span className="reward__notch reward__notch--top" />
               <span className="reward__notch reward__notch--bottom" />
-              {/* Follows the punches, so the count ticks with each hole. */}
-              <p className="reward__count">{t('teaser.ref.friends', { count: punched, max: reward.maxReferrals })}</p>
-              {/* In the flow, so the ticket keeps one height before and after the stamp lands. */}
-              {maxed ? (
+              {/* The head of the stub: the count, which ticks with each punch. At the cap the stamp
+                  lands in the same cell and the count steps back under it (the figure stays in the
+                  screen-reader line). The cell is sized for both, so the ticket never changes height. */}
+              <div className="reward__head" data-stamped={(stamped && maxed) || undefined}>
+                <p className="reward__count">
+                  <span className="reward__count-now">
+                    {t('teaser.ref.friends', { count: punched, max: reward.maxReferrals })}
+                  </span>
+                  {/* Every count the stub can show, hidden in the same cell: the stub keeps the
+                      width of the widest one, so nothing reflows as it ticks. */}
+                  {nodes.map((_, i) => (
+                    <span key={i} className="reward__count-sizer">
+                      {t('teaser.ref.friends', { count: i, max: reward.maxReferrals })}
+                    </span>
+                  ))}
+                </p>
                 <m.span
                   className="reward__stamp"
+                  data-reserved={!maxed || undefined}
                   initial={false}
-                  animate={stamped ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 1.5 }}
+                  animate={stamped && maxed ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 1.5 }}
                   transition={
                     stampLive
                       ? { opacity: { duration: 0.12 }, scale: { type: 'spring', visualDuration: 0.4, bounce: 0.35 } }
@@ -433,13 +489,25 @@ export function RewardSummary({ reward, variant = 'page', revealDelay = REWARD_B
                 >
                   {t('reward.stamp')}
                 </m.span>
-              ) : null}
-              <ol className="reward__slots">
-                {tiers.map((tier, i) => {
-                  const done = i < punched;
-                  const live = done && liveFrom !== null && i >= liveFrom;
+              </div>
+
+              {/* The track: base discount at the top, one node per friend down to the cap. The line
+                  up to the current node is ink; the rest is a light printed line. */}
+              <div className="reward__track">
+                <span className="reward__line" />
+                <m.span
+                  className="reward__line-ink"
+                  initial={false}
+                  animate={{ scaleY: reward.maxReferrals > 0 ? inked / reward.maxReferrals : 1 }}
+                  transition={liveFrom !== null && !reduced ? { duration: REWARD_BEAT.ink, ease: ease.inOut } : { duration: 0 }}
+                />
+                <ol className="reward__nodes">
+                {nodes.map((figure, j) => {
+                  const done = j <= punched;
+                  const live = done && j > 0 && liveFrom !== null && j > liveFrom;
+                  const state = j === punched ? 'current' : j < punched ? 'reached' : 'ahead';
                   return (
-                    <li key={i} className="reward__slot-row" data-done={done || undefined}>
+                    <li key={j} className="reward__node" data-state={state}>
                       <span className="reward__hole-wrap">
                         <span className="reward__ring" />
                         {done ? (
@@ -453,11 +521,11 @@ export function RewardSummary({ reward, variant = 'page', revealDelay = REWARD_B
                             {live ? (
                               <m.span
                                 className="reward__chad"
-                                initial={{ opacity: 1, x: 0, y: 0, rotate: 0 }}
+                                initial={{ opacity: 1, x: 0, y: 0 }}
                                 animate={{
                                   opacity: [1, 1, 0],
                                   y: [0, -4, 150],
-                                  x: [0, i % 2 ? -1 : 1, i % 2 ? -14 : 12],
+                                  x: [0, j % 2 ? 1 : -1, j % 2 ? 12 : -14],
                                   scaleY: [1, 1, 0.55],
                                 }}
                                 transition={{
@@ -471,11 +539,12 @@ export function RewardSummary({ reward, variant = 'page', revealDelay = REWARD_B
                           </>
                         ) : null}
                       </span>
-                      <span className="reward__tier">{tier}%</span>
+                      <span className="reward__tier">{figure}%</span>
                     </li>
                   );
                 })}
-              </ol>
+                </ol>
+              </div>
             </div>
 
             <span className="reward__sheen-clip" aria-hidden="true">

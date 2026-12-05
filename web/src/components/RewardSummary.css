@@ -48,7 +48,7 @@
 .reward__paper {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--rw-stub);
+  grid-template-columns: minmax(0, 1fr) minmax(var(--rw-stub), max-content);
   background: var(--rw-bone);
   color: var(--rw-ink);
   text-align: left; /* a printed ticket reads from its left edge, even when the page centres it */
@@ -61,7 +61,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding: 18px 16px 16px 18px;
+  padding: 18px 10px 16px 18px;
 }
 
 .reward__label {
@@ -133,7 +133,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 18px 12px 16px 16px;
+  padding: 18px 18px 16px 14px;
 }
 
 /* The cut line: round dots, 4 px apart, kept clear of the notches. */
@@ -165,27 +165,106 @@
   bottom: calc(-1 * var(--rw-notch));
 }
 
+/* The head: the count, and at the cap the stamp in the same cell. */
+.reward__head {
+  display: grid;
+  align-items: start;
+}
+
+.reward__head > * {
+  grid-area: 1 / 1;
+}
+
 .reward__count {
+  display: grid;
   font-size: var(--text-xs);
   font-weight: 700;
   line-height: 1.35;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  transition: opacity var(--t-fade) var(--ease-settle);
 }
 
-.reward__slots {
+.reward__count > span {
+  grid-area: 1 / 1;
+}
+
+.reward__count-sizer {
+  visibility: hidden;
+}
+
+.reward__head[data-stamped] .reward__count {
+  opacity: 0;
+}
+
+/* At the cap: a straight ink stamp lands where the count was. */
+.reward__stamp {
+  justify-self: start;
+  display: inline-grid;
+  place-items: center;
+  padding: 4px 6px 3px;
+  border: 2px solid var(--rw-ink);
+  color: var(--rw-ink);
+  font-size: var(--text-xs);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  z-index: 3;
+}
+
+/* Below the cap the stamp only holds its place. */
+.reward__stamp[data-reserved] {
+  visibility: hidden;
+}
+
+/* ---- The track: nodes joined by a line, base at the top, the cap at the bottom ---- */
+
+.reward__track {
+  position: relative;
+  flex: 1 1 auto;
+  display: flex;
+  min-height: 0;
+}
+
+.reward__line,
+.reward__line-ink {
+  position: absolute;
+  left: calc(var(--rw-hole) / 2 - 1px);
+  top: calc(var(--rw-hole) / 2);
+  bottom: calc(var(--rw-hole) / 2);
+  width: 2px;
+}
+
+/* The printed line ahead. */
+.reward__line {
+  background: color-mix(in srgb, var(--rw-ink) 20%, transparent);
+}
+
+/* The progress: ink from the base down to the current node. */
+.reward__line-ink {
+  background: var(--rw-ink);
+  transform-origin: top center;
+}
+
+.reward__nodes {
+  position: relative; /* paints the nodes over the line */
+  flex: 1 1 auto;
   list-style: none;
-  margin: auto 0 0;
+  margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  justify-content: space-between;
+  gap: 6px;
 }
 
-.reward__slot-row {
+.reward__node {
   display: flex;
   align-items: center;
   gap: 10px;
+  height: var(--rw-hole);
 }
 
 .reward__hole-wrap {
@@ -195,20 +274,16 @@
   height: var(--rw-hole);
 }
 
-/* A slot waiting for a friend: a thin printed ring. */
+/* A node not reached yet: a printed ring on paper (the paper hides the line behind it). */
 .reward__ring {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 1.5px solid color-mix(in srgb, var(--rw-ink) 30%, transparent);
-  transition: opacity var(--t-hover) var(--ease-settle);
+  background: var(--rw-bone);
+  border: 1.5px solid color-mix(in srgb, var(--rw-ink) 34%, transparent);
 }
 
-.reward__slot-row[data-done] .reward__ring {
-  opacity: 0;
-}
-
-/* A friend who finished: a hole through the paper. */
+/* A reached node: a hole through the paper. */
 .reward__hole {
   position: absolute;
   inset: 0;
@@ -230,31 +305,20 @@
 
 .reward__tier {
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 700; /* one weight for every state, so the stub never changes width */
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  color: color-mix(in srgb, var(--rw-ink) 42%, transparent);
+  color: color-mix(in srgb, var(--rw-ink) 40%, transparent);
   transition: color var(--t-hover) var(--ease-settle);
 }
 
-.reward__slot-row[data-done] .reward__tier {
-  color: var(--rw-ink);
+.reward__node[data-state='reached'] .reward__tier {
+  color: color-mix(in srgb, var(--rw-ink) 66%, transparent);
 }
 
-/* At the cap: an ink stamp lands in the stub, between the count and the punched slots. Straight. */
-.reward__stamp {
-  align-self: flex-start;
-  display: inline-grid;
-  place-items: center;
-  padding: 4px 6px 3px;
-  border: 2px solid var(--rw-ink);
+/* You are here. */
+.reward__node[data-state='current'] .reward__tier {
   color: var(--rw-ink);
-  font-size: var(--text-xs);
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
 }
 
 /* ---- The sheen: one soft band of light across the paper ---- */
@@ -437,6 +501,6 @@
     padding: 24px 28px 20px;
   }
   .reward--page .reward__stub {
-    padding: 24px 20px 20px 24px;
+    padding: 24px 28px 20px 24px;
   }
 }
