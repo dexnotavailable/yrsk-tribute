@@ -169,7 +169,11 @@ export function RewardSummary({ reward, variant = 'page', revealDelay = REWARD_B
 
   useEffect(() => {
     const first = !introDoneRef.current;
-    const animating = intro || bump || !first;
+    // After the first moment, only a real change plays (a friend's survey landing while the block
+    // is on screen). A re-run with the same values, such as the homepage settling its own timing
+    // after the ticket was carried over from the finish screen, must not pop and shine again.
+    const changed = count.get() !== pct || friends > punchedRef.current;
+    const animating = intro || bump || (!first && changed);
     // "Seen" is only written once the visitor has actually watched the value land, so a block that
     // is replaced a moment after mounting does not use up the moment.
     if (reduced || !animating) {
