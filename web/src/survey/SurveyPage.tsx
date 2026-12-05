@@ -15,7 +15,7 @@ import { api, type SurveyReward } from '../api';
 import { LangSwitch } from '../components/LangSwitch';
 import { ROUTES } from '../data/event';
 import { useT } from '../i18n';
-import { ease } from '../motion/springs';
+import { dur, spring } from '../motion/springs';
 import { KodomareLogo } from '../poster/KodomareLogo';
 import { getPendingSurveyRescue } from '../state/attribution';
 import { useSession } from '../state/session';
@@ -111,20 +111,14 @@ export function SurveyPage(): JSX.Element {
     }
   };
 
-  const stageInitial = reduced ? { opacity: 0 } : { opacity: 0, y: 20, scale: 0.99 };
-  const stageAnimate = { opacity: 1, y: 0, scale: 1, transition: { duration: 0.3, ease: ease.out } };
-  const stageExit = reduced
-    ? { opacity: 0, transition: { duration: 0.14 } }
-    : { opacity: 0, y: -16, scale: 0.985, transition: { duration: 0.2, ease: ease.out } };
+  const stageInitial = reduced ? { opacity: 0 } : { opacity: 0, y: 12 };
+  const stageAnimate = { opacity: 1, y: 0, transition: reduced ? { duration: dur.fade } : spring.settle };
+  const stageExit = { opacity: 0, transition: { duration: dur.exit } };
 
   return (
     <div className="spage on-dark">
-      <div className="spage__frame" aria-hidden="true" />
       <header className="spage__bar">
         <Link href={ROUTES.home} className="spage__brand" aria-label={t('header.home')}>
-          <svg className="spage__back-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-            <path d="M10.5 3.5L5.5 8L10.5 12.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" />
-          </svg>
           <KodomareLogo className="spage__logo" onDark />
         </Link>
 
