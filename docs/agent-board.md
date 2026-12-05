@@ -19,7 +19,7 @@ Read [`AGENTS.md`](../AGENTS.md) first for the full protocol.
 
 | Claim ID | Requested By | Agent (Human + Tool) | Branch | Files / Area Locked | Started (VN) | Status |
 |---|---|---|---|---|---|---|
-| _None_ | — | — | — | _No active locks right now_ | — | — |
+| `LOCK-006` | Dex | `dexnotavailable` (Claude Code, coordinator + 3 builders) | `claude/polish` → `dev` | `web/src/teaser/*`, `web/src/survey/*`, `web/src/components/*`, `web/src/motion/*`, `web/src/styles/*`, `web/src/pages/*`, `web/src/i18n/*`, `web/index.html` | 2026-12-05 16:20 | `CLAIMED` (REQ-006) |
 
 ---
 
@@ -34,6 +34,7 @@ Read [`AGENTS.md`](../AGENTS.md) first for the full protocol.
 | `REQ-003` | Mel | Dex | Cloudflare DNS | `NEEDS DEX` | Add single-level `<name>.kodomare.com` CNAME record for Mel's self-hosted music service once Mel shares the target hostname/IP in `#backend`. |
 | `REQ-004` | Dex | Dex | Live `/staff` | `NEEDS DEX` | Pre-drop Wave 2 ops: generate channel tracking links (`/p/<code>`) in `/staff/links`, grant `marketing` / `admin` roles to `maanx`, `Mel`, `Kylain` in `/staff/accounts` once they sign in on `kodomare.com`, and run 1 real mobile end-to-end check. |
 | `REQ-005` | Dex | Unclaimed | `dev` | `OPEN` | When Dex invites a 2nd GitHub collaborator, add `.github/CODEOWNERS` (`* @dexnotavailable`) and enable `require_code_owner_reviews` on `main` so only Dex can approve prod merges. |
+| `REQ-006` | Dex | `dexnotavailable` (Claude Code) | `dev` → `main` | `CLAIMED` | Polish rounds on the live teaser, sign-in gate and Wave 2 survey: (1) slower, deliberate, more cinematic motion and a letter-by-letter Kodomare logo; (2) cleaner survey experience on phone and computer (no `[01]` markers, no duplicate buttons, less explaining text, better spacing); (3) a consistent icon set and small details on buttons. Survey questions, answers and server calls do not change. Done when build + stand-in checks pass and Dex has it live. |
 
 ---
 
