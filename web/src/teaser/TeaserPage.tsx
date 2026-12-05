@@ -2,7 +2,11 @@
   Direction B — "Gallery Poster" dark teaser landing page (`/` when siteMode === 'teaser',
   or `/teaser`, `/r/:code`).
   - Pure #0A0A0A obsidian stillness framed by a crisp 1px inset gallery margin
-  - Staggered editorial reveal (~450ms total) with full prefers-reduced-motion fallback
+  - Opens like a short title sequence, once per visit (polish round, 5 Dec 2026): the logo's
+    glyphs land one by one with a little bounce, a light crosses the mark, then the rule, the
+    title, the place, the button, the discount line and the footer arrive in reading order.
+    The button is in place within ~1.6 s and can be tapped at any moment. Coming back from the
+    gate shows the page at rest with a plain settle. Less motion: one plain fade.
   - Directional depth transitions between Landing -> SplitGate -> SurveyFlow
   - Pre-survey: bone-white `Làm khảo sát →` CTA + crisp 1-line 10% incentive below
   - Post-survey (logged in): minimal Gallery Poster checkmark + live `X%` thank-you line
@@ -15,8 +19,10 @@ import { api, type SurveyReward } from '../api';
 import { LangSwitch } from '../components/LangSwitch';
 import { EVENT, ROUTES } from '../data/event';
 import { useT } from '../i18n';
-import { ease, spring } from '../motion/springs';
-import { KodomareLogo } from '../poster/KodomareLogo';
+import { Icon } from '../components/icons';
+import { LOGO_REVEAL, LogoReveal } from '../components/LogoReveal';
+import { dismissBoot } from '../motion/boot';
+import { dur, ease, spring, stagger } from '../motion/springs';
 import { getPendingSurveyRescue } from '../state/attribution';
 import { logOut, useSession } from '../state/session';
 import { SurveyDone } from '../survey/SurveyDone';
@@ -37,6 +43,26 @@ export type TeaserPageProps = {
 };
 
 const REWARD_POLL_MS = 60_000;
+
+/*
+  The opening sequence, in seconds from the first paint. Everything after the logo hangs
+  off TEXT_AT, one --t-stagger apart, so the order reads as one deliberate line.
+*/
+const LOGO_AT = 0.15;
+const TEXT_AT = LOGO_AT + LOGO_REVEAL.wordmark + 0.02;
+const AT = {
+  rule: TEXT_AT - stagger.items,
+  title: TEXT_AT,
+  meta: TEXT_AT + 2 * stagger.items,
+  cta: TEXT_AT + 4 * stagger.items,
+  hint: TEXT_AT + 5 * stagger.items,
+  chrome: TEXT_AT + 7 * stagger.items,
+} as const;
+/** After this the sequence counts as seen for the rest of the visit. */
+const INTRO_DONE_MS = (AT.chrome + dur.enter) * 1000;
+
+/** Once per visit (per page load): coming back from the gate, or remounting, does not replay it. */
+let introPlayedThisVisit = false;
 
 function resolveInitialView(initialView?: TeaserView): TeaserView {
   if (getPendingSurveyRescue()) return 'survey';
@@ -79,6 +105,7 @@ export function TeaserPage(props?: TeaserPageProps) {
   const session = useSession();
   const reduced = useReducedMotion() ?? false;
   const [view, setView] = useState<TeaserView>(() => resolveInitialView(initialView));
+  const [intro, setIntro] = useState(() => !introPlayedThisVisit && view === 'landing');
   const [reward, setReward] = useState<SurveyReward | null>(null);
   const [rewardCheckedUserId, setRewardCheckedUserId] = useState<string | null>(null);
   const [refCopied, setRefCopied] = useState(false);
@@ -89,7 +116,7 @@ export function TeaserPage(props?: TeaserPageProps) {
   const prevInitialRef = useRef(initialView);
 
   useEffect(() => {
-    document.getElementById('boot')?.remove();
+    dismissBoot();
     return () => {
       if (refTimerRef.current !== null) window.clearTimeout(refTimerRef.current);
       if (discordTimerRef.current !== null) window.clearTimeout(discordTimerRef.current);
@@ -162,6 +189,20 @@ export function TeaserPage(props?: TeaserPageProps) {
     refTimerRef.current = window.setTimeout(() => setRefCopied(false), 2000);
   };
 
+  // The sequence plays once: leaving the landing, or letting it finish, marks it as seen.
+  useEffect(() => {
+    if (view !== 'landing') {
+      introPlayedThisVisit = true;
+      if (intro) setIntro(false);
+      return;
+    }
+    if (!intro) return;
+    const timer = window.setTimeout(() => {
+      introPlayedThisVisit = true;
+    }, INTRO_DONE_MS);
+    return () => window.clearTimeout(timer);
+  }, [view, intro]);
+
   useEffect(() => {
     if (prevInitialRef.current !== initialView) {
       prevInitialRef.current = initialView;
@@ -196,28 +237,39 @@ export function TeaserPage(props?: TeaserPageProps) {
     reward && (reward.discountPct >= reward.maxPct || reward.referralCount >= reward.maxReferrals),
   );
 
-  // Stage transition choreography: crisp directional depth settle (exit faster than enter)
-  const stageInitial = reduced ? { opacity: 0 } : { opacity: 0, y: 20, scale: 0.99 };
-  const stageAnimate = { opacity: 1, y: 0, scale: 1, transition: { duration: 0.3, ease: ease.out } };
+  // Moving between landing, gate and survey: settle in at the shared pace, leave quicker.
+  const stageInitial = reduced ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.99 };
+  const stageAnimate = { opacity: 1, y: 0, scale: 1, transition: { duration: dur.enter, ease: ease.settle } };
   const stageExit = reduced
-    ? { opacity: 0, transition: { duration: 0.14 } }
-    : { opacity: 0, y: -16, scale: 0.985, transition: { duration: 0.2, ease: ease.out } };
+    ? { opacity: 0, transition: { duration: dur.exit } }
+    : { opacity: 0, y: -12, scale: 0.99, transition: { duration: dur.exit, ease: ease.out } };
 
-  // Editorial poster stagger helpers (~450ms total choreography)
-  const reveal = (delay: number, y = 12) =>
-    reduced
-      ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.16 } }
+  // One step of the opening sequence. Not playing: already at rest (the landing settles in as a whole).
+  const reveal = (delay: number, y = 12, duration: number = dur.enter) =>
+    !intro
+      ? { initial: false as const }
+      : reduced
+        ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: dur.fade } }
+        : {
+            initial: { opacity: 0, y },
+            animate: { opacity: 1, y: 0 },
+            transition: { duration, delay, ease: ease.settle },
+          };
+  // The frame, the top bar and the footer: a plain fade, last, so the eye starts on the logo.
+  const chromeFade = (delay: number) =>
+    !intro
+      ? { initial: false as const }
       : {
-          initial: { opacity: 0, y },
-          animate: { opacity: 1, y: 0 },
-          transition: { duration: 0.3, delay, ease: ease.out },
+          initial: { opacity: 0 },
+          animate: { opacity: 1 },
+          transition: { duration: reduced ? dur.fade : dur.enterSlow, delay: reduced ? 0 : delay, ease: ease.settle },
         };
 
   return (
     <div className="teaser on-dark" data-view={view}>
-      <div className="teaser__frame" aria-hidden="true" />
+      <m.div className="teaser__frame" aria-hidden="true" {...chromeFade(0)} />
 
-      <header className="teaser__bar">
+      <m.header className="teaser__bar" {...chromeFade(AT.chrome)}>
         <div className="teaser__bar-left">
           {view !== 'landing' ? (
             <button type="button" className="teaser__back" onClick={goToLanding}>
@@ -243,7 +295,7 @@ export function TeaserPage(props?: TeaserPageProps) {
         <div className="teaser__bar-right">
           <LangSwitch ground="dark" />
         </div>
-      </header>
+      </m.header>
 
       <main className="teaser__main">
         <AnimatePresence mode="wait">
@@ -251,33 +303,39 @@ export function TeaserPage(props?: TeaserPageProps) {
             <m.div
               key="landing"
               className="teaser__landing"
-              initial={{ opacity: 1 }}
-              animate={{ opacity: 1 }}
+              initial={intro ? { opacity: 1 } : stageInitial}
+              animate={stageAnimate}
               exit={stageExit}
             >
-              <m.div className="teaser__brand" {...reveal(0, 10)}>
-                <KodomareLogo className="teaser__logo" onDark />
-              </m.div>
+              <div className="teaser__brand">
+                <LogoReveal className="teaser__logo" play={intro} delay={LOGO_AT} />
+              </div>
 
               <m.span
                 className="teaser__rule"
                 aria-hidden="true"
-                initial={reduced ? { opacity: 0 } : { opacity: 0, scaleX: 0 }}
-                animate={{ opacity: 1, scaleX: 1 }}
-                transition={reduced ? { duration: 0.16 } : { duration: 0.32, delay: 0.08, ease: ease.out }}
+                {...(!intro
+                  ? { initial: false as const }
+                  : {
+                      initial: reduced ? { opacity: 0 } : { opacity: 0, scaleX: 0 },
+                      animate: { opacity: 1, scaleX: 1 },
+                      transition: reduced
+                        ? { duration: dur.fade }
+                        : { duration: dur.enterSlow, delay: AT.rule, ease: ease.settle },
+                    })}
               />
 
-              <m.h1 className="teaser__masthead" {...reveal(0.14, 16)}>
+              <m.h1 className="teaser__masthead" {...reveal(AT.title, 14, dur.enterSlow)}>
                 {t('teaser.title.full')}
               </m.h1>
 
-              <m.p className="teaser__meta" {...reveal(0.21, 10)}>
+              <m.p className="teaser__meta" {...reveal(AT.meta, 10)}>
                 {t('teaser.location')}
               </m.p>
 
-              <m.div className="teaser__action" {...reveal(0.27, 12)}>
+              <div className="teaser__action">
                 {showCompletedHome && reward ? (
-                  <div className="teaser__completed">
+                  <m.div className="teaser__completed" {...reveal(AT.cta, 12)}>
                     <m.div
                       className="teaser__done-badge"
                       initial={reduced ? false : { opacity: 0, scale: 0.94 }}
@@ -343,27 +401,27 @@ export function TeaserPage(props?: TeaserPageProps) {
                         </span>
                       </div>
                     ) : null}
-                  </div>
+                  </m.div>
                 ) : (
                   <div className="teaser__cta-wrap">
+                    {/* Clickable from the first frame: an arriving button never blocks a tap. */}
                     <m.button
                       type="button"
-                      className="teaser__cta"
-                      whileTap={reduced ? undefined : { scale: 0.98 }}
-                      transition={spring.tactile}
+                      className="teaser__cta u-pop"
                       onClick={handleStart}
+                      {...reveal(AT.cta, 12)}
                     >
                       <span>{t('teaser.cta')}</span>
-                      <span className="teaser__cta-arrow" aria-hidden="true">→</span>
+                      <Icon name="arrow-right" size={18} className="teaser__cta-arrow" />
                     </m.button>
-                    <p className="teaser__cta-hint">
+                    <m.p className="teaser__cta-hint" {...reveal(AT.hint, 8)}>
                       {t('teaser.cta_hint.before')}
                       <strong className="teaser__cta-pct">{t('teaser.cta_hint.pct')}</strong>
                       {t('teaser.cta_hint.after')}
-                    </p>
+                    </m.p>
                   </div>
                 )}
-              </m.div>
+              </div>
             </m.div>
           ) : view === 'gate' ? (
             <m.div
@@ -408,7 +466,12 @@ export function TeaserPage(props?: TeaserPageProps) {
       </main>
 
       {view === 'landing' ? (
-        <footer className="teaser__foot">
+        <m.footer
+          className="teaser__foot"
+          {...(intro
+            ? chromeFade(AT.chrome)
+            : { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: dur.enter, ease: ease.settle } })}
+        >
           <button
             type="button"
             className="teaser__foot-link teaser__foot-copy"
@@ -433,7 +496,7 @@ export function TeaserPage(props?: TeaserPageProps) {
           <Link href={ROUTES.privacy} className="teaser__foot-link">
             {t('teaser.privacy')}
           </Link>
-        </footer>
+        </m.footer>
       ) : null}
     </div>
   );

@@ -147,6 +147,37 @@ html.lenis body {
   overflow: clip;
 }
 
+/*
+  u-pop: a control answering the pointer (polish round, 5 Dec 2026). Put it on any button,
+  link or card. On hover it lifts 2 px; pressed, it sinks back and gives a little; let go,
+  it settles back calmly. Pointer devices only, and nothing at all for less motion.
+
+  Safe anywhere because:
+  - it uses the separate `translate` and `scale` properties, never `transform`, so it adds
+    to whatever transform the element already has (including motion's inline styles);
+  - a whole-pixel lift keeps text crisp at rest (no scale while hovering);
+  - transforms never move layout, and the focus ring travels with the element.
+  The doubled class only outranks a component's plain `transition`; it carries the colour
+  changes too, at the shared hover pace, so a component's hover tint still fades.
+*/
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .u-pop.u-pop {
+    transition-property: translate, scale, background-color, border-color, color, opacity;
+    transition-duration: var(--t-release), var(--t-release), var(--t-hover), var(--t-hover), var(--t-hover), var(--t-hover);
+    transition-timing-function: var(--ease-settle);
+  }
+
+  .u-pop:hover:not(:disabled, [aria-disabled='true'], [aria-busy='true']) {
+    translate: 0 -2px;
+  }
+
+  .u-pop:active:not(:disabled, [aria-disabled='true'], [aria-busy='true']) {
+    translate: 0 0;
+    scale: 0.98;
+    transition-duration: var(--t-press);
+  }
+}
+
 /* People who asked for less motion get none from CSS either. */
 @media (prefers-reduced-motion: reduce) {
   *,

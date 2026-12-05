@@ -6,9 +6,12 @@
   - 'paper' is the secondary action: a confident 2 px navy frame, navy Inter 600.
     On a dark ground: a white frame and white text.
 
-  Pressing gives a little (scale .97, quick) and comes back. A busy button is
-  dimmed and ignores more presses (Button.tsx). A disabled one is a quiet
-  grey block, still square. A button never shrinks inside a flex row or column.
+  Polish round (5 Dec 2026): under a mouse it lifts 2 px on hover; pressing sinks it
+  back and gives a little (scale .97, quick), and letting go settles it back calmly.
+  Touch screens get the press only. Uses `translate` / `scale`, never `transform`.
+
+  A busy button is dimmed and ignores more presses (Button.tsx). A disabled one
+  is a quiet grey block, still square. A button never shrinks inside a flex row or column.
 */
 .btn {
   display: inline-flex;
@@ -39,11 +42,12 @@
   text-align: center;
   white-space: nowrap;
   transition:
-    transform var(--t-release) var(--ease-out),
-    background-color var(--t-fade) var(--ease-out),
-    border-color var(--t-fade) var(--ease-out),
-    color var(--t-fade) var(--ease-out),
-    opacity var(--t-fade) var(--ease-out);
+    translate var(--t-release) var(--ease-settle),
+    scale var(--t-release) var(--ease-settle),
+    background-color var(--t-hover) var(--ease-settle),
+    border-color var(--t-hover) var(--ease-settle),
+    color var(--t-hover) var(--ease-settle),
+    opacity var(--t-hover) var(--ease-settle);
 }
 
 /* ---- The main action: the bare heavy black block ---- */
@@ -72,6 +76,10 @@
 
 /* ---- Hover (pointer devices only) ---- */
 @media (hover: hover) {
+  .btn:hover .btn__face {
+    translate: 0 -2px;
+  }
+
   .btn--marker:hover .btn__face,
   .btn--ink:hover .btn__face {
     background: color-mix(in srgb, var(--black) 90%, var(--cloud)); /* #222 */
@@ -84,8 +92,9 @@
 
 /* ---- Press, busy, disabled ---- */
 .btn:active .btn__face {
-  transform: scale(0.97);
-  transition: transform var(--t-press) var(--ease-out);
+  translate: 0 0;
+  scale: 0.97;
+  transition-duration: var(--t-press);
 }
 
 .btn[aria-busy='true'] {
@@ -94,7 +103,8 @@
 
 .btn[aria-busy='true'] .btn__face {
   opacity: 0.55;
-  transform: none;
+  translate: none;
+  scale: none;
 }
 
 .btn:disabled {
@@ -105,7 +115,8 @@
   border-color: transparent;
   background: color-mix(in srgb, var(--black) 8%, transparent);
   color: color-mix(in srgb, var(--black) 40%, transparent);
-  transform: none;
+  translate: none;
+  scale: none;
 }
 
 /* A disabled secondary keeps its shape as a quiet hairline-grey frame, not a block. */

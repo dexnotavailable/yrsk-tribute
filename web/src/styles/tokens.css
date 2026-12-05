@@ -108,20 +108,25 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-back: cubic-bezier(0.22, 1, 0.36, 1); /* no overshoot any more; kept so old uses stay calm */
-  --t-press: 110ms;
-  --t-release: 220ms;
-  --t-fade: 200ms;
+  --t-press: 120ms; /* a finger going down: always quick, so a tap feels answered */
+  --t-release: 340ms; /* coming back up: unhurried */
+  --t-fade: 240ms;
 
   /*
     Shared pacing (polish round, 5 Dec 2026). Screens use these names and never their own numbers,
     so the whole site can be retimed from here. Deliberate, a touch slow, never snappy.
+
+    The curve is a quart ease-out, not an expo one: it leaves its start gently instead of
+    jumping 80% of the way in the first frames, which is what made things read as "snappy".
+    Arrivals are a little longer than a typical app (560 ms); anything a person triggers over
+    and over (hover, press, leaving a screen) stays short so ten survey answers never feel like waiting.
   */
-  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1); /* things arriving and coming to rest */
-  --t-hover: 180ms; /* a control answering the pointer */
-  --t-enter: 520ms; /* one thing arriving */
-  --t-enter-slow: 900ms; /* a hero moment: the title, the logo */
-  --t-exit: 220ms; /* leaving is quicker than arriving */
-  --t-stagger: 70ms; /* gap between neighbours arriving one by one */
+  --ease-settle: cubic-bezier(0.25, 1, 0.5, 1); /* things arriving and coming to rest */
+  --t-hover: 260ms; /* a control answering the pointer */
+  --t-enter: 560ms; /* one thing arriving */
+  --t-enter-slow: 1000ms; /* a hero moment: the title, the logo */
+  --t-exit: 240ms; /* leaving is quicker than arriving */
+  --t-stagger: 90ms; /* gap between neighbours arriving one by one */
 
   /* Stacking order */
   --z-header: 30;
