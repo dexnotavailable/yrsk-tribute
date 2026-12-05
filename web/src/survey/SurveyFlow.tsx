@@ -6,9 +6,11 @@
     appears where it is needed (multi-choice, "other" text, an answer kept from before, the last step).
   - Number keys and Enter still work, silently.
   - Question to question (motion round 5): the camera moves on the same depth axis as the screen
-    changes, at lower strength and ~480 ms: forward the old question's pieces grow and pass the
-    viewer while the next one comes up out of depth; Back the reverse. The progress row stays put.
-    The last question to the finish screen is a full screen change (DepthStage, 'screen').
+    changes, ~520 ms: forward, everything above the tapped answer slides up and under the line
+    below the progress row, the tapped answer and everything below it grow toward the viewer and
+    leave through the bottom of the screen, all fully opaque until they have crossed; the next
+    question grows out of depth, dim while far. Back the reverse. The progress row stays put.
+    The last question to the finish screen is a full screen change toward the centre (a new place).
   - Passes stored referral code (`yrsk_referrer_code`) into `api.submitSurvey`.
 */
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type JSX, type KeyboardEvent, type ReactNode } from 'react';
@@ -93,7 +95,7 @@ function growToFit(el: HTMLTextAreaElement | null): void {
 /** The finish screen arrives as a whole-screen change; every return below is this same stage. */
 function FinishStage({ finished, children }: { finished: boolean; children: ReactNode }): JSX.Element {
   return (
-    <DepthStage screenKey={finished ? 'done' : 'questions'} direction={1} scrollToTop>
+    <DepthStage screenKey={finished ? 'done' : 'questions'} direction={1} scrollToTop centred>
       {children}
     </DepthStage>
   );
@@ -521,7 +523,7 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
         </div>
 
         <div className="sflow__stage">
-          <DepthStage screenKey={current.id} direction={direction} strength="step">
+          <DepthStage screenKey={current.id} direction={direction} strength="step" clipTop>
             <div className="sflow__card">
               <div className="sflow__head">
                 <h2 id={headingId} className="sflow__prompt">

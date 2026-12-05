@@ -55,11 +55,11 @@ export const ease = {
   /** Camera travel: gentle start, cruise, long soft settle. Matches --ease-camera. */
   camera: [0.55, 0, 0.15, 1],
   /** Pieces flying past the lens: gentle start, then they keep going. Matches --ease-camera-past. */
-  cameraPast: [0.45, 0, 0.6, 1],
+  cameraPast: [0.2, 0.05, 0.5, 1],
   /** Pieces coming back in from beyond the edges: on screen at once, long soft settle. */
   cameraReturn: [0.3, 0.55, 0.15, 1],
-  /** The logo accelerating off the edge. */
-  swingOut: [0.4, 0, 0.75, 0.45],
+  /** A screen falling away behind the returning one: it shrinks early, then drifts. Matches --ease-camera-recede. */
+  cameraRecede: [0.25, 0.5, 0.35, 1],
   /** The logo arriving fast and braking. */
   swingIn: [0.2, 0.7, 0.35, 1],
 } as const;
@@ -80,13 +80,13 @@ export const dur = {
   /** A whole-screen change by camera travel. Matches --t-camera. */
   camera: 0.84,
   /** Question to question, the same travel at lower strength. Matches --t-camera-step. */
-  cameraStep: 0.48,
+  cameraStep: 0.52,
   /** The logo whipping off the left edge. Matches --t-swing-out. */
-  swingOut: 0.38,
+  swingOut: 0.5,
   /** The logo coming back in and settling. Matches --t-swing-in. */
-  swingIn: 0.56,
-  /** The second logo starts this long after the first. Matches --t-swing-handoff. */
-  swingHandoff: 0.3,
+  swingIn: 0.64,
+  /** The second logo starts this long after the first (once the title has cleared that corner). Matches --t-swing-handoff. */
+  swingHandoff: 0.42,
 } as const;
 
 /** Seconds between neighbours when a group arrives one by one. */

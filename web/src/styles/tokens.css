@@ -135,13 +135,14 @@
     from src/motion/depth.ts.
   */
   --ease-camera: cubic-bezier(0.55, 0, 0.15, 1); /* gentle start, cruise, long soft settle */
-  --ease-camera-past: cubic-bezier(0.45, 0, 0.6, 1); /* pieces leaving past the lens */
+  --ease-camera-past: cubic-bezier(0.2, 0.05, 0.5, 1); /* pieces leaving past the lens */
   --ease-camera-return: cubic-bezier(0.3, 0.55, 0.15, 1); /* pieces coming back in from beyond the edges */
+  --ease-camera-recede: cubic-bezier(0.25, 0.5, 0.35, 1); /* a screen falling away behind the returning one */
   --t-camera: 840ms; /* a whole-screen change */
-  --t-camera-step: 480ms; /* question to question */
-  --t-swing-out: 380ms; /* the logo whipping off the left edge */
-  --t-swing-in: 560ms; /* the logo coming back in and settling */
-  --t-swing-handoff: 300ms; /* the second logo starts this long after the first */
+  --t-camera-step: 520ms; /* question to question */
+  --t-swing-out: 500ms; /* the logo whipping off the left edge */
+  --t-swing-in: 640ms; /* the logo coming back in and settling */
+  --t-swing-handoff: 420ms; /* the second logo starts this long after the first, once the title has cleared that corner */
 
   /* Stacking order */
   --z-header: 30;

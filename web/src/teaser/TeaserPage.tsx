@@ -280,9 +280,9 @@ export function TeaserPage(props?: TeaserPageProps) {
   const signVisible = !intro || signShown;
 
   const handleStart = () => {
-    // The logo whip: the corner mark follows the signature off-screen, or simply comes in if
-    // the signature had not signed yet.
-    brandDelay.current = signVisible && !reduced ? dur.swingHandoff : 0;
+    // The logo whip: the corner mark comes in once the signature has whipped off and the title
+    // has cleared that corner (if the signature had not signed yet, only the corner mark plays).
+    brandDelay.current = reduced ? 0 : dur.swingHandoff;
     if (session.user) {
       setView('survey');
     } else {
