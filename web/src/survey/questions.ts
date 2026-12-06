@@ -60,12 +60,16 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
   },
   {
     id: 'hanoi_area',
-    kind: 'single',
+    kind: 'multi',
     required: true,
     showIf: (answers) => answers.location !== 'remote',
     prompt: {
       vi: 'Bạn mong muốn show được tổ chức ở khu vực nào?',
-      en: 'Which area of Hanoi would you prefer for the show?',
+      en: 'Which areas of Hanoi would you prefer for the show?',
+    },
+    hint: {
+      vi: 'Có thể chọn nhiều khu vực bạn thấy thuận tiện.',
+      en: 'You can pick more than one convenient area.',
     },
     options: [
       { value: 'tay_ho', label: { vi: 'Khu vực Tây Hồ', en: 'Tây Hồ area' } },

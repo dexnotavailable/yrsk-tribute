@@ -19,7 +19,7 @@
     no question with a live submit ever comes back.
   - The answers so far are kept in sessionStorage, so Back, Forward and a reload keep them.
 */
-import { SURVEY_VERSION, type SurveyAnswers } from './questions';
+import { SURVEY_QUESTIONS, SURVEY_VERSION, type SurveyAnswers } from './questions';
 
 export type FlowView = 'landing' | 'gate' | 'survey';
 
@@ -206,7 +206,16 @@ export function loadDraft(): SurveyAnswers {
     const parsed = JSON.parse(raw) as { version?: unknown; answers?: unknown };
     // A draft from another version of the survey may not fit its questions: start clean.
     if (parsed.version !== SURVEY_VERSION || !parsed.answers || typeof parsed.answers !== 'object') return {};
-    return parsed.answers as SurveyAnswers;
+    const draft = { ...(parsed.answers as SurveyAnswers) };
+    // Normalize legacy single-string drafts if a question later switched to multi-select.
+    for (const q of SURVEY_QUESTIONS) {
+      if (q.kind === 'multi' && typeof draft[q.id] === 'string') {
+        const trimmed = (draft[q.id] as string).trim();
+        if (trimmed) draft[q.id] = [trimmed];
+        else delete draft[q.id];
+      }
+    }
+    return draft;
   } catch {
     return {};
   }

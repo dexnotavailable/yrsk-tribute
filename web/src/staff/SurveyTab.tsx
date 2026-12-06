@@ -226,6 +226,10 @@ function computeBreakdowns(recent: SurveyRecentItem[], lang: StaffLang): Questio
               counts.set(entry, (counts.get(entry) ?? 0) + 1);
             }
           }
+        } else if (typeof val === 'string' && val.trim() !== '') {
+          // Back-compat for responses saved before a question switched from single to multi
+          answeredCount += 1;
+          counts.set(val, (counts.get(val) ?? 0) + 1);
         }
       }
     }

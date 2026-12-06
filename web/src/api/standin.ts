@@ -467,7 +467,7 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
       surveyVersion: 'wave2',
       answers: {
         location: 'hanoi',
-        hanoi_area: 'central',
+        hanoi_area: ['central', 'tay_ho'],
         venue_vibe: 'seated_theater',
         date_fit: ['2027-04-10', '2027-04-11'],
         group_size: 'pair',
@@ -1471,8 +1471,14 @@ function evaluateSurveyQuality(
   let allFirst = true;
   let allLast = true;
   for (const [qid, firstVal] of Object.entries(FIRST_OPTION_BY_Q)) {
-    const val = answers[qid];
-    if (typeof val === 'string' && val.trim() !== '') {
+    const rawVal = answers[qid];
+    const val =
+      typeof rawVal === 'string'
+        ? rawVal
+        : Array.isArray(rawVal) && rawVal.length === 1 && typeof rawVal[0] === 'string'
+          ? rawVal[0]
+          : null;
+    if (val !== null && val.trim() !== '') {
       singleAnswered += 1;
       if (val !== firstVal) allFirst = false;
       if (val !== LAST_OPTION_BY_Q[qid]) allLast = false;
