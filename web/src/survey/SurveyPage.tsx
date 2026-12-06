@@ -10,6 +10,9 @@
   - Moves between its screens exactly like the survey embedded in the homepage (TeaserPage):
     camera travel through layers (DepthStage). Opened directly, the first screen arrives from
     depth and the corner mark comes in from the left edge with the logo whip (SwingMark).
+  - Browser history (REQ-011, flowHistory.ts): gate -> questions and each next question are
+    history entries, as on the homepage, so Back steps back a screen. The entry the page opened
+    on is the bottom one: Back from there leaves to wherever the visitor came from.
 */
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import { Link, useLocation } from 'wouter';
@@ -27,6 +30,7 @@ import { SplitGate } from '../teaser/SplitGate';
 import { subscribeRewardUpdates } from '../teaser/referral';
 import { SurveyDone } from './SurveyDone';
 import { SurveyFlow } from './SurveyFlow';
+import { goHome, isStale, pushEntry, readPosition, retagEntry, stepBack, subscribeFlow, tagEntry } from './flowHistory';
 import './SurveyFlow.css';
 import { dismissBoot } from '../motion/boot';
 
@@ -49,7 +53,12 @@ export function SurveyPage(): JSX.Element {
 
   const [directQuery] = useState<boolean>(() => hasViewSurveyQuery());
   const [hasRescue] = useState<boolean>(() => getPendingSurveyRescue() !== null);
-  const [enteredSurvey, setEnteredSurvey] = useState<boolean>(() => directQuery || hasRescue);
+  // Back, Forward or a reload onto one of our entries: it says gate or questions.
+  const [enteredSurvey, setEnteredSurvey] = useState<boolean>(
+    () => directQuery || hasRescue || readPosition()?.view === 'survey',
+  );
+  // Opened on an entry left over from a survey already sent: on to the homepage instead.
+  const [staleOnOpen] = useState<boolean>(() => !hasRescue && isStale(readPosition()));
 
   const [reward, setReward] = useState<SurveyReward | null>(null);
   // Finished here, this visit: keep showing the flow's own finish screen rather than swapping in
@@ -63,6 +72,48 @@ export function SurveyPage(): JSX.Element {
   }, []);
 
   const userId = session.user?.id ?? null;
+  const userRef = useRef(session.user);
+  userRef.current = session.user;
+
+  /* ---- Browser history ---- */
+
+  useEffect(() => {
+    // The entry the page opened on: the gate, or the questions for anyone who skips the gate.
+    tagEntry(enteredSurvey || api.isLoggedIn() ? 'survey' : 'gate');
+    if (staleOnOpen && !goHome()) navigate(ROUTES.home, { replace: true });
+    // Only on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(
+    () =>
+      subscribeFlow(({ position, direction, home }) => {
+        if (home) {
+          // A finished run's entries end at the homepage. Replacing this entry, never adding
+          // one: an entry added from a Back would be skipped by the next Back.
+          navigate(ROUTES.home, { replace: true });
+          return;
+        }
+        if (position?.view === 'gate') {
+          // A signed-in visitor never sees the gate: carry on past it, the way they were going.
+          if (userRef.current) {
+            if (direction > 0) window.history.forward();
+            else window.history.back();
+            return;
+          }
+          setEnteredSurvey(false);
+        } else if (position?.view === 'survey') {
+          setEnteredSurvey(true);
+        }
+      }),
+    [navigate],
+  );
+
+  // Gate -> questions: one step forward.
+  const enterSurvey = () => {
+    pushEntry('survey');
+    setEnteredSurvey(true);
+  };
 
   const checkReward = useCallback(async () => {
     if (!userId) {
@@ -119,14 +170,17 @@ export function SurveyPage(): JSX.Element {
 
   const handleFlowBack = () => {
     if (session.user === null && !directQuery && !hasRescue) {
+      // Back to the gate, through history when it is the entry below.
+      if (stepBack()) return;
       setEnteredSurvey(false);
+      retagEntry('gate');
     } else {
       navigate(ROUTES.home);
     }
   };
 
   // The screens in order: deeper is forward, as in TeaserPage.
-  const screen: Screen = waitingAuth || waitingRewardCheck ? 'loading' : alreadyCompleted && reward ? 'done' : showSurvey ? 'flow' : 'gate';
+  const screen: Screen = staleOnOpen || waitingAuth || waitingRewardCheck ? 'loading' : alreadyCompleted && reward ? 'done' : showSurvey ? 'flow' : 'gate';
   const lastScreen = useRef(screen);
   const travel = useRef<1 | -1>(1);
   if (lastScreen.current !== screen) {
@@ -168,8 +222,8 @@ export function SurveyPage(): JSX.Element {
           ) : (
             <div className="spage__screen">
               <SplitGate
-                onAuthenticated={() => setEnteredSurvey(true)}
-                onAnonymous={() => setEnteredSurvey(true)}
+                onAuthenticated={enterSurvey}
+                onAnonymous={enterSurvey}
                 onBack={() => navigate(ROUTES.home)}
                 redirectPath={`${ROUTES.survey}?view=survey`}
               />

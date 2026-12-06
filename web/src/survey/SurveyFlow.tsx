@@ -12,6 +12,10 @@
     question grows out of depth, dim while far. Back the reverse. The progress row stays put.
     The last question to the finish screen is a full screen change toward the centre (a new place).
   - Passes stored referral code (`yrsk_referrer_code`) into `api.submitSurvey`.
+  - Browser history (REQ-011, flowHistory.ts): each next question is a history entry, so the
+    phone's Back steps back a question; the in-page Back goes through history too, so the two
+    never drift apart. The answers so far are kept in sessionStorage, so Back, Forward and a
+    reload keep them, and a reload stays on the same question.
 */
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type JSX, type KeyboardEvent, type ReactNode } from 'react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
@@ -39,6 +43,16 @@ import {
   type SurveyQuestion,
 } from './questions';
 import { SurveyDone } from './SurveyDone';
+import {
+  loadDraft,
+  markDone,
+  pushEntry,
+  readPosition,
+  retagEntry,
+  saveDraft,
+  stepBack,
+  subscribeFlow,
+} from './flowHistory';
 import { keepTogether } from './keepTogether';
 import './SurveyFlow.css';
 
@@ -82,6 +96,20 @@ function isQuestionAnswered(question: SurveyQuestion, answers: SurveyAnswers): b
   return typeof val === 'string' && val.trim().length > 0;
 }
 
+/**
+  The question a step taken from history may land on: within the visible list (it depends on
+  earlier answers), and never past the first required question that has no answer yet.
+*/
+function reachableStep(answers: SurveyAnswers, step: number): number {
+  const list = visibleQuestions(answers);
+  const clamped = Math.min(Math.max(0, step), Math.max(0, list.length - 1));
+  for (let i = 0; i < clamped; i += 1) {
+    const q = list[i];
+    if (q?.required && !isQuestionAnswered(q, answers)) return i;
+  }
+  return clamped;
+}
+
 /** Lets a textarea grow with its text instead of showing a resize grip. */
 function growToFit(el: HTMLTextAreaElement | null): void {
   if (!el) return;
@@ -110,8 +138,13 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
     return pendingId ? { responseId: pendingId, coupon: null, reward: null } : null;
   });
 
-  const [answers, setAnswers] = useState<SurveyAnswers>({});
-  const [step, setStep] = useState(0);
+  // Start from the answers kept so far and the question this history entry is on, so Back,
+  // Forward and a reload all come back to where the visitor was.
+  const [answers, setAnswers] = useState<SurveyAnswers>(loadDraft);
+  const [step, setStep] = useState(() => {
+    const pos = readPosition();
+    return pos?.view === 'survey' && !pos.done ? reachableStep(answers, pos.step) : 0;
+  });
   const [direction, setDirection] = useState<1 | -1>(1);
   // Back: the main button comes in with the returning answers (up from below the bottom edge,
   // on their timing), not ahead of them. Read by the bar's ref when it mounts.
@@ -180,6 +213,26 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
 
   useEffect(() => clearAutoAdvance, [clearAutoAdvance]);
 
+  // Keep the answers so far on every change (not once sent: the draft is cleared then).
+  useEffect(() => {
+    if (done === null) saveDraft(answers);
+  }, [answers, done]);
+
+  // Arriving back from a sign-in on the finish screen: this entry is a finished run's.
+  useEffect(() => {
+    if (done !== null && getPendingSurveyRescue()) markDone();
+    // Only on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // A reload whose entry pointed past what the answers allow: the entry follows the screen.
+  useEffect(() => {
+    const pos = readPosition();
+    if (pos?.view === 'survey' && !pos.done && pos.step !== step) retagEntry('survey', step);
+    // Only on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Track survey_start once on mount when starting fresh (not returning for rescue)
   useEffect(() => {
     if (done !== null || startedTrackedRef.current) return;
@@ -194,12 +247,41 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
   const answered = current ? isQuestionAnswered(current, answers) : false;
   const canAdvance = current ? !current.required || answered : false;
 
+  // Read by the history listener and the auto-advance timer, which outlive a render.
+  const stepRef = useRef(safeStep);
+  stepRef.current = safeStep;
+  const answersRef = useRef(answers);
+  answersRef.current = answers;
+  const doneRef = useRef(done !== null);
+  doneRef.current = done !== null;
+
+  // The browser's Back and Forward (and the in-page Back, which goes through history): the
+  // entry says which question. The host page handles entries that are not a question.
+  useEffect(
+    () =>
+      subscribeFlow((move) => {
+        const pos = move.position;
+        // A Back during the auto-advance wait must not let the timer push after it.
+        clearAutoAdvance();
+        if (doneRef.current || move.home || pos?.view !== 'survey') return;
+        setSubmitError('');
+        const target = reachableStep(answersRef.current, pos.step);
+        if (target !== pos.step) retagEntry('survey', target);
+        setDirection(move.direction);
+        setStep(target);
+      }),
+    [clearAutoAdvance],
+  );
+
   const goBack = useCallback(() => {
     clearAutoAdvance();
     setSubmitError('');
     if (safeStep > 0) {
+      // Through history when there is an entry of ours below; the popstate makes the change.
+      if (stepBack()) return;
       setDirection(-1);
       setStep(safeStep - 1);
+      retagEntry('survey', safeStep - 1);
     } else {
       onBack?.();
     }
@@ -211,9 +293,11 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
     clearAutoAdvance();
     lastStepAdvanceAtRef.current = Date.now();
     setSubmitError('');
+    const next = Math.min(safeStep + 1, questions.length - 1);
+    pushEntry('survey', next);
     setDirection(1);
-    setStep((prev) => Math.min(prev + 1, questions.length - 1));
-  }, [canAdvance, clearAutoAdvance, current, isLast, questions.length]);
+    setStep(next);
+  }, [canAdvance, clearAutoAdvance, current, isLast, questions.length, safeStep]);
 
   const handleSubmit = useCallback(async () => {
     if (submitInFlightRef.current || submitting || !canAdvance) return;
@@ -230,6 +314,8 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
         referrerCode: getReferrerCode(),
       });
       void trackLinkEvent('survey_complete');
+      // This entry is now the finish screen's; the run's questions behind it are stale.
+      markDone();
       if (res.coupon !== null || res.reward?.completed) {
         clearPendingSurveyRescue();
         clearReferrerCode();
@@ -272,9 +358,12 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
         autoAdvanceRef.current = window.setTimeout(() => {
           autoAdvanceRef.current = null;
           setAutoPending(false);
+          if (stepRef.current !== fromStep || doneRef.current) return;
           lastStepAdvanceAtRef.current = Date.now();
+          const next = Math.min(fromStep + 1, nextVisible.length - 1);
+          pushEntry('survey', next);
           setDirection(1);
-          setStep((prev) => (prev === fromStep ? Math.min(prev + 1, nextVisible.length - 1) : prev));
+          setStep(next);
         }, AUTO_ADVANCE_MS);
       }
     },

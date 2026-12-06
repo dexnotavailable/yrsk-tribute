@@ -33,6 +33,11 @@
   stretched and the corner mark comes in from the left right after (SwingMark); coming back, the
   reverse. Tapped before the signature has signed: only the corner mark comes in.
   Less motion: short plain fades.
+
+  Browser history (REQ-011, survey/flowHistory.ts): every step forward is a history entry, so the
+  phone's Back goes question -> question -> gate (anonymous only) -> landing, and leaves the site
+  only from the landing. This page decides the view from each entry; SurveyFlow the question.
+  A signed-in visitor never sees the gate: landing on a gate entry carries on past it.
 */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, m, useReducedMotion } from 'motion/react';
@@ -55,6 +60,17 @@ import { getPendingSurveyRescue } from '../state/attribution';
 import { logOut, useSession } from '../state/session';
 import { SurveyDone } from '../survey/SurveyDone';
 import { SurveyFlow } from '../survey/SurveyFlow';
+import {
+  forgetSurveyRun,
+  goHome,
+  isStale,
+  pushEntry,
+  readPosition,
+  retagEntry,
+  stepBack,
+  subscribeFlow,
+  tagEntry,
+} from '../survey/flowHistory';
 import { prefetchAuthProviders } from './OAuthButtons';
 import { SplitGate } from './SplitGate';
 import { copyTextToClipboard, notifyRewardUpdated, subscribeRewardUpdates } from './referral';
@@ -126,6 +142,10 @@ function prefersLessMotion(): boolean {
 
 function resolveInitialView(initialView?: TeaserView): TeaserView {
   if (getPendingSurveyRescue()) return 'survey';
+  // Back, Forward or a reload onto one of our entries: it says where the visitor was. An entry
+  // left over from a survey already sent shows the landing instead.
+  const pos = readPosition();
+  if (pos) return isStale(pos) ? 'landing' : pos.view;
   if (typeof window !== 'undefined') {
     try {
       const param = new URLSearchParams(window.location.search).get('view');
@@ -153,7 +173,8 @@ function clearViewQueryParam(): void {
     if (!url.searchParams.has('view')) return;
     url.searchParams.delete('view');
     const clean = `${url.pathname}${url.search}${url.hash}`;
-    window.history.replaceState(null, '', clean);
+    // Keep the entry's state: it holds the flow's position (flowHistory).
+    window.history.replaceState(window.history.state, '', clean);
   } catch {
     // ignore history restriction
   }
@@ -272,7 +293,7 @@ export function TeaserPage(props?: TeaserPageProps) {
   // itself and must stay.
   const [finishedHere, setFinishedHere] = useState(() => getPendingSurveyRescue() !== null);
 
-  const goToLanding = useCallback(() => {
+  const showLanding = useCallback(() => {
     clearViewQueryParam();
     setView('landing');
     setFinishedHere(false);
@@ -281,6 +302,88 @@ export function TeaserPage(props?: TeaserPageProps) {
     }
   }, [fetchReward, session.user]);
 
+  // "Back to the homepage" (finish screen, corner logo, signed-in Back on question 1): straight
+  // to the homepage entry in one move. Loaded straight into the flow, that entry is this one.
+  const goToLanding = useCallback(() => {
+    if (goHome()) return;
+    showLanding();
+    retagEntry('landing');
+  }, [showLanding]);
+
+  // The gate's own Back: one entry back, the same as the browser's.
+  const backFromGate = useCallback(() => {
+    if (stepBack()) return;
+    showLanding();
+    retagEntry('landing');
+  }, [showLanding]);
+
+  // Anonymous Back on question 1: the gate, through history when it is the entry below.
+  const backToGate = useCallback(() => {
+    if (stepBack()) return;
+    setView('gate');
+    retagEntry('gate');
+  }, []);
+
+  /* ---- Browser history ---- */
+
+  const viewRef = useRef(view);
+  viewRef.current = view;
+  const userRef = useRef(session.user);
+  userRef.current = session.user;
+
+  // Tag the entry the page opened on with the view it shows (a stale or rescued entry is
+  // rewritten to match the screen).
+  useEffect(() => {
+    const pos = tagEntry(view);
+    // Reloaded on a finished run's entry: the landing shows already; move to the homepage
+    // entry under it too (a move, not a push), so the next Back leaves rather than repeating it.
+    if (isStale(pos) && !getPendingSurveyRescue() && goHome()) return;
+    if (pos.view !== view) retagEntry(view);
+    // Only on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Landed on a gate entry while signed in: carry on past it, the way the visitor was going.
+  const skipGate = useCallback(
+    (direction: 1 | -1) => {
+      const depth = readPosition()?.depth ?? 0;
+      if (direction > 0) {
+        window.history.forward();
+      } else if (depth > 0) {
+        window.history.back();
+      } else {
+        showLanding();
+        retagEntry('landing');
+      }
+    },
+    [showLanding],
+  );
+
+  useEffect(
+    () =>
+      subscribeFlow(({ position, direction, home }) => {
+        if (home || !position || position.view === 'landing') {
+          if (!position || position.view !== 'landing' || position.done) retagEntry('landing');
+          showLanding();
+          return;
+        }
+        if (position.view === 'gate' && userRef.current) {
+          skipGate(direction);
+          return;
+        }
+        setView(position.view);
+      }),
+    [showLanding, skipGate],
+  );
+
+  // Opened on a gate entry (a reload, or ?view=gate) by a visitor who turns out to be signed in.
+  const gateCheck = useRef(view === 'gate');
+  useEffect(() => {
+    if (!gateCheck.current || !session.ready) return;
+    gateCheck.current = false;
+    if (session.user && viewRef.current === 'gate') skipGate(-1);
+  }, [session.ready, session.user, skipGate]);
+
   // The signature is on screen when there is no opening, or once its glyphs have landed.
   const signVisible = !intro || signShown;
 
@@ -288,11 +391,21 @@ export function TeaserPage(props?: TeaserPageProps) {
     // The logo whip: the corner mark comes in once the signature has whipped off and the title
     // has cleared that corner (if the signature had not signed yet, only the corner mark plays).
     brandDelay.current = reduced ? 0 : dur.swingHandoff;
+    gateCheck.current = false;
     if (session.user) {
+      pushEntry('survey');
       setView('survey');
     } else {
+      pushEntry('gate');
       setView('gate');
     }
+  };
+
+  // Gate -> questions: one step forward.
+  const enterSurvey = () => {
+    gateCheck.current = false;
+    pushEntry('survey');
+    setView('survey');
   };
 
   // Whether the landing knows yet which version to show (new visitor or finished visitor).
@@ -345,6 +458,8 @@ export function TeaserPage(props?: TeaserPageProps) {
         surveyVersion: 'wave2',
       });
       forgetRewardSeen(uid);
+      // Nothing left over from the old run: no kept answers, no stale entries.
+      forgetSurveyRun();
       notifyRewardUpdated();
       setResetStep('idle');
     } catch {
@@ -721,9 +836,9 @@ export function TeaserPage(props?: TeaserPageProps) {
         ) : screen === 'gate' ? (
           flowScreen(
             <SplitGate
-              onAuthenticated={() => setView('survey')}
-              onAnonymous={() => setView('survey')}
-              onBack={goToLanding}
+              onAuthenticated={enterSurvey}
+              onAnonymous={enterSurvey}
+              onBack={backFromGate}
               redirectPath={buildSurveyRedirectPath()}
             />,
           )
@@ -732,7 +847,7 @@ export function TeaserPage(props?: TeaserPageProps) {
         ) : (
           flowScreen(
             <SurveyFlow
-              onBack={session.user ? goToLanding : () => setView('gate')}
+              onBack={session.user ? goToLanding : backToGate}
               onFinished={() => setFinishedHere(true)}
               onDoneExit={goToLanding}
             />,
