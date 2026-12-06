@@ -25,7 +25,8 @@ import {
 } from '../api';
 import { SURVEY_QUESTIONS, otherAnswerKey } from '../survey/questions';
 import { notifyRewardUpdated } from '../teaser/referral';
-import { staffLocale, staffRoleLabel, useStaffCopy, useStaffLang, type StaffLang } from './i18n';
+import { HelpTip } from './HelpTip';
+import { staffLocale, staffRoleHelp, staffRoleLabel, useStaffCopy, useStaffLang, type StaffLang } from './i18n';
 
 export type AccountsTabProps = {
   currentUserId: string;
@@ -516,7 +517,13 @@ function SeatSelect({ idPrefix, hall, value, onChange, currentSeat = null, disab
         }}
       >
         <label className="px-field__label" htmlFor={`${idPrefix}-select`}>
-          {tx('LIVE SEAT', 'GHẾ LIVE')}
+          <HelpTip
+            cue
+            en="Lists only currently free seats from the live hall map so two people can never be assigned the same seat."
+            vi="Chỉ liệt kê các ghế hiện còn trống trên sơ đồ khán phòng live để đảm bảo không bao giờ gán trùng ghế."
+          >
+            {tx('LIVE SEAT', 'GHẾ LIVE')}
+          </HelpTip>
         </label>
         <span className="px-badge px-badge--muted px-badge--num">{freeBadgeText}</span>
       </div>
@@ -752,7 +759,13 @@ function AddTicketForm({
       <div className="px-acc-form-grid">
         <div className="px-field px-acc-field-full">
           <label className="px-field__label" htmlFor="px-grant-tier">
-            {tx('LIVE TIER', 'HẠNG VÉ LIVE')}
+            <HelpTip
+              cue
+              en="Ticket tiers loaded live from the database with real prices and remaining quota. Sold-out tiers are automatically disabled."
+              vi="Danh sách hạng vé tải trực tiếp từ hệ thống kèm giá và số lượng còn lại thực tế. Hạng đã hết vé tự động khóa."
+            >
+              {tx('LIVE TIER', 'HẠNG VÉ LIVE')}
+            </HelpTip>
           </label>
           <select
             id="px-grant-tier"
@@ -805,7 +818,13 @@ function AddTicketForm({
 
         <div className="px-field">
           <label className="px-field__label" htmlFor="px-grant-reason">
-            {tx('REASON', 'LÝ DO')}
+            <HelpTip
+              cue
+              en="Internal audit tag saved on the granted order (comp = free gift, guest = band/VIP guest, door = box office, manual = admin adjustment)."
+              vi="Nhãn lý do lưu vào lịch sử đơn (comp = vé tặng, guest = khách mời/band, door = tại cổng, manual = điều chỉnh thủ công)."
+            >
+              {tx('REASON', 'LÝ DO')}
+            </HelpTip>
           </label>
           <select
             id="px-grant-reason"
@@ -823,39 +842,65 @@ function AddTicketForm({
         </div>
 
         <div className="px-field px-acc-field-full">
-          <span className="px-field__label">{tx('PRICE MODE', 'CHẾ ĐỘ GIÁ')}</span>
+          <span className="px-field__label">
+            <HelpTip
+              cue
+              en="Live Tier Price records the standard ticket price; 0đ COMP issues a complimentary free ticket (guests, winners, staff); Custom VND records a custom agreed amount."
+              vi="Giá hạng vé live ghi nhận đúng giá vé hiện hành; 0đ Vé tặng (COMP) cấp vé miễn phí cho khách mời/BTC; Tùy chỉnh VND nhập số tiền riêng."
+            >
+              {tx('PRICE MODE', 'CHẾ ĐỘ GIÁ')}
+            </HelpTip>
+          </span>
           <div className="px-acc-seg" role="radiogroup" aria-label={tx('Ticket price mode', 'Chế độ giá vé')}>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={priceMode === 'tier'}
-              className={`px-acc-seg__btn ${priceMode === 'tier' ? 'px-acc-seg__btn--active' : ''}`}
-              disabled={busy}
-              onClick={() => handlePriceModeChange('tier')}
+            <HelpTip
+              mode="wrap"
+              en="Records the ticket at the selected tier's live face-value price."
+              vi="Ghi nhận vé theo đúng giá gốc hiện tại của hạng vé đã chọn."
             >
-              {tx('LIVE TIER PRICE', 'GIÁ HẠNG VÉ LIVE')}
-              {selectedTier ? ` (${formatVnd(selectedTier.priceVnd, lang)})` : ''}
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={priceMode === 'comp'}
-              className={`px-acc-seg__btn ${priceMode === 'comp' ? 'px-acc-seg__btn--active' : ''}`}
-              disabled={busy}
-              onClick={() => handlePriceModeChange('comp')}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={priceMode === 'tier'}
+                className={`px-acc-seg__btn ${priceMode === 'tier' ? 'px-acc-seg__btn--active' : ''}`}
+                disabled={busy}
+                onClick={() => handlePriceModeChange('tier')}
+              >
+                {tx('LIVE TIER PRICE', 'GIÁ HẠNG VÉ LIVE')}
+                {selectedTier ? ` (${formatVnd(selectedTier.priceVnd, lang)})` : ''}
+              </button>
+            </HelpTip>
+            <HelpTip
+              mode="wrap"
+              en="Complimentary 0đ free ticket (for guests, performers, giveaway winners, or crew). Does not inflate ticket revenue."
+              vi="Vé tặng miễn phí 0đ (dành cho khách mời, nghệ sĩ, người trúng giveaway hoặc BTC). Không làm ảo doanh thu bán vé."
             >
-              {tx('0đ COMP', '0đ VÉ TẶNG')}
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={priceMode === 'custom'}
-              className={`px-acc-seg__btn ${priceMode === 'custom' ? 'px-acc-seg__btn--active' : ''}`}
-              disabled={busy}
-              onClick={() => handlePriceModeChange('custom')}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={priceMode === 'comp'}
+                className={`px-acc-seg__btn ${priceMode === 'comp' ? 'px-acc-seg__btn--active' : ''}`}
+                disabled={busy}
+                onClick={() => handlePriceModeChange('comp')}
+              >
+                {tx('0đ COMP', '0đ VÉ TẶNG')}
+              </button>
+            </HelpTip>
+            <HelpTip
+              mode="wrap"
+              en="Enter any custom VND amount (for example, a discounted cash payment or negotiated group rate)."
+              vi="Nhập số tiền VND tùy chỉnh (ví dụ: thanh toán tiền mặt đã giảm giá hoặc mức giá ưu đãi riêng)."
             >
-              {tx('CUSTOM VND', 'TÙY CHỈNH VND')}
-            </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={priceMode === 'custom'}
+                className={`px-acc-seg__btn ${priceMode === 'custom' ? 'px-acc-seg__btn--active' : ''}`}
+                disabled={busy}
+                onClick={() => handlePriceModeChange('custom')}
+              >
+                {tx('CUSTOM VND', 'TÙY CHỈNH VND')}
+              </button>
+            </HelpTip>
           </div>
         </div>
 
@@ -1100,7 +1145,13 @@ function TicketRowCard({
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <span className="px-acc-ticket-card__price">{formatVnd(ticket.priceVnd, lang)}</span>
           {ticket.priceVnd === 0 && ticket.status !== 'cancelled' && (
-            <span className="px-badge px-badge--muted">{tx('COMP', 'VÉ TẶNG')}</span>
+            <HelpTip
+              underline={false}
+              en="Complimentary 0đ ticket issued free of charge by staff (guest, performer, winner, or crew)."
+              vi="Vé tặng miễn phí 0đ do BTC cấp (khách mời, nghệ sĩ, người thắng giveaway hoặc nhân sự)."
+            >
+              <span className="px-badge px-badge--muted">{tx('COMP', 'VÉ TẶNG')}</span>
+            </HelpTip>
           )}
         </div>
       </div>
@@ -1122,13 +1173,19 @@ function TicketRowCard({
             >
               {mode === 'edit' ? tx('CLOSE', 'ĐÓNG') : tx('EDIT', 'SỬA')}
             </button>
-            <button
-              type="button"
-              className={`px-btn px-btn--sm ${mode === 'revoke' ? 'px-btn--crimson' : 'px-btn--ghost'}`}
-              onClick={openRevoke}
+            <HelpTip
+              mode="wrap"
+              en="Cancels this ticket's QR code immediately so it cannot be scanned at the door, and releases its seat back to the live hall map."
+              vi="Hủy ngay mã QR của vé này để không thể quét tại cổng, đồng thời trả lại ghế trống về sơ đồ khán phòng live."
             >
-              {tx('REVOKE', 'THU HỒI')}
-            </button>
+              <button
+                type="button"
+                className={`px-btn px-btn--sm ${mode === 'revoke' ? 'px-btn--crimson' : 'px-btn--ghost'}`}
+                onClick={openRevoke}
+              >
+                {tx('REVOKE', 'THU HỒI')}
+              </button>
+            </HelpTip>
           </div>
         )}
       </div>
@@ -1195,7 +1252,13 @@ function TicketRowCard({
 
             <div className="px-field px-acc-field-full">
               <label className="px-field__label" htmlFor={`px-tk-tier-${ticket.id}`}>
-                {tx('LIVE TIER', 'HẠNG VÉ LIVE')}
+                <HelpTip
+                  cue
+                  en="Move this ticket to another available live tier. Sold-out tiers are disabled."
+                  vi="Đổi vé này sang một hạng vé live khác còn chỗ. Hạng đã hết vé tự động khóa."
+                >
+                  {tx('LIVE TIER', 'HẠNG VÉ LIVE')}
+                </HelpTip>
               </label>
               <select
                 id={`px-tk-tier-${ticket.id}`}
@@ -1435,7 +1498,15 @@ function GrantCouponForm({ userId, onGranted, onCancel }: GrantCouponFormProps) 
         </div>
 
         <div className="px-field px-acc-field-full">
-          <span className="px-field__label">{tx('DISCOUNT MODE', 'KIỂU GIẢM GIÁ')}</span>
+          <span className="px-field__label">
+            <HelpTip
+              cue
+              en="VND Amount deducts a fixed VND sum per order; % Off deducts a percentage (1–100%) from the ticket subtotal."
+              vi="Giảm theo VND trừ trực tiếp một số tiền cố định; Giảm theo % trừ phần trăm (1–100%) trên tổng tiền vé."
+            >
+              {tx('DISCOUNT MODE', 'KIỂU GIẢM GIÁ')}
+            </HelpTip>
+          </span>
           <div className="px-acc-seg" role="radiogroup" aria-label={tx('Coupon discount mode', 'Kiểu giảm giá coupon')}>
             <button
               type="button"
@@ -1484,7 +1555,13 @@ function GrantCouponForm({ userId, onGranted, onCancel }: GrantCouponFormProps) 
 
         <div className="px-field">
           <label className="px-field__label" htmlFor="px-cpn-uses">
-            {tx('MAX USES', 'SỐ LƯỢT TỐI ĐA')}
+            <HelpTip
+              cue
+              en="1 = Single-use personal coupon; 2 or more = Multi-use shareable coupon that can be redeemed across multiple orders."
+              vi="1 = Coupon dùng 1 lần cá nhân; từ 2 trở lên = Coupon nhiều lượt (Multi) có thể dùng trên nhiều đơn hàng."
+            >
+              {tx('MAX USES', 'SỐ LƯỢT TỐI ĐA')}
+            </HelpTip>
           </label>
           <input
             id="px-cpn-uses"
@@ -1654,8 +1731,22 @@ function CouponRowCard({ coupon, onMutated }: CouponRowCardProps) {
           <span className={`px-badge ${couponStatusBadge(coupon.status)}`}>
             {couponStatusLabel(coupon.status, lang)}
           </span>
-          {(coupon.shareable || maxUses > 1) && (
-            <span className="px-badge px-badge--muted">{tx('MULTI', 'NHIỀU LƯỢT')}</span>
+          {coupon.shareable || maxUses > 1 ? (
+            <HelpTip
+              underline={false}
+              en="Multi-use shareable coupon (max uses > 1): can be redeemed across multiple orders up to its limit."
+              vi="Coupon nhiều lượt (tối đa > 1 lượt): có thể dùng cho nhiều đơn hàng cho tới khi hết lượt."
+            >
+              <span className="px-badge px-badge--muted">{tx('MULTI', 'NHIỀU LƯỢT')}</span>
+            </HelpTip>
+          ) : (
+            <HelpTip
+              underline={false}
+              en="Single-use personal coupon (1 use only)."
+              vi="Coupon cá nhân dùng duy nhất 1 lần."
+            >
+              <span className="px-badge px-badge--muted">{tx('SINGLE', '1 LƯỢT')}</span>
+            </HelpTip>
           )}
         </div>
 
@@ -2120,21 +2211,39 @@ function AccountInspector({
               <span className="px-led px-led--sky" />
               <span>{tx('ACCOUNT INSPECTOR', 'CHI TIẾT TÀI KHOẢN')}</span>
               {account && (
-                <span className={`px-badge ${roleBadgeClass(account.role)}`}>
-                  {staffRoleLabel(account.role, lang)}
-                </span>
+                <HelpTip
+                  underline={false}
+                  en={staffRoleHelp(account.role).en}
+                  vi={staffRoleHelp(account.role).vi}
+                >
+                  <span className={`px-badge ${roleBadgeClass(account.role)}`}>
+                    {staffRoleLabel(account.role, lang)}
+                  </span>
+                </HelpTip>
               )}
               {isSelf && <span className="px-badge px-badge--amber">{tx('YOU', 'BẠN')}</span>}
               {account && (account.referralCount ?? 0) > 0 && (
-                <span className="px-badge px-badge--emerald px-badge--num">
-                  {tx(
-                    `${account.referralCount} REFERRAL${account.referralCount === 1 ? '' : 'S'}`,
-                    `${account.referralCount} REFERRAL`,
-                  )}
-                </span>
+                <HelpTip
+                  underline={false}
+                  en="Signed-in friends who completed the Wave 2 survey via this account's /r/ referral link. Each friend adds +5% off (up to 3 friends = 25% max discount)."
+                  vi="Số bạn bè đã đăng nhập và làm xong khảo sát Đợt 2 qua link /r/ của tài khoản này. Mỗi bạn cộng thêm +5% giảm giá (tối đa 3 bạn = 25%)."
+                >
+                  <span className="px-badge px-badge--emerald px-badge--num">
+                    {tx(
+                      `${account.referralCount} REFERRAL${account.referralCount === 1 ? '' : 'S'}`,
+                      `${account.referralCount} REFERRAL`,
+                    )}
+                  </span>
+                </HelpTip>
               )}
               {account?.referralCode && (
-                <span className="px-badge px-badge--muted px-badge--code">/r/{account.referralCode}</span>
+                <HelpTip
+                  underline={false}
+                  en="Personal referral link (/r/<code>): when friends sign in and finish Wave 2 through this link, this account earns +5% extra off per friend (max 25% total)."
+                  vi="Link giới thiệu cá nhân (/r/<code>): khi bạn bè đăng nhập và hoàn thành khảo sát Đợt 2 qua link này, tài khoản nhận thêm +5% mỗi bạn (tối đa 25%)."
+                >
+                  <span className="px-badge px-badge--muted px-badge--code">/r/{account.referralCode}</span>
+                </HelpTip>
               )}
             </div>
 
@@ -2178,7 +2287,13 @@ function AccountInspector({
                   </span>
                 )}
                 {account.firstSource && (
-                  <span className="px-acc-source-tag">/p/{account.firstSource}</span>
+                  <HelpTip
+                    underline={false}
+                    en="First tracked /p/ marketing share link that brought this fan to kodomare.com."
+                    vi="Link share /p/ đầu tiên đã đưa khán giả này tới kodomare.com."
+                  >
+                    <span className="px-acc-source-tag">/p/{account.firstSource}</span>
+                  </HelpTip>
                 )}
               </div>
             )}
@@ -2264,7 +2379,13 @@ function AccountInspector({
 
                     <div className="px-field px-acc-field-full">
                       <label className="px-field__label" htmlFor="px-acc-role">
-                        {tx('STAFF ROLE', 'VAI TRÒ TÀI KHOẢN')}
+                        <HelpTip
+                          cue
+                          en="Controls which /staff tabs this account can open: BUYER = fan only; MARKETING = HQ + Links + Survey; DOOR = gate check-in; ADMIN = full access; STATS = read-only metrics."
+                          vi="Quyết định tài khoản này mở được mục nào trên /staff: KHÁN GIẢ = không vào được /staff; MARKETING = Tổng quan + Link + Khảo sát; SOÁT VÉ = quét cổng; ADMIN = toàn quyền; THỐNG KÊ = chỉ đọc."
+                        >
+                          {tx('STAFF ROLE', 'VAI TRÒ TÀI KHOẢN')}
+                        </HelpTip>
                       </label>
                       <select
                         id="px-acc-role"
@@ -2291,6 +2412,14 @@ function AccountInspector({
 
                     <div className="px-acc-form-footer px-acc-field-full">
                       <div className="px-acc-inline">
+                        <HelpTip
+                          en="Sign-in providers linked to this account (Google, Discord, Facebook, or Email/Password)."
+                          vi="Các phương thức đăng nhập đang liên kết với tài khoản này (Google, Discord, Facebook hoặc Email)."
+                        >
+                          <span className="px-muted" style={{ fontSize: '11px', fontWeight: 600 }}>
+                            {tx('Providers:', 'Đăng nhập:')}
+                          </span>
+                        </HelpTip>
                         {detail.account.providers.map((p) => (
                           <span key={p} className={`px-acc-provider ${providerChipClass(p)}`}>
                             {p}
@@ -2309,7 +2438,13 @@ function AccountInspector({
                   <div className="px-acc-section__head">
                     <div>
                       <div className="px-acc-section__title">
-                        <span>{tx('02 // TICKETS', '02 // VÉ')}</span>
+                        <HelpTip
+                          cue
+                          en="Tickets attached to this account. Adding or editing a ticket pulls directly from live tiers and free seats in the hall map."
+                          vi="Danh sách vé thuộc tài khoản này. Cấp mới hoặc chỉnh sửa đều lấy trực tiếp từ hạng vé và ghế trống live trên khán phòng."
+                        >
+                          {tx('02 // TICKETS', '02 // VÉ')}
+                        </HelpTip>
                         <span className="px-count">({detail.tickets.length})</span>
                       </div>
                       <div className="px-section-sub">
@@ -2412,7 +2547,13 @@ function AccountInspector({
                 <section className="px-acc-section px-acc-section--lavender">
                   <div className="px-acc-section__head">
                     <div className="px-acc-section__title">
-                      <span>{tx('03 // COUPONS', '03 // COUPON')}</span>
+                      <HelpTip
+                        cue
+                        en="Discount codes tied to this account — includes Wave 2 survey/referral rewards (10–25% off) and any manual staff coupons."
+                        vi="Mã giảm giá gắn với tài khoản này — gồm ưu đãi khảo sát/referral Đợt 2 (10–25%) và các mã do BTC cấp riêng."
+                      >
+                        {tx('03 // COUPONS', '03 // COUPON')}
+                      </HelpTip>
                       <span className="px-count">({detail.coupons.length})</span>
                     </div>
 
@@ -2470,23 +2611,37 @@ function AccountInspector({
                 <section className="px-acc-section px-acc-section--amber">
                   <div className="px-acc-section__head">
                     <div className="px-acc-section__title">
-                      <span>{tx('04 // WAVE 2 SURVEY', '04 // KHẢO SÁT WAVE 2')}</span>
+                      <HelpTip
+                        cue
+                        en="By default each account can submit Wave 2 only once. Admins can inspect answers here or reset the survey so an account can test/redo it from scratch."
+                        vi="Mặc định mỗi tài khoản chỉ được làm khảo sát Đợt 2 một lần. Admin có thể xem câu trả lời hoặc Reset để tài khoản làm lại từ đầu."
+                      >
+                        {tx('04 // WAVE 2 SURVEY', '04 // KHẢO SÁT WAVE 2')}
+                      </HelpTip>
                       {detail.survey && (
                         <span className="px-badge px-badge--lavender">{detail.survey.version}</span>
                       )}
                     </div>
 
                     {canResetSurvey && (
-                      <button
-                        type="button"
-                        className={`px-btn px-btn--sm ${showResetSurvey ? 'px-btn--ghost' : 'px-btn--crimson'}`}
-                        onClick={() => {
-                          setResetError(null);
-                          setShowResetSurvey((prev) => !prev);
-                        }}
-                      >
-                        {showResetSurvey ? tx('CLOSE', 'ĐÓNG') : tx('RESET SURVEY', 'RESET KHẢO SÁT')}
-                      </button>
+                      <span className="px-tip-pair">
+                        <button
+                          type="button"
+                          className={`px-btn px-btn--sm ${showResetSurvey ? 'px-btn--ghost' : 'px-btn--crimson'}`}
+                          onClick={() => {
+                            setResetError(null);
+                            setShowResetSurvey((prev) => !prev);
+                          }}
+                        >
+                          {showResetSurvey ? tx('CLOSE', 'ĐÓNG') : tx('RESET SURVEY', 'RESET KHẢO SÁT')}
+                        </button>
+                        <HelpTip
+                          mode="cue"
+                          ariaLabel={tx('What Reset Survey does', 'Giải thích nút Reset khảo sát')}
+                          en="Deletes this account's Wave 2 submission so it can retake the survey once more. Also lets you clear its unused Wave 2 discount and roll back any incoming referral bonus cleanly."
+                          vi="Xóa bài khảo sát Đợt 2 của tài khoản để có thể làm lại từ đầu. Cho phép xóa luôn ưu đãi Đợt 2 chưa dùng và hoàn tác lượt referral đến để test sạch sẽ."
+                        />
+                      </span>
                     )}
                   </div>
 
@@ -2538,34 +2693,50 @@ function AccountInspector({
                         />
                       </div>
 
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                        <label className="px-check">
-                          <input
-                            type="checkbox"
-                            checked={resetRevokeCoupon}
-                            onChange={(e) => setResetRevokeCoupon(e.target.checked)}
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                        <span className="px-tip-pair">
+                          <label className="px-check" style={{ flex: 1 }}>
+                            <input
+                              type="checkbox"
+                              checked={resetRevokeCoupon}
+                              onChange={(e) => setResetRevokeCoupon(e.target.checked)}
+                            />
+                            <span>
+                              {tx(
+                                'Clear unused Wave 2 discount (allows full re-test)',
+                                'Xóa ưu đãi Wave 2 chưa sử dụng (cho phép test lại từ đầu)',
+                              )}
+                            </span>
+                          </label>
+                          <HelpTip
+                            mode="cue"
+                            ariaLabel={tx('About clearing Wave 2 discount', 'Giải thích xóa ưu đãi Wave 2')}
+                            en="Revokes this account's unused Wave 2 survey discount and rolls back the +5% bonus it granted to whoever referred them, so a fresh submission awards it cleanly again."
+                            vi="Thu hồi ưu đãi Đợt 2 chưa dùng của tài khoản này và hoàn tác mức +5% đã cộng cho người giới thiệu, giúp lần làm lại cấp ưu đãi sạch như mới."
                           />
-                          <span>
-                            {tx(
-                              'Clear unused Wave 2 discount (allows full re-test)',
-                              'Xóa ưu đãi Wave 2 chưa sử dụng (cho phép test lại từ đầu)',
-                            )}
-                          </span>
-                        </label>
+                        </span>
 
-                        <label className="px-check">
-                          <input
-                            type="checkbox"
-                            checked={resetClearReferrals}
-                            onChange={(e) => setResetClearReferrals(e.target.checked)}
+                        <span className="px-tip-pair">
+                          <label className="px-check" style={{ flex: 1 }}>
+                            <input
+                              type="checkbox"
+                              checked={resetClearReferrals}
+                              onChange={(e) => setResetClearReferrals(e.target.checked)}
+                            />
+                            <span>
+                              {tx(
+                                'Also clear earned friend referrals (reset to 0/3)',
+                                'Xóa luôn lượt referral bạn bè đã tích lũy (đặt lại 0/3)',
+                              )}
+                            </span>
+                          </label>
+                          <HelpTip
+                            mode="cue"
+                            ariaLabel={tx('About clearing earned referrals', 'Giải thích xóa lượt referral tích lũy')}
+                            en="Resets this account's own earned friend referral counter back to 0/3 (leaving it unchecked keeps referrals they already earned from friends)."
+                            vi="Đặt lại bộ đếm bạn bè đã giới thiệu thành công của tài khoản này về 0/3 (bỏ tick để giữ nguyên các lượt referral đã tích lũy)."
                           />
-                          <span>
-                            {tx(
-                              'Also clear earned friend referrals (reset to 0/3)',
-                              'Xóa luôn lượt referral bạn bè đã tích lũy (đặt lại 0/3)',
-                            )}
-                          </span>
-                        </label>
+                        </span>
                       </div>
 
                       <div className="px-acc-form-footer">
@@ -2952,18 +3123,32 @@ export function AccountsTab({ currentUserId }: AccountsTabProps) {
             <div className="px-pills" role="group" aria-label={tx('Filter accounts by role', 'Lọc tài khoản theo vai trò')}>
               {ROLE_FILTERS.map((rf) => {
                 const active = roleFilter === rf.id;
+                const help =
+                  rf.id === 'all'
+                    ? {
+                        en: 'Show all registered accounts (fans + every staff role).',
+                        vi: 'Hiển thị toàn bộ tài khoản đã đăng ký (cả khán giả và nhân sự).',
+                      }
+                    : staffRoleHelp(rf.id);
                 return (
-                  <button
-                    key={rf.id}
-                    type="button"
-                    className={`px-pill ${rf.activeTone} ${active ? 'px-pill--active' : ''}`}
-                    aria-pressed={active}
-                    onClick={() => setRoleFilter(rf.id)}
-                  >
-                    {rf.label[lang]}
-                  </button>
+                  <HelpTip key={rf.id} mode="wrap" en={help.en} vi={help.vi}>
+                    <button
+                      type="button"
+                      className={`px-pill ${rf.activeTone} ${active ? 'px-pill--active' : ''}`}
+                      aria-pressed={active}
+                      onClick={() => setRoleFilter(rf.id)}
+                    >
+                      {rf.label[lang]}
+                    </button>
+                  </HelpTip>
                 );
               })}
+              <HelpTip
+                mode="cue"
+                ariaLabel={tx('Role filter explanations', 'Giải thích các vai trò')}
+                en="BUYER = fan; MKTG = Links & Survey; DOOR = Gate check-in; ADMIN = Full ops & finance; STATS = Read-only metrics."
+                vi="KHÁN GIẢ = người mua vé; MKTG = Link & Khảo sát; SOÁT VÉ = quét cổng; ADMIN = toàn quyền vận hành & tài chính; STATS = chỉ đọc số liệu."
+              />
             </div>
           </div>
         </div>
@@ -2995,10 +3180,38 @@ export function AccountsTab({ currentUserId }: AccountsTabProps) {
                 <tr>
                   <th>{tx('Account', 'Tài khoản')}</th>
                   <th>{tx('Phone', 'Điện thoại')}</th>
-                  <th>{tx('Role', 'Vai trò')}</th>
-                  <th>{tx('Auth / Source', 'Đăng nhập / Nguồn')}</th>
-                  <th>{tx('Survey / Coupons', 'Khảo sát / Coupon')}</th>
-                  <th>{tx('Tickets', 'Vé')}</th>
+                  <th>
+                    <HelpTip
+                      en="Access permission level: BUYER (fan), MARKETING (Links + Survey), DOOR (gate scanner), ADMIN (full console), or STATS (read-only)."
+                      vi="Quyền truy cập: KHÁN GIẢ (người xem), MARKETING (Link + Khảo sát), SOÁT VÉ (quét cổng), ADMIN (toàn quyền) hoặc THỐNG KÊ (chỉ đọc)."
+                    >
+                      {tx('Role', 'Vai trò')}
+                    </HelpTip>
+                  </th>
+                  <th>
+                    <HelpTip
+                      en="Login providers (Google, Discord, Facebook, Email) plus the /p/<code> share link(s) that brought this user in (first → latest)."
+                      vi="Phương thức đăng nhập (Google, Discord, Facebook, Email) kèm link share /p/<code> đã đưa người dùng tới web (đầu tiên → gần nhất)."
+                    >
+                      {tx('Auth / Source', 'Đăng nhập / Nguồn')}
+                    </HelpTip>
+                  </th>
+                  <th>
+                    <HelpTip
+                      en="W2 DONE means this account finished the Wave 2 survey; the purple badge counts active unused coupons/discounts on this account."
+                      vi="ĐÃ LÀM W2 nghĩa là tài khoản đã hoàn thành khảo sát Đợt 2; nhãn tím là số ưu đãi/coupon còn hiệu lực trên tài khoản."
+                    >
+                      {tx('Survey / Coupons', 'Khảo sát / Coupon')}
+                    </HelpTip>
+                  </th>
+                  <th>
+                    <HelpTip
+                      en="Confirmed valid seats, any temporary 15-minute held seats, and total VND paid across orders."
+                      vi="Số vé hợp lệ đã thanh toán, số vé đang giữ chỗ tạm 15 phút và tổng tiền VND đã thanh toán."
+                    >
+                      {tx('Tickets', 'Vé')}
+                    </HelpTip>
+                  </th>
                   <th>{tx('Joined', 'Ngày tham gia')}</th>
                   <th className="px-num">{tx('Inspect', 'Chi tiết')}</th>
                 </tr>

@@ -9,6 +9,7 @@ import {
   type Role,
   type SearchTicketResult,
 } from '../api';
+import { HelpTip } from './HelpTip';
 import { staffLocale, useStaffCopy, useStaffLang, type StaffLang } from './i18n';
 
 export type OrdersDoorTabProps = {
@@ -19,12 +20,51 @@ export type OrdersDoorTabProps = {
 
 type OrderFilter = 'all' | OrderStatus;
 
-const ORDER_FILTERS: readonly { id: OrderFilter; label: { en: string; vi: string } }[] = [
-  { id: 'all', label: { en: 'ALL', vi: 'TẤT CẢ' } },
-  { id: 'paid', label: { en: 'PAID', vi: 'ĐÃ THANH TOÁN' } },
-  { id: 'held', label: { en: 'HELD', vi: 'GIỮ CHỖ' } },
-  { id: 'expired', label: { en: 'EXPIRED', vi: 'HẾT HẠN' } },
-  { id: 'cancelled', label: { en: 'CANCELLED', vi: 'ĐÃ HỦY' } },
+const ORDER_FILTERS: readonly {
+  id: OrderFilter;
+  label: { en: string; vi: string };
+  help: { en: string; vi: string };
+}[] = [
+  {
+    id: 'all',
+    label: { en: 'ALL', vi: 'TẤT CẢ' },
+    help: {
+      en: 'Shows every ticket order regardless of payment status.',
+      vi: 'Hiển thị toàn bộ đơn đặt vé ở mọi trạng thái thanh toán.',
+    },
+  },
+  {
+    id: 'paid',
+    label: { en: 'PAID', vi: 'ĐÃ THANH TOÁN' },
+    help: {
+      en: 'PAID: transfer confirmed, seats permanently assigned, and QR tickets are valid for gate check-in.',
+      vi: 'ĐÃ THANH TOÁN: đã nhận tiền, ghế được giữ cố định và mã QR vé đã hợp lệ để soát cổng.',
+    },
+  },
+  {
+    id: 'held',
+    label: { en: 'HELD', vi: 'GIỮ CHỖ' },
+    help: {
+      en: 'HELD: buyer selected seats and has a 15-minute temporary hold to complete bank transfer before seats release automatically.',
+      vi: 'GIỮ CHỖ (HELD): khách đã chọn ghế và có 15 phút giữ chỗ tạm để chuyển khoản trước khi hệ thống tự nhả ghế.',
+    },
+  },
+  {
+    id: 'expired',
+    label: { en: 'EXPIRED', vi: 'HẾT HẠN' },
+    help: {
+      en: 'EXPIRED: the 15-minute payment hold ran out without a confirmed transfer, so seats were automatically released back to the hall.',
+      vi: 'HẾT HẠN: hết thời gian giữ chỗ 15 phút mà chưa nhận được tiền, ghế đã tự động trả về sơ đồ khán phòng.',
+    },
+  },
+  {
+    id: 'cancelled',
+    label: { en: 'CANCELLED', vi: 'ĐÃ HỦY' },
+    help: {
+      en: 'CANCELLED: order was manually cancelled or revoked by an admin and its seats were freed.',
+      vi: 'ĐÃ HỦY: đơn bị Admin hủy hoặc thu hồi thủ công và ghế đã được giải phóng.',
+    },
+  },
 ];
 
 const STANDIN_SAMPLE_CODES = [
@@ -167,25 +207,32 @@ function OrdersView() {
       >
         <div className="px-pills" role="tablist" aria-label={tx('Order status filter', 'Lọc trạng thái đơn hàng')}>
           {ORDER_FILTERS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              role="tab"
-              aria-selected={status === f.id}
-              className={`px-pill ${
-                f.id === 'paid'
-                  ? 'px-pill--emerald'
-                  : f.id === 'held'
-                    ? 'px-pill--amber'
-                    : f.id === 'cancelled'
-                      ? 'px-pill--crimson'
-                      : ''
-              } ${status === f.id ? 'px-pill--active' : ''}`}
-              onClick={() => setStatus(f.id)}
-            >
-              {f.label[lang]}
-            </button>
+            <HelpTip key={f.id} mode="wrap" en={f.help.en} vi={f.help.vi}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={status === f.id}
+                className={`px-pill ${
+                  f.id === 'paid'
+                    ? 'px-pill--emerald'
+                    : f.id === 'held'
+                      ? 'px-pill--amber'
+                      : f.id === 'cancelled'
+                        ? 'px-pill--crimson'
+                        : ''
+                } ${status === f.id ? 'px-pill--active' : ''}`}
+                onClick={() => setStatus(f.id)}
+              >
+                {f.label[lang]}
+              </button>
+            </HelpTip>
           ))}
+          <HelpTip
+            mode="cue"
+            ariaLabel={tx('Order status meanings', 'Giải thích trạng thái đơn hàng')}
+            en="HELD = 15-min temporary seat lock waiting for bank transfer; PAID = confirmed with live QR tickets; EXPIRED = hold timed out & seats freed; CANCELLED = manually cancelled."
+            vi="GIỮ CHỖ = khóa tạm ghế 15 phút chờ chuyển khoản; ĐÃ THANH TOÁN = đã xác nhận kèm QR; HẾT HẠN = quá 15 phút & tự nhả ghế; ĐÃ HỦY = Admin hủy thủ công."
+          />
         </div>
 
         <div style={{ display: 'flex', gap: '8px', flex: '1 1 260px', maxWidth: '420px' }}>
@@ -226,12 +273,40 @@ function OrdersView() {
           <table className="px-table">
             <thead>
               <tr>
-                <th>{tx('Order Code', 'Mã đơn')}</th>
-                <th>{tx('Status', 'Trạng thái')}</th>
+                <th>
+                  <HelpTip
+                    en="Unique YTxxxxxx transfer memo code buyers enter when paying by bank transfer so SePay auto-confirms their order."
+                    vi="Mã tham chiếu YTxxxxxx duy nhất mà khách ghi vào nội dung chuyển khoản để SePay tự động xác nhận đơn."
+                  >
+                    {tx('Order Code', 'Mã đơn')}
+                  </HelpTip>
+                </th>
+                <th>
+                  <HelpTip
+                    en="HELD = 15-min temporary seat hold waiting for transfer; PAID = confirmed; EXPIRED = hold timed out; CANCELLED = revoked."
+                    vi="GIỮ CHỖ = giữ tạm ghế 15 phút chờ chuyển khoản; ĐÃ THANH TOÁN = hợp lệ; HẾT HẠN = quá giờ; ĐÃ HỦY = đã thu hồi."
+                  >
+                    {tx('Status', 'Trạng thái')}
+                  </HelpTip>
+                </th>
                 <th>{tx('Buyer', 'Người mua')}</th>
-                <th>{tx('Seats & Tiers', 'Ghế & Hạng vé')}</th>
+                <th>
+                  <HelpTip
+                    en="Assigned hall seats and ticket tiers. ★VIP marks seats with a VIP merch pack; ✓ means the ticket has already checked in at the door."
+                    vi="Ghế ngồi và hạng vé tương ứng. ★VIP có kèm bộ quà VIP; dấu ✓ nghĩa là vé đã được quét check-in tại cổng."
+                  >
+                    {tx('Seats & Tiers', 'Ghế & Hạng vé')}
+                  </HelpTip>
+                </th>
                 <th className="px-num">{tx('Total VND', 'Tổng tiền')}</th>
-                <th>{tx('Created / Paid', 'Tạo / Thanh toán')}</th>
+                <th>
+                  <HelpTip
+                    en="When the order was started, when payment was confirmed, or when an active 15-minute hold expires."
+                    vi="Thời điểm tạo đơn, thời điểm xác nhận thanh toán, hoặc mốc hết hạn giữ chỗ 15 phút."
+                  >
+                    {tx('Created / Paid', 'Tạo / Thanh toán')}
+                  </HelpTip>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -429,7 +504,13 @@ function DoorView() {
           <div>
             <div className="px-section-title">
               <span className="px-led px-led--emerald" />
-              {tx('DOOR GATE SCANNER', 'QUÉT VÉ TẠI CỔNG')}
+              <HelpTip
+                cue
+                en="Scans a fan's 16-character QR ticket code (via USB/Bluetooth scanner or manual typing) to verify validity and record one-time entry at the gate."
+                vi="Quét mã vé QR 16 ký tự của khán giả (bằng máy quét USB/Bluetooth hoặc nhập tay) để xác thực và ghi nhận lượt check-in duy nhất tại cổng."
+              >
+                {tx('DOOR GATE SCANNER', 'QUÉT VÉ TẠI CỔNG')}
+              </HelpTip>
             </div>
             <div className="px-section-sub">
               {tx(
@@ -439,9 +520,15 @@ function DoorView() {
             </div>
           </div>
 
-          <span className="px-badge px-badge--emerald px-badge--num">
-            {tx('SESSION PASSES', 'ĐÃ SOÁT PHIÊN NÀY')}: {sessionCount}
-          </span>
+          <HelpTip
+            underline={false}
+            en="Total valid tickets successfully checked in from this device during your current gate session."
+            vi="Số lượng vé hợp lệ bạn đã quét check-in thành công trên thiết bị này trong phiên làm việc hiện tại."
+          >
+            <span className="px-badge px-badge--emerald px-badge--num">
+              {tx('SESSION PASSES', 'ĐÃ SOÁT PHIÊN NÀY')}: {sessionCount}
+            </span>
+          </HelpTip>
         </div>
 
         <form className="px-door-scan-form" onSubmit={handleScanSubmit}>
@@ -519,7 +606,13 @@ function DoorView() {
               <div className="px-door-result__status">
                 {tx('ACCESS GRANTED // OK', 'VÉ HỢP LỆ // CHO VÀO')}
               </div>
-              <span className="px-badge px-badge--emerald">{tx('VERIFIED', 'ĐÃ XÁC THỰC')}</span>
+              <HelpTip
+                underline={false}
+                en="Ticket passed verification and is now stamped as checked in — scanning this same QR again will trigger an Already Used warning."
+                vi="Vé hợp lệ và vừa được đánh dấu đã check-in — nếu quét lại mã QR này lần nữa, hệ thống sẽ báo cảnh báo quét trùng."
+              >
+                <span className="px-badge px-badge--emerald">{tx('VERIFIED', 'ĐÃ XÁC THỰC')}</span>
+              </HelpTip>
             </div>
 
             {result.ticket.tier.vip && (
@@ -562,8 +655,14 @@ function DoorView() {
         {result && result.result === 'already_used' && (
           <div className="px-door-result px-door-result--already_used">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-              <div className="px-door-result__status">{tx('ALREADY SCANNED', 'VÉ ĐÃ ĐƯỢC QUÉT')}</div>
-              <span className="px-badge px-badge--crimson">{tx('DUPLICATE ENTRY', 'CẢNH BÁO QUÉT TRÙNG')}</span>
+              <div className="px-door-result__status">{tx('ALREADY USED', 'VÉ ĐÃ ĐƯỢC QUÉT')}</div>
+              <HelpTip
+                underline={false}
+                en="This QR code was already scanned at the door earlier. Check the exact timestamp and volunteer name below before deciding whether to admit."
+                vi="Mã QR này đã từng được quét vào cổng trước đó. Hãy đối chiếu giờ check-in và tên tình nguyện viên bên dưới trước khi xử lý."
+              >
+                <span className="px-badge px-badge--crimson">{tx('DUPLICATE ENTRY', 'CẢNH BÁO QUÉT TRÙNG')}</span>
+              </HelpTip>
             </div>
 
             <div className="px-alert px-alert--crimson" style={{ fontSize: '14px', fontWeight: 700 }}>
@@ -623,7 +722,13 @@ function DoorView() {
         <div className="px-section-head">
           <div>
             <div className="px-section-title">
-              {tx('DEAD-PHONE LOOKUP', 'TRA CỨU THỦ CÔNG (HẾT PIN / MẤT QR)')}
+              <HelpTip
+                cue
+                en="Manual backup check-in when an attendee's phone battery died or they cannot open their ticket email. Search by attendee name, YT order code, or phone digits."
+                vi="Công cụ check-in dự phòng khi điện thoại khán giả hết pin hoặc không mở được email QR. Tìm theo tên khách, mã đơn YT hoặc số điện thoại."
+              >
+                {tx('DEAD-PHONE LOOKUP', 'TRA CỨU THỦ CÔNG (HẾT PIN / MẤT QR)')}
+              </HelpTip>
             </div>
             <div className="px-section-sub">
               {tx(
@@ -709,9 +814,15 @@ function DoorView() {
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     {checked ? (
-                      <span className="px-badge px-badge--crimson px-badge--num">
-                        {tx('USED', 'ĐÃ DÙNG')} {formatDateTime(item.checkedInAt, lang)}
-                      </span>
+                      <HelpTip
+                        underline={false}
+                        en="This ticket was already checked in at the gate and cannot be redeemed a second time."
+                        vi="Vé này đã được soát check-in tại cổng và không thể sử dụng lần thứ hai."
+                      >
+                        <span className="px-badge px-badge--crimson px-badge--num">
+                          {tx('ALREADY USED', 'ĐÃ DÙNG')} {formatDateTime(item.checkedInAt, lang)}
+                        </span>
+                      </HelpTip>
                     ) : (
                       <button
                         type="button"
@@ -767,24 +878,42 @@ export function OrdersDoorTab({ mode, role, onNavigate }: OrdersDoorTabProps) {
           >
             {isAdmin ? (
               <>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={effectiveMode === 'orders'}
-                  className={`px-btn ${effectiveMode === 'orders' ? 'px-btn--sky' : 'px-btn--ghost'}`}
-                  onClick={() => onNavigate('/staff/orders')}
+                <HelpTip
+                  mode="wrap"
+                  en="Admin view of all ticket orders, payment statuses (Paid, Held, Expired, Cancelled), buyer contacts, and assigned seats."
+                  vi="Sổ quản trị toàn bộ đơn đặt vé, trạng thái thanh toán (Đã thanh toán, Giữ chỗ, Hết hạn, Đã hủy), thông tin người mua và ghế ngồi."
                 >
-                  {tx('ORDERS LEDGER', 'SỔ ĐƠN HÀNG')}
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={effectiveMode === 'door'}
-                  className={`px-btn ${effectiveMode === 'door' ? 'px-btn--emerald' : 'px-btn--ghost'}`}
-                  onClick={() => onNavigate('/staff/door')}
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={effectiveMode === 'orders'}
+                    className={`px-btn ${effectiveMode === 'orders' ? 'px-btn--sky' : 'px-btn--ghost'}`}
+                    onClick={() => onNavigate('/staff/orders')}
+                  >
+                    {tx('ORDERS LEDGER', 'SỔ ĐƠN HÀNG')}
+                  </button>
+                </HelpTip>
+                <HelpTip
+                  mode="wrap"
+                  en="Show-day gate mode: scan 16-char QR ticket codes or look up attendees with dead phones to mark one-time check-in."
+                  vi="Chế độ cổng sự kiện: quét mã QR 16 ký tự hoặc tra cứu thủ công khi khách hết pin điện thoại để check-in vào cửa."
                 >
-                  {tx('DOOR SCAN', 'SOÁT VÉ CỔNG')}
-                </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={effectiveMode === 'door'}
+                    className={`px-btn ${effectiveMode === 'door' ? 'px-btn--emerald' : 'px-btn--ghost'}`}
+                    onClick={() => onNavigate('/staff/door')}
+                  >
+                    {tx('DOOR SCAN', 'SOÁT VÉ CỔNG')}
+                  </button>
+                </HelpTip>
+                <HelpTip
+                  mode="cue"
+                  ariaLabel={tx('About Orders vs Door Scan', 'Giải thích Sổ đơn hàng và Soát vé cổng')}
+                  en="Use ORDERS LEDGER to inspect bookings and 15-minute payment holds; switch to DOOR SCAN on show day to check attendees in."
+                  vi="Dùng SỔ ĐƠN HÀNG để tra cứu đơn đặt vé và giữ chỗ 15 phút; chuyển sang SOÁT VÉ CỔNG vào ngày diễn để quét QR check-in."
+                />
               </>
             ) : (
               <>

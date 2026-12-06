@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { api, isApiError, type StaffSurveySummary, type SurveyRecentItem } from '../api';
 import { SURVEY_QUESTIONS, otherAnswerKey, type SurveyQuestion } from '../survey/questions';
+import { HelpTip } from './HelpTip';
 import { staffLocale, useStaffCopy, useStaffLang, type StaffLang } from './i18n';
 
 function csvEscape(value: unknown): string {
@@ -248,7 +249,15 @@ export function SurveyTab() {
             <div className="px-section-title">
               <span className="px-led px-led--sky" />
               {tx('SURVEY ANALYTICS', 'THỐNG KÊ KHẢO SÁT')}
-              {summary && <span className="px-badge px-badge--lavender">{summary.version}</span>}
+              {summary && (
+                <HelpTip
+                  underline={false}
+                  en="Wave 2 is the live pre-sale fan demand survey covering attendance, ticket pricing comfort, merch interest, and song wishes for Hanoi 2027."
+                  vi="Đợt 2 (Wave 2) là khảo sát nhu cầu khán giả trước khi mở bán vé: mức độ tham dự, mức giá mong muốn, merch và góp ý cho đêm diễn Hà Nội 2027."
+                >
+                  <span className="px-badge px-badge--lavender">{summary.version}</span>
+                </HelpTip>
+              )}
             </div>
             <div className="px-section-sub">
               {tx(
@@ -259,14 +268,22 @@ export function SurveyTab() {
           </div>
 
           <div className="px-toolbar">
-            <button
-              type="button"
-              className="px-btn px-btn--amber"
-              disabled={!summary || summary.recent.length === 0}
-              onClick={handleExportCsv}
-            >
-              {exportedFlash ? tx('CSV EXPORTED!', 'ĐÃ XUẤT CSV!') : tx('EXPORT CSV', 'XUẤT CSV')}
-            </button>
+            <span className="px-tip-pair">
+              <button
+                type="button"
+                className="px-btn px-btn--amber"
+                disabled={!summary || summary.recent.length === 0}
+                onClick={handleExportCsv}
+              >
+                {exportedFlash ? tx('CSV EXPORTED!', 'ĐÃ XUẤT CSV!') : tx('EXPORT CSV', 'XUẤT CSV')}
+              </button>
+              <HelpTip
+                mode="cue"
+                ariaLabel={tx('About CSV export', 'Giải thích Xuất CSV')}
+                en="Downloads an Excel-friendly UTF-8 CSV spreadsheet of all loaded Wave 2 responses, including timestamp, signed-in status, /p/ source link, coupon code, and every answer."
+                vi="Tải xuống file bảng tính CSV (chuẩn UTF-8 mở tốt trên Excel) gồm toàn bộ phản hồi Đợt 2 đã tải: thời gian, trạng thái đăng nhập, link /p/, mã ưu đãi và đầy đủ câu trả lời."
+              />
+            </span>
             <button
               type="button"
               className="px-btn px-btn--ghost"
@@ -291,7 +308,15 @@ export function SurveyTab() {
       {/* Top 5 KPI Summary Row */}
       <div className="px-kpi-grid">
         <div className="px-kpi px-kpi--lavender">
-          <div className="px-kpi__label">{tx('TOTAL RESPONSES', 'TỔNG PHẢN HỒI')}</div>
+          <div className="px-kpi__label">
+            <HelpTip
+              cue
+              en="Total completed Wave 2 survey submissions across both signed-in accounts and anonymous respondents."
+              vi="Tổng số lượt nộp khảo sát Đợt 2 đã hoàn thành, tính cả người đăng nhập và người trả lời ẩn danh."
+            >
+              {tx('TOTAL RESPONSES', 'TỔNG PHẢN HỒI')}
+            </HelpTip>
+          </div>
           <div className="px-kpi__val">{loading && !summary ? '…' : total.toLocaleString(numLocale)}</div>
           <div className="px-kpi__sub">
             <span>
@@ -305,7 +330,15 @@ export function SurveyTab() {
         </div>
 
         <div className="px-kpi px-kpi--sky">
-          <div className="px-kpi__label">{tx('SIGNED-UP (AUTH)', 'ĐÃ ĐĂNG NHẬP')}</div>
+          <div className="px-kpi__label">
+            <HelpTip
+              cue
+              en="Respondents who signed in with Google, Discord, Facebook, or email. Only signed-in fans receive the account-bound 10% ticket discount and personal /r/ referral link."
+              vi="Khán giả đã đăng nhập khi làm khảo sát. Chỉ tài khoản đã đăng nhập mới nhận được ưu đãi giảm 10% gắn tài khoản và link giới thiệu /r/."
+            >
+              {tx('SIGNED UP', 'ĐÃ ĐĂNG NHẬP')}
+            </HelpTip>
+          </div>
           <div className="px-kpi__val px-sky">{loading && !summary ? '…' : authCount.toLocaleString(numLocale)}</div>
           <div className="px-kpi__sub">
             <span>{tx('Linked to account', 'Đã gắn tài khoản')}</span>
@@ -313,15 +346,31 @@ export function SurveyTab() {
         </div>
 
         <div className="px-kpi px-kpi--amber">
-          <div className="px-kpi__label">{tx('ANONYMOUS', 'ẨN DANH')}</div>
+          <div className="px-kpi__label">
+            <HelpTip
+              cue
+              en="Respondents who completed the survey without signing in. Their answers still count toward all charts, but no ticket discount or referral link is issued."
+              vi="Khán giả làm khảo sát mà không đăng nhập. Câu trả lời vẫn được tính vào biểu đồ thống kê, nhưng không nhận ưu đãi giảm giá hay link giới thiệu."
+            >
+              {tx('ANONYMOUS', 'ẨN DANH')}
+            </HelpTip>
+          </div>
           <div className="px-kpi__val">{loading && !summary ? '…' : anonCount.toLocaleString(numLocale)}</div>
           <div className="px-kpi__sub">
-            <span>{tx('No login / coupon skipped', 'Không đăng nhập / bỏ qua mã giảm giá')}</span>
+            <span>{tx('No login / discount skipped', 'Không đăng nhập / bỏ qua ưu đãi')}</span>
           </div>
         </div>
 
         <div className="px-kpi px-kpi--emerald">
-          <div className="px-kpi__label">{tx('AUTH SHARE %', 'TỶ LỆ ĐĂNG NHẬP %')}</div>
+          <div className="px-kpi__label">
+            <HelpTip
+              cue
+              en="Percentage of survey finishers who signed in with an account (Signed Up ÷ Total Responses)."
+              vi="Tỷ lệ người hoàn thành khảo sát có đăng nhập tài khoản (Đã đăng nhập ÷ Tổng phản hồi)."
+            >
+              {tx('SIGNED-UP SHARE %', 'TỶ LỆ ĐĂNG NHẬP %')}
+            </HelpTip>
+          </div>
           <div className="px-kpi__val px-emerald">
             {loading && !summary ? '…' : `${authPct.toFixed(1)}%`}
           </div>
@@ -331,7 +380,15 @@ export function SurveyTab() {
         </div>
 
         <div className="px-kpi px-kpi--lavender">
-          <div className="px-kpi__label">{tx('COUPONS ISSUED', 'MÃ GIẢM GIÁ ĐÃ PHÁT')}</div>
+          <div className="px-kpi__label">
+            <HelpTip
+              cue
+              en="Account-bound discounts unlocked by signed-in Wave 2 finishers (10% base off, growing +5% per referred friend up to 25% max)."
+              vi="Số ưu đãi gắn tài khoản đã cấp cho khán giả đăng nhập làm xong Đợt 2 (mức nền 10%, tăng +5% mỗi bạn bè giới thiệu tới tối đa 25%)."
+            >
+              {tx('COUPONS ISSUED', 'ƯU ĐÃI ĐÃ PHÁT')}
+            </HelpTip>
+          </div>
           <div className="px-kpi__val px-lavender">
             {loading && !summary ? '…' : couponsCount.toLocaleString(numLocale)}
           </div>
@@ -340,7 +397,7 @@ export function SurveyTab() {
               {authCount > 0
                 ? lang === 'vi'
                   ? `${((couponsCount / authCount) * 100).toFixed(0)}% người đã đăng nhập`
-                  : `${((couponsCount / authCount) * 100).toFixed(0)}% of auth users`
+                  : `${((couponsCount / authCount) * 100).toFixed(0)}% of signed-up users`
                 : '—'}
             </span>
           </div>
@@ -358,7 +415,7 @@ export function SurveyTab() {
               </div>
             </div>
             <span className="px-badge px-badge--sky px-badge--num">
-              {authPct.toFixed(1)}% {tx('AUTH', 'CÓ TK')}
+              {authPct.toFixed(1)}% {tx('SIGNED UP', 'CÓ TK')}
             </span>
           </div>
 
@@ -401,13 +458,13 @@ export function SurveyTab() {
             }}
           >
             <span className="px-sky">
-              ■ {tx('AUTH', 'CÓ TK')}: <strong>{authCount}</strong> ({authPct.toFixed(1)}%)
+              ■ {tx('SIGNED UP', 'ĐÃ ĐĂNG NHẬP')}: <strong>{authCount}</strong> ({authPct.toFixed(1)}%)
             </span>
             <span className="px-dim">
-              ■ {tx('ANON', 'ẨN DANH')}: <strong>{anonCount}</strong> ({anonPct.toFixed(1)}%)
+              ■ {tx('ANONYMOUS', 'ẨN DANH')}: <strong>{anonCount}</strong> ({anonPct.toFixed(1)}%)
             </span>
             <span className="px-lavender">
-              ★ {tx('COUPONS', 'MÃ GIẢM GIÁ')}: <strong>{couponsCount}</strong>
+              ★ {tx('COUPONS', 'ƯU ĐÃI')}: <strong>{couponsCount}</strong>
             </span>
           </div>
         </div>
@@ -415,9 +472,17 @@ export function SurveyTab() {
         <div className="px-panel">
           <div className="px-section-head">
             <div>
-              <div className="px-section-title">{tx('DAILY RESPONSES', 'PHẢN HỒI THEO NGÀY')}</div>
+              <div className="px-section-title">
+                <HelpTip
+                  cue
+                  en="Daily survey volume stacked by Signed-up (sky blue) and Anonymous (slate) responses so you can spot post spikes."
+                  vi="Số lượt hoàn thành khảo sát mỗi ngày, xếp chồng giữa Có tài khoản (xanh dương) và Ẩn danh (xám) để thấy ngay ngày nào bài đăng bùng nổ."
+                >
+                  {tx('DAILY RESPONSES', 'PHẢN HỒI THEO NGÀY')}
+                </HelpTip>
+              </div>
               <div className="px-section-sub">
-                {tx('Stacked by Auth (sky) + Anon (slate)', 'Xếp chồng: Có TK (xanh dương) + Ẩn danh (xám)')}
+                {tx('Stacked by Signed-up (sky) + Anon (slate)', 'Xếp chồng: Có TK (xanh dương) + Ẩn danh (xám)')}
               </div>
             </div>
             <span className="px-badge px-badge--muted px-badge--num">
@@ -465,11 +530,19 @@ export function SurveyTab() {
       <div className="px-panel">
         <div className="px-section-head">
           <div>
-            <div className="px-section-title">{tx('WAVE 2 ANSWER BREAKDOWN', 'PHÂN TÍCH CÂU TRẢ LỜI ĐỢT 2')}</div>
+            <div className="px-section-title">
+              <HelpTip
+                cue
+                en="Percentages are branch-aware: each question divides only by fans who actually reached that branch (so remote fans do not dilute Hanoi pricing answers)."
+                vi="Tỷ lệ phần trăm tính theo nhánh câu hỏi: mỗi câu chỉ chia cho đúng số người đã trả lời nhánh đó (khách ở xa không làm loãng câu hỏi giá vé tại Hà Nội)."
+              >
+                {tx('WAVE 2 ANSWER BREAKDOWN', 'PHÂN TÍCH CÂU TRẢ LỜI ĐỢT 2')}
+              </HelpTip>
+            </div>
             <div className="px-section-sub">
               {lang === 'vi'
-                ? `Tính trực tiếp từ ${summary?.recent.length ?? 0} phản hồi đã tải (mẫu số theo nhánh câu hỏi)`
-                : `Computed live from ${summary?.recent.length ?? 0} loaded responses (branch-aware denominators)`}
+                ? `Tính trực tiếp từ ${summary?.recent.length ?? 0} phản hồi (mỗi câu chỉ tính trên những người đã đi qua câu đó)`
+                : `Computed live from ${summary?.recent.length ?? 0} responses (each follow-up counts only fans who reached it)`}
             </div>
           </div>
         </div>
@@ -491,21 +564,39 @@ export function SurveyTab() {
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'flex-start',
-                      gap: '8px',
-                      marginBottom: '12px',
+                      gap: '10px',
+                      marginBottom: '14px',
                     }}
                   >
                     <div>
-                      <div style={{ fontSize: '13.5px', fontWeight: 700, lineHeight: 1.35, color: 'var(--px-text)' }}>
+                      <div style={{ fontSize: '13.5px', fontWeight: 700, lineHeight: 1.42, color: 'var(--px-text)' }}>
                         {b.question.prompt[lang]}
                       </div>
-                      <div className="px-muted" style={{ fontSize: '11px', marginTop: '3px', fontWeight: 600 }}>
-                        {b.question.kind === 'multi'
-                          ? tx('MULTI-SELECT (% OF RESPONDENTS)', 'CHỌN NHIỀU (% NGƯỜI TRẢ LỜI)')
-                          : tx('SINGLE CHOICE', 'CHỌN MỘT')}
+                      <div className="px-muted" style={{ fontSize: '11px', marginTop: '4px', fontWeight: 600 }}>
+                        {b.question.kind === 'multi' ? (
+                          <HelpTip
+                            en="Multi-select question: each fan can pick several options, so option percentages can add up to more than 100%."
+                            vi="Câu chọn nhiều: mỗi người có thể tick nhiều đáp án nên tổng phần trăm các dòng có thể vượt quá 100%."
+                          >
+                            {tx('MULTI-SELECT (% OF RESPONDENTS)', 'CHỌN NHIỀU (% NGƯỜI TRẢ LỜI)')}
+                          </HelpTip>
+                        ) : (
+                          <HelpTip
+                            en="Single-choice question: each respondent chooses exactly one option, so percentages add up to 100%."
+                            vi="Câu chọn một: mỗi người chỉ chọn 1 đáp án duy nhất nên tổng các dòng bằng 100%."
+                          >
+                            {tx('SINGLE CHOICE', 'CHỌN MỘT')}
+                          </HelpTip>
+                        )}
                       </div>
                     </div>
-                    <span className="px-badge px-badge--muted px-badge--num">n={b.answeredCount}</span>
+                    <HelpTip
+                      underline={false}
+                      en={`Sample size: ${b.answeredCount} respondents answered this specific question.`}
+                      vi={`Cỡ mẫu: có đúng ${b.answeredCount} khán giả đã trả lời câu hỏi này.`}
+                    >
+                      <span className="px-badge px-badge--muted px-badge--num">n={b.answeredCount}</span>
+                    </HelpTip>
                   </div>
 
                   <div className="px-breakdown-list">
@@ -535,13 +626,19 @@ export function SurveyTab() {
         <div className="px-section-head">
           <div>
             <div className="px-section-title">
-              <span>{tx('FAN NOTES & SUGGESTIONS', 'LỜI NHẮN & GÓP Ý TỪ KHÁN GIẢ')}</span>
+              <HelpTip
+                cue
+                en="Optional free-text notes and suggestions fans wrote directly to the organizers at the end of Wave 2 (plus any earlier song requests)."
+                vi="Lời nhắn và góp ý tự do khán giả viết gửi trực tiếp cho BTC ở cuối khảo sát Đợt 2 (kèm các yêu cầu bài hát từ đợt trước nếu có)."
+              >
+                {tx('FAN NOTES & SUGGESTIONS', 'LỜI NHẮN & GÓP Ý TỪ KHÁN GIẢ')}
+              </HelpTip>
               <span className="px-count">({fanNotes.length})</span>
             </div>
             <div className="px-section-sub">
               {tx(
-                'Free-text notes from staff_note (and any legacy song_note responses)',
-                'Lời nhắn tự do từ staff_note (và các phản hồi song_note cũ nếu có)',
+                'Optional messages & requests left by fans at the end of the survey',
+                'Lời nhắn và góp ý không bắt buộc khán giả để lại ở cuối bài khảo sát',
               )}
             </div>
           </div>
@@ -596,9 +693,30 @@ export function SurveyTab() {
               <thead>
                 <tr>
                   <th>{tx('Time', 'Thời gian')}</th>
-                  <th>{tx('Status', 'Trạng thái')}</th>
-                  <th>{tx('Source', 'Nguồn')}</th>
-                  <th>{tx('Coupon', 'Mã giảm giá')}</th>
+                  <th>
+                    <HelpTip
+                      en="SIGNED IN (AUTH) means the fan linked an account and earned the ticket discount; ANON means they answered without signing in."
+                      vi="CÓ TK nghĩa là khán giả đã đăng nhập và nhận ưu đãi giảm giá vé; ẨN DANH là trả lời không cần tài khoản."
+                    >
+                      {tx('Status', 'Trạng thái')}
+                    </HelpTip>
+                  </th>
+                  <th>
+                    <HelpTip
+                      en="Tracked /p/<code> share link that brought this fan to the site ('direct' means they arrived without a tracked post link)."
+                      vi="Link rút gọn /p/<code> đã đưa khán giả này tới trang ('trực tiếp' nghĩa là họ tự vào web không qua link share)."
+                    >
+                      {tx('Source / Link Code', 'Nguồn / Link')}
+                    </HelpTip>
+                  </th>
+                  <th>
+                    <HelpTip
+                      en="Discount code attached to this response when the fan finished while signed in (blank for anonymous responses)."
+                      vi="Mã giảm giá được gắn cho phản hồi này khi khán giả hoàn thành lúc đã đăng nhập (trống với lượt ẩn danh)."
+                    >
+                      {tx('Coupon', 'Ưu đãi')}
+                    </HelpTip>
+                  </th>
                   <th>{tx('Summary', 'Tóm tắt')}</th>
                   <th>{tx('Detail', 'Chi tiết')}</th>
                 </tr>
