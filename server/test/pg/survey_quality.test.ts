@@ -50,11 +50,13 @@ async function callWithHeaders<T = any>(
 
 const GOOD_HANOI = {
   location: 'hanoi',
-  hanoi_area: 'central',
+  hanoi_area: ['central', 'tay_ho'],
   venue_vibe: 'standing_livehouse',
   date_fit: ['2027-04-11'],
+  time_slot: 'evening',
   group_size: 'pair',
-  price_comfort: '250k_350k',
+  price_comfort: '250k',
+  purchase_intent: 'first_week',
   gift_bundle_budget: '400k_600k',
   merch_interest: ['tshirt', 'charm'],
   other_acts: ['j_pop_rock'],
@@ -64,9 +66,6 @@ const GOOD_HANOI = {
 const GOOD_REMOTE = {
   location: 'remote',
   remote_note: 'online_merch',
-  venue_vibe: 'standing_livehouse',
-  price_comfort: '200k_250k',
-  gift_bundle_budget: '400k_600k',
   merch_interest: ['tshirt'],
   other_acts: ['j_pop_rock'],
 };
@@ -78,8 +77,10 @@ const GOOD_TELEMETRY = {
     hanoi_area: 2800,
     venue_vibe: 3200,
     date_fit: 3500,
+    time_slot: 1900,
     group_size: 2100,
     price_comfort: 3100,
+    purchase_intent: 2400,
     gift_bundle_budget: 3400,
   },
   fastCount: 0,
@@ -182,7 +183,7 @@ describe('survey quality filter and referral anti-farming (REQ-015)', () => {
       assert.equal(row.deviceResponseCount, 2);
       assert.equal((await getRow(rClean.responseId)).deviceResponseCount, 2, 'cluster count reflects all rows of version');
 
-      // 3. too_fast: total duration floor (Hanoi 10s, Remote 6s), 60%+ fast choice ratio, and client fastCount >= 4
+      // 3. too_fast: total duration floor (Hanoi 10s, Remote 2.5s), 60%+ fast choice ratio, and client fastCount >= 4
       const rFastHanoi = await cleanDb.call(null, 'submit_survey', {
         p_answers: GOOD_HANOI, p_visitor_id: 'vis-fast-hn-01', p_telemetry: { durationMs: 9999 },
       });
@@ -190,12 +191,12 @@ describe('survey quality filter and referral anti-farming (REQ-015)', () => {
 
       const rOkRemote = await cleanDb.call(null, 'submit_survey', {
         p_answers: GOOD_REMOTE, p_visitor_id: 'vis-ok-rem-01',
-        p_telemetry: { durationMs: 6500, questionMs: { location: 1500, remote_note: 1500, venue_vibe: 1700, price_comfort: 1400 } },
+        p_telemetry: { durationMs: 3200, questionMs: { location: 1600, remote_note: 1600 } },
       });
-      assert.deepEqual((await getRow(rOkRemote.responseId)).qualityFlags, [], 'remote >=6s with slow timings is clean');
+      assert.deepEqual((await getRow(rOkRemote.responseId)).qualityFlags, [], 'remote >=2.5s with normal timings is clean');
 
       const rFastRemote = await cleanDb.call(null, 'submit_survey', {
-        p_answers: GOOD_REMOTE, p_visitor_id: 'vis-fast-rem-1', p_telemetry: { durationMs: 5999 },
+        p_answers: GOOD_REMOTE, p_visitor_id: 'vis-fast-rem-1', p_telemetry: { durationMs: 2499 },
       });
       assert.deepEqual((await getRow(rFastRemote.responseId)).qualityFlags, ['too_fast']);
 
@@ -253,10 +254,11 @@ describe('survey quality filter and referral anti-farming (REQ-015)', () => {
       });
       assert.deepEqual((await getRow(rMashRemSlow.responseId)).qualityFlags, [], 'remote all-options stays clean when >=15s');
 
-      // 5. straight_line: fast (<22s) flagged, slow (>=22s) stays clean!
+      // 5. straight_line: Hanoi fast (<22s) flagged (supports array hanoi_area + new ceiling keys), slow (>=22s) stays clean, remote stays clean!
       const straightFirstHn = {
-        location: 'hanoi', hanoi_area: 'tay_ho', venue_vibe: 'seated_theater',
-        date_fit: ['2027-04-10'], group_size: 'solo', price_comfort: '150k_200k', gift_bundle_budget: 'standard_only',
+        location: 'hanoi', hanoi_area: ['tay_ho'], venue_vibe: 'seated_theater',
+        date_fit: ['2027-04-03'], time_slot: 'afternoon', group_size: 'solo',
+        price_comfort: '150k', purchase_intent: 'first_week', gift_bundle_budget: 'standard_only',
       };
       const rSlFast = await cleanDb.call(null, 'submit_survey', {
         p_answers: straightFirstHn, p_visitor_id: 'vis-sl-fast-01', p_telemetry: { durationMs: 18000 },
@@ -268,21 +270,33 @@ describe('survey quality filter and referral anti-farming (REQ-015)', () => {
       });
       assert.deepEqual((await getRow(rSlSlow.responseId)).qualityFlags, [], 'thoughtful >=22s first-slot picks stay clean');
 
-      const straightLastRem = {
-        location: 'remote', remote_note: 'cheering', venue_vibe: 'either',
-        price_comfort: 'any_price', gift_bundle_budget: 'depends',
+      const straightLastHn = {
+        location: 'unsure', hanoi_area: ['other'], venue_vibe: 'either',
+        time_slot: 'either', group_size: 'big_group', price_comfort: '450k_plus',
+        purchase_intent: 'just_looking', gift_bundle_budget: 'depends',
       };
-      const rSlRemLast = await cleanDb.call(null, 'submit_survey', {
-        p_answers: straightLastRem, p_visitor_id: 'vis-sl-rem-001', p_telemetry: { durationMs: 12000 },
+      const rSlHnLast = await cleanDb.call(null, 'submit_survey', {
+        p_answers: straightLastHn, p_visitor_id: 'vis-sl-hn-last1', p_telemetry: { durationMs: 14000 },
       });
-      assert.deepEqual((await getRow(rSlRemLast.responseId)).qualityFlags, ['straight_line']);
+      assert.deepEqual((await getRow(rSlHnLast.responseId)).qualityFlags, ['straight_line']);
 
-      // 6. budget_mismatch
+      const shortRemote = { location: 'remote', remote_note: 'cheering' };
+      const rSlRem = await cleanDb.call(null, 'submit_survey', {
+        p_answers: shortRemote, p_visitor_id: 'vis-sl-rem-001', p_telemetry: { durationMs: 6000 },
+      });
+      assert.deepEqual((await getRow(rSlRem.responseId)).qualityFlags, [], '2-choice remote branch does not false-flag straight_line');
+
+      // 6. budget_mismatch (works for both new 150k ceiling and legacy 150k_200k)
       const rBudget = await cleanDb.call(null, 'submit_survey', {
-        p_answers: { ...GOOD_HANOI, price_comfort: '150k_200k', gift_bundle_budget: '1200k_1500k' },
+        p_answers: { ...GOOD_HANOI, price_comfort: '150k', gift_bundle_budget: '1200k_1500k' },
         p_visitor_id: 'vis-budget-001', p_telemetry: GOOD_TELEMETRY,
       });
       assert.deepEqual((await getRow(rBudget.responseId)).qualityFlags, ['budget_mismatch']);
+      const rBudgetLegacy = await cleanDb.call(null, 'submit_survey', {
+        p_answers: { ...GOOD_HANOI, price_comfort: '150k_200k', gift_bundle_budget: '1200k_1500k' },
+        p_visitor_id: 'vis-budget-002', p_telemetry: GOOD_TELEMETRY,
+      });
+      assert.deepEqual((await getRow(rBudgetLegacy.responseId)).qualityFlags, ['budget_mismatch']);
 
       // 7. gibberish_text: repeated char, pure digits/symbols, keyboard mash, 8+ consonants
       const gibCases = [
