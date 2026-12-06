@@ -7,9 +7,18 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from 'react';
-import { api, isApiError, qrPngDataUrl, type StaffLink, type StaffUpdateLinkPatch } from '../api';
+import { useLocation, useSearch } from 'wouter';
+import {
+  api,
+  isApiError,
+  qrPngDataUrl,
+  type StaffLink,
+  type StaffReferralRow,
+  type StaffReferralStats,
+  type StaffUpdateLinkPatch,
+} from '../api';
 import { HelpTip } from './HelpTip';
-import { useStaffCopy, useStaffLang } from './i18n';
+import { staffLocale, useStaffCopy, useStaffLang, type StaffLang } from './i18n';
 
 const SHARE_ORIGIN = 'https://kodomare.com';
 
@@ -56,6 +65,23 @@ function normalizePlatform(raw: string | null | undefined): string {
 
 function shareUrl(code: string): string {
   return `${SHARE_ORIGIN}/p/${code}`;
+}
+
+function referralShareUrl(code: string): string {
+  return `${SHARE_ORIGIN}/r/${code}`;
+}
+
+function formatDateTimeShort(iso: string | null, lang: StaffLang): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString(staffLocale(lang), {
+    month: 'short',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
 }
 
 function formatVnd(amount: number): string {
@@ -379,9 +405,456 @@ function LinkRow({ link, registerPostUrlRef, onUpdated, onError }: LinkRowProps)
   );
 }
 
+function ReferralRowItem({ row, rank }: { row: StaffReferralRow; rank: number }) {
+  const lang = useStaffLang();
+  const tx = useStaffCopy();
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    await copyText(referralShareUrl(row.referralCode));
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1400);
+  };
+
+  const doneTotal = row.metrics.surveyCompletedAuth + row.metrics.surveyCompletedAnon;
+  const maxed = row.creditedReferrals >= 3 || row.discountPct >= 25;
+
+  return (
+    <tr>
+      <td className="px-num px-muted">#{rank}</td>
+
+      <td>
+        <div className="px-link-cell">
+          <span className="px-link-code">/r/{row.referralCode}</span>
+          <button
+            type="button"
+            className={`px-btn px-btn--sm ${copied ? 'px-btn--emerald' : 'px-btn--ghost'}`}
+            title={tx(`Copy ${referralShareUrl(row.referralCode)}`, `Sao chép ${referralShareUrl(row.referralCode)}`)}
+            onClick={() => void handleCopy()}
+          >
+            {copied ? tx('COPIED', 'ĐÃ CHÉP') : tx('COPY', 'CHÉP')}
+          </button>
+        </div>
+      </td>
+
+      <td>
+        <div style={{ fontWeight: 700, color: 'var(--px-text)' }}>
+          {row.name || <span className="px-muted">{tx('(no name)', '(chưa có tên)')}</span>}
+        </div>
+        <div className="px-dim px-code" style={{ fontSize: '11.5px' }}>
+          {row.email ?? '—'}
+        </div>
+      </td>
+
+      <td className="px-num" style={{ fontWeight: 700 }}>
+        {row.metrics.visits.toLocaleString('en-US')}
+      </td>
+
+      <td className="px-num px-dim">{row.metrics.surveyStarts.toLocaleString('en-US')}</td>
+
+      <td className="px-num">
+        <div>{doneTotal.toLocaleString('en-US')}</div>
+        <div style={{ fontSize: '11px', fontWeight: 600 }} className="px-muted">
+          <span className="px-sky">
+            {row.metrics.surveyCompletedAuth}
+            {tx('A', ' TK')}
+          </span>{' '}
+          /{' '}
+          <span>
+            {row.metrics.surveyCompletedAnon}
+            {tx('U', ' Ẩn')}
+          </span>
+        </div>
+      </td>
+
+      <td className="px-num">
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+          <span className={`px-badge px-badge--num ${maxed ? 'px-badge--emerald' : row.creditedReferrals > 0 ? 'px-badge--sky' : 'px-badge--muted'}`}>
+            {row.creditedReferrals}/3
+          </span>
+          <span className={`px-badge px-badge--num ${row.discountPct >= 25 ? 'px-badge--amber' : 'px-badge--lavender'}`}>
+            {row.discountPct}%
+          </span>
+        </div>
+      </td>
+
+      <td className={`px-num ${row.metrics.conversionPct >= 20 ? 'px-emerald' : 'px-dim'}`}>
+        {row.metrics.conversionPct.toFixed(1)}%
+      </td>
+
+      <td className="px-num">
+        <div>{row.metrics.ticketsSold}</div>
+        <div style={{ fontSize: '11px', fontWeight: 600 }} className="px-emerald">
+          {formatVnd(row.metrics.revenueVnd)}
+        </div>
+      </td>
+
+      <td className="px-dim" style={{ whiteSpace: 'nowrap', fontSize: '12px' }}>
+        {formatDateTimeShort(row.lastActivityAt, lang)}
+      </td>
+    </tr>
+  );
+}
+
+function FanReferralsView() {
+  const lang = useStaffLang();
+  const tx = useStaffCopy();
+  const langRef = useRef(lang);
+  langRef.current = lang;
+
+  const [stats, setStats] = useState<StaffReferralStats | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+
+  const loadReferrals = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await api.staffReferralStats(200);
+      setStats(data);
+    } catch (err) {
+      setError(
+        isApiError(err)
+          ? `${err.code}: ${err.message}`
+          : langRef.current === 'vi'
+            ? 'Không thể tải thống kê link giới thiệu /r/'
+            : 'Failed to load /r/ referral funnel stats',
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadReferrals();
+  }, [loadReferrals]);
+
+  const filteredRows = useMemo(() => {
+    const list = stats?.referrers ?? [];
+    const needle = query.trim().toLowerCase();
+    if (!needle) return list;
+    return list.filter((r) => {
+      if (r.referralCode.toLowerCase().includes(needle)) return true;
+      if (r.name && r.name.toLowerCase().includes(needle)) return true;
+      if (r.email && r.email.toLowerCase().includes(needle)) return true;
+      return false;
+    });
+  }, [stats, query]);
+
+  const totals = stats?.totals;
+
+  return (
+    <>
+      {/* Header Bar */}
+      <div className="px-panel px-panel--tight px-panel--accent-emerald">
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '14px',
+            flexWrap: 'wrap',
+          }}
+        >
+          <div>
+            <div className="px-section-title">
+              <span className="px-led px-led--emerald" />
+              <HelpTip
+                cue
+                en="Staff-only viral funnel analytics for fan-shared /r/<code> invite links. Separate from staff /p/ campaign links — tracks unique friend clicks, survey starts, signups, +5% boosts, and referred ticket sales."
+                vi="Thống kê nội bộ (chỉ BTC xem) cho link giới thiệu /r/<code> của khán giả. Tách biệt với link chiến dịch /p/ — đo lượt click từ bạn bè, mở khảo sát, đăng ký, thưởng +5% và vé bán ra."
+              >
+                {tx('FAN REFERRALS (/r/) // VIRAL FUNNEL', 'LINK GIỚI THIỆU (/r/) // PHỄU LAN TỎA')}
+              </HelpTip>
+            </div>
+            <div className="px-section-sub">
+              {tx(
+                'Personal invite links earned by signed-in Wave 2 finishers (+5% per friend, up to 25% max · staff-only metrics)',
+                'Link mời bạn bè của khán giả hoàn thành Đợt 2 (+5% mỗi bạn, tối đa 25% · số liệu chỉ hiển thị cho BTC)',
+              )}
+            </div>
+          </div>
+
+          <div className="px-toolbar">
+            <button
+              type="button"
+              className="px-btn px-btn--sm px-btn--ghost"
+              disabled={loading}
+              onClick={() => void loadReferrals()}
+            >
+              {loading ? tx('LOADING…', 'ĐANG TẢI…') : tx('REFRESH', 'LÀM MỚI')}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {error && (
+        <div className="px-alert px-alert--crimson" role="alert">
+          <span>{error}</span>
+          <button type="button" className="px-btn px-btn--sm px-btn--ghost" onClick={() => void loadReferrals()}>
+            {tx('RETRY', 'THỬ LẠI')}
+          </button>
+        </div>
+      )}
+
+      {/* 5-Card KPI Strip */}
+      <div className="px-kpi-grid">
+        <div className="px-kpi px-kpi--sky">
+          <div className="px-kpi__label">
+            <HelpTip
+              cue
+              en="Unique visitor clicks across all fan /r/<code> links (separate from staff /p/ campaign links; owner self-clicks are excluded automatically)."
+              vi="Tổng lượt khách duy nhất bấm vào các link /r/<code> của khán giả (tách biệt với link /p/ của BTC; tự lọc bỏ lượt chủ link tự bấm)."
+            >
+              {tx('REFERRAL CLICKS', 'LƯỢT CLICK /r/')}
+            </HelpTip>
+            {totals && (
+              <span className="px-badge px-badge--sky px-badge--num">
+                {totals.sharersWithClicks} {tx('SHARING', 'CÓ CLICK')}
+              </span>
+            )}
+          </div>
+          <div className="px-kpi__val px-sky">
+            {loading && !totals ? '…' : (totals?.visits ?? 0).toLocaleString('en-US')}
+          </div>
+          <div className="px-kpi__sub">
+            <span>
+              {totals ? `${totals.activeReferrers} ${tx('total referral codes', 'mã /r/ đã cấp')}` : '—'}
+            </span>
+          </div>
+        </div>
+
+        <div className="px-kpi px-kpi--lavender">
+          <div className="px-kpi__label">
+            <HelpTip
+              cue
+              en="Unique referred friends who clicked a fan's /r/ link and started answering the Wave 2 survey, plus how many signed up."
+              vi="Số bạn bè duy nhất vào từ link /r/ và bắt đầu trả lời khảo sát Đợt 2, kèm tổng số lượt đăng ký tài khoản."
+            >
+              {tx('SURVEY STARTS', 'LƯỢT MỞ KHẢO SÁT')}
+            </HelpTip>
+          </div>
+          <div className="px-kpi__val px-lavender">
+            {loading && !totals ? '…' : (totals?.surveyStarts ?? 0).toLocaleString('en-US')}
+          </div>
+          <div className="px-kpi__sub">
+            <span>
+              {totals ? `${totals.signups.toLocaleString('en-US')} ${tx('referred sign-ups', 'lượt đăng ký')}` : '—'}
+            </span>
+          </div>
+        </div>
+
+        <div className="px-kpi px-kpi--emerald">
+          <div className="px-kpi__label">
+            <HelpTip
+              cue
+              en="Percentage of /r/ referral clicks that completed the Wave 2 survey (Signed-in + Anonymous completions ÷ Referral Clicks)."
+              vi="Phần trăm lượt bấm link /r/ hoàn thành khảo sát Đợt 2 (Tổng hoàn thành Có TK + Ẩn danh ÷ Tổng lượt click /r/)."
+            >
+              {tx('VIRAL CONVERSION %', 'TỶ LỆ CHUYỂN ĐỔI %')}
+            </HelpTip>
+          </div>
+          <div className="px-kpi__val px-emerald">
+            {loading && !totals ? '…' : `${(totals?.conversionPct ?? 0).toFixed(1)}%`}
+          </div>
+          <div className="px-kpi__sub">
+            <span className="px-sky">
+              {totals?.surveyCompletedAuth ?? 0} {tx('signed-in', 'có TK')}
+            </span>
+            <span>·</span>
+            <span>
+              {totals?.surveyCompletedAnon ?? 0} {tx('anon', 'ẩn danh')}
+            </span>
+          </div>
+        </div>
+
+        <div className="px-kpi px-kpi--amber">
+          <div className="px-kpi__label">
+            <HelpTip
+              cue
+              en="Verified signed-in friends who earned a sharer +5% extra off (10% base -> up to 25% max at 3 friends; self-referrals and duplicate accounts are blocked)."
+              vi="Số lượt bạn bè đã đăng nhập và hoàn thành khảo sát giúp chủ link nhận thưởng +5% (mức nền 10% -> tối đa 25% với 3 bạn; chặn tự giới thiệu & trùng tài khoản)."
+            >
+              {tx('CREDITED BOOSTS', 'LƯỢT THƯỞNG +5%')}
+            </HelpTip>
+            <span className="px-badge px-badge--amber px-badge--num">+5% / {tx('FRIEND', 'BẠN')}</span>
+          </div>
+          <div className="px-kpi__val px-amber">
+            {loading && !totals ? '…' : (totals?.creditedReferrals ?? 0).toLocaleString('en-US')}
+          </div>
+          <div className="px-kpi__sub">
+            <span>{tx('Cap: 3 boosts (25% max)', 'Trần: 3 lượt (tối đa 25%)')}</span>
+          </div>
+        </div>
+
+        <div className="px-kpi px-kpi--emerald">
+          <div className="px-kpi__label">
+            <HelpTip
+              cue
+              en="Confirmed paid tickets and VND revenue from buyers who originally signed up or completed Wave 2 through a fan's /r/ invite link."
+              vi="Số vé đã thanh toán và doanh thu VND từ những khán giả đã vào trang qua link giới thiệu /r/ của bạn bè."
+            >
+              {tx('REFERRED TICKETS / VND', 'VÉ & DOANH THU /r/')}
+            </HelpTip>
+          </div>
+          <div className="px-kpi__val">{loading && !totals ? '…' : totals?.ticketsSold ?? 0}</div>
+          <div className="px-kpi__sub">
+            <span className="px-emerald" style={{ fontWeight: 700 }}>
+              {formatVnd(totals?.revenueVnd ?? 0)}
+            </span>
+            <span>{tx('attributed sales', 'doanh số ghi nhận')}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Referrers Leaderboard Table */}
+      <div className="px-panel">
+        <div className="px-section-head">
+          <div>
+            <div className="px-section-title">
+              <span>{tx('REFERRAL SHARERS LEDGER', 'BẢNG XẾP HẠNG NGƯỜI CHIA SẺ /r/')}</span>
+              <span className="px-count">({filteredRows.length})</span>
+            </div>
+            <div className="px-section-sub">
+              {tx(
+                'Ranked by unique /r/ clicks and credited boosts · click COPY to inspect a fan invite URL',
+                'Xếp hạng theo lượt click /r/ và lượt thưởng +5% · bấm CHÉP để sao chép link mời của khán giả',
+              )}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: '8px', flex: '1 1 240px', maxWidth: '380px' }}>
+            <input
+              type="search"
+              className="px-input px-input--sm"
+              style={{ width: '100%' }}
+              placeholder={tx('Search name, email, or /r/code…', 'Tìm tên, email hoặc mã /r/…')}
+              aria-label={tx('Filter referral sharers', 'Lọc danh sách người chia sẻ /r/')}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {query && (
+              <button type="button" className="px-btn px-btn--sm px-btn--ghost" onClick={() => setQuery('')}>
+                {tx('CLEAR', 'XÓA')}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {loading && !stats ? (
+          <div className="px-empty">{tx('Loading fan referral funnel…', 'Đang tải phễu giới thiệu /r/…')}</div>
+        ) : filteredRows.length === 0 ? (
+          <div className="px-empty">
+            {query.trim()
+              ? tx('No sharers match that search.', 'Không tìm thấy người chia sẻ nào khớp bộ lọc.')
+              : tx(
+                  'No fan referral links have been generated yet. Completed signed-in Wave 2 accounts appear here automatically.',
+                  'Chưa có link giới thiệu /r/ nào. Tài khoản hoàn thành khảo sát Đợt 2 sẽ tự động xuất hiện ở đây.',
+                )}
+          </div>
+        ) : (
+          <div className="px-table-wrap">
+            <table className="px-table">
+              <thead>
+                <tr>
+                  <th className="px-num">#</th>
+                  <th>
+                    <HelpTip
+                      en="Personal kodomare.com/r/<code> invite link assigned to each signed-in Wave 2 finisher."
+                      vi="Link mời cá nhân kodomare.com/r/<code> cấp riêng cho từng khán giả hoàn thành khảo sát Đợt 2."
+                    >
+                      {tx('Referral Link', 'Link giới thiệu')}
+                    </HelpTip>
+                  </th>
+                  <th>
+                    <HelpTip
+                      en="Account holder who owns and shared this /r/ invite link."
+                      vi="Chủ tài khoản đang sở hữu và chia sẻ link giới thiệu /r/ này."
+                    >
+                      {tx('Sharer', 'Người chia sẻ')}
+                    </HelpTip>
+                  </th>
+                  <th className="px-num">
+                    <HelpTip
+                      en="Unique visitors who opened this /r/ link (self-clicks by the sharer are excluded)."
+                      vi="Số người dùng duy nhất đã bấm vào link /r/ này (không tính chủ link tự bấm)."
+                    >
+                      {tx('Clicks', 'Lượt click')}
+                    </HelpTip>
+                  </th>
+                  <th className="px-num">
+                    <HelpTip
+                      en="Unique referred visitors who started the Wave 2 survey after clicking this /r/ link."
+                      vi="Số khách từ link /r/ này đã mở và bắt đầu làm khảo sát Đợt 2."
+                    >
+                      {tx('Starts', 'Bắt đầu')}
+                    </HelpTip>
+                  </th>
+                  <th className="px-num">
+                    <HelpTip
+                      en="Completed Wave 2 surveys from this /r/ link: Signed-in (A — eligible to credit +5%) vs Anonymous (U — no boost)."
+                      vi="Lượt hoàn thành Đợt 2 từ link /r/: Có tài khoản (TK — đủ điều kiện cộng +5%) và Ẩn danh (Ẩn — chưa được cộng)."
+                    >
+                      {tx('Completed (A/U)', 'Hoàn thành (TK/Ẩn)')}
+                    </HelpTip>
+                  </th>
+                  <th className="px-num">
+                    <HelpTip
+                      en="Credited friend boosts (out of 3 max) and the sharer's current account discount tier (10% base -> 15% -> 20% -> 25% max)."
+                      vi="Số lượt giới thiệu được tính thưởng (tối đa 3) và mức giảm giá hiện tại của chủ link (10% nền -> 15% -> 20% -> 25% tối đa)."
+                    >
+                      {tx('Credited / Tier', 'Thưởng / Mức giảm')}
+                    </HelpTip>
+                  </th>
+                  <th className="px-num">
+                    <HelpTip
+                      en="Viral conversion rate: percentage of unique /r/ clicks that completed the Wave 2 survey (green at 20%+)."
+                      vi="Tỷ lệ chuyển đổi lan tỏa: phần trăm lượt click /r/ đã hoàn thành khảo sát Đợt 2 (xanh lá từ 20%)."
+                    >
+                      {tx('Conv %', 'Tỷ lệ %')}
+                    </HelpTip>
+                  </th>
+                  <th className="px-num">
+                    <HelpTip
+                      en="Confirmed paid tickets and VND revenue purchased by friends referred via this /r/ link."
+                      vi="Số vé đã thanh toán và doanh thu VND từ những bạn bè được giới thiệu qua link /r/ này."
+                    >
+                      {tx('Tickets / VND', 'Vé / VND')}
+                    </HelpTip>
+                  </th>
+                  <th>
+                    <HelpTip
+                      en="Most recent click, survey activity, or credited referral recorded for this /r/ link."
+                      vi="Thời điểm gần nhất phát sinh lượt click, khảo sát hoặc cộng thưởng trên link /r/ này."
+                    >
+                      {tx('Last Activity', 'Hoạt động gần nhất')}
+                    </HelpTip>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredRows.map((row, idx) => (
+                  <ReferralRowItem key={row.userId} row={row} rank={idx + 1} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
 export function LinksTab() {
   const lang = useStaffLang();
   const tx = useStaffCopy();
+  const [, setLocation] = useLocation();
+  const search = useSearch();
+  const activeSubTab: 'links' | 'referrals' = useMemo(
+    () => (new URLSearchParams(search).get('tab') === 'referrals' ? 'referrals' : 'links'),
+    [search],
+  );
   const langRef = useRef(lang);
   langRef.current = lang;
 
@@ -543,8 +1016,80 @@ export function LinksTab() {
   const totalVisits = sortedLinks.reduce((s, l) => s + l.metrics.visits, 0);
   const totalTickets = sortedLinks.reduce((s, l) => s + l.metrics.ticketsSold, 0);
 
+  const subnavBar = (
+    <div className="px-panel px-panel--tight">
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px',
+          flexWrap: 'wrap',
+        }}
+      >
+        <div
+          className="px-subnav"
+          role="tablist"
+          aria-label={tx('Links and referrals switcher', 'Chuyển đổi giữa Link Share (/p/) và Giới thiệu (/r/)')}
+        >
+          <HelpTip
+            mode="wrap"
+            en="Staff-managed opaque /p/<code> links for social posts, posters, flyers, and partner shoutouts."
+            vi="Link rút gọn /p/<code> do BTC tạo và quản lý để gắn vào bài đăng mạng xã hội, poster, tờ rơi."
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeSubTab === 'links'}
+              className={`px-btn ${activeSubTab === 'links' ? 'px-btn--amber' : 'px-btn--ghost'}`}
+              onClick={() => setLocation('/staff/links')}
+            >
+              {tx('SHARE LINKS (/p/)', 'LINK SHARE (/p/)')}
+            </button>
+          </HelpTip>
+          <HelpTip
+            mode="wrap"
+            en="Staff-only viral funnel analytics for fan-shared /r/<code> invite links (clicks, starts, signups, credited +5% boosts, and referred tickets)."
+            vi="Thống kê phễu lan tỏa nội bộ cho các link giới thiệu /r/<code> do khán giả chia sẻ (click, mở khảo sát, đăng ký, thưởng +5% và vé bán ra)."
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeSubTab === 'referrals'}
+              className={`px-btn ${activeSubTab === 'referrals' ? 'px-btn--emerald' : 'px-btn--ghost'}`}
+              onClick={() => setLocation('/staff/links?tab=referrals')}
+            >
+              {tx('FAN REFERRALS (/r/)', 'GIỚI THIỆU (/r/)')}
+            </button>
+          </HelpTip>
+          <HelpTip
+            mode="cue"
+            ariaLabel={tx('Difference between /p/ and /r/ links', 'Phân biệt link /p/ và link /r/')}
+            en="/p/ links track staff marketing posts; /r/ links are personal fan invites (+5% per signed-in friend, max 25%). Both funnels stay strictly separate."
+            vi="Link /p/ đo hiệu quả bài đăng của BTC; link /r/ là link mời bạn bè của khán giả (+5% mỗi bạn đăng nhập, tối đa 25%). Hai hệ đo lường hoàn toàn tách biệt."
+          />
+        </div>
+
+        <span className="px-muted px-mono" style={{ fontSize: '11px' }}>
+          {tx('ROUTE', 'ĐƯỜNG DẪN')}: {activeSubTab === 'referrals' ? '/staff/links?tab=referrals' : '/staff/links'}
+        </span>
+      </div>
+    </div>
+  );
+
+  if (activeSubTab === 'referrals') {
+    return (
+      <>
+        {subnavBar}
+        <FanReferralsView />
+      </>
+    );
+  }
+
   return (
     <>
+      {subnavBar}
+
       {/* NEXT READY LINK Grab Bar */}
       <div className="px-grab-bar">
         <div className="px-grab-bar__main">

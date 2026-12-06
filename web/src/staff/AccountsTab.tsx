@@ -2245,6 +2245,18 @@ function AccountInspector({
                   <span className="px-badge px-badge--muted px-badge--code">/r/{account.referralCode}</span>
                 </HelpTip>
               )}
+              {account?.referralCode && account.referralMetrics && (
+                <HelpTip
+                  underline={false}
+                  en={`Staff-only /r/${account.referralCode} funnel: ${account.referralMetrics.visits} unique clicks, ${account.referralMetrics.surveyStarts} survey starts, ${account.referralMetrics.signups} sign-ups, ${account.referralMetrics.surveyCompletedAuth} signed-in + ${account.referralMetrics.surveyCompletedAnon} anon completions (${account.referralMetrics.conversionPct.toFixed(1)}% conv), ${account.referralMetrics.ticketsSold} referred tickets (${formatVnd(account.referralMetrics.revenueVnd, 'en')}).`}
+                  vi={`Phễu /r/${account.referralCode} (chỉ BTC xem): ${account.referralMetrics.visits} lượt click duy nhất, ${account.referralMetrics.surveyStarts} mở khảo sát, ${account.referralMetrics.signups} đăng ký, ${account.referralMetrics.surveyCompletedAuth} xong có TK + ${account.referralMetrics.surveyCompletedAnon} ẩn danh (${account.referralMetrics.conversionPct.toFixed(1)}% CĐ), ${account.referralMetrics.ticketsSold} vé giới thiệu (${formatVnd(account.referralMetrics.revenueVnd, 'vi')}).`}
+                >
+                  <span className="px-badge px-badge--sky px-badge--num">
+                    {account.referralMetrics.visits} {tx('clicks', 'click')} · {account.referralMetrics.surveyStarts}{' '}
+                    {tx('starts', 'mở KS')} · {account.referralMetrics.conversionPct.toFixed(1)}% {tx('conv', 'CĐ')}
+                  </span>
+                </HelpTip>
+              )}
             </div>
 
             <div className="px-acc-drawer__name">

@@ -352,6 +352,13 @@ export function createSupabaseClient(url: string, publishableKey: string): ApiCl
         p_event_type: eventType,
       }),
 
+    recordReferralEvent: (code, visitorId, eventType) =>
+      rpc('record_referral_event', shapes.recordReferralEvent, {
+        p_code: code,
+        p_visitor_id: visitorId,
+        p_event_type: eventType,
+      }),
+
     submitSurvey: async (input) => {
       const res = await rpc('submit_survey', shapes.submitSurvey, {
         p_answers: input.answers,
@@ -409,6 +416,9 @@ export function createSupabaseClient(url: string, publishableKey: string): ApiCl
           })
         ).link,
       ),
+
+    staffReferralStats: (limit = 100) =>
+      rpc('staff_referral_stats', shapes.staffReferralStats, { p_limit: limit }),
 
     staffSurveySummary: async (surveyVersion) => {
       const raw = await rpc(

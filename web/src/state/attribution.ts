@@ -10,13 +10,15 @@
     the Done screen can automatically claim their coupon when they return.
 */
 import { api } from '../api';
-import type { LinkEventType } from '../api/types';
+import type { LinkEventType, RecordReferralEventResult } from '../api/types';
+import { getReferrerCode, normalizeReferralCode } from '../teaser/referral';
 
 const VISITOR_KEY = 'yrsk.vid.v1';
 const LINK_KEY = 'yrsk.link.v1';
 const FROM_KEY = 'yrsk.from';
 const RESCUE_KEY = 'yrsk.survey.rescue.v1';
 const SIGNUP_TRACKED_KEY = 'yrsk.link.signup.v1';
+const REF_SIGNUP_TRACKED_KEY = 'yrsk.ref.signup.v1';
 
 function randomId(): string {
   try {
@@ -65,8 +67,27 @@ export function setActiveLinkCode(code: string): void {
   }
 }
 
+/** Fires a funnel event against the active (or explicit) `/r/<code>` referral link. Never throws. */
+export async function trackReferralEvent(
+  eventType: LinkEventType,
+  explicitCode?: string | null,
+): Promise<RecordReferralEventResult> {
+  const code = normalizeReferralCode(explicitCode ?? getReferrerCode());
+  if (!code) return { recorded: false };
+  try {
+    return await api.recordReferralEvent(code, getVisitorId(), eventType);
+  } catch {
+    return { recorded: false };
+  }
+}
+
 /** Fires an attribution event against the active (or explicit) short link code. Never throws. */
 export async function trackLinkEvent(eventType: LinkEventType, explicitCode?: string | null): Promise<{ recorded: boolean; targetPath?: string | null }> {
+  // When funnel milestones (e.g. survey_start / survey_complete) fire without an explicit /p/ code,
+  // mirror them to the active /r/ referral funnel in parallel without disturbing /p/ tracking.
+  if (explicitCode === undefined) {
+    void trackReferralEvent(eventType);
+  }
   const code = (explicitCode ?? getActiveLinkCode())?.trim().toLowerCase();
   if (!code) return { recorded: false };
   try {
@@ -76,18 +97,35 @@ export async function trackLinkEvent(eventType: LinkEventType, explicitCode?: st
   }
 }
 
-/** Records a `signup` link event at most once per (userId, active_link_code) pair. */
+/** Records a `signup` link event (and referral signup event) at most once per (userId, code) pair. */
 export function recordSignupIfAttributed(userId: string): void {
+  if (!userId) return;
+
   const code = getActiveLinkCode();
-  if (!code || !userId) return;
-  const marker = `${userId}:${code}`;
-  try {
-    if (localStorage.getItem(SIGNUP_TRACKED_KEY) === marker) return;
-    localStorage.setItem(SIGNUP_TRACKED_KEY, marker);
-  } catch {
-    // continue best-effort
+  if (code) {
+    const marker = `${userId}:${code}`;
+    let already = false;
+    try {
+      if (localStorage.getItem(SIGNUP_TRACKED_KEY) === marker) already = true;
+      else localStorage.setItem(SIGNUP_TRACKED_KEY, marker);
+    } catch {
+      // continue best-effort
+    }
+    if (!already) void trackLinkEvent('signup', code);
   }
-  void trackLinkEvent('signup', code);
+
+  const refCode = getReferrerCode();
+  if (refCode) {
+    const refMarker = `${userId}:${refCode}`;
+    let alreadyRef = false;
+    try {
+      if (localStorage.getItem(REF_SIGNUP_TRACKED_KEY) === refMarker) alreadyRef = true;
+      else localStorage.setItem(REF_SIGNUP_TRACKED_KEY, refMarker);
+    } catch {
+      // continue best-effort
+    }
+    if (!alreadyRef) void trackReferralEvent('signup', refCode);
+  }
 }
 
 // --- Anonymous survey rescue across OAuth redirects ---

@@ -919,4 +919,136 @@ await check('admin staffResetSurvey: clears survey & unused coupon, rolls back i
   assert.equal(hostReset.couponCleared, false);
 });
 
+await check('/r/ referral funnel tracking: dedup, self-click guard, survey submit/rescue, reset cleanup, and ticket attribution', async () => {
+  await api.logout();
+  const sharer = await api.register({ email: 'funnel.sharer@example.vn', password: 'password123' });
+  const sharerSub = await api.submitSurvey({ answers: { coming: 'yes' }, visitorId: 'vid-funnel-sharer' });
+  const code = sharerSub.reward!.referralCode!;
+
+  // Self-click while logged in as sharer must NOT record
+  const selfClick = shapes.recordReferralEvent(
+    await api.recordReferralEvent(code, 'vid-funnel-self', 'visit'),
+    'recordReferralEvent(self)',
+  );
+  assert.equal(selfClick.recorded, false);
+
+  // Unknown code returns recorded: false cleanly
+  const unknownClick = shapes.recordReferralEvent(
+    await api.recordReferralEvent('nope9999', 'vid-funnel-unknown', 'visit'),
+    'recordReferralEvent(unknown)',
+  );
+  assert.equal(unknownClick.recorded, false);
+
+  // Visitor A: visits + starts + submits anonymously, then registers & rescues coupon, then buys a paid ticket
+  await api.logout();
+  const vAVisit = shapes.recordReferralEvent(
+    await api.recordReferralEvent(code, 'vid-funnel-a', 'visit'),
+    'recordReferralEvent(a visit)',
+  );
+  assert.equal(vAVisit.recorded, true);
+  // Duplicate visit from same visitor is deduped
+  const vADup = shapes.recordReferralEvent(
+    await api.recordReferralEvent(code, 'vid-funnel-a', 'visit'),
+    'recordReferralEvent(a visit dup)',
+  );
+  assert.equal(vADup.recorded, false);
+
+  const vAStart = shapes.recordReferralEvent(
+    await api.recordReferralEvent(code, 'vid-funnel-a', 'survey_start'),
+    'recordReferralEvent(a start)',
+  );
+  assert.equal(vAStart.recorded, true);
+
+  const vAAnon = await api.submitSurvey({
+    answers: { coming: 'yes', city: 'hanoi' },
+    visitorId: 'vid-funnel-a',
+    referrerCode: code,
+  });
+
+  // Visitor B: anonymous visit + start + complete (never signs up)
+  await api.recordReferralEvent(code, 'vid-funnel-b', 'visit');
+  await api.recordReferralEvent(code, 'vid-funnel-b', 'survey_start');
+  await api.submitSurvey({
+    answers: { coming: 'yes', city: 'hanoi' },
+    visitorId: 'vid-funnel-b',
+    referrerCode: code,
+  });
+
+  // Visitor C: visits only (bounces)
+  await api.recordReferralEvent(code, 'vid-funnel-c', 'visit');
+
+  // Visitor A signs up, claims anonymous survey (rescues -> auth), and pays for 1 Early Bird ticket
+  const buyerA = await api.register({ email: 'funnel.buyera@example.vn', password: 'password123' });
+  await api.claimSurveyCoupon(vAAnon.responseId, 'vid-funnel-a');
+  const hall = await api.hall();
+  const freeSeat = hall.seats.find((s) => s.state === 'free')!;
+  const ord = await api.createOrder({
+    buyer: { name: 'Buyer A', phone: '0912345678', email: 'funnel.buyera@example.vn' },
+    items: [{ tierId: 'early-bird', seatId: freeSeat.id }],
+  });
+  await api.testPay(ord.code);
+
+  // Verify sharer's funnel row as admin
+  await api.logout();
+  setStandInRole('admin');
+  const stats = shapes.staffReferralStats(await api.staffReferralStats(100), 'staffReferralStats(funnel)');
+  const row = stats.referrers.find((r) => r.userId === sharer.id);
+  assert.ok(row, 'sharer appears in staffReferralStats');
+  assert.equal(row!.referralCode, code);
+  assert.equal(row!.metrics.visits, 3);
+  assert.equal(row!.metrics.surveyStarts, 2);
+  assert.equal(row!.metrics.signups, 1);
+  assert.equal(row!.metrics.surveyCompletedAuth, 1);
+  assert.equal(row!.metrics.surveyCompletedAnon, 1);
+  assert.equal(row!.creditedReferrals, 1);
+  assert.equal(row!.discountPct, 15);
+  assert.equal(row!.metrics.conversionPct, 66.7);
+  assert.equal(row!.metrics.ticketsSold, 1);
+  assert.equal(row!.metrics.revenueVnd, 150000);
+  assert.ok(row!.lastActivityAt);
+
+  // Resetting buyerA's survey clears their survey_complete & credited boost cleanly
+  await api.staffResetSurvey({ userId: buyerA.id, revokeCoupon: true });
+  const afterReset = shapes.staffReferralStats(await api.staffReferralStats(100), 'staffReferralStats(after reset)');
+  const rowAfter = afterReset.referrers.find((r) => r.userId === sharer.id)!;
+  assert.equal(rowAfter.metrics.surveyCompletedAuth, 0);
+  assert.equal(rowAfter.creditedReferrals, 0);
+});
+
+await check('staffReferralStats role gates (buyer/door 403, marketing/admin 200) & accountSummary.referralMetrics', async () => {
+  await api.logout();
+  await rejects(() => api.staffReferralStats(), 'login_needed');
+
+  await asLan();
+  await rejects(() => api.staffReferralStats(), 'not_allowed');
+
+  await api.logout();
+  setStandInRole('door');
+  await rejects(() => api.staffReferralStats(), 'not_allowed');
+
+  await api.logout();
+  setStandInRole('marketing');
+  const mktgStats = shapes.staffReferralStats(await api.staffReferralStats(50), 'staffReferralStats(marketing)');
+  assert.ok(mktgStats.totals.activeReferrers >= 4, 'seeded referrers present');
+  assert.ok(mktgStats.totals.sharersWithClicks >= 4, 'seeded sharers with clicks present');
+  assert.ok(mktgStats.totals.visits >= 30, 'seeded referral visits counted');
+  const minhRow = mktgStats.referrers.find((r) => r.referralCode === 'minh27');
+  assert.ok(minhRow && minhRow.metrics.visits >= 14 && minhRow.creditedReferrals >= 2);
+  assert.ok(minhRow!.metrics.ticketsSold >= 2 && minhRow!.metrics.revenueVnd >= 550000);
+
+  await api.logout();
+  setStandInRole('admin');
+  const adminStats = shapes.staffReferralStats(await api.staffReferralStats(50), 'staffReferralStats(admin)');
+  assert.equal(adminStats.totals.visits, mktgStats.totals.visits);
+
+  const minhList = shapes.accountList(await api.staffListAccounts('minh.anh'), 'staffListAccounts(minh.anh)');
+  const minhAcc = minhList.accounts[0]!;
+  assert.ok(minhAcc.referralMetrics, 'accountSummary includes referralMetrics');
+  assert.equal(minhAcc.referralMetrics!.visits, minhRow!.metrics.visits);
+
+  const minhDetail = shapes.accountDetail(await api.staffAccountDetail(minhAcc.id), 'staffAccountDetail(minh)');
+  assert.ok(minhDetail.account.referralMetrics);
+  assert.equal(minhDetail.account.referralMetrics!.visits, minhRow!.metrics.visits);
+});
+
 console.log(`All ${step} checks passed.`);

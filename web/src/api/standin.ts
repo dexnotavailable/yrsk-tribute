@@ -34,6 +34,7 @@ import type {
   OrderTicket,
   Payment,
   PaymentCheck,
+  ReferralMetrics,
   Role,
   SearchTicketResult,
   Seat,
@@ -42,6 +43,8 @@ import type {
   StaffBankTx,
   StaffLink,
   StaffPayment,
+  StaffReferralRow,
+  StaffReferralStats,
   StaffResetSurveyResult,
   StaffStats,
   StaffSurveySummary,
@@ -61,7 +64,7 @@ const DEFAULT_CLOCK = '2027-02-08T13:05:00.000Z';
 const DEFAULT_HOLD_SECONDS = 15 * 60;
 const MAX_SEATS_PER_ORDER = 10;
 const ORDER_PREFIX = 'YT';
-const STATE_KEY = 'yrsk.standin.v5';
+const STATE_KEY = 'yrsk.standin.v6';
 const PAYMENT_CHECK_GAP_MS = 5000;
 const SEEDED_HOLD_UNTIL = '2028-02-08T13:05:00.000Z';
 const SURVEY_BASE_PCT = 10;
@@ -303,6 +306,14 @@ type StoredLinkEvent = {
   createdAt: string;
 };
 
+type StoredReferralEvent = {
+  code: string;
+  visitorId: string;
+  userId: string | null;
+  eventType: LinkEventType;
+  createdAt: string;
+};
+
 type DemoDoorTicket = {
   id: number;
   orderCode: string;
@@ -319,7 +330,7 @@ type DemoDoorTicket = {
 };
 
 type State = {
-  v: 5;
+  v: 6;
   clockOffsetMs: number;
   holdSeconds: number;
   nextTicketId: number;
@@ -331,6 +342,7 @@ type State = {
   coupons: StoredCoupon[];
   surveyResponses: StoredSurveyResponse[];
   referrals: StoredReferral[];
+  referralEvents: StoredReferralEvent[];
   links: StoredLink[];
   linkEvents: StoredLinkEvent[];
   staffPayments: StaffPayment[];
@@ -438,6 +450,7 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
       userId: 'u-seed-2',
       userEmail: 'khanh.linh@example.vn',
       linkCode: 'r2p6w9',
+      referrerCode: 'minh27',
       surveyVersion: 'wave2',
       answers: {
         location: 'hanoi',
@@ -460,6 +473,7 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
       userId: null,
       userEmail: null,
       linkCode: 'r2p6w9',
+      referrerCode: 'minh27',
       surveyVersion: 'wave2',
       answers: {
         location: 'travel',
@@ -482,6 +496,7 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
       userId: 'u-seed-4',
       userEmail: 'tuan.kiet@example.vn',
       linkCode: 't8h3c5',
+      referrerCode: 'minh27',
       surveyVersion: 'wave2',
       answers: {
         location: 'hanoi',
@@ -505,6 +520,7 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
       userId: null,
       userEmail: null,
       linkCode: 'n4v8q3',
+      referrerCode: 'linh27',
       surveyVersion: 'wave2',
       answers: {
         location: 'remote',
@@ -524,6 +540,7 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
       userId: 'u-seed-6',
       userEmail: 'ngoc.mai@example.vn',
       linkCode: 'm5d2z7',
+      referrerCode: 'linh27',
       surveyVersion: 'wave2',
       answers: {
         location: 'hanoi',
@@ -779,6 +796,7 @@ function makeSeededUsers(): StoredUser[] {
       firstSource: 'r2p6w9',
       lastSource: 'r2p6w9',
       lastSignInAt: '2026-12-04T03:48:00.000Z',
+      referralCode: 'linh27',
     },
     {
       id: 'u-seed-4',
@@ -792,6 +810,7 @@ function makeSeededUsers(): StoredUser[] {
       firstSource: 't8h3c5',
       lastSource: 't8h3c5',
       lastSignInAt: '2026-12-03T11:35:00.000Z',
+      referralCode: 'kiet27',
     },
     {
       id: 'u-seed-6',
@@ -805,6 +824,7 @@ function makeSeededUsers(): StoredUser[] {
       firstSource: 'm5d2z7',
       lastSource: 'm5d2z7',
       lastSignInAt: '2026-12-02T14:55:00.000Z',
+      referralCode: 'mai27',
     },
     {
       id: 'u-seed-7',
@@ -854,7 +874,7 @@ function makeSeededCoupons(): StoredCoupon[] {
       code: 'W2-7K4M9Q',
       source: 'survey_wave2',
       discountVnd: null,
-      discountPct: 15,
+      discountPct: 20,
       shareable: true,
       maxUses: 2,
       usesCount: 0,
@@ -867,7 +887,7 @@ function makeSeededCoupons(): StoredCoupon[] {
       code: 'W2-3P8V2N',
       source: 'survey_wave2',
       discountVnd: null,
-      discountPct: 10,
+      discountPct: 15,
       shareable: true,
       maxUses: 2,
       usesCount: 0,
@@ -918,9 +938,82 @@ function makeSeededCoupons(): StoredCoupon[] {
   ];
 }
 
+function makeSeededReferralEvents(): StoredReferralEvent[] {
+  const out: StoredReferralEvent[] = [];
+  const push = (
+    code: string,
+    visitorId: string,
+    eventType: LinkEventType,
+    createdAt: string,
+    userId: string | null = null,
+  ) => {
+    out.push({ code, visitorId, userId, eventType, createdAt });
+  };
+
+  // minh27 (u-seed-1): 14 unique visits, 8 starts, 3 signups, 2 auth + 1 anon completions
+  push('minh27', 'vid-seed-2', 'visit', '2026-12-04T03:30:00.000Z', 'u-seed-2');
+  push('minh27', 'vid-seed-2', 'survey_start', '2026-12-04T03:35:00.000Z', 'u-seed-2');
+  push('minh27', 'vid-seed-2', 'signup', '2026-12-04T03:40:00.000Z', 'u-seed-2');
+  push('minh27', 'vid-seed-2', 'survey_complete', '2026-12-04T03:45:00.000Z', 'u-seed-2');
+
+  push('minh27', 'vid-seed-4', 'visit', '2026-12-03T11:10:00.000Z', 'u-seed-4');
+  push('minh27', 'vid-seed-4', 'survey_start', '2026-12-03T11:15:00.000Z', 'u-seed-4');
+  push('minh27', 'vid-seed-4', 'signup', '2026-12-03T11:20:00.000Z', 'u-seed-4');
+  push('minh27', 'vid-seed-4', 'survey_complete', '2026-12-03T11:30:00.000Z', 'u-seed-4');
+
+  push('minh27', 'vid-seed-3', 'visit', '2026-12-03T16:00:00.000Z', null);
+  push('minh27', 'vid-seed-3', 'survey_start', '2026-12-03T16:04:00.000Z', null);
+  push('minh27', 'vid-seed-3', 'survey_complete', '2026-12-03T16:10:00.000Z', null);
+
+  for (let i = 1; i <= 11; i++) {
+    const vid = `vid-ref-minh-${i}`;
+    const ts = `2026-12-04T0${Math.min(9, 1 + (i % 8))}:${String(10 + i * 3).padStart(2, '0')}:00.000Z`;
+    push('minh27', vid, 'visit', ts);
+    if (i <= 5) push('minh27', vid, 'survey_start', ts);
+    if (i === 1) push('minh27', vid, 'signup', ts);
+  }
+
+  // linh27 (u-seed-2): 9 unique visits, 5 starts, 2 signups, 1 auth + 1 anon completions
+  push('linh27', 'vid-seed-6', 'visit', '2026-12-02T14:30:00.000Z', 'u-seed-6');
+  push('linh27', 'vid-seed-6', 'survey_start', '2026-12-02T14:35:00.000Z', 'u-seed-6');
+  push('linh27', 'vid-seed-6', 'signup', '2026-12-02T14:40:00.000Z', 'u-seed-6');
+  push('linh27', 'vid-seed-6', 'survey_complete', '2026-12-02T14:50:00.000Z', 'u-seed-6');
+
+  push('linh27', 'vid-seed-5', 'visit', '2026-12-02T18:55:00.000Z', null);
+  push('linh27', 'vid-seed-5', 'survey_start', '2026-12-02T18:58:00.000Z', null);
+  push('linh27', 'vid-seed-5', 'survey_complete', '2026-12-02T19:05:00.000Z', null);
+
+  for (let i = 1; i <= 7; i++) {
+    const vid = `vid-ref-linh-${i}`;
+    const ts = `2026-12-04T0${Math.min(8, i)}:${String(12 + i * 4).padStart(2, '0')}:00.000Z`;
+    push('linh27', vid, 'visit', ts);
+    if (i <= 3) push('linh27', vid, 'survey_start', ts);
+    if (i === 1) push('linh27', vid, 'signup', ts);
+  }
+
+  // kiet27 (u-seed-4): 6 unique visits, 2 starts, 1 anon completion
+  for (let i = 1; i <= 6; i++) {
+    const vid = `vid-ref-kiet-${i}`;
+    const ts = `2026-12-03T1${Math.min(9, 2 + i)}:15:00.000Z`;
+    push('kiet27', vid, 'visit', ts);
+    if (i <= 2) push('kiet27', vid, 'survey_start', ts);
+    if (i === 1) push('kiet27', vid, 'survey_complete', ts);
+  }
+
+  // mai27 (u-seed-6): 3 unique visits, 1 start
+  for (let i = 1; i <= 3; i++) {
+    const vid = `vid-ref-mai-${i}`;
+    const ts = `2026-12-03T0${5 + i}:20:00.000Z`;
+    push('mai27', vid, 'visit', ts);
+    if (i === 1) push('mai27', vid, 'survey_start', ts);
+  }
+
+  return out;
+}
+
 function freshState(): State {
   return {
-    v: 5,
+    v: 6,
     clockOffsetMs: Date.parse(DEFAULT_CLOCK) - Date.now(),
     holdSeconds: DEFAULT_HOLD_SECONDS,
     nextTicketId: 1,
@@ -943,7 +1036,20 @@ function freshState(): State {
         responseId: 'resp-seed-2',
         createdAt: '2026-12-04T03:45:00.000Z',
       },
+      {
+        referrerUserId: 'u-seed-1',
+        referredUserId: 'u-seed-4',
+        responseId: 'resp-seed-4',
+        createdAt: '2026-12-03T11:30:00.000Z',
+      },
+      {
+        referrerUserId: 'u-seed-2',
+        referredUserId: 'u-seed-6',
+        responseId: 'resp-seed-6',
+        createdAt: '2026-12-02T14:50:00.000Z',
+      },
     ],
+    referralEvents: makeSeededReferralEvents(),
     links: makeSeededLinks(),
     linkEvents: [],
     staffPayments: makeSeededPayments(),
@@ -965,7 +1071,17 @@ function load(): State {
     const raw = session()?.getItem(STATE_KEY);
     if (raw) {
       const saved = JSON.parse(raw) as State;
-      if (saved && saved.v === 5 && Array.isArray(saved.users) && Array.isArray(saved.orders) && Array.isArray(saved.referrals) && saved.banner) return saved;
+      if (
+        saved &&
+        saved.v === 6 &&
+        Array.isArray(saved.users) &&
+        Array.isArray(saved.orders) &&
+        Array.isArray(saved.referrals) &&
+        Array.isArray(saved.referralEvents) &&
+        saved.banner
+      ) {
+        return saved;
+      }
     }
   } catch {
     // Unreadable or refused: start fresh.
@@ -1313,6 +1429,137 @@ function orderFromDemo(d: DemoDoorTicket): Order {
   };
 }
 
+function recordReferralEventInternal(
+  rawCode: string | null | undefined,
+  rawVisitorId: string | null | undefined,
+  eventType: LinkEventType,
+  actingUserId: string | null,
+): boolean {
+  const cleanCode = (rawCode ?? '').trim().toLowerCase();
+  const vid = (rawVisitorId ?? '').trim();
+  if (!cleanCode || !vid || !/^[a-z0-9]{4,16}$/.test(cleanCode)) return false;
+  const owner = state.users.find((u) => u.referralCode?.toLowerCase() === cleanCode);
+  if (!owner) return false;
+  // Block self-clicks by the link owner
+  if (actingUserId && owner.id === actingUserId) return false;
+
+  const existing = state.referralEvents.find(
+    (e) => e.code === cleanCode && e.visitorId === vid && e.eventType === eventType,
+  );
+  if (existing) {
+    if (!existing.userId && actingUserId) existing.userId = actingUserId;
+    return false;
+  }
+
+  state.referralEvents.push({
+    code: cleanCode,
+    visitorId: vid,
+    userId: actingUserId,
+    eventType,
+    createdAt: new Date().toISOString(),
+  });
+  return true;
+}
+
+function computeReferralRow(owner: StoredUser): StaffReferralRow {
+  const code = (owner.referralCode ?? '').toLowerCase();
+  const ev = state.referralEvents.filter((e) => e.code === code);
+  const visits = new Set(ev.filter((e) => e.eventType === 'visit').map((e) => e.visitorId)).size;
+  const surveyStarts = new Set(ev.filter((e) => e.eventType === 'survey_start').map((e) => e.visitorId)).size;
+  const signups = new Set(ev.filter((e) => e.eventType === 'signup').map((e) => e.visitorId)).size;
+
+  const matchingResponses = state.surveyResponses.filter(
+    (r) => r.referrerCode?.toLowerCase() === code && r.userId !== owner.id,
+  );
+  const authVids = new Set<string>();
+  const anonVids = new Set<string>();
+  for (const r of matchingResponses) {
+    if (r.userId !== null) authVids.add(r.visitorId);
+    else anonVids.add(r.visitorId);
+  }
+  for (const e of ev) {
+    if (e.eventType !== 'survey_complete') continue;
+    if (e.userId !== null) authVids.add(e.visitorId);
+    else anonVids.add(e.visitorId);
+  }
+  for (const vid of authVids) anonVids.delete(vid);
+
+  const surveyCompletedAuth = authVids.size;
+  const surveyCompletedAnon = anonVids.size;
+  const creditedReferrals = countUserReferrals(owner.id);
+
+  // Attribute paid orders & seeded valid tickets of referred users
+  const referredUserIds = new Set<string>();
+  for (const ref of state.referrals) {
+    if (ref.referrerUserId === owner.id) referredUserIds.add(ref.referredUserId);
+  }
+  for (const r of matchingResponses) {
+    if (r.userId) referredUserIds.add(r.userId);
+  }
+  for (const e of ev) {
+    if (e.userId && e.userId !== owner.id) referredUserIds.add(e.userId);
+  }
+  const referredEmails = new Set<string>();
+  for (const uid of referredUserIds) {
+    const u = state.users.find((x) => x.id === uid);
+    if (u?.email) referredEmails.add(u.email.toLowerCase());
+  }
+
+  let ticketsSold = 0;
+  let revenueVnd = 0;
+  for (const o of state.orders) {
+    if (o.status !== 'paid' || !referredUserIds.has(o.userId)) continue;
+    for (const t of o.tickets) {
+      if (t.status === 'valid') {
+        ticketsSold += 1;
+        revenueVnd += t.priceVnd;
+      }
+    }
+  }
+  for (const d of state.demoDoorTickets) {
+    if (d.status === 'valid' && referredEmails.has(d.buyerEmail.toLowerCase())) {
+      ticketsSold += 1;
+      revenueVnd += d.priceVnd;
+    }
+  }
+
+  const conversionPct =
+    visits > 0 ? Math.round(((surveyCompletedAuth + surveyCompletedAnon) / visits) * 1000) / 10 : 0;
+
+  let lastActivityAt: string | null = null;
+  const considerTime = (iso: string | null | undefined) => {
+    if (!iso) return;
+    if (!lastActivityAt || Date.parse(iso) > Date.parse(lastActivityAt)) lastActivityAt = iso;
+  };
+  for (const e of ev) considerTime(e.createdAt);
+  for (const r of matchingResponses) considerTime(r.createdAt);
+  for (const ref of state.referrals) {
+    if (ref.referrerUserId === owner.id) considerTime(ref.createdAt);
+  }
+
+  const metrics: ReferralMetrics = {
+    visits,
+    surveyStarts,
+    surveyCompletedAuth,
+    surveyCompletedAnon,
+    signups,
+    conversionPct,
+    ticketsSold,
+    revenueVnd,
+  };
+
+  return {
+    userId: owner.id,
+    email: owner.email,
+    name: owner.name,
+    referralCode: code,
+    discountPct: buildSurveyReward(owner).discountPct,
+    creditedReferrals,
+    metrics,
+    lastActivityAt,
+  };
+}
+
 function accountSummaryOf(u: StoredUser): AccountSummary {
   const emailLower = u.email.toLowerCase();
   const userOrders = state.orders.filter((o) => o.userId === u.id);
@@ -1350,6 +1597,7 @@ function accountSummaryOf(u: StoredUser): AccountSummary {
     totalPaidVnd: paidOrdersVnd + demoPaidVnd,
     referralCode: u.referralCode ?? null,
     referralCount: countUserReferrals(u.id),
+    referralMetrics: u.referralCode ? computeReferralRow(u).metrics : null,
   };
 }
 
@@ -1974,6 +2222,14 @@ export const standIn: ApiClient = {
       return { recorded: true, targetPath: link.targetPath };
     }),
 
+  recordReferralEvent: (code, visitorId, eventType) =>
+    run('recordReferralEvent', () => {
+      const cleanCode = code.trim().toLowerCase();
+      if (!cleanCode || !visitorId.trim()) throw badRequest('code and visitorId required', 'code');
+      const recorded = recordReferralEventInternal(cleanCode, visitorId, eventType, currentUser()?.id ?? null);
+      return { recorded };
+    }),
+
   submitSurvey: (input) =>
     run('submitSurvey', () => {
       if (!input?.answers || typeof input.answers !== 'object') throw badRequest('answers required', 'answers');
@@ -2032,6 +2288,13 @@ export const standIn: ApiClient = {
         creditReferrerIfEligible(user.id, referrerCode, responseId);
       }
 
+      if (referrerCode) {
+        recordReferralEventInternal(referrerCode, input.visitorId, 'survey_complete', user?.id ?? null);
+        if (user) {
+          recordReferralEventInternal(referrerCode, input.visitorId, 'signup', user.id);
+        }
+      }
+
       if (linkCode) {
         state.linkEvents.push({
           code: linkCode,
@@ -2085,6 +2348,8 @@ export const standIn: ApiClient = {
       ensureUserReferralCode(user);
       if (resp.referrerCode) {
         creditReferrerIfEligible(user.id, resp.referrerCode, resp.id);
+        recordReferralEventInternal(resp.referrerCode, resp.visitorId, 'signup', user.id);
+        recordReferralEventInternal(resp.referrerCode, resp.visitorId, 'survey_complete', user.id);
       }
 
       return { responseId: resp.id, coupon: couponOut, reward: buildSurveyReward(user) };
@@ -2171,6 +2436,50 @@ export const standIn: ApiClient = {
       if (patch.platform !== undefined) link.platform = patch.platform?.trim().toLowerCase() || null;
       if (patch.archived !== undefined) link.archived = Boolean(patch.archived);
       return linkView(link);
+    }),
+
+  staffReferralStats: (limit = 100) =>
+    run('staffReferralStats', (): StaffReferralStats => {
+      requireRole('marketing', 'admin');
+      const maxRows = Math.max(1, Math.min(500, Math.round(limit || 100)));
+      const allRows = state.users
+        .filter((u) => Boolean(u.referralCode && /^[a-z0-9]{4,16}$/i.test(u.referralCode)))
+        .map(computeReferralRow)
+        .sort((a, b) => {
+          if (b.metrics.visits !== a.metrics.visits) return b.metrics.visits - a.metrics.visits;
+          if (b.creditedReferrals !== a.creditedReferrals) return b.creditedReferrals - a.creditedReferrals;
+          const tA = a.lastActivityAt ? Date.parse(a.lastActivityAt) : 0;
+          const tB = b.lastActivityAt ? Date.parse(b.lastActivityAt) : 0;
+          return tB - tA;
+        });
+
+      const visits = allRows.reduce((s, r) => s + r.metrics.visits, 0);
+      const surveyStarts = allRows.reduce((s, r) => s + r.metrics.surveyStarts, 0);
+      const signups = allRows.reduce((s, r) => s + r.metrics.signups, 0);
+      const surveyCompletedAuth = allRows.reduce((s, r) => s + r.metrics.surveyCompletedAuth, 0);
+      const surveyCompletedAnon = allRows.reduce((s, r) => s + r.metrics.surveyCompletedAnon, 0);
+      const creditedReferrals = allRows.reduce((s, r) => s + r.creditedReferrals, 0);
+      const ticketsSold = allRows.reduce((s, r) => s + r.metrics.ticketsSold, 0);
+      const revenueVnd = allRows.reduce((s, r) => s + r.metrics.revenueVnd, 0);
+      const conversionPct =
+        visits > 0 ? Math.round(((surveyCompletedAuth + surveyCompletedAnon) / visits) * 1000) / 10 : 0;
+
+      return {
+        totals: {
+          activeReferrers: allRows.length,
+          sharersWithClicks: allRows.filter((r) => r.metrics.visits > 0).length,
+          visits,
+          surveyStarts,
+          signups,
+          surveyCompletedAuth,
+          surveyCompletedAnon,
+          creditedReferrals,
+          conversionPct,
+          ticketsSold,
+          revenueVnd,
+        },
+        referrers: allRows.slice(0, maxRows),
+      };
     }),
 
   staffSurveySummary: (surveyVersion = 'wave2') =>
@@ -2981,13 +3290,23 @@ export const standIn: ApiClient = {
 
       // 1. Delete matching survey responses for this account & version
       const beforeResp = state.surveyResponses.length;
+      const deletedVisitorIds = new Set<string>();
       state.surveyResponses = state.surveyResponses.filter((r) => {
         const matchesUser =
           r.userId === user.id || (r.userEmail !== null && r.userEmail.toLowerCase() === emailLower);
         const matchesVersion = r.surveyVersion.toLowerCase() === version;
-        return !(matchesUser && matchesVersion);
+        if (matchesUser && matchesVersion) {
+          deletedVisitorIds.add(r.visitorId);
+          return false;
+        }
+        return true;
       });
       const responsesDeleted = beforeResp - state.surveyResponses.length;
+
+      // Clear survey_complete referral events tied to reset user so funnel stays accurate
+      state.referralEvents = state.referralEvents.filter(
+        (e) => !(e.eventType === 'survey_complete' && (e.userId === user.id || deletedVisitorIds.has(e.visitorId))),
+      );
 
       // 2. Optionally clear unused Wave 2 survey coupon(s) so user can re-test from scratch
       let couponCleared = false;
