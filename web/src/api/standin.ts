@@ -442,11 +442,13 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
       surveyVersion: 'wave2',
       answers: {
         location: 'hanoi',
-        hanoi_area: 'central',
+        hanoi_area: ['central'],
         venue_vibe: 'either',
         date_fit: ['2027-04-11'],
+        time_slot: 'evening',
         group_size: 'pair',
-        price_comfort: '150k_200k',
+        price_comfort: '150k',
+        purchase_intent: 'just_looking',
         gift_bundle_budget: '1200k_1500k',
         merch_interest: ['tshirt'],
       },
@@ -470,8 +472,10 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
         hanoi_area: ['central', 'tay_ho'],
         venue_vibe: 'seated_theater',
         date_fit: ['2027-04-10', '2027-04-11'],
+        time_slot: 'evening',
         group_size: 'pair',
-        price_comfort: '250k_350k',
+        price_comfort: '250k',
+        purchase_intent: 'first_week',
         gift_bundle_budget: '400k_600k',
         merch_interest: ['lightstick', 'postcard', 'charm'],
         other_acts: ['j_pop_rock'],
@@ -494,11 +498,13 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
       surveyVersion: 'wave2',
       answers: {
         location: 'hanoi',
-        hanoi_area: 'tay_ho',
+        hanoi_area: ['tay_ho'],
         venue_vibe: 'seated_theater',
-        date_fit: ['2027-04-10'],
+        date_fit: ['2027-04-03'],
+        time_slot: 'afternoon',
         group_size: 'solo',
-        price_comfort: '150k_200k',
+        price_comfort: '150k',
+        purchase_intent: 'first_week',
         gift_bundle_budget: 'standard_only',
       },
       couponCode: null,
@@ -519,11 +525,13 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
       surveyVersion: 'wave2',
       answers: {
         location: 'hanoi',
-        hanoi_area: 'tay_ho',
+        hanoi_area: ['tay_ho', 'central'],
         venue_vibe: 'standing_livehouse',
         date_fit: ['2027-04-11'],
+        time_slot: 'evening',
         group_size: 'small_group',
-        price_comfort: '350k_450k',
+        price_comfort: '350k',
+        purchase_intent: 'first_week',
         gift_bundle_budget: '800k_1000k',
         merch_interest: ['tshirt', 'lightstick'],
         other_acts: ['j_pop_rock', 'v_rock'],
@@ -547,11 +555,13 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
       surveyVersion: 'wave2',
       answers: {
         location: 'travel',
-        hanoi_area: 'central',
+        hanoi_area: ['central'],
         venue_vibe: 'seated_theater',
-        date_fit: ['2027-04-11', '2027-04-04'],
+        date_fit: ['2027-04-04', '2027-04-11'],
+        time_slot: 'afternoon',
         group_size: 'solo',
-        price_comfort: '150k_200k',
+        price_comfort: '200k',
+        purchase_intent: 'closer_to_date',
         gift_bundle_budget: 'standard_only',
         merch_interest: ['postcard'],
         other_acts: ['other_genres'],
@@ -575,11 +585,13 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
       surveyVersion: 'wave2',
       answers: {
         location: 'hanoi',
-        hanoi_area: 'cau_giay',
+        hanoi_area: ['cau_giay', 'central'],
         venue_vibe: 'either',
         date_fit: ['2027-04-10', '2027-04-11'],
+        time_slot: 'either',
         group_size: 'pair',
-        price_comfort: '350k_450k',
+        price_comfort: '350k',
+        purchase_intent: 'first_week',
         gift_bundle_budget: 'depends',
         merch_interest: ['tshirt', 'tote', 'charm'],
         other_acts: ['j_pop_rock', 'other'],
@@ -605,9 +617,6 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
       answers: {
         location: 'remote',
         remote_note: 'online_merch',
-        venue_vibe: 'seated_theater',
-        price_comfort: '200k_250k',
-        gift_bundle_budget: 'depends',
         merch_interest: ['postcard', 'charm'],
         staff_note: 'Mong sau này có show Sài Gòn!',
       },
@@ -629,12 +638,14 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
       surveyVersion: 'wave2',
       answers: {
         location: 'hanoi',
-        hanoi_area: 'other',
+        hanoi_area: ['other'],
         hanoi_area_other: 'Đống Đa',
         venue_vibe: 'seated_theater',
         date_fit: ['2027-04-03', '2027-04-04', '2027-04-11'],
+        time_slot: 'evening',
         group_size: 'small_group',
-        price_comfort: '200k_250k',
+        price_comfort: '200k',
+        purchase_intent: 'closer_to_date',
         gift_bundle_budget: 'standard_only',
         merch_interest: ['lightstick', 'tote'],
         other_acts: ['other_genres'],
@@ -657,11 +668,13 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
       surveyVersion: 'wave2',
       answers: {
         location: 'unsure',
-        hanoi_area: 'central',
+        hanoi_area: ['central'],
         venue_vibe: 'either',
         date_fit: ['2027-04-11'],
+        time_slot: 'either',
         group_size: 'solo',
-        price_comfort: 'any_price',
+        price_comfort: '450k_plus',
+        purchase_intent: 'depends',
         gift_bundle_budget: '1200k_1500k',
         merch_interest: ['tshirt', 'lightstick', 'charm', 'postcard'],
         other_acts: ['j_pop_rock', 'v_rock'],
@@ -1358,24 +1371,26 @@ const SURVEY_QUALITY_FLAGS: readonly SurveyQualityFlag[] = [
   'gibberish_text',
 ];
 
-const FIRST_OPTION_BY_Q: Record<string, string> = {
-  location: 'hanoi',
-  hanoi_area: 'tay_ho',
-  remote_note: 'recording',
-  venue_vibe: 'seated_theater',
-  group_size: 'solo',
-  price_comfort: '150k_200k',
-  gift_bundle_budget: 'standard_only',
+const FIRST_OPTION_BY_Q: Record<string, readonly string[]> = {
+  location: ['hanoi'],
+  hanoi_area: ['tay_ho'],
+  venue_vibe: ['seated_theater'],
+  time_slot: ['afternoon'],
+  group_size: ['solo'],
+  price_comfort: ['150k', '150k_200k'],
+  purchase_intent: ['first_week'],
+  gift_bundle_budget: ['standard_only'],
 };
 
-const LAST_OPTION_BY_Q: Record<string, string> = {
-  location: 'remote',
-  hanoi_area: 'other',
-  remote_note: 'cheering',
-  venue_vibe: 'either',
-  group_size: 'big_group',
-  price_comfort: 'any_price',
-  gift_bundle_budget: 'depends',
+const LAST_OPTION_BY_Q: Record<string, readonly string[]> = {
+  location: ['unsure', 'remote'],
+  hanoi_area: ['other'],
+  venue_vibe: ['either'],
+  time_slot: ['either'],
+  group_size: ['big_group'],
+  price_comfort: ['450k_plus', 'any_price'],
+  purchase_intent: ['just_looking'],
+  gift_bundle_budget: ['depends'],
 };
 
 const CHOICE_QUESTION_IDS = [
@@ -1384,8 +1399,10 @@ const CHOICE_QUESTION_IDS = [
   'remote_note',
   'venue_vibe',
   'date_fit',
+  'time_slot',
   'group_size',
   'price_comfort',
+  'purchase_intent',
   'gift_bundle_budget',
   'merch_interest',
   'other_acts',
@@ -1453,7 +1470,10 @@ function evaluateSurveyQuality(
   }
   const hasDuration = typeof resp.durationMs === 'number' && Number.isFinite(resp.durationMs) && resp.durationMs >= 0;
   const fastCount = typeof resp.fastQuestionCount === 'number' ? resp.fastQuestionCount : 0;
-  if ((hasDuration && answeredChoiceCount >= 4 && (resp.durationMs as number) < 8000) || fastCount >= 4) {
+  const isRemote = answers.location === 'remote';
+  const minTotalMs = isRemote ? 2500 : 10000;
+  const minChoiceForDuration = isRemote ? 2 : 4;
+  if ((hasDuration && answeredChoiceCount >= minChoiceForDuration && (resp.durationMs as number) < minTotalMs) || fastCount >= 4) {
     flags.push('too_fast');
   }
 
@@ -1466,30 +1486,35 @@ function evaluateSurveyQuality(
     flags.push('all_options_mash');
   }
 
-  // 5. straight_line — picking all-first or all-last options across >= 5 single-choice questions
-  let singleAnswered = 0;
-  let allFirst = true;
-  let allLast = true;
-  for (const [qid, firstVal] of Object.entries(FIRST_OPTION_BY_Q)) {
-    const rawVal = answers[qid];
-    const val =
-      typeof rawVal === 'string'
-        ? rawVal
-        : Array.isArray(rawVal) && rawVal.length === 1 && typeof rawVal[0] === 'string'
-          ? rawVal[0]
-          : null;
-    if (val !== null && val.trim() !== '') {
-      singleAnswered += 1;
-      if (val !== firstVal) allFirst = false;
-      if (val !== LAST_OPTION_BY_Q[qid]) allLast = false;
+  // 5. straight_line — picking all-first or all-last options across >= 5 Hanoi choice questions quickly (<22s)
+  if (!isRemote && (!hasDuration || (resp.durationMs as number) < 22000)) {
+    let singleAnswered = 0;
+    let allFirst = true;
+    let allLast = true;
+    for (const [qid, firstVals] of Object.entries(FIRST_OPTION_BY_Q)) {
+      const rawVal = answers[qid];
+      const val =
+        typeof rawVal === 'string'
+          ? rawVal
+          : Array.isArray(rawVal) && rawVal.length === 1 && typeof rawVal[0] === 'string'
+            ? rawVal[0]
+            : null;
+      if (val !== null && val.trim() !== '') {
+        singleAnswered += 1;
+        if (!firstVals.includes(val)) allFirst = false;
+        if (!(LAST_OPTION_BY_Q[qid] ?? []).includes(val)) allLast = false;
+      }
+    }
+    if (singleAnswered >= 5 && (allFirst || allLast)) {
+      flags.push('straight_line');
     }
   }
-  if (singleAnswered >= 5 && (allFirst || allLast)) {
-    flags.push('straight_line');
-  }
 
-  // 6. budget_mismatch — lowest ticket comfort paired with highest luxury bundle budget
-  if (answers.price_comfort === '150k_200k' && answers.gift_bundle_budget === '1200k_1500k') {
+  // 6. budget_mismatch — lowest ticket ceiling (150k) paired with highest luxury bundle budget
+  if (
+    (answers.price_comfort === '150k' || answers.price_comfort === '150k_200k') &&
+    answers.gift_bundle_budget === '1200k_1500k'
+  ) {
     flags.push('budget_mismatch');
   }
 

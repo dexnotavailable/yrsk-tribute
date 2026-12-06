@@ -68,8 +68,8 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
       en: 'Which areas of Hanoi would you prefer for the show?',
     },
     hint: {
-      vi: 'Có thể chọn nhiều khu vực bạn thấy thuận tiện.',
-      en: 'You can pick more than one convenient area.',
+      vi: 'Có thể chọn nhiều khu vực.',
+      en: 'You can pick more than one.',
     },
     options: [
       { value: 'tay_ho', label: { vi: 'Khu vực Tây Hồ', en: 'Tây Hồ area' } },
@@ -112,6 +112,7 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
     id: 'venue_vibe',
     kind: 'single',
     required: true,
+    showIf: (answers) => answers.location !== 'remote',
     prompt: {
       vi: 'Bạn thích show kiểu nào hơn?',
       en: 'What kind of show do you prefer?',
@@ -140,17 +141,32 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
     showIf: (answers) => answers.location !== 'remote',
     prompt: {
       vi: 'Bạn mong muốn show được tổ chức vào ngày nào?',
-      en: 'Which dates would you prefer for the show?',
+      en: 'Which dates would work for you?',
     },
     hint: {
       vi: 'Sự kiện chỉ diễn ra trong 1 ngày.',
       en: 'The show takes place on one day only.',
     },
     options: [
-      { value: '2027-04-10', label: { vi: 'Thứ 7, ngày 10/04/2027', en: 'Saturday, 10 Apr 2027' } },
-      { value: '2027-04-11', label: { vi: 'Chủ Nhật, ngày 11/04/2027 (ưu tiên)', en: 'Sunday, 11 Apr 2027 (preferred)' } },
-      { value: '2027-04-03', label: { vi: 'Thứ 7, ngày 03/04/2027', en: 'Saturday, 3 Apr 2027' } },
-      { value: '2027-04-04', label: { vi: 'Chủ Nhật, ngày 04/04/2027', en: 'Sunday, 4 Apr 2027' } },
+      { value: '2027-04-03', label: { vi: 'Thứ 7, 03/04/2027', en: 'Saturday, 3 Apr 2027' } },
+      { value: '2027-04-04', label: { vi: 'Chủ Nhật, 04/04/2027', en: 'Sunday, 4 Apr 2027' } },
+      { value: '2027-04-10', label: { vi: 'Thứ 7, 10/04/2027', en: 'Saturday, 10 Apr 2027' } },
+      { value: '2027-04-11', label: { vi: 'Chủ Nhật, 11/04/2027', en: 'Sunday, 11 Apr 2027' } },
+    ],
+  },
+  {
+    id: 'time_slot',
+    kind: 'single',
+    required: true,
+    showIf: (answers) => answers.location !== 'remote',
+    prompt: {
+      vi: 'Bạn tiện đi xem vào khung giờ nào hơn?',
+      en: 'What time of day works better for you?',
+    },
+    options: [
+      { value: 'afternoon', label: { vi: 'Chiều (14:00 – 17:30)', en: 'Afternoon (14:00 – 17:30)' } },
+      { value: 'evening', label: { vi: 'Tối (18:00 – 21:30)', en: 'Evening (18:00 – 21:30)' } },
+      { value: 'either', label: { vi: 'Chiều hay tối đều được', en: 'Either works for me' } },
     ],
   },
   {
@@ -173,68 +189,86 @@ export const SURVEY_QUESTIONS: readonly SurveyQuestion[] = [
     id: 'price_comfort',
     kind: 'single',
     required: true,
+    showIf: (answers) => answers.location !== 'remote',
     prompt: {
-      vi: 'Mức chi phí bạn sẵn sàng chi trả cho show này?',
-      en: 'What ticket price feels comfortable for this show?',
+      vi: 'Giá vé cao nhất bạn vẫn sẵn sàng mua là bao nhiêu?',
+      en: "What's the highest ticket price you'd still buy?",
     },
     hint: {
-      vi: 'Bật mí: những "tier VIP" sẽ có quà~',
-      en: 'Psst: higher VIP tiers come with exclusive gifts~',
+      vi: 'Các hạng VIP cao hơn sẽ có kèm quà kỷ niệm.',
+      en: 'Higher VIP tiers come with keepsake gifts.',
     },
     options: [
-      { value: '150k_200k', label: { vi: '150.000 - 200.000 VNĐ', en: '150,000 – 200,000 VND' } },
-      { value: '200k_250k', label: { vi: '200.000 - 250.000 VNĐ', en: '200,000 – 250,000 VND' } },
-      { value: '250k_350k', label: { vi: '250.000 - 350.000 VNĐ', en: '250,000 – 350,000 VND' } },
-      { value: '350k_450k', label: { vi: '350.000 - 450.000 VNĐ', en: '350,000 – 450,000 VND' } },
-      { value: 'any_price', label: { vi: 'Bao nhiêu cũng chơi', en: 'Any price — count me in' } },
+      { value: '150k', label: { vi: '150.000đ', en: '150,000 VND' } },
+      { value: '200k', label: { vi: '200.000đ', en: '200,000 VND' } },
+      { value: '250k', label: { vi: '250.000đ', en: '250,000 VND' } },
+      { value: '350k', label: { vi: '350.000đ', en: '350,000 VND' } },
+      { value: '450k_plus', label: { vi: '450.000đ trở lên', en: '450,000 VND or more' } },
+    ],
+  },
+  {
+    id: 'purchase_intent',
+    kind: 'single',
+    required: true,
+    showIf: (answers) => answers.location !== 'remote',
+    prompt: {
+      vi: 'Khi vé mở bán, bạn sẽ…',
+      en: "When tickets go on sale, you'll probably…",
+    },
+    options: [
+      { value: 'first_week', label: { vi: 'Mua ngay tuần đầu mở bán', en: 'Buy in the first week' } },
+      { value: 'closer_to_date', label: { vi: 'Chắc chắn đi, nhưng gần ngày mới mua', en: 'Going for sure, buying closer to the date' } },
+      { value: 'depends', label: { vi: 'Còn tùy lịch và bạn đi cùng', en: "Depends on my schedule and who's coming" } },
+      { value: 'just_looking', label: { vi: 'Chỉ xem thử trước thôi', en: 'Just looking for now' } },
     ],
   },
   {
     id: 'gift_bundle_budget',
     kind: 'single',
     required: true,
+    showIf: (answers) => answers.location !== 'remote',
     prompt: {
-      vi: 'Nếu chúng mình có các gói quà kỷ niệm giới hạn đi kèm vé, bạn sẵn sàng dành ngân sách ở mức nào?',
-      en: 'If we offer limited-edition keepsake gift bundles with tickets, what budget feels comfortable for you?',
+      vi: 'Nếu có gói combo vé kèm quà kỷ niệm giới hạn, bạn sẵn sàng chi tầm bao nhiêu?',
+      en: 'If we offer a limited ticket + keepsake gift bundle, how much would you spend?',
     },
     hint: {
-      vi: 'Quà do team chuẩn bị riêng cho đêm nhạc, không bán lẻ bên ngoài.',
-      en: 'Prepared by our team for the show only, never sold separately.',
+      vi: 'Tính tổng cả vé và quà. Quà do tụi mình làm riêng cho show, không bán lẻ.',
+      en: 'Total for ticket and gifts together. Made just for the show, not sold separately.',
     },
     options: [
       {
         value: 'standard_only',
         label: {
-          vi: 'Mình chỉ cần vé show cơ bản thôi',
-          en: 'A standard show ticket is enough for me',
+          vi: 'Mình chỉ cần vé thường thôi',
+          en: 'Just a standard ticket is enough',
         },
       },
       {
         value: '400k_600k',
         label: {
-          vi: 'Khoảng 400.000 - 600.000 VNĐ',
+          vi: 'Khoảng 400.000 – 600.000đ',
           en: 'Around 400,000 – 600,000 VND',
         },
       },
       {
         value: '800k_1000k',
         label: {
-          vi: 'Khoảng 800.000 - 1.000.000 VNĐ',
+          vi: 'Khoảng 800.000 – 1.000.000đ',
           en: 'Around 800,000 – 1,000,000 VND',
         },
       },
       {
         value: '1200k_1500k',
         label: {
-          vi: 'Khoảng 1.200.000 - 1.500.000 VNĐ',
+          vi: 'Khoảng 1.200.000 – 1.500.000đ',
           en: 'Around 1,200,000 – 1,500,000 VND',
         },
       },
       {
         value: 'depends',
         label: {
-          vi: 'Tùy mẫu thiết kế và ngân sách lúc công bố',
-          en: 'Depends on the designs & my budget at launch',
+          vi: 'Tùy mẫu quà lúc công bố',
+          en: 'Depends on the designs at launch',
         },
       },
     ],

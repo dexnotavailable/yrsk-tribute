@@ -96,8 +96,8 @@ const FLAG_META: Record<SurveyQualityFlag, FlagMeta> = {
     shortEn: 'BUDGET MISMATCH',
     shortVi: 'LỆCH NGÂN SÁCH',
     tone: 'amber',
-    descEn: () => 'Picked the lowest ticket comfort (150k–200k) while also picking the highest keepsake bundle tier (1.2M–1.5M).',
-    descVi: () => 'Chọn mức giá vé thấp nhất (150k–200k) nhưng lại chọn gói quà kỷ niệm cao nhất (1.2M–1.5M).',
+    descEn: () => 'Picked the lowest ticket ceiling (150k) while also picking the highest keepsake bundle tier (1.2M–1.5M).',
+    descVi: () => 'Chọn mức trần giá vé thấp nhất (150k) nhưng lại chọn gói combo quà cao nhất (1.2M–1.5M).',
   },
   gibberish_text: {
     shortEn: 'GIBBERISH',
@@ -261,6 +261,15 @@ function optionLabelLookup(): Map<string, Map<string, { vi: string; en: string }
       inner.set(opt.value, opt.label);
     }
     map.set(q.id, inner);
+  }
+  // Keep readable labels for any pre-lock legacy price_comfort bracket keys
+  const priceLabels = map.get('price_comfort');
+  if (priceLabels) {
+    priceLabels.set('150k_200k', { vi: '150.000 – 200.000đ (cũ)', en: '150k – 200k VND (legacy)' });
+    priceLabels.set('200k_250k', { vi: '200.000 – 250.000đ (cũ)', en: '200k – 250k VND (legacy)' });
+    priceLabels.set('250k_350k', { vi: '250.000 – 350.000đ (cũ)', en: '250k – 350k VND (legacy)' });
+    priceLabels.set('350k_450k', { vi: '350.000 – 450.000đ (cũ)', en: '350k – 450k VND (legacy)' });
+    priceLabels.set('any_price', { vi: 'Bao nhiêu cũng chơi (cũ)', en: 'Any price (legacy)' });
   }
   return map;
 }

@@ -83,8 +83,10 @@ const SHORT_CHOICE_IDS: ReadonlySet<string> = new Set([
   'location',
   'hanoi_area',
   'remote_note',
+  'time_slot',
   'group_size',
   'price_comfort',
+  'purchase_intent',
 ]);
 
 const LONG_CHOICE_IDS: ReadonlySet<string> = new Set([

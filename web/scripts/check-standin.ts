@@ -1070,26 +1070,30 @@ await check('survey quality flagging (fast/straight-line/budget/gibberish/dupe-d
   const legit1 = await api.submitSurvey({
     answers: {
       location: 'hanoi',
-      hanoi_area: 'central',
+      hanoi_area: ['central', 'tay_ho'],
       venue_vibe: 'seated_theater',
       date_fit: ['2027-04-11'],
+      time_slot: 'evening',
       group_size: 'pair',
-      price_comfort: '250k_350k',
+      price_comfort: '250k',
+      purchase_intent: 'first_week',
       gift_bundle_budget: '400k_600k',
       staff_note: 'Rất mong chờ đêm nhạc ở Hà Nội!',
     },
     visitorId: 'vid-q-dev-1',
-    telemetry: { durationMs: 28_500, questionMs: { location: 3500, hanoi_area: 4000 }, fastCount: 0, nudgeShownCount: 0 },
+    telemetry: { durationMs: 28_500, questionMs: { location: 3500, hanoi_area: 4000, purchase_intent: 2200 }, fastCount: 0, nudgeShownCount: 0 },
   });
 
   const dupeSpam = await api.submitSurvey({
     answers: {
       location: 'hanoi',
-      hanoi_area: 'tay_ho',
+      hanoi_area: ['tay_ho'],
       venue_vibe: 'seated_theater',
-      date_fit: ['2027-04-10', '2027-04-11', '2027-04-03', '2027-04-04'],
+      date_fit: ['2027-04-03', '2027-04-04', '2027-04-10', '2027-04-11'],
+      time_slot: 'afternoon',
       group_size: 'solo',
-      price_comfort: '150k_200k',
+      price_comfort: '150k',
+      purchase_intent: 'first_week',
       gift_bundle_budget: '1200k_1500k',
       merch_interest: ['tshirt', 'lightstick', 'charm', 'postcard', 'tote'],
       staff_note: 'asdfghjkl',
@@ -1101,11 +1105,13 @@ await check('survey quality flagging (fast/straight-line/budget/gibberish/dupe-d
   const straightLineSpam = await api.submitSurvey({
     answers: {
       location: 'hanoi',
-      hanoi_area: 'tay_ho',
+      hanoi_area: ['tay_ho'],
       venue_vibe: 'seated_theater',
-      date_fit: ['2027-04-10'],
+      date_fit: ['2027-04-03'],
+      time_slot: 'afternoon',
       group_size: 'solo',
-      price_comfort: '150k_200k',
+      price_comfort: '150k',
+      purchase_intent: 'first_week',
       gift_bundle_budget: 'standard_only',
     },
     visitorId: 'vid-q-straight-1',
