@@ -62,6 +62,8 @@ export function readPosition(state: unknown = currentState()): FlowPosition | nu
 let last: FlowPosition | null = null;
 /** A jump to the homepage entry is under way: show the homepage when it lands. */
 let pendingHome = false;
+/** When that jump was asked for, so a second ask right behind it does not jump twice. */
+let pendingHomeAt = 0;
 
 function write(pos: FlowPosition, push: boolean): void {
   const base = currentState();
@@ -124,7 +126,12 @@ export function stepBack(): boolean {
 export function goHome(): boolean {
   const depth = readPosition()?.depth ?? 0;
   if (depth <= 0) return false;
+  // History moves land a moment later, so until this one does the entry still reads as deep.
+  // A second ask in that moment (a double tap, an effect that runs twice) must not move again:
+  // two jumps would carry the visitor past the homepage and out of the site.
+  if (pendingHome && Date.now() - pendingHomeAt < 1000) return true;
   pendingHome = true;
+  pendingHomeAt = Date.now();
   window.history.go(-depth);
   return true;
 }
@@ -150,6 +157,7 @@ function onPopState(event: PopStateEvent): void {
     if (pos.depth > 0) {
       // Keep the current screen and carry on to the homepage entry: one visible move.
       pendingHome = true;
+      pendingHomeAt = Date.now();
       window.history.go(-pos.depth);
       return;
     }
