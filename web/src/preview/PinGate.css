@@ -1,7 +1,9 @@
 .pin-gate {
+  color-scheme: dark;
+  forced-color-adjust: none;
   min-height: 100dvh;
   background: var(--teaser-bg);
-  color: var(--cloud);
+  color: var(--bone);
   display: grid;
   place-items: center;
   padding: var(--s6) var(--gutter);
@@ -48,6 +50,8 @@
 }
 
 .pin-gate__digit {
+  color-scheme: dark;
+  forced-color-adjust: none;
   width: 54px;
   height: 62px;
   text-align: center;

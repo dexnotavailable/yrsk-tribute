@@ -233,6 +233,51 @@ export type RecordLinkEventResult = {
   targetPath?: string | null;
 };
 
+export type RecordReferralEventResult = {
+  recorded: boolean;
+};
+
+export type ReferralMetrics = {
+  visits: number;
+  surveyStarts: number;
+  surveyCompletedAuth: number;
+  surveyCompletedAnon: number;
+  signups: number;
+  conversionPct: number;
+  ticketsSold: number;
+  revenueVnd: number;
+};
+
+export type StaffReferralRow = {
+  userId: string;
+  email: string | null;
+  name: string | null;
+  referralCode: string;
+  discountPct: number;
+  creditedReferrals: number;
+  metrics: ReferralMetrics;
+  lastActivityAt: string | null;
+};
+
+export type StaffReferralTotals = {
+  activeReferrers: number;
+  sharersWithClicks: number;
+  visits: number;
+  surveyStarts: number;
+  signups: number;
+  surveyCompletedAuth: number;
+  surveyCompletedAnon: number;
+  creditedReferrals: number;
+  conversionPct: number;
+  ticketsSold: number;
+  revenueVnd: number;
+};
+
+export type StaffReferralStats = {
+  totals: StaffReferralTotals;
+  referrers: StaffReferralRow[];
+};
+
 export type Coupon = {
   code: string;
   source: string;
@@ -516,6 +561,7 @@ export interface AccountSummary {
   totalPaidVnd: number;
   referralCode?: string | null;
   referralCount?: number;
+  referralMetrics?: ReferralMetrics | null;
 }
 
 export type AccountListResult = {

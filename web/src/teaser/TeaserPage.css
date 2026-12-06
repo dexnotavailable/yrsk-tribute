@@ -9,10 +9,14 @@
 */
 
 html:has(.teaser) {
+  color-scheme: dark;
+  forced-color-adjust: none;
   background: var(--teaser-bg);
 }
 
 html:has(.teaser) body {
+  color-scheme: dark;
+  forced-color-adjust: none;
   background: var(--teaser-bg);
   height: auto;
 }
@@ -21,6 +25,8 @@ html:has(.teaser) body {
   --gp-bone: #f6f3ea;
   --gp-pad: clamp(20px, 5vw, 48px); /* same as .spage */
 
+  color-scheme: dark;
+  forced-color-adjust: none;
   position: relative;
   min-height: 100dvh;
   display: flex;
@@ -188,6 +194,7 @@ html:has(.teaser) body {
 /* The artwork. Its box is reserved from the first frame (aspect ratio in TitleLockup.css). */
 .teaser__title {
   width: var(--title-w);
+  forced-color-adjust: none;
 }
 
 /* A finished visitor: the title steps back a little to make room for the reward block. */
@@ -270,6 +277,8 @@ html:has(.teaser) body {
 
 /* The inverted bone-white main button: full column width on phones, 224 px on computers. */
 .teaser__cta {
+  color-scheme: only light;
+  forced-color-adjust: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -309,8 +318,8 @@ html:has(.teaser) body {
 /* Under a mouse the lift and press come from u-pop (base.css); the arrow leans on ahead. */
 @media (hover: hover) {
   .teaser__cta:hover {
-    background: #ffffff;
-    border-color: #ffffff;
+    background: #faf8f2;
+    border-color: #faf8f2;
   }
   .teaser__cta:hover .teaser__cta-arrow {
     translate: 3px 0;
@@ -368,6 +377,7 @@ html:has(.teaser) body {
   display: block;
   width: 120px;
   height: auto;
+  forced-color-adjust: none;
 }
 
 @media (min-width: 768px) {

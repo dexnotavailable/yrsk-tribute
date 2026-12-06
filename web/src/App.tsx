@@ -85,19 +85,45 @@ function StaffFallback() {
   );
 }
 
+function setHeadMeta(name: string, content: string) {
+  let meta = document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.name = name;
+    document.head.appendChild(meta);
+  }
+  if (meta.getAttribute('content') !== content) {
+    meta.setAttribute('content', content);
+  }
+}
+
 export function App() {
   useDocumentLang();
   const siteMode = useSiteMode();
   const [location] = useLocation();
 
   const isStaff = location === ROUTES.staff || location.startsWith(`${ROUTES.staff}/`);
-  const isPureSurface =
+  const isDarkRoute =
     isStaff ||
+    siteMode === 'teaser' ||
     location === ROUTES.teaser ||
     location === ROUTES.survey ||
     location.startsWith('/p/') ||
-    location.startsWith('/r/') ||
-    siteMode === 'teaser';
+    location.startsWith('/r/');
+  const isPureSurface = isDarkRoute;
+
+  useEffect(() => {
+    const scheme = isDarkRoute ? 'dark' : 'only light';
+    document.documentElement.dataset.colorScheme = isDarkRoute ? 'dark' : 'light';
+    setHeadMeta('color-scheme', scheme);
+    setHeadMeta('supported-color-schemes', scheme);
+    setHeadMeta('theme-color', isDarkRoute ? '#191B20' : '#ffffff');
+    // Clear any inline boot-script ground overrides so CSS rules stay authoritative across routes.
+    document.documentElement.style.removeProperty('background');
+    document.documentElement.style.removeProperty('color');
+    document.body.style.removeProperty('background');
+    document.body.style.removeProperty('color');
+  }, [isDarkRoute]);
 
   return (
     <PinGate>

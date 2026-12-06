@@ -18,6 +18,7 @@ import type {
   PaymentCheck,
   Progress,
   RecordLinkEventResult,
+  RecordReferralEventResult,
   ResolvePaymentResult,
   SearchTicketResult,
   ServerTime,
@@ -25,6 +26,7 @@ import type {
   StaffBankTx,
   StaffLink,
   StaffPayment,
+  StaffReferralStats,
   StaffResetSurveyResult,
   StaffStats,
   StaffSurveySummary,
@@ -232,6 +234,48 @@ const surveyReward = obj({
 });
 
 const recordLinkEvent = obj({ recorded: bool }, { targetPath: nullable(str) });
+const recordReferralEvent = obj({ recorded: bool });
+
+const referralMetrics = obj({
+  visits: num,
+  surveyStarts: num,
+  surveyCompletedAuth: num,
+  surveyCompletedAnon: num,
+  signups: num,
+  conversionPct: num,
+  ticketsSold: num,
+  revenueVnd: num,
+});
+
+const staffReferralRow = obj({
+  userId: str,
+  email: nullable(str),
+  name: nullable(str),
+  referralCode: str,
+  discountPct: num,
+  creditedReferrals: int,
+  metrics: referralMetrics,
+  lastActivityAt: nullable(time),
+});
+
+const staffReferralTotals = obj({
+  activeReferrers: int,
+  sharersWithClicks: int,
+  visits: num,
+  surveyStarts: num,
+  signups: num,
+  surveyCompletedAuth: num,
+  surveyCompletedAnon: num,
+  creditedReferrals: int,
+  conversionPct: num,
+  ticketsSold: num,
+  revenueVnd: num,
+});
+
+const staffReferralStats = obj({
+  totals: staffReferralTotals,
+  referrers: list(staffReferralRow),
+});
 
 const submitSurvey = obj(
   {
@@ -433,6 +477,7 @@ const accountSummary = obj(
   {
     referralCode: nullable(str),
     referralCount: int,
+    referralMetrics: nullable(referralMetrics),
   },
 );
 
@@ -490,12 +535,14 @@ export const shapes = {
   ticket: checker<{ ticket: Ticket }>(obj({ ticket })),
   paymentCheck: checker<PaymentCheck>(paymentCheck),
   recordLinkEvent: checker<RecordLinkEventResult>(recordLinkEvent),
+  recordReferralEvent: checker<RecordReferralEventResult>(recordReferralEvent),
   submitSurvey: checker<SubmitSurveyResult>(submitSurvey),
   claimCoupon: checker<ClaimCouponResult>(claimCoupon),
   surveyReward: checker<SurveyReward>(surveyReward),
   coupons: checker<{ coupons: Coupon[] }>(obj({ coupons: list(coupon) })),
   staffLinks: checker<{ links: StaffLink[] }>(obj({ links: list(staffLink) })),
   staffLink: checker<{ link: StaffLink }>(obj({ link: staffLink })),
+  staffReferralStats: checker<StaffReferralStats>(staffReferralStats),
   staffSurveySummary: checker<StaffSurveySummary>(staffSurveySummary),
   staffStats: checker<StaffStats>(staffStats),
   fundStatus: checker<FundStatus>(fundStatus),

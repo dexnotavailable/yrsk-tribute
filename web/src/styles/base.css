@@ -26,6 +26,81 @@ body {
   overflow-x: clip;
 }
 
+html[data-color-scheme='dark'] {
+  color-scheme: dark;
+  forced-color-adjust: none;
+  background-color: var(--teaser-bg);
+  color: var(--bone);
+}
+
+html[data-color-scheme='dark'] body {
+  color-scheme: dark;
+  forced-color-adjust: none;
+  background-color: var(--teaser-bg);
+  color: var(--bone);
+}
+
+html[data-color-scheme='light'] {
+  color-scheme: only light;
+  forced-color-adjust: none;
+}
+
+html[data-color-scheme='light'] body {
+  color-scheme: only light;
+  forced-color-adjust: none;
+}
+
+.on-dark,
+.on-night,
+.teaser,
+.spage,
+.px-root,
+.privacy[data-ground='dark'],
+.pin-gate {
+  color-scheme: dark;
+  forced-color-adjust: none;
+}
+
+/*
+  Explicit dark-mode stylesheet support (REQ-014):
+  Samsung Internet & Chromium Auto Dark inspect both <meta name="color-scheme"> and
+  @media (prefers-color-scheme: dark) to decide whether a site already supports dark mode.
+  Reaffirming our matte #191B20 palette and native control scheme here stops forced color
+  inversion on dark routes while keeping Phase 2 light routes locked to `only light`.
+*/
+@media (prefers-color-scheme: dark) {
+  html[data-color-scheme='dark'],
+  html[data-color-scheme='dark'] body {
+    color-scheme: dark;
+    forced-color-adjust: none;
+    background-color: var(--teaser-bg);
+    color: var(--bone);
+  }
+
+  html[data-color-scheme='dark'] :where(input, select, textarea, button) {
+    color-scheme: dark;
+    forced-color-adjust: none;
+  }
+
+  .on-dark,
+  .on-night,
+  .teaser,
+  .spage,
+  .privacy[data-ground='dark'],
+  .pin-gate {
+    color-scheme: dark;
+    forced-color-adjust: none;
+  }
+
+  html[data-color-scheme='light'],
+  html[data-color-scheme='light'] body {
+    color-scheme: only light;
+    forced-color-adjust: none;
+    background-color: var(--paper);
+    color: var(--ink);
+  }
+}
+
 h1,
 h2,
 h3,

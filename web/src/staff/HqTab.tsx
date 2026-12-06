@@ -8,6 +8,7 @@ import {
   type SiteBanner,
   type SiteBannerLevel,
   type StaffLink,
+  type StaffReferralStats,
   type StaffStats,
   type StaffSurveySummary,
 } from '../api';
@@ -157,6 +158,11 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
     error: null,
     loading: canMarketing,
   });
+  const [referrals, setReferrals] = useState<FeedState<StaffReferralStats>>({
+    data: null,
+    error: null,
+    loading: canMarketing,
+  });
   const [survey, setSurvey] = useState<FeedState<StaffSurveySummary>>({
     data: null,
     error: null,
@@ -242,6 +248,18 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
             .catch((err: unknown) => {
               if (!silent) {
                 setSurvey((prev) => ({ data: prev.data, error: errLabel(err, langRef.current), loading: false }));
+              }
+            }),
+        );
+
+        if (!silent) setReferrals((prev) => ({ ...prev, loading: true, error: null }));
+        tasks.push(
+          api
+            .staffReferralStats(10)
+            .then((data) => setReferrals({ data, error: null, loading: false }))
+            .catch((err: unknown) => {
+              if (!silent) {
+                setReferrals((prev) => ({ data: prev.data, error: errLabel(err, langRef.current), loading: false }));
               }
             }),
         );
@@ -378,6 +396,11 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
     .filter((l) => l.claimedBy !== null || l.metrics.visits > 0)
     .sort((a, b) => b.metrics.visits - a.metrics.visits)
     .slice(0, 5);
+
+  const topReferrers = (referrals.data?.referrers ?? [])
+    .filter((r) => r.metrics.visits > 0 || r.creditedReferrals > 0)
+    .slice(0, 3);
+  const refTotals = referrals.data?.totals ?? null;
 
   const feedFailures = [
     links.error ? `${tx('LINKS', 'LINK SHARE')}: ${links.error}` : null,
@@ -1182,7 +1205,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
 
       {/* Lower Telemetry Grid */}
       {canMarketing && (
-        <div className={isAdmin ? 'px-grid-2' : undefined}>
+        <div className="px-grid-2">
           {/* Top Links Snapshot */}
           <div className="px-panel">
             <div className="px-section-head">
@@ -1262,9 +1285,116 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
             )}
           </div>
 
+          {/* Viral Fan Referrals (/r/) Pulse */}
+          <div className="px-panel px-panel--accent-emerald">
+            <div className="px-section-head">
+              <div>
+                <div className="px-section-title">
+                  <HelpTip
+                    cue
+                    en="Staff-only snapshot of fan-shared /r/<code> viral invite links: total unique friend clicks, verified +5% boosts, conversion rate, and top 3 sharers. Separate from staff /p/ campaign links."
+                    vi="Tóm tắt nội bộ (chỉ BTC xem) về phễu lan tỏa từ link mời /r/<code> của khán giả: tổng lượt click, lượt cộng thưởng +5%, tỷ lệ chuyển đổi và top 3 người chia sẻ. Tách biệt với link /p/."
+                  >
+                    {tx('VIRAL REFERRALS (/r/)', 'PHỄU GIỚI THIỆU (/r/)')}
+                  </HelpTip>
+                </div>
+                <div className="px-section-sub">
+                  {refTotals
+                    ? tx(
+                        `${refTotals.sharersWithClicks} of ${refTotals.activeReferrers} sharers driving clicks · staff-only`,
+                        `${refTotals.sharersWithClicks} / ${refTotals.activeReferrers} người chia sẻ có lượt click · chỉ BTC xem`,
+                      )
+                    : tx('Fan-to-fan invite funnel snapshot', 'Tóm tắt lượt mời bạn bè của khán giả')}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="px-btn px-btn--sm px-btn--ghost"
+                onClick={() => onNavigate('/staff/links?tab=referrals')}
+              >
+                {tx('VIEW ALL →', 'XEM TẤT CẢ →')}
+              </button>
+            </div>
+
+            {refTotals && (
+              <div
+                style={{
+                  display: 'flex',
+                  gap: '14px',
+                  flexWrap: 'wrap',
+                  marginBottom: '14px',
+                  fontSize: '12.5px',
+                }}
+              >
+                <span className="px-sky" style={{ fontWeight: 700 }}>
+                  {tx('CLICKS:', 'CLICK:')} {refTotals.visits.toLocaleString('en-US')}
+                </span>
+                <span className="px-amber" style={{ fontWeight: 700 }}>
+                  {tx('BOOSTS:', 'THƯỞNG +5%:')} {refTotals.creditedReferrals}
+                </span>
+                <span className="px-emerald" style={{ fontWeight: 700 }}>
+                  {tx('CONV:', 'TỶ LỆ:')} {refTotals.conversionPct.toFixed(1)}%
+                </span>
+                {refTotals.ticketsSold > 0 && (
+                  <span className="px-dim">
+                    {refTotals.ticketsSold} {tx('tickets', 'vé')} ({formatVnd(refTotals.revenueVnd)})
+                  </span>
+                )}
+              </div>
+            )}
+
+            {topReferrers.length === 0 ? (
+              <div className="px-empty">
+                {referrals.error
+                  ? tx('Referral funnel feed unavailable right now.', 'Tạm chưa tải được số liệu phễu giới thiệu /r/.')
+                  : tx(
+                      'No /r/ referral clicks recorded yet. Fan invite activity appears here as soon as sharers post their links.',
+                      'Chưa có lượt click link /r/ nào. Hoạt động mời bạn bè sẽ hiện ngay khi khán giả bắt đầu chia sẻ link.',
+                    )}
+              </div>
+            ) : (
+              <div className="px-table-wrap">
+                <table className="px-table">
+                  <thead>
+                    <tr>
+                      <th>{tx('Sharer', 'Người chia sẻ')}</th>
+                      <th>{tx('Link', 'Link')}</th>
+                      <th className="px-num">{tx('Clicks', 'Click')}</th>
+                      <th className="px-num">{tx('Boosts', 'Thưởng')}</th>
+                      <th className="px-num">{tx('Conv %', 'Tỷ lệ %')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {topReferrers.map((r) => (
+                      <tr
+                        key={r.userId}
+                        style={{ cursor: 'pointer' }}
+                        onClick={() => onNavigate('/staff/links?tab=referrals')}
+                      >
+                        <td style={{ fontWeight: 700 }}>
+                          <div className="px-truncate" style={{ maxWidth: '170px' }}>
+                            {r.name || r.email || '—'}
+                          </div>
+                        </td>
+                        <td>
+                          <span className="px-link-code">/r/{r.referralCode}</span>
+                        </td>
+                        <td className="px-num">{r.metrics.visits.toLocaleString('en-US')}</td>
+                        <td className="px-num">
+                          <span className="px-amber">{r.creditedReferrals}/3</span>
+                        </td>
+                        <td className="px-num px-emerald">{r.metrics.conversionPct.toFixed(1)}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
           {/* Admin: Recent Fund Ledger & Tier Split */}
           {isAdmin && (
-            <div className="px-panel">
+            <div className="px-panel" style={{ gridColumn: '1 / -1' }}>
               <div className="px-section-head">
                 <div>
                   <div className="px-section-title">
@@ -1351,7 +1481,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                               {entry.direction === 'in' ? tx('+IN', '+THU') : tx('-OUT', '-CHI')}
                             </span>
                           </td>
-                          <td className="px-dim" style={{ maxWidth: '220px' }}>
+                          <td className="px-dim" style={{ maxWidth: '360px' }}>
                             <div className="px-truncate" title={entry.note}>
                               {entry.note}
                             </div>
