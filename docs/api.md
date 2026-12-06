@@ -388,11 +388,12 @@ Records a unique visitor event for `/p/<code>`.
 - Unknown `p_code` returns `{ "recorded": false }` quietly (no error or link enumeration).
 - Known `p_code` returns `{ "recorded": true, "targetPath": "/" }`. If logged in, also records `profiles.first_source` (once) and `profiles.last_source` (latest).
 
-### `submit_survey(p_answers, p_visitor_id, p_link_code, p_survey_version, p_referrer_code)` — drafted — everyone (`anon`, `authenticated`)
+### `submit_survey(p_answers, p_visitor_id, p_link_code, p_survey_version, p_referrer_code, p_telemetry)` — drafted — everyone (`anon`, `authenticated`)
 
-Submits Survey Wave 2 (`p_survey_version` defaults to `'wave2'`). `p_answers` must be a non-empty JSON object; `p_link_code` and `p_referrer_code` (from `/r/<code>`) are optional (unknown codes are ignored quietly so submission never fails).
+Submits Survey Wave 2 (`p_survey_version` defaults to `'wave2'`). `p_answers` must be a non-empty JSON object; `p_link_code`, `p_referrer_code` (from `/r/<code>`), and `p_telemetry` are optional (unknown codes are ignored quietly so submission never fails; non-object `p_telemetry` returns `400 bad_request`).
 
-- **Logged in:** upserts the account's response for `(survey_version, user_id)`, records `survey_complete` + `signup` link events when `p_link_code` is valid (and matching `referral_events` when `p_referrer_code` is valid), issues (or returns) the account's strictly **account-bound** Wave 2 discount (`10%` base, `shareable = false`, `maxUses = 1`), ensures their 7-char `referralCode`, credits a valid referrer (`+5%`, capped at `25%`, anti-self/anti-duplicate), and answers `{ "responseId": 12, "coupon": Coupon, "reward": SurveyReward }`.
+- **Telemetry & quality tagging (`20261206010000_survey_quality_and_antifarm.sql`):** Optionally accepts `p_telemetry = { durationMs, questionMs, fastCount, nudgeShownCount }`, hashes the caller IP via salted SHA-256 (`cf-connecting-ip` → `x-real-ip` → first `x-forwarded-for`, never storing raw IPs), and evaluates 7 deterministic flags: `duplicate_device`, `too_fast`, `all_options_mash`, `straight_line` (fast `<22s` only), `budget_mismatch`, `gibberish_text`, and `ip_burst` (allows 2 normal-speed friends on shared Wi-Fi; flags 3rd+ or fast/flagged 2nd).
+- **Logged in:** upserts the account's response for `(survey_version, user_id)`, records `survey_complete` + `signup` link events when `p_link_code` is valid (and matching `referral_events` when `p_referrer_code` is valid), issues (or returns) the account's strictly **account-bound** Wave 2 discount (`10%` base, `shareable = false`, `maxUses = 1`), ensures their 7-char `referralCode`, credits a valid referrer (`+5%`, capped at `25%`, anti-self/anti-duplicate AND same-device self-farming blocked across `survey_responses`, `tracking_events`, and `referral_events`), and answers `{ "responseId": 12, "coupon": Coupon, "reward": SurveyReward }`.
 - **Anonymous (`anon`):** inserts response with `user_id = null` (storing `referrer_code` for post-signup rescue), records `survey_complete` in `tracking_events` / `referral_events` when valid, and answers `{ "responseId": 12, "coupon": null, "reward": null }`.
 
 ```json
@@ -427,7 +428,7 @@ Wave 2 survey discounts (`source = "wave2_survey"`) are strictly **account-bound
 
 ### `claim_survey_coupon(p_response_id, p_visitor_id)` — drafted — logged in
 
-Post-signup reward rescue: attaches an anonymous survey response matching `(id, visitor_id, user_id is null)` to the caller's account, upgrades matching `tracking_events` + records `signup` + updates `profiles` attribution, ensures their `referralCode`, credits any stored `referrer_code`, and issues the account's Wave 2 discount (`unique (user_id, source)`). Answers `{ "responseId": 12, "coupon": Coupon, "reward": SurveyReward }`. Errors: `not_found` (404), `not_allowed` (403 if owned by another account).
+Post-signup reward rescue: attaches an anonymous survey response matching `(id, visitor_id, user_id is null)` to the caller's account, re-evaluates quality flags in place (never self-flagging `duplicate_device` and preserving any manual staff `qualityOverride`), upgrades matching `tracking_events` / `referral_events` + records `signup` + updates `profiles` attribution, ensures their `referralCode`, credits any stored `referrer_code` (subject to same-device anti-farming checks while preserving legitimate anonymous-to-login rescue), and issues the account's Wave 2 discount (`unique (user_id, source)`). Answers `{ "responseId": 12, "coupon": Coupon, "reward": SurveyReward }`. Errors: `not_found` (404), `not_allowed` (403 if owned by another account).
 
 ### `my_survey_reward()` — drafted — logged in
 
@@ -534,21 +535,69 @@ Atomically claims an unclaimed link (`claimed_by = auth.uid(), claimed_at = now(
 
 Partial update: `null` leaves a field unchanged; an empty string on `p_post_url` or `p_label` clears it to `null`. When `p_post_url` is set and `p_platform` is `null`, `platform` is auto-detected from the URL (`facebook`, `tiktok`, `instagram`, `threads`, `youtube`, `discord`, or `other`; `flyer` can be set explicitly). Answers `{ "link": LinkRow }`.
 
-### `staff_survey_summary(p_survey_version)` — drafted — marketing, admin
+### `staff_survey_summary(p_survey_version, p_quality)` — drafted — marketing, admin
 
-Roll-up of Survey Wave 2 responses (`p_survey_version` defaults to `'wave2'`). `recent` returns up to 50 newest responses without exposing emails, user IDs, or visitor IDs.
+Roll-up of Survey Wave 2 responses (`p_survey_version` defaults to `'wave2'`, `p_quality` defaults to `'clean'` and accepts `'clean'`, `'all'`, or `'flagged'`; invalid values fail with `400 bad_request`). Effective quality per row is `coalesce(quality_override, quality_status)`. `qualityCounts` always reflects all responses of `p_survey_version`, while `totalResponses`, `signedUpResponses`, `anonymousResponses`, `byDay`, and `recent` (up to **500** newest rows) reflect `p_quality` without exposing emails, user IDs, visitor IDs, or IP hashes (`ipClusterCount` and `deviceResponseCount` count across all responses of `p_survey_version`).
 
 ```json
 {
   "version": "wave2",
+  "qualityFilter": "clean",
+  "qualityCounts": {
+    "total": 44,
+    "clean": 40,
+    "flagged": 4,
+    "byFlag": {
+      "duplicate_device": 1,
+      "ip_burst": 1,
+      "too_fast": 2,
+      "all_options_mash": 0,
+      "straight_line": 1,
+      "budget_mismatch": 0,
+      "gibberish_text": 0
+    }
+  },
   "totalResponses": 40,
   "signedUpResponses": 25,
   "anonymousResponses": 15,
   "couponsIssued": 25,
   "byDay": [ { "date": "2026-12-04", "auth": 25, "anon": 15 } ],
-  "recent": [ { "id": 12, "signedUp": true, "linkCode": "k7m9x2", "answers": { "...": "..." }, "createdAt": "..." } ]
+  "recent": [
+    {
+      "id": 12,
+      "signedUp": true,
+      "linkCode": "k7m9x2",
+      "answers": { "...": "..." },
+      "createdAt": "...",
+      "durationMs": 32000,
+      "fastQuestionCount": 0,
+      "nudgeShownCount": 0,
+      "qualityStatus": "clean",
+      "qualityAutoStatus": "clean",
+      "qualityOverride": null,
+      "qualityFlags": [],
+      "ipClusterCount": 1,
+      "deviceResponseCount": 1
+    }
+  ]
 }
 ```
+
+### `staff_set_survey_quality(p_response_id, p_override)` — drafted — marketing, admin
+
+Sets or clears a manual quality override for one `survey_responses` row (`p_override` ∈ `'clean'`, `'flagged'`, or `null` to revert to `qualityAutoStatus`), writes a `set_survey_quality` audit entry to `staff_log`, and answers:
+
+```json
+{
+  "id": 12,
+  "qualityStatus": "clean",
+  "qualityAutoStatus": "flagged",
+  "qualityOverride": "clean",
+  "qualityFlags": ["too_fast"]
+}
+```
+
+Errors: `bad_request` (400), `not_found` (404), `not_allowed` (403).
 
 ## Admin Accounts, Ticket Controls & Emergency Banner
 

@@ -199,8 +199,11 @@ describe('teaser link tracking, survey wave 2, and coupons', () => {
     );
     await db.sql(`update public.coupons set discount_pct = null, shareable = true, max_uses = 2 where code = $1`, [sub1.coupon.code]);
     const refSql = readFileSync(new URL('../../supabase/migrations/20261205010000_survey_referrals_and_account_discount.sql', import.meta.url), 'utf8');
+    const latestSql = readFileSync(new URL('../../supabase/migrations/20261206010000_survey_quality_and_antifarm.sql', import.meta.url), 'utf8');
     await db.sql(refSql);
     await db.sql(refSql);
+    // Restore latest submit_survey / credit_survey_referral definitions after replaying historical migration
+    await db.sql(latestSql);
     const afterNorm = (await db.call(fan1, 'my_coupons')).coupons[0];
     assert.deepEqual([afterNorm.discountPct, afterNorm.shareable, afterNorm.maxUses], [10, false, 1], 'migration normalizes existing Wave 2 coupons idempotently');
 
