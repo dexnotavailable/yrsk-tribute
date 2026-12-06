@@ -20,6 +20,7 @@ Read [`AGENTS.md`](../AGENTS.md) first for the full protocol.
 | Claim ID | Requested By | Agent (Human + Tool) | Branch | Files / Area Locked | Started (VN) | Status |
 |---|---|---|---|---|---|---|
 | `LOCK-010` | Dex | `dexnotavailable` (Claude Code, coordinator + 1 builder) | `claude/req-011` → `dev` | `web/src/teaser/TeaserPage.tsx`, `web/src/survey/SurveyFlow.tsx`, `web/src/survey/SurveyPage.tsx`, new `web/src/survey/flowHistory.ts` | 2026-12-06 07:15 | `CLAIMED` (REQ-011) |
+| `LOCK-011` | Dex | `dexnotavailable` (Antigravity) | `claude/web-site-ec848b` → `dev` | `web/src/staff/*` (spacing, viewability, plain-language wording, EN/VI `<HelpTip>` hover tooltips) | 2026-12-06 14:32 | `CLAIMED` (REQ-012) |
 
 ---
 
@@ -40,6 +41,7 @@ Read [`AGENTS.md`](../AGENTS.md) first for the full protocol.
 | `REQ-009` | Dex | `dexnotavailable` (Claude Code) | `dev` | `ON DEV` | Second polish pass on the live teaser and survey, from Dex's notes on REQ-006: screens change by moving past the camera into the next layer (no fades), the Kodomare logo swings off one side and back in at the corner, the discount shown as a ticket with a cut line and a progress track, "Continue with email" opens on Register, the boxed flag language switch comes back, and the "HÀ NỘI · 2027" line is re-placed to balance the title. Then a performance pass on 6 Dec (Dex saw buttons twitch for a few frames and asked for it to run light on any device). All of it is on `dev`. **Going live (`dev` → `main`) waits for Dex.** Details in `docs/decisions.md` (5 Dec evening and 6 Dec). |
 | `REQ-010` | Dex | `dexnotavailable` (Claude Code) | `dev` | `ON DEV` | Admin-only "Reset khảo sát" on the teaser: an admin who has done the survey gets a small link beside "Đăng xuất" on the homepage that puts their own account back to "survey not done", to walk the flow again. Two presses (the first arms it for 4 seconds). Same server call as `RESET SURVEY` in `/staff/accounts` (`staff_reset_survey`, admin only on the server); no server change. It deletes that admin's own survey answer and unused Wave 2 discount for real and keeps the friends they referred. Going live rides with REQ-009. |
 | `REQ-011` | Dex (from the REQ-009 review) | `dexnotavailable` (Claude Code) | `dev` (`web/src/teaser/TeaserPage.tsx`) | `CLAIMED` | The phone's own Back button leaves the site from every teaser screen, including mid-survey, and the answers so far are lost: the page never adds browser history entries, and survey answers are not kept anywhere until submit. Live today; found by a reviewer, not changed in REQ-009. Wanted: Back steps back one screen (question, gate, homepage) and only leaves from the homepage. Dex said yes on 6 Dec; building now. Going live waits for Dex. |
+| `REQ-012` | Dex | `dexnotavailable` (Antigravity) | `dev` (`web/src/staff/*`) | `CLAIMED` | Backend `/staff/*` ops console readability & terminology pass: improve spacing, card/table breathing room, and visual scanability across all 6 tabs, replace vague jargon with plain wording where clearer, and add bilingual EN/VI interactive hover/focus/tap tooltips (`<HelpTip>`) explaining technical/ops terms. |
 
 ---
 
