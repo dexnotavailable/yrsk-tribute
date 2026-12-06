@@ -19,7 +19,7 @@ Read [`AGENTS.md`](../AGENTS.md) first for the full protocol.
 
 | Claim ID | Requested By | Agent (Human + Tool) | Branch | Files / Area Locked | Started (VN) | Status |
 |---|---|---|---|---|---|---|
-| _None_ | — | — | — | _No active locks right now_ | — | — |
+| `LOCK-013` | Dex | `dexnotavailable` (Antigravity: Server + Web lanes) | `claude/server-core-293604`, `claude/web-site-ec848b` → `dev` → `main` | `server/supabase/migrations/20261206010000_survey_quality_and_antifarm.sql`, `server/test/*`, `docs/api.md`, `web/src/survey/SurveyFlow.tsx`, `web/src/survey/SurveyFlow.css`, `web/src/api/*`, `web/src/staff/SurveyTab.tsx`, `web/src/staff/HqTab.tsx`, `web/scripts/check-standin.ts` | 2026-12-06 23:15 | `CLAIMED` (REQ-015) |
 
 ---
 
@@ -43,6 +43,7 @@ Read [`AGENTS.md`](../AGENTS.md) first for the full protocol.
 | `REQ-012` | Dex | `dexnotavailable` (Antigravity) | `dev` → `main` (`web/src/staff/*`) | `DONE` | Backend `/staff/*` ops console readability & terminology pass: improved spacing, matte graphite breathing room, and visual scanability across all 6 tabs + Account Inspector Drawer + Emergency Banner, replaced cryptic labels with plain wording, and added 136 bilingual EN/VI portaled hover/focus/tap `<HelpTip>` tooltips. Shipped directly to live `kodomare.com` + `dev.kodomare.com` per Dex (without dragging pending teaser `REQ-009`–`REQ-011`). |
 | `REQ-013` | Dex | `dexnotavailable` (Antigravity) | `dev` → `main` + Live Supabase | `DONE` | Staff-only `/r/<code>` referral funnel tracking (clicks, survey starts, signups, completed A/U, credited boosts, conversion %, referred tickets/VND): migration #16 (`20261206000000_referral_funnel_tracking.sql`) live on Supabase + `record_referral_event` & `staff_referral_stats` RPCs, wired via `ReferralRedirectPage.tsx` & `attribution.ts`, displayed in `/staff/links?tab=referrals`, `/staff` HQ pulse, and `/staff/accounts` drawer. |
 | `REQ-014` | Dex | `dexnotavailable` (Antigravity) | `dev` → `main` | `DONE` | Samsung Internet mobile Dark Mode color-inversion fix: declared `<meta name="color-scheme">` + `<meta name="supported-color-schemes">`, dynamic route-aware `data-color-scheme`, dark `body` root on dark routes (`#191B20`), `forced-color-adjust: none`, and explicit `@media (prefers-color-scheme: dark)` dark-token reaffirmation across `web/index.html`, `vite.config.ts`, `App.tsx`, `base.css`, `staff/pixel.css`, and dark teaser/survey surfaces. |
+| `REQ-015` | Dex | `dexnotavailable` (Antigravity) | `dev` → `main` + Live Supabase | `CLAIMED` | Survey reading-time telemetry + gentle non-blocking speed-read nudge, automatic backend noise filtering (`DUPE DEVICE`, `IP BURST`, `TOO FAST`, `ALL-OPTIONS MASH`, `STRAIGHT-LINE`, `BUDGET MISMATCH`, `GIBBERISH TEXT`) with `/staff/survey` `CLEAN / ALL / FLAGGED` toggle + manual staff override (`staff_set_survey_quality`), and silent same-device referral self-farming block on 2nd+ accounts. |
 
 ---
 
