@@ -6,13 +6,13 @@ import { freshDb, refused, BUYER, DbError, type TestDb, type TestUser } from './
 // one fails this test until someone decides who may call it.
 const ACCESS: Record<string, 'everyone' | 'user' | 'door' | 'marketing' | 'admin' | 'stats' | 'service'> = {
   list_tiers: 'everyone', hall: 'everyone', progress: 'everyone', server_time: 'everyone',
-  record_link_event: 'everyone', submit_survey: 'everyone', site_banner: 'everyone',
+  record_link_event: 'everyone', record_referral_event: 'everyone', submit_survey: 'everyone', site_banner: 'everyone',
   me: 'user', update_me: 'user', place_order: 'user', get_order: 'user', cancel_order: 'user', test_pay: 'user',
   my_orders: 'user', my_tickets: 'user', rename_ticket: 'user', request_payment_check: 'user',
   claim_survey_coupon: 'user', my_coupons: 'user', my_survey_reward: 'user',
   check_in: 'door', search_tickets: 'door',
   staff_list_links: 'marketing', staff_create_link: 'marketing', staff_claim_link: 'marketing',
-  staff_update_link: 'marketing', staff_survey_summary: 'marketing',
+  staff_update_link: 'marketing', staff_survey_summary: 'marketing', staff_referral_stats: 'marketing',
   staff_orders: 'admin', staff_payments: 'admin', resolve_payment: 'admin', fake_payment: 'admin',
   staff_bank_transactions: 'admin', classify_bank_tx: 'admin',
   staff_list_accounts: 'admin', staff_account_detail: 'admin', staff_update_account: 'admin',
@@ -25,6 +25,7 @@ const ACCESS: Record<string, 'everyone' | 'user' | 'door' | 'marketing' | 'admin
 // Sample arguments, so each call reaches its own checks.
 const ARGS: Record<string, Record<string, unknown>> = {
   record_link_event: { p_code: 'missing', p_visitor_id: 'visitor-12345678', p_event_type: 'visit' },
+  record_referral_event: { p_code: 'missing', p_visitor_id: 'visitor-12345678', p_event_type: 'visit' },
   submit_survey: { p_answers: { q1: 'yes' }, p_visitor_id: 'visitor-12345678' },
   claim_survey_coupon: { p_response_id: 1, p_visitor_id: 'visitor-12345678' },
   place_order: { p_buyer: BUYER, p_items: [{ seatId: 'S1', tierId: 'vip' }] }, get_order: { p_code: 'YT000000' },
@@ -117,7 +118,7 @@ describe('who may do what', () => {
     const tickets = await db.asRole(buyer, 'select seat_id from public.tickets');
     assert.deepEqual(tickets.map((t) => t.seat_id), ['A1']);
     assert.deepEqual((await db.asRole(other, 'select seat_id from public.tickets')).map((t) => t.seat_id), ['A2']);
-    for (const t of ['payments', 'bank_transactions', 'tracking_links', 'tracking_events', 'survey_responses', 'survey_referrals', 'coupons']) {
+    for (const t of ['payments', 'bank_transactions', 'tracking_links', 'tracking_events', 'survey_responses', 'survey_referrals', 'referral_events', 'coupons']) {
       await refused(db.asRole(buyer, `select * from public.${t}`), '42501');
       await refused(db.asRole(marketing, `select * from public.${t}`), '42501');
       await refused(db.asRole(admin, `select * from public.${t}`), '42501');
@@ -131,7 +132,7 @@ describe('who may do what', () => {
     const seats = await db.asRole(null, `select id, state from public.seats where id in ('A1', 'A2', 'A3') order by id`);
     assert.deepEqual(seats.map((s) => s.state), ['sold', 'held', 'free']);
     await refused(db.asRole(null, 'select blocked_reason from public.seats'), '42501');
-    for (const t of ['orders', 'tickets', 'payments', 'bank_transactions', 'tracking_links', 'tracking_events', 'survey_responses', 'survey_referrals', 'coupons', 'profiles', 'staff', 'scans', 'staff_log', 'settings']) {
+    for (const t of ['orders', 'tickets', 'payments', 'bank_transactions', 'tracking_links', 'tracking_events', 'survey_responses', 'survey_referrals', 'referral_events', 'coupons', 'profiles', 'staff', 'scans', 'staff_log', 'settings']) {
       await refused(db.asRole(null, `select * from public.${t}`), '42501');
     }
     assert.equal((await db.asRole(null, 'select * from public.tiers')).length, 3);
@@ -151,6 +152,7 @@ describe('who may do what', () => {
       `insert into public.tracking_events (link_code, visitor_id, event_type) values ('abc123', 'visitor-12345678', 'visit')`,
       `insert into public.survey_responses (visitor_id, answers) values ('visitor-12345678', '{"a":1}')`,
       `insert into public.survey_referrals (referrer_user_id, referred_user_id) values ('${buyer.id}', '${other.id}')`,
+      `insert into public.referral_events (referrer_user_id, referral_code, visitor_id, event_type) values ('${buyer.id}', 'abc1234', 'visitor-12345678', 'visit')`,
       `insert into public.coupons (code, user_id) values ('W2-ABCDEF', '${buyer.id}')`,
     ];
     for (const sql of writes) {
