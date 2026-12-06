@@ -19,7 +19,7 @@ Read [`AGENTS.md`](../AGENTS.md) first for the full protocol.
 
 | Claim ID | Requested By | Agent (Human + Tool) | Branch | Files / Area Locked | Started (VN) | Status |
 |---|---|---|---|---|---|---|
-| *(none)* | — | — | — | — | — | — |
+| `LOCK-014` | Dex | `dexnotavailable` (Antigravity: Web + Server) | `claude/web-site-ec848b`, `claude/server-core-293604` → `dev` → `main` | `web/src/survey/questions.ts`, `web/src/survey/SurveyFlow.tsx`, `web/src/staff/SurveyTab.tsx`, `web/src/api/standin.ts`, `web/scripts/check-standin.ts`, `server/supabase/migrations/20261207000000_survey_v2_questions_quality_sync.sql`, `server/test/pg/survey_quality.test.ts` | 2026-12-07 00:10 | `CLAIMED` (REQ-017) |
 
 ---
 
@@ -45,6 +45,7 @@ Read [`AGENTS.md`](../AGENTS.md) first for the full protocol.
 | `REQ-014` | Dex | `dexnotavailable` (Antigravity) | `dev` → `main` | `DONE` | Samsung Internet mobile Dark Mode color-inversion fix: declared `<meta name="color-scheme">` + `<meta name="supported-color-schemes">`, dynamic route-aware `data-color-scheme`, dark `body` root on dark routes (`#191B20`), `forced-color-adjust: none`, and explicit `@media (prefers-color-scheme: dark)` dark-token reaffirmation across `web/index.html`, `vite.config.ts`, `App.tsx`, `base.css`, `staff/pixel.css`, and dark teaser/survey surfaces. |
 | `REQ-015` | Dex | `dexnotavailable` (Antigravity) | `dev` → `main` + Live Supabase | `DONE` | Survey reading-time telemetry + gentle non-blocking speed-read nudge, automatic backend noise filtering (`DUPE DEVICE`, `IP BURST`, `TOO FAST`, `ALL-OPTIONS MASH`, `STRAIGHT-LINE`, `BUDGET MISMATCH`, `GIBBERISH TEXT`) with `/staff/survey` `CLEAN / ALL / FLAGGED` toggle + manual staff override (`staff_set_survey_quality`), and silent same-device referral self-farming block on 2nd+ accounts. |
 | `REQ-016` | Minh Sơn / Dex | `dexnotavailable` (Antigravity) | `dev` → `main` | `DONE` | Switched Wave 2 Q2A (`hanoi_area`, preferred Hanoi area) from single-choice to multi-select (`kind: 'multi'`, keeping inline "Khác" input), with backwards-compatible aggregation in `/staff/survey` charts and legacy draft normalization in `flowHistory.ts`. |
+| `REQ-017` | Dex | `dexnotavailable` (Antigravity) | `dev` → `main` + Live Supabase | `CLAIMED` | Final pre-launch Wave 2 survey lock: hide venue/price/gift questions on `remote` branch, add buying commitment (`purchase_intent`) & time-of-day (`time_slot`) on Hanoi branch, switch `price_comfort` to non-overlapping ceiling points (`150k / 200k / 250k / 350k / 450k+`), clarify Q7 gift combo as total ticket + gift, put dates in calendar order without bias, humanize VI/EN copy, and sync client + server noise filter (Migration #18). |
 
 ---
 
