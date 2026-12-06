@@ -245,6 +245,19 @@ html:has(.spage) body {
   text-wrap: pretty;
 }
 
+/* Gentle speed-read cue: calm hairline tint, never scolding, never blocks Next. */
+.sflow__nudge {
+  margin-top: var(--s1);
+  padding: 6px 0 6px 12px;
+  border-left: 2px solid color-mix(in srgb, var(--marker) 72%, var(--sf-bone));
+  color: color-mix(in srgb, var(--marker) 58%, var(--sf-bone));
+  font-size: var(--text-xs);
+  line-height: 1.55;
+  max-width: var(--measure);
+  text-wrap: pretty;
+  forced-color-adjust: none;
+}
+
 /* ---- Answer cards ---- */
 
 .sflow__options {

@@ -302,12 +302,47 @@ export type SurveyReward = {
   couponStatus: string | null;
 };
 
+export type SurveyQualityFlag =
+  | 'duplicate_device'
+  | 'ip_burst'
+  | 'too_fast'
+  | 'all_options_mash'
+  | 'straight_line'
+  | 'budget_mismatch'
+  | 'gibberish_text';
+
+export type SurveyQualityStatus = 'clean' | 'flagged';
+export type SurveyQualityFilter = 'clean' | 'all' | 'flagged';
+
+export type SurveyTelemetry = {
+  durationMs: number;
+  questionMs: Record<string, number>;
+  fastCount: number;
+  nudgeShownCount: number;
+};
+
+export type SurveyQualityCounts = {
+  total: number;
+  clean: number;
+  flagged: number;
+  byFlag: Record<SurveyQualityFlag, number>;
+};
+
+export type StaffSetSurveyQualityResult = {
+  id: string;
+  qualityStatus: SurveyQualityStatus;
+  qualityAutoStatus: SurveyQualityStatus;
+  qualityOverride: SurveyQualityStatus | null;
+  qualityFlags: SurveyQualityFlag[];
+};
+
 export type SubmitSurveyInput = {
   answers: Record<string, unknown>;
   visitorId: string;
   linkCode?: string | null;
   surveyVersion?: string;
   referrerCode?: string | null;
+  telemetry?: SurveyTelemetry | null;
 };
 
 export type SubmitSurveyResult = {
@@ -383,6 +418,15 @@ export type SurveyRecentItem = {
   linkCode: string | null;
   couponCode: string | null;
   answers: Record<string, unknown>;
+  durationMs?: number | null;
+  fastQuestionCount?: number;
+  nudgeShownCount?: number;
+  qualityStatus?: SurveyQualityStatus;
+  qualityAutoStatus?: SurveyQualityStatus;
+  qualityOverride?: SurveyQualityStatus | null;
+  qualityFlags?: SurveyQualityFlag[];
+  ipClusterCount?: number;
+  deviceResponseCount?: number;
 };
 
 export type StaffSurveySummary = {
@@ -393,6 +437,8 @@ export type StaffSurveySummary = {
   couponsIssued: number;
   byDay: SurveyDayBucket[];
   recent: SurveyRecentItem[];
+  qualityFilter?: SurveyQualityFilter;
+  qualityCounts?: SurveyQualityCounts;
 };
 
 export type StaffStats = {

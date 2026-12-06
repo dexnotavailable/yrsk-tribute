@@ -20,8 +20,34 @@ import type {
   SeatState,
   StaffLink,
   StaffSurveySummary,
+  SurveyQualityCounts,
+  SurveyQualityFlag,
   User,
 } from './types';
+
+const ALL_QUALITY_FLAGS: readonly SurveyQualityFlag[] = [
+  'duplicate_device',
+  'ip_burst',
+  'too_fast',
+  'all_options_mash',
+  'straight_line',
+  'budget_mismatch',
+  'gibberish_text',
+];
+
+function normalizeQualityCounts(raw?: SurveyQualityCounts): SurveyQualityCounts | undefined {
+  if (!raw) return undefined;
+  const byFlag = {} as Record<SurveyQualityFlag, number>;
+  for (const flag of ALL_QUALITY_FLAGS) {
+    byFlag[flag] = typeof raw.byFlag?.[flag] === 'number' ? raw.byFlag[flag] : 0;
+  }
+  return {
+    total: raw.total,
+    clean: raw.clean,
+    flagged: raw.flagged,
+    byFlag,
+  };
+}
 
 /** "Errors": every code the contract's table has. Anything else is reported as 'bad_response'. */
 const CONTRACT_CODES: ReadonlySet<string> = new Set<ApiErrorCode>([
@@ -366,6 +392,7 @@ export function createSupabaseClient(url: string, publishableKey: string): ApiCl
         p_link_code: input.linkCode ?? null,
         p_survey_version: input.surveyVersion ?? 'wave2',
         p_referrer_code: input.referrerCode ?? null,
+        p_telemetry: input.telemetry ?? null,
       });
       return { ...res, responseId: String(res.responseId), reward: res.reward ?? null };
     },
@@ -420,14 +447,15 @@ export function createSupabaseClient(url: string, publishableKey: string): ApiCl
     staffReferralStats: (limit = 100) =>
       rpc('staff_referral_stats', shapes.staffReferralStats, { p_limit: limit }),
 
-    staffSurveySummary: async (surveyVersion) => {
-      const raw = await rpc(
-        'staff_survey_summary',
-        shapes.staffSurveySummary,
-        surveyVersion ? { p_survey_version: surveyVersion } : undefined,
-      );
+    staffSurveySummary: async (surveyVersion = 'wave2', quality = 'clean') => {
+      const raw = await rpc('staff_survey_summary', shapes.staffSurveySummary, {
+        p_survey_version: surveyVersion ?? 'wave2',
+        p_quality: quality ?? 'clean',
+      });
       const normalized: StaffSurveySummary = {
         ...raw,
+        qualityFilter: raw.qualityFilter ?? quality,
+        qualityCounts: normalizeQualityCounts(raw.qualityCounts),
         byDay: raw.byDay.map((d) => ({
           date: d.date,
           auth: d.auth,
@@ -442,10 +470,19 @@ export function createSupabaseClient(url: string, publishableKey: string): ApiCl
             authenticated: Boolean(rec.signedUp ?? rec.authenticated ?? rec.isAuthenticated ?? false),
             linkCode: (rec.linkCode as string | null | undefined) ?? null,
             couponCode: (rec.couponCode as string | null | undefined) ?? null,
+            qualityFlags: Array.isArray(item.qualityFlags) ? item.qualityFlags : undefined,
           };
         }),
       };
       return normalized;
+    },
+
+    staffSetSurveyQuality: async (responseId, override) => {
+      const res = await rpc('staff_set_survey_quality', shapes.staffSetSurveyQuality, {
+        p_response_id: /^\d+$/.test(responseId) ? Number(responseId) : responseId,
+        p_override: override,
+      });
+      return { ...res, id: String(res.id) };
     },
 
     stats: () => rpc('stats', shapes.staffStats),

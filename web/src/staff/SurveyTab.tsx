@@ -1,8 +1,117 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
-import { api, isApiError, type StaffSurveySummary, type SurveyRecentItem } from '../api';
+import {
+  api,
+  isApiError,
+  type StaffSurveySummary,
+  type SurveyQualityFilter,
+  type SurveyQualityFlag,
+  type SurveyQualityStatus,
+  type SurveyRecentItem,
+} from '../api';
 import { SURVEY_QUESTIONS, otherAnswerKey, type SurveyQuestion } from '../survey/questions';
 import { HelpTip } from './HelpTip';
 import { staffLocale, useStaffCopy, useStaffLang, type StaffLang } from './i18n';
+
+const FLAG_ORDER: readonly SurveyQualityFlag[] = [
+  'too_fast',
+  'duplicate_device',
+  'ip_burst',
+  'straight_line',
+  'all_options_mash',
+  'budget_mismatch',
+  'gibberish_text',
+];
+
+type FlagMeta = {
+  shortEn: string;
+  shortVi: string;
+  tone: 'crimson' | 'amber';
+  descEn: (row?: SurveyRecentItem) => string;
+  descVi: (row?: SurveyRecentItem) => string;
+};
+
+const FLAG_META: Record<SurveyQualityFlag, FlagMeta> = {
+  duplicate_device: {
+    shortEn: 'DUPE DEVICE',
+    shortVi: 'TRÙNG THIẾT BỊ',
+    tone: 'crimson',
+    descEn: (row) =>
+      row?.deviceResponseCount && row.deviceResponseCount > 1
+        ? `This browser/device submitted ${row.deviceResponseCount} responses to Wave 2; repeat entries after the first are flagged as duplicate device noise.`
+        : 'Repeat submission from a browser/device that already completed Wave 2.',
+    descVi: (row) =>
+      row?.deviceResponseCount && row.deviceResponseCount > 1
+        ? `Trình duyệt/thiết bị này đã nộp ${row.deviceResponseCount} lần ở Đợt 2; các lượt lặp lại sau lượt đầu được gắn cờ trùng thiết bị.`
+        : 'Phản hồi lặp lại từ trình duyệt/thiết bị đã hoàn thành khảo sát Đợt 2 trước đó.',
+  },
+  ip_burst: {
+    shortEn: 'IP BURST',
+    shortVi: 'XẢ CÙNG IP',
+    tone: 'crimson',
+    descEn: (row) =>
+      row?.ipClusterCount && row.ipClusterCount > 1
+        ? `${row.ipClusterCount} submissions came from the same IP cluster in a short burst (threshold: 4+).`
+        : 'Burst of 4+ survey submissions coming from the same IP cluster.',
+    descVi: (row) =>
+      row?.ipClusterCount && row.ipClusterCount > 1
+        ? `Có ${row.ipClusterCount} lượt nộp đến từ cùng một cụm IP trong thời gian ngắn (ngưỡng cảnh báo: 4+).`
+        : 'Có từ 4 lượt nộp trở lên dồn dập từ cùng một cụm địa chỉ IP.',
+  },
+  too_fast: {
+    shortEn: 'TOO FAST',
+    shortVi: 'QUÁ NHANH',
+    tone: 'crimson',
+    descEn: (row) => {
+      const sec = typeof row?.durationMs === 'number' ? `${(row.durationMs / 1000).toFixed(1)}s` : null;
+      const fast = row?.fastQuestionCount ?? 0;
+      if (sec && fast > 0) {
+        return `Finished in ${sec} with ${fast} rushed answers below the lenient per-question reading floor.`;
+      }
+      return 'Completed in under 8 seconds total or rushed through 4+ questions below the reading floor.';
+    },
+    descVi: (row) => {
+      const sec = typeof row?.durationMs === 'number' ? `${(row.durationMs / 1000).toFixed(1)}s` : null;
+      const fast = row?.fastQuestionCount ?? 0;
+      if (sec && fast > 0) {
+        return `Hoàn thành chỉ trong ${sec} với ${fast} câu bấm nhanh hơn ngưỡng đọc tối thiểu.`;
+      }
+      return 'Hoàn thành dưới 8 giây hoặc bấm lướt quá nhanh từ 4 câu trở lên dưới ngưỡng đọc tối thiểu.';
+    },
+  },
+  all_options_mash: {
+    shortEn: 'MASH',
+    shortVi: 'TICK HẾT',
+    tone: 'amber',
+    descEn: () => 'Ticked every single option on 2 or more multi-select questions (all dates, all merch, or all extra acts).',
+    descVi: () => 'Tick chọn toàn bộ mọi đáp án ở từ 2 câu chọn nhiều trở lên (tất cả ngày, tất cả merch hoặc tất cả nghệ sĩ).',
+  },
+  straight_line: {
+    shortEn: 'STRAIGHT-LINE',
+    shortVi: 'BẤM 1 HÀNG',
+    tone: 'amber',
+    descEn: () => 'Picked the exact first option (or exact last option) straight down across 5+ single-choice questions.',
+    descVi: () => 'Chọn thẳng một mạch đúng đáp án đầu tiên (hoặc cuối cùng) xuyên suốt từ 5 câu chọn một trở lên.',
+  },
+  budget_mismatch: {
+    shortEn: 'BUDGET MISMATCH',
+    shortVi: 'LỆCH NGÂN SÁCH',
+    tone: 'amber',
+    descEn: () => 'Picked the lowest ticket comfort (150k–200k) while also picking the highest keepsake bundle tier (1.2M–1.5M).',
+    descVi: () => 'Chọn mức giá vé thấp nhất (150k–200k) nhưng lại chọn gói quà kỷ niệm cao nhất (1.2M–1.5M).',
+  },
+  gibberish_text: {
+    shortEn: 'GIBBERISH',
+    shortVi: 'CHỮ RÁC',
+    tone: 'amber',
+    descEn: () => 'Free-text note or "Other" input looks like keyboard mash or repeated-character spam (e.g. "asdfghjkl", "aaaaaa").',
+    descVi: () => 'Ô ghi chú hoặc mục "Khác" có dấu hiệu gõ bừa bàn phím hoặc lặp ký tự vô nghĩa (vd: "asdfghjkl", "aaaaaa").',
+  },
+};
+
+function formatDurationSec(durationMs?: number | null): string {
+  if (typeof durationMs !== 'number' || !Number.isFinite(durationMs) || durationMs < 0) return '—';
+  return `${(durationMs / 1000).toFixed(1)}s`;
+}
 
 function csvEscape(value: unknown): string {
   const raw =
@@ -27,10 +136,28 @@ function buildSurveyCsv(summary: StaffSurveySummary): string {
       qIds.push(otherAnswerKey(q.id));
     }
   }
-  const headers = ['id', 'createdAt', 'authenticated', 'userEmail', 'linkCode', 'couponCode', ...qIds];
+  const headers = [
+    'id',
+    'createdAt',
+    'authenticated',
+    'userEmail',
+    'linkCode',
+    'couponCode',
+    'qualityStatus',
+    'qualityFlags',
+    'durationSec',
+    'fastQuestions',
+    'deviceCount',
+    'ipClusterCount',
+    ...qIds,
+  ];
   const lines = [headers.map(csvEscape).join(',')];
 
   for (const row of summary.recent) {
+    const durationSec =
+      typeof row.durationMs === 'number' && Number.isFinite(row.durationMs) && row.durationMs >= 0
+        ? (row.durationMs / 1000).toFixed(1)
+        : '';
     const base = [
       row.id,
       row.createdAt,
@@ -38,6 +165,12 @@ function buildSurveyCsv(summary: StaffSurveySummary): string {
       row.userEmail ?? '',
       row.linkCode ?? '',
       row.couponCode ?? '',
+      row.qualityStatus ?? 'clean',
+      row.qualityFlags && row.qualityFlags.length > 0 ? row.qualityFlags.join(';') : '',
+      durationSec,
+      row.fastQuestionCount ?? 0,
+      row.deviceResponseCount ?? 1,
+      row.ipClusterCount ?? 1,
     ];
     const answers = qIds.map((qid) => row.answers[qid]);
     lines.push([...base, ...answers].map(csvEscape).join(','));
@@ -159,9 +292,12 @@ export function SurveyTab() {
   const lang = useStaffLang();
   const tx = useStaffCopy();
 
+  const [qualityFilter, setQualityFilter] = useState<SurveyQualityFilter>('clean');
   const [summary, setSummary] = useState<StaffSurveySummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [mutatingId, setMutatingId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [exportedFlash, setExportedFlash] = useState(false);
 
@@ -169,18 +305,39 @@ export function SurveyTab() {
     setLoading(true);
     setError(null);
     try {
-      const data = await api.staffSurveySummary();
+      const data = await api.staffSurveySummary('wave2', qualityFilter);
       setSummary(data);
     } catch (err) {
       setError(isApiError(err) ? `${err.code}: ${err.message}` : LOAD_FAILED_SENTINEL);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [qualityFilter]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  const handleSetQuality = useCallback(
+    async (responseId: string, override: SurveyQualityStatus | null) => {
+      if (mutatingId) return;
+      setMutatingId(responseId);
+      setActionError(null);
+      try {
+        await api.staffSetSurveyQuality(responseId, override);
+        await load();
+      } catch (err) {
+        setActionError(
+          isApiError(err)
+            ? `${err.code}: ${err.message}`
+            : tx('Could not update response quality.', 'Không thể cập nhật trạng thái chất lượng.'),
+        );
+      } finally {
+        setMutatingId(null);
+      }
+    },
+    [load, mutatingId, tx],
+  );
 
   const breakdowns = useMemo(
     () => (summary ? computeBreakdowns(summary.recent, lang) : []),
@@ -211,7 +368,7 @@ export function SurveyTab() {
     const stamp = new Date().toISOString().slice(0, 10);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `kodomare-survey-${summary.version}-${stamp}.csv`;
+    a.download = `kodomare-survey-${summary.version}-${qualityFilter}-${stamp}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -227,6 +384,15 @@ export function SurveyTab() {
   const authPct = total > 0 ? (authCount / total) * 100 : 0;
   const anonPct = total > 0 ? (anonCount / total) * 100 : 0;
   const numLocale = lang === 'vi' ? 'vi-VN' : 'en-US';
+  const qualityCounts = summary?.qualityCounts ?? null;
+  const cleanCount = qualityCounts?.clean ?? total;
+  const rawTotalCount = qualityCounts?.total ?? total;
+  const flaggedCount = qualityCounts?.flagged ?? 0;
+  const activeFlagSummary = useMemo(() => {
+    if (!qualityCounts?.byFlag) return [];
+    return FLAG_ORDER.map((flag) => ({ flag, count: qualityCounts.byFlag[flag] ?? 0 })).filter((x) => x.count > 0);
+  }, [qualityCounts]);
+
   const errorMessage =
     error === LOAD_FAILED_SENTINEL
       ? tx('Failed to load survey telemetry', 'Không tải được dữ liệu khảo sát')
@@ -295,6 +461,112 @@ export function SurveyTab() {
           </div>
         </div>
       </div>
+
+      {/* Quality / Noise Filter Bar */}
+      <div className="px-panel px-panel--tight">
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            flexWrap: 'wrap',
+          }}
+        >
+          <div className="px-pills" role="group" aria-label={tx('Survey quality filter', 'Bộ lọc chất lượng khảo sát')}>
+            <button
+              type="button"
+              className={`px-pill px-pill--emerald${qualityFilter === 'clean' ? ' px-pill--active' : ''}`}
+              aria-pressed={qualityFilter === 'clean'}
+              onClick={() => setQualityFilter('clean')}
+            >
+              {tx('CLEAN DATA', 'DỮ LIỆU SẠCH')} ({cleanCount.toLocaleString(numLocale)})
+            </button>
+            <button
+              type="button"
+              className={`px-pill${qualityFilter === 'all' ? ' px-pill--active' : ''}`}
+              aria-pressed={qualityFilter === 'all'}
+              onClick={() => setQualityFilter('all')}
+            >
+              {tx('ALL RAW', 'TẤT CẢ THÔ')} ({rawTotalCount.toLocaleString(numLocale)})
+            </button>
+            <button
+              type="button"
+              className={`px-pill px-pill--crimson${qualityFilter === 'flagged' ? ' px-pill--active' : ''}`}
+              aria-pressed={qualityFilter === 'flagged'}
+              onClick={() => setQualityFilter('flagged')}
+            >
+              {tx('FLAGGED NOISE', 'NHIỄU BỊ GẮN CỜ')} ({flaggedCount.toLocaleString(numLocale)})
+            </button>
+            <HelpTip
+              mode="cue"
+              ariaLabel={tx('How automatic noise filtering works', 'Giải thích bộ lọc nhiễu tự động')}
+              titleEn="Automatic Survey Noise Filter"
+              titleVi="Bộ lọc nhiễu khảo sát tự động"
+              en="Flags likely spam or duplicate submissions without ever deleting raw data: DUPE DEVICE (2nd+ response from same browser), IP BURST (4+ from one IP cluster), TOO FAST (<8s total or 4+ rushed questions), ALL-OPTIONS MASH (ticking every choice across 2+ multi-selects), STRAIGHT-LINE (all first/last picks across 5+ questions), BUDGET MISMATCH (150k–200k ticket + 1.2M–1.5M bundle), and GIBBERISH TEXT (keyboard mash). Staff can override any row with KEEP, FLAG, or AUTO."
+              vi="Tự động gắn cờ các lượt spam hoặc trùng lặp mà KHÔNG BAO GIỜ xóa dữ liệu gốc: TRÙNG THIẾT BỊ (nộp từ lần 2 trở đi trên cùng trình duyệt), XẢ CÙNG IP (4+ lượt từ cùng cụm IP), QUÁ NHANH (dưới 8 giây hoặc bấm lướt 4+ câu), TICK HẾT (chọn sạch mọi đáp án ở 2+ câu chọn nhiều), BẤM 1 HÀNG (chọn thẳng 1 vị trí suốt 5+ câu), LỆCH NGÂN SÁCH (vé 150k–200k nhưng chọn gói quà 1.2M–1.5M) và CHỮ RÁC (gõ bừa bàn phím). Nhân sự luôn có thể ghi đè từng dòng bằng GIỮ LẠI, GẮN CỜ hoặc TỰ ĐỘNG."
+            />
+          </div>
+
+          <span className="px-muted" style={{ fontSize: '11.5px' }}>
+            {qualityFilter === 'clean'
+              ? tx('Charts, notes & CSV show clean data only', 'Biểu đồ, lời nhắn & CSV chỉ tính dữ liệu sạch')
+              : qualityFilter === 'flagged'
+                ? tx('Inspecting flagged noise rows only', 'Đang kiểm tra riêng các phản hồi nhiễu bị gắn cờ')
+                : tx('Showing every raw submission (clean + flagged)', 'Đang hiển thị toàn bộ dữ liệu gốc (sạch + nhiễu)')}
+          </span>
+        </div>
+
+        {qualityFilter === 'clean' && flaggedCount > 0 && (
+          <div
+            style={{
+              marginTop: '10px',
+              paddingTop: '10px',
+              borderTop: '1px solid var(--px-divider)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '10px',
+              flexWrap: 'wrap',
+              fontSize: '12px',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <span className="px-dim">
+                {lang === 'vi'
+                  ? `Đang ẩn ${flaggedCount} phản hồi nhiễu/trùng khỏi biểu đồ & CSV · bấm NHIỄU BỊ GẮN CỜ để kiểm tra hoặc giữ lại`
+                  : `Hiding ${flaggedCount} flagged noise/duplicate responses from charts & CSV · click FLAGGED NOISE to inspect or keep`}
+              </span>
+              {activeFlagSummary.map(({ flag, count }) => {
+                const meta = FLAG_META[flag];
+                return (
+                  <HelpTip key={flag} underline={false} en={meta.descEn()} vi={meta.descVi()}>
+                    <span className={`px-badge px-badge--${meta.tone} px-badge--num`}>
+                      {tx(meta.shortEn, meta.shortVi)} ×{count}
+                    </span>
+                  </HelpTip>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              className="px-btn px-btn--sm px-btn--ghost"
+              onClick={() => setQualityFilter('flagged')}
+            >
+              {tx('INSPECT NOISE →', 'KIỂM TRA NHIỄU →')}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {actionError && (
+        <div className="px-alert px-alert--crimson" role="alert">
+          <span>{actionError}</span>
+          <button type="button" className="px-btn px-btn--sm px-btn--ghost" onClick={() => setActionError(null)}>
+            {tx('DISMISS', 'ĐÓNG')}
+          </button>
+        </div>
+      )}
 
       {errorMessage && (
         <div className="px-alert px-alert--crimson" role="alert">
@@ -692,7 +964,23 @@ export function SurveyTab() {
             <table className="px-table">
               <thead>
                 <tr>
-                  <th>{tx('Time', 'Thời gian')}</th>
+                  <th>{tx('Submitted', 'Thời điểm')}</th>
+                  <th>
+                    <HelpTip
+                      en="Active reading/answering duration across all questions (pauses while tab is hidden). Crimson highlights suspiciously fast completions (<8s or 4+ rushed answers); '—' means legacy pre-telemetry response."
+                      vi="Thời lượng đọc và trả lời thực tế (tự tạm dừng khi chuyển tab). Màu đỏ cảnh báo hoàn thành quá nhanh (<8 giây hoặc lướt 4+ câu); '—' là phản hồi cũ trước khi bật đo thời lượng."
+                    >
+                      {tx('Time', 'Thời lượng')}
+                    </HelpTip>
+                  </th>
+                  <th>
+                    <HelpTip
+                      en="Automatic data-quality classification. Hover or tap any flag badge for exact reason. Staff can override any response with KEEP, FLAG, or AUTO."
+                      vi="Phân loại chất lượng dữ liệu tự động. Di chuột hoặc chạm vào từng nhãn cờ để xem lý do chi tiết. Nhân sự có thể ghi đè bất kỳ dòng nào bằng GIỮ LẠI, GẮN CỜ hoặc TỰ ĐỘNG."
+                    >
+                      {tx('Quality', 'Chất lượng')}
+                    </HelpTip>
+                  </th>
                   <th>
                     <HelpTip
                       en="SIGNED IN (AUTH) means the fan linked an account and earned the ticket discount; ANON means they answered without signing in."
@@ -718,12 +1006,17 @@ export function SurveyTab() {
                     </HelpTip>
                   </th>
                   <th>{tx('Summary', 'Tóm tắt')}</th>
-                  <th>{tx('Detail', 'Chi tiết')}</th>
+                  <th>{tx('Actions', 'Thao tác')}</th>
                 </tr>
               </thead>
               <tbody>
                 {summary.recent.map((row) => {
                   const isOpen = expandedId === row.id;
+                  const isMutating = mutatingId === row.id;
+                  const qStatus: SurveyQualityStatus = row.qualityStatus ?? 'clean';
+                  const qOverride = row.qualityOverride ?? null;
+                  const qFlags = row.qualityFlags ?? [];
+                  const isTooFast = qFlags.includes('too_fast');
                   const locationStr = formatAnswerHuman('location', row.answers.location, lang);
                   const priceStr = row.answers.price_comfort
                     ? formatAnswerHuman('price_comfort', row.answers.price_comfort, lang)
@@ -734,6 +1027,67 @@ export function SurveyTab() {
                     <Fragment key={row.id}>
                       <tr>
                         <td style={{ whiteSpace: 'nowrap' }}>{formatDateTime(row.createdAt, lang)}</td>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          <span
+                            className={`px-mono ${isTooFast ? 'px-crimson' : 'px-dim'}`}
+                            style={{ fontWeight: isTooFast ? 700 : 500 }}
+                          >
+                            {formatDurationSec(row.durationMs)}
+                          </span>
+                        </td>
+                        <td>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+                            {qStatus === 'clean' ? (
+                              qOverride === 'clean' ? (
+                                <HelpTip
+                                  underline={false}
+                                  en={
+                                    qFlags.length > 0
+                                      ? `Manually marked CLEAN by staff (overriding auto flags: ${qFlags.join(', ')}).`
+                                      : 'Manually marked CLEAN by staff.'
+                                  }
+                                  vi={
+                                    qFlags.length > 0
+                                      ? `Nhân sự đã duyệt THỦ CÔNG là SẠCH (bỏ qua cờ tự động: ${qFlags.join(', ')}).`
+                                      : 'Nhân sự đã duyệt THỦ CÔNG là SẠCH.'
+                                  }
+                                >
+                                  <span className="px-badge px-badge--emerald">
+                                    {tx('CLEAN (MANUAL)', 'SẠCH (THỦ CÔNG)')}
+                                  </span>
+                                </HelpTip>
+                              ) : (
+                                <span className="px-badge px-badge--emerald">{tx('CLEAN', 'SẠCH')}</span>
+                              )
+                            ) : qFlags.length > 0 ? (
+                              qFlags.map((flag) => {
+                                const meta = FLAG_META[flag];
+                                return (
+                                  <HelpTip
+                                    key={flag}
+                                    underline={false}
+                                    en={meta.descEn(row)}
+                                    vi={meta.descVi(row)}
+                                  >
+                                    <span className={`px-badge px-badge--${meta.tone}`}>
+                                      {tx(meta.shortEn, meta.shortVi)}
+                                    </span>
+                                  </HelpTip>
+                                );
+                              })
+                            ) : (
+                              <HelpTip
+                                underline={false}
+                                en="Manually flagged as noise by staff (no automatic heuristics fired)."
+                                vi="Nhân sự đã gắn cờ NHIỄU thủ công (không có quy tắc tự động nào kích hoạt)."
+                              >
+                                <span className="px-badge px-badge--crimson">
+                                  {tx('FLAGGED (MANUAL)', 'NHIỄU (THỦ CÔNG)')}
+                                </span>
+                              </HelpTip>
+                            )}
+                          </div>
+                        </td>
                         <td>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                             <span className={`px-badge ${row.authenticated ? 'px-badge--sky' : 'px-badge--muted'}`}>
@@ -760,18 +1114,127 @@ export function SurveyTab() {
                           {locationStr} · {priceStr}
                         </td>
                         <td>
-                          <button
-                            type="button"
-                            className="px-btn px-btn--sm px-btn--ghost"
-                            onClick={() => setExpandedId(isOpen ? null : row.id)}
-                          >
-                            {isOpen ? tx('HIDE', 'ẨN') : tx('VIEW', 'XEM')}
-                          </button>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                            {qStatus === 'flagged' ? (
+                              <button
+                                type="button"
+                                className="px-btn px-btn--sm px-btn--emerald"
+                                disabled={isMutating}
+                                onClick={() => void handleSetQuality(row.id, 'clean')}
+                              >
+                                {isMutating ? '…' : tx('KEEP', 'GIỮ LẠI')}
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                className="px-btn px-btn--sm px-btn--crimson"
+                                disabled={isMutating}
+                                onClick={() => void handleSetQuality(row.id, 'flagged')}
+                              >
+                                {isMutating ? '…' : tx('FLAG', 'GẮN CỜ')}
+                              </button>
+                            )}
+                            {qOverride !== null && (
+                              <button
+                                type="button"
+                                className="px-btn px-btn--sm px-btn--ghost"
+                                disabled={isMutating}
+                                title={tx('Reset to automatic detection', 'Khôi phục phân loại tự động')}
+                                onClick={() => void handleSetQuality(row.id, null)}
+                              >
+                                {tx('AUTO', 'TỰ ĐỘNG')}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="px-btn px-btn--sm px-btn--ghost"
+                              onClick={() => setExpandedId(isOpen ? null : row.id)}
+                            >
+                              {isOpen ? tx('HIDE', 'ẨN') : tx('VIEW', 'XEM')}
+                            </button>
+                          </div>
                         </td>
                       </tr>
                       {isOpen && (
                         <tr>
-                          <td colSpan={6} style={{ background: 'var(--px-well)', padding: '12px 14px' }}>
+                          <td colSpan={8} style={{ background: 'var(--px-well)', padding: '12px 14px' }}>
+                            <div
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                gap: '10px',
+                                flexWrap: 'wrap',
+                                paddingBottom: '10px',
+                                marginBottom: '10px',
+                                borderBottom: '1px solid var(--px-divider)',
+                                fontSize: '12px',
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                                <span className="px-dim">
+                                  {tx('Duration:', 'Thời lượng:')}{' '}
+                                  <strong className={isTooFast ? 'px-crimson px-mono' : 'px-mono'} style={{ color: isTooFast ? undefined : 'var(--px-text)' }}>
+                                    {formatDurationSec(row.durationMs)}
+                                  </strong>
+                                </span>
+                                <span className="px-dim">
+                                  {tx('Fast Qs:', 'Câu nhanh:')}{' '}
+                                  <strong className="px-mono" style={{ color: 'var(--px-text)' }}>
+                                    {row.fastQuestionCount ?? 0}
+                                  </strong>
+                                </span>
+                                <span className="px-dim">
+                                  {tx('Nudges:', 'Nhắc đọc:')}{' '}
+                                  <strong className="px-mono" style={{ color: 'var(--px-text)' }}>
+                                    {row.nudgeShownCount ?? 0}
+                                  </strong>
+                                </span>
+                                <span className="px-dim">
+                                  {tx('Device count:', 'Số lượt/thiết bị:')}{' '}
+                                  <strong className="px-mono" style={{ color: 'var(--px-text)' }}>
+                                    {row.deviceResponseCount ?? 1}
+                                  </strong>
+                                </span>
+                                <span className="px-dim">
+                                  {tx('IP cluster:', 'Cụm IP:')}{' '}
+                                  <strong className="px-mono" style={{ color: 'var(--px-text)' }}>
+                                    {row.ipClusterCount ?? 1}
+                                  </strong>
+                                </span>
+                              </div>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                                {qStatus === 'flagged' ? (
+                                  <button
+                                    type="button"
+                                    className="px-btn px-btn--sm px-btn--emerald"
+                                    disabled={isMutating}
+                                    onClick={() => void handleSetQuality(row.id, 'clean')}
+                                  >
+                                    {tx('MARK CLEAN', 'ĐÁNH DẤU SẠCH')}
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="px-btn px-btn--sm px-btn--crimson"
+                                    disabled={isMutating}
+                                    onClick={() => void handleSetQuality(row.id, 'flagged')}
+                                  >
+                                    {tx('MARK NOISE', 'ĐÁNH DẤU NHIỄU')}
+                                  </button>
+                                )}
+                                {qOverride !== null && (
+                                  <button
+                                    type="button"
+                                    className="px-btn px-btn--sm px-btn--ghost"
+                                    disabled={isMutating}
+                                    onClick={() => void handleSetQuality(row.id, null)}
+                                  >
+                                    {tx('RESET AUTO', 'VỀ TỰ ĐỘNG')}
+                                  </button>
+                                )}
+                              </div>
+                            </div>
                             <div
                               style={{
                                 display: 'grid',

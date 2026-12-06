@@ -243,7 +243,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
         if (!silent) setSurvey((prev) => ({ ...prev, loading: true, error: null }));
         tasks.push(
           api
-            .staffSurveySummary()
+            .staffSurveySummary('wave2', 'clean')
             .then((data) => setSurvey({ data, error: null, loading: false }))
             .catch((err: unknown) => {
               if (!silent) {
@@ -377,6 +377,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
   const surveyTotal = survey.data?.totalResponses ?? 0;
   const surveyAuth = survey.data?.signedUpResponses ?? 0;
   const surveyAnon = survey.data?.anonymousResponses ?? 0;
+  const surveyFlaggedHidden = survey.data?.qualityCounts?.flagged ?? 0;
   const couponsIssued = survey.data?.couponsIssued ?? 0;
 
   const signupConvDisplay =
@@ -1005,8 +1006,8 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
             <div className="px-kpi__label">
               <HelpTip
                 cue
-                en="Total completed Wave 2 fan surveys, split between signed-in accounts (who receive the ticket discount) and anonymous respondents."
-                vi="Tổng số lượt hoàn thành khảo sát Đợt 2, chia theo người có tài khoản (nhận được ưu đãi vé) và người trả lời ẩn danh."
+                en="Clean completed Wave 2 fan surveys (auto-flagged spam/duplicate noise hidden by default), split between signed-in accounts and anonymous respondents."
+                vi="Số lượt hoàn thành khảo sát Đợt 2 sạch (đã tự động ẩn các lượt nhiễu/trùng), chia theo người có tài khoản và người trả lời ẩn danh."
               >
                 {tx('SURVEY FINISH', 'KHẢO SÁT HOÀN THÀNH')}
               </HelpTip>
@@ -1023,6 +1024,19 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
               <span>
                 {surveyAnon} {tx('ANON', 'ẨN DANH')}
               </span>
+              {surveyFlaggedHidden > 0 && (
+                <>
+                  <span>·</span>
+                  <HelpTip
+                    en={`${surveyFlaggedHidden} auto-flagged noise or duplicate responses are hidden from clean totals. Open 03 Survey → Flagged Noise to inspect or keep any row.`}
+                    vi={`${surveyFlaggedHidden} phản hồi nhiễu hoặc trùng thiết bị đang được ẩn khỏi số liệu sạch. Mở mục 03 Khảo sát → Nhiễu bị gắn cờ để kiểm tra hoặc giữ lại.`}
+                  >
+                    <span className="px-muted">
+                      {lang === 'vi' ? `ẩn ${surveyFlaggedHidden} nhiễu` : `${surveyFlaggedHidden} noise hidden`}
+                    </span>
+                  </HelpTip>
+                </>
+              )}
             </div>
           </div>
 

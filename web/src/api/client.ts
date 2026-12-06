@@ -45,6 +45,7 @@ import type {
   StaffReferralStats,
   StaffResetSurveyInput,
   StaffResetSurveyResult,
+  StaffSetSurveyQualityResult,
   StaffStats,
   StaffSurveySummary,
   StaffUpdateAccountInput,
@@ -52,6 +53,8 @@ import type {
   StaffUpdateTicketInput,
   SubmitSurveyInput,
   SubmitSurveyResult,
+  SurveyQualityFilter,
+  SurveyQualityStatus,
   SurveyReward,
   Ticket,
   Tier,
@@ -141,8 +144,10 @@ export interface ApiClient {
   staffUpdateLink(code: string, patch: StaffUpdateLinkPatch): Promise<StaffLink>;
   /** `staff_referral_stats(p_limit?)` — marketing, admin */
   staffReferralStats(limit?: number): Promise<StaffReferralStats>;
-  /** `staff_survey_summary(p_survey_version?)` — marketing, admin */
-  staffSurveySummary(surveyVersion?: string): Promise<StaffSurveySummary>;
+  /** `staff_survey_summary(p_survey_version?, p_quality?)` — marketing, admin */
+  staffSurveySummary(surveyVersion?: string, quality?: SurveyQualityFilter): Promise<StaffSurveySummary>;
+  /** `staff_set_survey_quality(p_response_id, p_override)` — marketing, admin */
+  staffSetSurveyQuality(responseId: string, override: SurveyQualityStatus | null): Promise<StaffSetSurveyQualityResult>;
   /** `stats()` — admin, stats */
   stats(): Promise<StaffStats>;
   /** `fund_status(p_limit?)` — admin, stats */

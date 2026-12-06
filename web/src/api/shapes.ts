@@ -28,6 +28,7 @@ import type {
   StaffPayment,
   StaffReferralStats,
   StaffResetSurveyResult,
+  StaffSetSurveyQualityResult,
   StaffStats,
   StaffSurveySummary,
   SubmitSurveyResult,
@@ -320,6 +321,36 @@ const staffLink = obj({
   metrics: staffLinkMetrics,
 });
 
+const surveyQualityFlag = oneOf(
+  'duplicate_device',
+  'ip_burst',
+  'too_fast',
+  'all_options_mash',
+  'straight_line',
+  'budget_mismatch',
+  'gibberish_text',
+);
+const surveyQualityStatus = oneOf('clean', 'flagged');
+const surveyQualityFilter = oneOf('clean', 'all', 'flagged');
+const surveyQualityByFlag = obj(
+  {},
+  {
+    duplicate_device: int,
+    ip_burst: int,
+    too_fast: int,
+    all_options_mash: int,
+    straight_line: int,
+    budget_mismatch: int,
+    gibberish_text: int,
+  },
+);
+const surveyQualityCounts = obj({
+  total: int,
+  clean: int,
+  flagged: int,
+  byFlag: surveyQualityByFlag,
+});
+
 const surveyRecent = obj(
   {
     id: strOrInt,
@@ -333,17 +364,40 @@ const surveyRecent = obj(
     userEmail: nullable(str),
     linkCode: nullable(str),
     couponCode: nullable(str),
+    durationMs: nullable(num),
+    fastQuestionCount: int,
+    nudgeShownCount: int,
+    qualityStatus: surveyQualityStatus,
+    qualityAutoStatus: surveyQualityStatus,
+    qualityOverride: nullable(surveyQualityStatus),
+    qualityFlags: list(surveyQualityFlag),
+    ipClusterCount: int,
+    deviceResponseCount: int,
   },
 );
 
-const staffSurveySummary = obj({
-  version: str,
-  totalResponses: int,
-  signedUpResponses: int,
-  anonymousResponses: int,
-  couponsIssued: int,
-  byDay: list(obj({ date: str, auth: int, anon: int }, { total: int })),
-  recent: list(surveyRecent),
+const staffSurveySummary = obj(
+  {
+    version: str,
+    totalResponses: int,
+    signedUpResponses: int,
+    anonymousResponses: int,
+    couponsIssued: int,
+    byDay: list(obj({ date: str, auth: int, anon: int }, { total: int })),
+    recent: list(surveyRecent),
+  },
+  {
+    qualityFilter: surveyQualityFilter,
+    qualityCounts: surveyQualityCounts,
+  },
+);
+
+const staffSetSurveyQuality = obj({
+  id: strOrInt,
+  qualityStatus: surveyQualityStatus,
+  qualityAutoStatus: surveyQualityStatus,
+  qualityOverride: nullable(surveyQualityStatus),
+  qualityFlags: list(surveyQualityFlag),
 });
 
 const staffStats = obj({
@@ -544,6 +598,7 @@ export const shapes = {
   staffLink: checker<{ link: StaffLink }>(obj({ link: staffLink })),
   staffReferralStats: checker<StaffReferralStats>(staffReferralStats),
   staffSurveySummary: checker<StaffSurveySummary>(staffSurveySummary),
+  staffSetSurveyQuality: checker<StaffSetSurveyQualityResult>(staffSetSurveyQuality),
   staffStats: checker<StaffStats>(staffStats),
   fundStatus: checker<FundStatus>(fundStatus),
   staffPayments: checker<{ payments: StaffPayment[] }>(obj({ payments: list(staffPayment) })),

@@ -73,6 +73,40 @@ type DoneState = {
     short enough that the next question is readable about a second after the tap (owner-tuned). */
 const AUTO_ADVANCE_MS = 480;
 
+/** Cap any single question visit at 2 minutes so an idle open tab does not inflate reading time. */
+const MAX_VISIT_INCREMENT_MS = 120_000;
+
+/** Portion of the DepthStage step zoom-in before the incoming prompt is settled and readable. */
+const STEP_SETTLE_GRACE_MS = 350;
+
+const SHORT_CHOICE_IDS: ReadonlySet<string> = new Set([
+  'location',
+  'hanoi_area',
+  'remote_note',
+  'group_size',
+  'price_comfort',
+]);
+
+const LONG_CHOICE_IDS: ReadonlySet<string> = new Set([
+  'venue_vibe',
+  'date_fit',
+  'gift_bundle_budget',
+  'merch_interest',
+  'other_acts',
+]);
+
+/** Lenient per-question reading floor before a tap counts as rushed (0 = never nudged). */
+function speedFloorMs(question: SurveyQuestion): number {
+  if (question.kind === 'text') return 0;
+  if (SHORT_CHOICE_IDS.has(question.id)) return 1200;
+  if (LONG_CHOICE_IDS.has(question.id)) return 1600;
+  return question.kind === 'multi' ? 1600 : 1200;
+}
+
+function nowPerfMs(): number {
+  return typeof performance !== 'undefined' ? performance.now() : Date.now();
+}
+
 function isQuestionAnswered(question: SurveyQuestion, answers: SurveyAnswers): boolean {
   const val = answers[question.id];
   if (question.kind === 'single') {
@@ -169,6 +203,7 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
   }, []);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const [speedNudge, setSpeedNudge] = useState(false);
 
   const [autoPending, setAutoPending] = useState(false);
   const autoAdvanceRef = useRef<number | null>(null);
@@ -179,6 +214,63 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
   const arrivalRef = useRef<{ id: string; picked: ReadonlySet<string> } | null>(null);
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
+
+  // Per-question active reading telemetry (paused when the tab is hidden; revisits accumulate)
+  const questionMsRef = useRef<Record<string, number>>({});
+  const activeQuestionIdRef = useRef<string | null>(null);
+  const activeStartRef = useRef<number | null>(null);
+  const visitElapsedRef = useRef<number>(0);
+  const fastRecordedThisVisitRef = useRef<boolean>(false);
+  const consecutiveFastRef = useRef<number>(0);
+  const fastQuestionsRef = useRef<Set<string>>(new Set());
+  const nudgeShownCountRef = useRef<number>(0);
+  const nudgeActiveThisStepRef = useRef<boolean>(false);
+
+  const flushActiveTime = useCallback((): number => {
+    const start = activeStartRef.current;
+    if (start !== null) {
+      const now = nowPerfMs();
+      const rawDelta = Math.max(0, Math.round(now - start));
+      const remainingCap = Math.max(0, MAX_VISIT_INCREMENT_MS - visitElapsedRef.current);
+      const delta = Math.min(rawDelta, remainingCap);
+      activeStartRef.current = now;
+      if (delta > 0) {
+        visitElapsedRef.current += delta;
+        const qid = activeQuestionIdRef.current;
+        if (qid) {
+          questionMsRef.current[qid] = (questionMsRef.current[qid] ?? 0) + delta;
+        }
+      }
+    }
+    return visitElapsedRef.current;
+  }, []);
+
+  const evaluateChoicePace = useCallback(
+    (question: SurveyQuestion): boolean => {
+      const floor = speedFloorMs(question);
+      if (floor <= 0) return false;
+      const elapsed = flushActiveTime();
+      if (elapsed < floor) {
+        if (!fastRecordedThisVisitRef.current) {
+          fastRecordedThisVisitRef.current = true;
+          consecutiveFastRef.current += 1;
+          fastQuestionsRef.current.add(question.id);
+        }
+        if (consecutiveFastRef.current >= 2 || fastQuestionsRef.current.size >= 3) {
+          if (!nudgeActiveThisStepRef.current) {
+            nudgeActiveThisStepRef.current = true;
+            nudgeShownCountRef.current += 1;
+            setSpeedNudge(true);
+          }
+          return true;
+        }
+        return false;
+      }
+      consecutiveFastRef.current = 0;
+      return false;
+    },
+    [flushActiveTime],
+  );
 
   // On phones the main button is pinned to the bottom of the screen. It lines up with this
   // column whichever page hosts the survey, so measure the column's edges and hand them over.
@@ -290,18 +382,38 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
   const goNext = useCallback(() => {
     if (!current || !canAdvance || isLast) return;
     if (Date.now() - lastStepAdvanceAtRef.current < 320) return;
+    const floor = speedFloorMs(current);
+    const elapsed = flushActiveTime();
+    if (floor > 0) {
+      if (elapsed >= floor) {
+        consecutiveFastRef.current = 0;
+      } else if (!fastRecordedThisVisitRef.current) {
+        fastRecordedThisVisitRef.current = true;
+        consecutiveFastRef.current += 1;
+        fastQuestionsRef.current.add(current.id);
+      }
+    }
     clearAutoAdvance();
     lastStepAdvanceAtRef.current = Date.now();
     setSubmitError('');
+    setSpeedNudge(false);
     const next = Math.min(safeStep + 1, questions.length - 1);
     pushEntry('survey', next);
     setDirection(1);
     setStep(next);
-  }, [canAdvance, clearAutoAdvance, current, isLast, questions.length, safeStep]);
+  }, [canAdvance, clearAutoAdvance, current, flushActiveTime, isLast, questions.length, safeStep]);
 
   const handleSubmit = useCallback(async () => {
     if (submitInFlightRef.current || submitting || !canAdvance) return;
     clearAutoAdvance();
+    flushActiveTime();
+    const questionMs: Record<string, number> = {};
+    let durationMs = 0;
+    for (const [qid, ms] of Object.entries(questionMsRef.current)) {
+      const cleanMs = Math.max(0, Math.round(ms));
+      questionMs[qid] = cleanMs;
+      durationMs += cleanMs;
+    }
     submitInFlightRef.current = true;
     setSubmitting(true);
     setSubmitError('');
@@ -312,6 +424,12 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
         linkCode: getActiveLinkCode(),
         surveyVersion: SURVEY_VERSION,
         referrerCode: getReferrerCode(),
+        telemetry: {
+          durationMs,
+          questionMs,
+          fastCount: fastQuestionsRef.current.size,
+          nudgeShownCount: nudgeShownCountRef.current,
+        },
       });
       void trackLinkEvent('survey_complete');
       // This entry is now the finish screen's; the run's questions behind it are stale.
@@ -334,7 +452,7 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
       submitInFlightRef.current = false;
       setSubmitting(false);
     }
-  }, [answers, canAdvance, clearAutoAdvance, onFinished, submitting, t]);
+  }, [answers, canAdvance, clearAutoAdvance, flushActiveTime, onFinished, submitting, t]);
 
   const selectSingle = useCallback(
     (question: SurveyQuestion, optionValue: string) => {
@@ -342,6 +460,8 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
       setSubmitError('');
       const nextAnswers: SurveyAnswers = { ...answers, [question.id]: optionValue };
       setAnswers(nextAnswers);
+
+      const holdForNudge = evaluateChoicePace(question);
 
       const pickedOpt = question.options?.find((o) => o.value === optionValue);
       if (pickedOpt?.otherText) {
@@ -352,7 +472,9 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
       const nextVisible = visibleQuestions(nextAnswers);
       const nextIsLast = safeStep >= nextVisible.length - 1;
 
-      if (!nextIsLast) {
+      // If the gentle speed-read nudge is showing, hold auto-advance so the visitor sees it
+      // and can confirm with Next (Next stays immediately enabled and never blocks).
+      if (!nextIsLast && !holdForNudge) {
         const fromStep = safeStep;
         setAutoPending(true);
         autoAdvanceRef.current = window.setTimeout(() => {
@@ -367,31 +489,35 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
         }, AUTO_ADVANCE_MS);
       }
     },
-    [answers, clearAutoAdvance, safeStep],
+    [answers, clearAutoAdvance, evaluateChoicePace, safeStep],
   );
 
-  const toggleMulti = useCallback((question: SurveyQuestion, opt: SurveyOption) => {
-    setSubmitError('');
-    const exclusiveValues = new Set((question.options ?? []).filter((o) => o.exclusive).map((o) => o.value));
-    let turningOtherOn = false;
-    setAnswers((prev) => {
-      const raw = prev[question.id];
-      const list = Array.isArray(raw) ? raw : [];
-      let next: string[];
-      if (opt.exclusive) {
-        next = list.includes(opt.value) ? [] : [opt.value];
-      } else {
-        const cleaned = list.filter((v) => !exclusiveValues.has(v));
-        const alreadyOn = cleaned.includes(opt.value);
-        turningOtherOn = !alreadyOn && Boolean(opt.otherText);
-        next = alreadyOn ? cleaned.filter((v) => v !== opt.value) : [...cleaned, opt.value];
+  const toggleMulti = useCallback(
+    (question: SurveyQuestion, opt: SurveyOption) => {
+      setSubmitError('');
+      evaluateChoicePace(question);
+      const exclusiveValues = new Set((question.options ?? []).filter((o) => o.exclusive).map((o) => o.value));
+      let turningOtherOn = false;
+      setAnswers((prev) => {
+        const raw = prev[question.id];
+        const list = Array.isArray(raw) ? raw : [];
+        let next: string[];
+        if (opt.exclusive) {
+          next = list.includes(opt.value) ? [] : [opt.value];
+        } else {
+          const cleaned = list.filter((v) => !exclusiveValues.has(v));
+          const alreadyOn = cleaned.includes(opt.value);
+          turningOtherOn = !alreadyOn && Boolean(opt.otherText);
+          next = alreadyOn ? cleaned.filter((v) => v !== opt.value) : [...cleaned, opt.value];
+        }
+        return { ...prev, [question.id]: next };
+      });
+      if (turningOtherOn) {
+        window.requestAnimationFrame(() => otherInputRef.current?.focus());
       }
-      return { ...prev, [question.id]: next };
-    });
-    if (turningOtherOn) {
-      window.requestAnimationFrame(() => otherInputRef.current?.focus());
-    }
-  }, []);
+    },
+    [evaluateChoicePace],
+  );
 
   const updateText = useCallback((question: SurveyQuestion, rawValue: string) => {
     setSubmitError('');
@@ -458,6 +584,66 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
   useEffect(() => {
     growToFit(noteRef.current);
   }, [currentId]);
+
+  // Active per-question reading timer: pauses while the browser tab is hidden and accumulates across revisits.
+  // On animated step transitions (step > 0), wait briefly for DepthStage zoom-in to settle so transition time
+  // does not get counted as reading time.
+  useEffect(() => {
+    if (done !== null || !currentId) {
+      flushActiveTime();
+      activeStartRef.current = null;
+      activeQuestionIdRef.current = null;
+      return;
+    }
+
+    activeQuestionIdRef.current = currentId;
+    visitElapsedRef.current = 0;
+    fastRecordedThisVisitRef.current = false;
+    nudgeActiveThisStepRef.current = false;
+    setSpeedNudge(false);
+
+    let settleTimer: number | null = null;
+    const graceMs = stepRef.current > 0 && !reduced ? STEP_SETTLE_GRACE_MS : 0;
+
+    if (document.visibilityState === 'visible') {
+      if (graceMs > 0) {
+        activeStartRef.current = null;
+        settleTimer = window.setTimeout(() => {
+          settleTimer = null;
+          if (document.visibilityState === 'visible' && activeQuestionIdRef.current === currentId) {
+            activeStartRef.current = nowPerfMs();
+          }
+        }, graceMs);
+      } else {
+        activeStartRef.current = nowPerfMs();
+      }
+    } else {
+      activeStartRef.current = null;
+    }
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        if (settleTimer !== null) {
+          window.clearTimeout(settleTimer);
+          settleTimer = null;
+        }
+        flushActiveTime();
+        activeStartRef.current = null;
+      } else if (settleTimer === null) {
+        activeStartRef.current = nowPerfMs();
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      if (settleTimer !== null) {
+        window.clearTimeout(settleTimer);
+      }
+      flushActiveTime();
+      activeStartRef.current = null;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [currentId, done, flushActiveTime, reduced]);
 
   if (done !== null) {
     return (
@@ -632,6 +818,24 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
                   {keepTogether(pick(current.prompt, lang))}
                 </h2>
                 {current.hint ? <p className="sflow__hint">{keepTogether(pick(current.hint, lang))}</p> : null}
+                <AnimatePresence initial={false}>
+                  {speedNudge ? (
+                    <m.p
+                      key="speed-nudge"
+                      className="sflow__nudge"
+                      role="status"
+                      aria-live="polite"
+                      initial={reduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                      transition={reduced ? { duration: dur.fade } : { duration: dur.fade, ease: ease.settle }}
+                    >
+                      {lang === 'vi'
+                        ? 'Đọc kỹ câu hỏi một chút trước khi chọn nha — câu trả lời thật giúp tụi mình chuẩn bị show chuẩn hơn.'
+                        : 'Take a quick second to read before picking — thoughtful answers help us plan the show right.'}
+                    </m.p>
+                  ) : null}
+                </AnimatePresence>
               </div>
 
               {current.kind === 'single' && current.options ? (

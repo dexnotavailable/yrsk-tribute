@@ -1051,4 +1051,186 @@ await check('staffReferralStats role gates (buyer/door 403, marketing/admin 200)
   assert.equal(minhDetail.account.referralMetrics!.visits, minhRow!.metrics.visits);
 });
 
+await check('survey quality flagging (fast/straight-line/budget/gibberish/dupe-device), filter modes, and staffSetSurveyQuality overrides & role gates', async () => {
+  await api.logout();
+  // 1. Seeded noise responses appear in flagged/all but are hidden from default clean summary
+  setStandInRole('marketing');
+  const cleanBefore = shapes.staffSurveySummary(await api.staffSurveySummary('wave2', 'clean'), 'staffSurveySummary(clean)');
+  const flaggedBefore = shapes.staffSurveySummary(await api.staffSurveySummary('wave2', 'flagged'), 'staffSurveySummary(flagged)');
+  const allBefore = shapes.staffSurveySummary(await api.staffSurveySummary('wave2', 'all'), 'staffSurveySummary(all)');
+  assert.ok(cleanBefore.qualityCounts);
+  assert.equal(cleanBefore.qualityFilter, 'clean');
+  assert.equal(flaggedBefore.qualityFilter, 'flagged');
+  assert.equal(allBefore.qualityFilter, 'all');
+  assert.ok(flaggedBefore.totalResponses >= 2, '2 seeded noise responses start flagged');
+  assert.equal(allBefore.totalResponses, cleanBefore.totalResponses + flaggedBefore.totalResponses);
+
+  // 2. Submit a clean original on device vid-q-dev-1, then a spam/duplicate + budget mismatch + gibberish + all-options mash + too_fast + straight-line set
+  await api.logout();
+  const legit1 = await api.submitSurvey({
+    answers: {
+      location: 'hanoi',
+      hanoi_area: 'central',
+      venue_vibe: 'seated_theater',
+      date_fit: ['2027-04-11'],
+      group_size: 'pair',
+      price_comfort: '250k_350k',
+      gift_bundle_budget: '400k_600k',
+      staff_note: 'Rất mong chờ đêm nhạc ở Hà Nội!',
+    },
+    visitorId: 'vid-q-dev-1',
+    telemetry: { durationMs: 28_500, questionMs: { location: 3500, hanoi_area: 4000 }, fastCount: 0, nudgeShownCount: 0 },
+  });
+
+  const dupeSpam = await api.submitSurvey({
+    answers: {
+      location: 'hanoi',
+      hanoi_area: 'tay_ho',
+      venue_vibe: 'seated_theater',
+      date_fit: ['2027-04-10', '2027-04-11', '2027-04-03', '2027-04-04'],
+      group_size: 'solo',
+      price_comfort: '150k_200k',
+      gift_bundle_budget: '1200k_1500k',
+      merch_interest: ['tshirt', 'lightstick', 'charm', 'postcard', 'tote'],
+      staff_note: 'asdfghjkl',
+    },
+    visitorId: 'vid-q-dev-1',
+    telemetry: { durationMs: 3900, questionMs: { location: 400 }, fastCount: 5, nudgeShownCount: 1 },
+  });
+
+  const straightLineSpam = await api.submitSurvey({
+    answers: {
+      location: 'hanoi',
+      hanoi_area: 'tay_ho',
+      venue_vibe: 'seated_theater',
+      date_fit: ['2027-04-10'],
+      group_size: 'solo',
+      price_comfort: '150k_200k',
+      gift_bundle_budget: 'standard_only',
+    },
+    visitorId: 'vid-q-straight-1',
+    telemetry: { durationMs: 4100, questionMs: { location: 500 }, fastCount: 5, nudgeShownCount: 1 },
+  });
+
+  // Role gates on staffSetSurveyQuality: anon 401, buyer 403, door 403
+  await rejects(() => api.staffSetSurveyQuality(dupeSpam.responseId, 'clean'), 'login_needed');
+  await asLan();
+  await rejects(() => api.staffSetSurveyQuality(dupeSpam.responseId, 'clean'), 'not_allowed');
+  await api.logout();
+  setStandInRole('door');
+  await rejects(() => api.staffSetSurveyQuality(dupeSpam.responseId, 'clean'), 'not_allowed');
+
+  // Marketing inspects flagged rows and verifies exact flags
+  await api.logout();
+  setStandInRole('marketing');
+  const cleanMid = shapes.staffSurveySummary(await api.staffSurveySummary('wave2', 'clean'), 'staffSurveySummary(clean mid)');
+  const flaggedMid = shapes.staffSurveySummary(await api.staffSurveySummary('wave2', 'flagged'), 'staffSurveySummary(flagged mid)');
+  assert.ok(cleanMid.recent.some((r) => r.id === legit1.responseId), 'first response on device stays clean');
+  assert.ok(!cleanMid.recent.some((r) => r.id === dupeSpam.responseId), 'flagged spam hidden from clean view');
+
+  const spamRow = flaggedMid.recent.find((r) => r.id === dupeSpam.responseId);
+  assert.ok(spamRow, 'dupeSpam visible in flagged view');
+  assert.ok(spamRow!.qualityFlags?.includes('duplicate_device'));
+  assert.ok(spamRow!.qualityFlags?.includes('too_fast'));
+  assert.ok(spamRow!.qualityFlags?.includes('all_options_mash'));
+  assert.ok(spamRow!.qualityFlags?.includes('budget_mismatch'));
+  assert.ok(spamRow!.qualityFlags?.includes('gibberish_text'));
+  assert.equal(spamRow!.deviceResponseCount, 2);
+
+  const straightRow = flaggedMid.recent.find((r) => r.id === straightLineSpam.responseId);
+  assert.ok(straightRow?.qualityFlags?.includes('straight_line'));
+  assert.ok(straightRow?.qualityFlags?.includes('too_fast'));
+
+  // Marketing overrides dupeSpam -> clean, then admin resets override -> null (auto)
+  const kept = shapes.staffSetSurveyQuality(
+    await api.staffSetSurveyQuality(dupeSpam.responseId, 'clean'),
+    'staffSetSurveyQuality(clean)',
+  );
+  assert.equal(kept.qualityStatus, 'clean');
+  assert.equal(kept.qualityAutoStatus, 'flagged');
+  assert.equal(kept.qualityOverride, 'clean');
+
+  const cleanAfterKeep = await api.staffSurveySummary('wave2', 'clean');
+  assert.ok(cleanAfterKeep.recent.some((r) => r.id === dupeSpam.responseId));
+
+  setStandInRole('admin');
+  const autoRestored = shapes.staffSetSurveyQuality(
+    await api.staffSetSurveyQuality(dupeSpam.responseId, null),
+    'staffSetSurveyQuality(auto)',
+  );
+  assert.equal(autoRestored.qualityStatus, 'flagged');
+  assert.equal(autoRestored.qualityOverride, null);
+});
+
+await check('same-device referral anti-farming blocks alt accounts on referrer/used device while allowing fresh-device friend & anon rescue', async () => {
+  await api.logout();
+  await api.register({ email: 'farm.host@example.vn', password: 'password123' });
+  const hostSub = await api.submitSurvey({
+    answers: { location: 'hanoi', price_comfort: '250k_350k' },
+    visitorId: 'vid-farm-host-device',
+  });
+  const refCode = hostSub.reward!.referralCode!;
+
+  // 1. Alt account on the referrer's exact same device (vid-farm-host-device) -> 0 referral boost!
+  await api.logout();
+  await api.register({ email: 'farm.alt1@example.vn', password: 'password123' });
+  await api.submitSurvey({
+    answers: { location: 'hanoi', price_comfort: '250k_350k' },
+    visitorId: 'vid-farm-host-device',
+    referrerCode: refCode,
+  });
+
+  await api.logout();
+  await api.login({ email: 'farm.host@example.vn', password: 'password123' });
+  const afterSameAsHost = await api.mySurveyReward();
+  assert.equal(afterSameAsHost.referralCount, 0, 'alt on host device must NOT credit referrer');
+  assert.equal(afterSameAsHost.discountPct, 10);
+
+  // 2. Real friend #1 submits anonymously on their own fresh device, then registers & rescues -> +5% (15%)!
+  await api.logout();
+  const friendAnon = await api.submitSurvey({
+    answers: { location: 'travel', price_comfort: '200k_250k' },
+    visitorId: 'vid-farm-friend-device',
+    referrerCode: refCode,
+  });
+  await api.register({ email: 'farm.friend1@example.vn', password: 'password123' });
+  await api.claimSurveyCoupon(friendAnon.responseId, 'vid-farm-friend-device');
+
+  await api.logout();
+  await api.login({ email: 'farm.host@example.vn', password: 'password123' });
+  const afterFriend1 = await api.mySurveyReward();
+  assert.equal(afterFriend1.referralCount, 1, 'anon-to-login rescue on fresh device grants +5%');
+  assert.equal(afterFriend1.discountPct, 15);
+
+  // 3. 2nd alt account on friend #1's already-used device (vid-farm-friend-device) -> blocked (stays 1 / 15%)!
+  await api.logout();
+  await api.register({ email: 'farm.alt2@example.vn', password: 'password123' });
+  await api.submitSurvey({
+    answers: { location: 'hanoi', price_comfort: '250k_350k' },
+    visitorId: 'vid-farm-friend-device',
+    referrerCode: refCode,
+  });
+
+  await api.logout();
+  await api.login({ email: 'farm.host@example.vn', password: 'password123' });
+  const afterSharedDeviceAlt = await api.mySurveyReward();
+  assert.equal(afterSharedDeviceAlt.referralCount, 1, '2nd account on already-used device must NOT farm referral');
+  assert.equal(afterSharedDeviceAlt.discountPct, 15);
+
+  // 4. Legit friend #2 on another fresh device -> grants +5% (2 / 20%)!
+  await api.logout();
+  await api.register({ email: 'farm.friend2@example.vn', password: 'password123' });
+  await api.submitSurvey({
+    answers: { location: 'hanoi', price_comfort: '350k_450k' },
+    visitorId: 'vid-farm-friend2-device',
+    referrerCode: refCode,
+  });
+
+  await api.logout();
+  await api.login({ email: 'farm.host@example.vn', password: 'password123' });
+  const afterFriend2 = await api.mySurveyReward();
+  assert.equal(afterFriend2.referralCount, 2, 'fresh-device friend grants +5%');
+  assert.equal(afterFriend2.discountPct, 20);
+});
+
 console.log(`All ${step} checks passed.`);

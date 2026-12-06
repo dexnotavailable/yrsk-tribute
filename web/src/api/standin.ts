@@ -46,8 +46,13 @@ import type {
   StaffReferralRow,
   StaffReferralStats,
   StaffResetSurveyResult,
+  StaffSetSurveyQualityResult,
   StaffStats,
   StaffSurveySummary,
+  SurveyQualityCounts,
+  SurveyQualityFilter,
+  SurveyQualityFlag,
+  SurveyQualityStatus,
   SurveyReward,
   Ticket,
   TicketStatus,
@@ -64,7 +69,7 @@ const DEFAULT_CLOCK = '2027-02-08T13:05:00.000Z';
 const DEFAULT_HOLD_SECONDS = 15 * 60;
 const MAX_SEATS_PER_ORDER = 10;
 const ORDER_PREFIX = 'YT';
-const STATE_KEY = 'yrsk.standin.v6';
+const STATE_KEY = 'yrsk.standin.v7';
 const PAYMENT_CHECK_GAP_MS = 5000;
 const SEEDED_HOLD_UNTIL = '2028-02-08T13:05:00.000Z';
 const SURVEY_BASE_PCT = 10;
@@ -268,6 +273,12 @@ type StoredSurveyResponse = {
   answers: Record<string, unknown>;
   couponCode: string | null;
   createdAt: string;
+  durationMs?: number | null;
+  questionMs?: Record<string, number> | null;
+  fastQuestionCount?: number;
+  nudgeShownCount?: number;
+  qualityOverride?: SurveyQualityStatus | null;
+  ipClusterCount?: number;
 };
 
 type StoredReferral = {
@@ -330,7 +341,7 @@ type DemoDoorTicket = {
 };
 
 type State = {
-  v: 6;
+  v: 7;
   clockOffsetMs: number;
   holdSeconds: number;
   nextTicketId: number;
@@ -423,6 +434,31 @@ function makeSeededLinks(): StoredLink[] {
 function makeSeededSurveyResponses(): StoredSurveyResponse[] {
   return [
     {
+      id: 'resp-seed-noise-2',
+      visitorId: 'vid-seed-1',
+      userId: null,
+      userEmail: null,
+      linkCode: 'n4v8q3',
+      surveyVersion: 'wave2',
+      answers: {
+        location: 'hanoi',
+        hanoi_area: 'central',
+        venue_vibe: 'either',
+        date_fit: ['2027-04-11'],
+        group_size: 'pair',
+        price_comfort: '150k_200k',
+        gift_bundle_budget: '1200k_1500k',
+        merch_interest: ['tshirt'],
+      },
+      couponCode: null,
+      createdAt: '2026-12-04T06:32:00.000Z',
+      durationMs: 14800,
+      fastQuestionCount: 1,
+      nudgeShownCount: 0,
+      qualityOverride: null,
+      ipClusterCount: 2,
+    },
+    {
       id: 'resp-seed-1',
       visitorId: 'vid-seed-1',
       userId: 'u-seed-1',
@@ -443,6 +479,35 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
       },
       couponCode: 'W2-7K4M9Q',
       createdAt: '2026-12-04T06:20:00.000Z',
+      durationMs: 36400,
+      fastQuestionCount: 0,
+      nudgeShownCount: 0,
+      qualityOverride: null,
+      ipClusterCount: 1,
+    },
+    {
+      id: 'resp-seed-noise-1',
+      visitorId: 'vid-seed-noise-1',
+      userId: null,
+      userEmail: null,
+      linkCode: 'r2p6w9',
+      surveyVersion: 'wave2',
+      answers: {
+        location: 'hanoi',
+        hanoi_area: 'tay_ho',
+        venue_vibe: 'seated_theater',
+        date_fit: ['2027-04-10'],
+        group_size: 'solo',
+        price_comfort: '150k_200k',
+        gift_bundle_budget: 'standard_only',
+      },
+      couponCode: null,
+      createdAt: '2026-12-04T05:12:00.000Z',
+      durationMs: 4200,
+      fastQuestionCount: 6,
+      nudgeShownCount: 1,
+      qualityOverride: null,
+      ipClusterCount: 1,
     },
     {
       id: 'resp-seed-2',
@@ -466,6 +531,11 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
       },
       couponCode: 'W2-3P8V2N',
       createdAt: '2026-12-04T03:45:00.000Z',
+      durationMs: 42800,
+      fastQuestionCount: 0,
+      nudgeShownCount: 0,
+      qualityOverride: null,
+      ipClusterCount: 1,
     },
     {
       id: 'resp-seed-3',
@@ -489,6 +559,11 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
       },
       couponCode: null,
       createdAt: '2026-12-03T16:10:00.000Z',
+      durationMs: 28900,
+      fastQuestionCount: 0,
+      nudgeShownCount: 0,
+      qualityOverride: null,
+      ipClusterCount: 1,
     },
     {
       id: 'resp-seed-4',
@@ -513,6 +588,11 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
       },
       couponCode: 'W2-9X2H5C',
       createdAt: '2026-12-03T11:30:00.000Z',
+      durationMs: 49200,
+      fastQuestionCount: 0,
+      nudgeShownCount: 0,
+      qualityOverride: null,
+      ipClusterCount: 1,
     },
     {
       id: 'resp-seed-5',
@@ -533,6 +613,11 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
       },
       couponCode: null,
       createdAt: '2026-12-02T19:05:00.000Z',
+      durationMs: 31500,
+      fastQuestionCount: 0,
+      nudgeShownCount: 0,
+      qualityOverride: null,
+      ipClusterCount: 1,
     },
     {
       id: 'resp-seed-6',
@@ -557,6 +642,11 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
       },
       couponCode: 'W2-5R6D8M',
       createdAt: '2026-12-02T14:50:00.000Z',
+      durationMs: 38600,
+      fastQuestionCount: 0,
+      nudgeShownCount: 0,
+      qualityOverride: null,
+      ipClusterCount: 1,
     },
     {
       id: 'resp-seed-7',
@@ -579,6 +669,11 @@ function makeSeededSurveyResponses(): StoredSurveyResponse[] {
       },
       couponCode: 'W2-4B9T7K',
       createdAt: '2026-12-02T09:15:00.000Z',
+      durationMs: 44100,
+      fastQuestionCount: 0,
+      nudgeShownCount: 0,
+      qualityOverride: null,
+      ipClusterCount: 1,
     },
   ];
 }
@@ -1013,7 +1108,7 @@ function makeSeededReferralEvents(): StoredReferralEvent[] {
 
 function freshState(): State {
   return {
-    v: 6,
+    v: 7,
     clockOffsetMs: Date.parse(DEFAULT_CLOCK) - Date.now(),
     holdSeconds: DEFAULT_HOLD_SECONDS,
     nextTicketId: 1,
@@ -1073,7 +1168,7 @@ function load(): State {
       const saved = JSON.parse(raw) as State;
       if (
         saved &&
-        saved.v === 6 &&
+        saved.v === 7 &&
         Array.isArray(saved.users) &&
         Array.isArray(saved.orders) &&
         Array.isArray(saved.referrals) &&
@@ -1253,7 +1348,174 @@ function recomputeUserSurveyDiscount(userId: string): void {
   coupon.discountVnd = null;
 }
 
-function creditReferrerIfEligible(referredUserId: string, rawReferrerCode: string | null | undefined, responseId: string): void {
+const SURVEY_QUALITY_FLAGS: readonly SurveyQualityFlag[] = [
+  'duplicate_device',
+  'ip_burst',
+  'too_fast',
+  'all_options_mash',
+  'straight_line',
+  'budget_mismatch',
+  'gibberish_text',
+];
+
+const FIRST_OPTION_BY_Q: Record<string, string> = {
+  location: 'hanoi',
+  hanoi_area: 'tay_ho',
+  remote_note: 'recording',
+  venue_vibe: 'seated_theater',
+  group_size: 'solo',
+  price_comfort: '150k_200k',
+  gift_bundle_budget: 'standard_only',
+};
+
+const LAST_OPTION_BY_Q: Record<string, string> = {
+  location: 'remote',
+  hanoi_area: 'other',
+  remote_note: 'cheering',
+  venue_vibe: 'either',
+  group_size: 'big_group',
+  price_comfort: 'any_price',
+  gift_bundle_budget: 'depends',
+};
+
+const CHOICE_QUESTION_IDS = [
+  'location',
+  'hanoi_area',
+  'remote_note',
+  'venue_vibe',
+  'date_fit',
+  'group_size',
+  'price_comfort',
+  'gift_bundle_budget',
+  'merch_interest',
+  'other_acts',
+] as const;
+
+const FREE_TEXT_ANSWER_KEYS = [
+  'staff_note',
+  'hanoi_area_other',
+  'other_acts_other',
+  'song_note',
+  'song_wish',
+] as const;
+
+function looksLikeGibberish(raw: string): boolean {
+  const text = raw.trim();
+  if (text.length < 4) return false;
+  if (/(.)\1{4,}/iu.test(text)) return true;
+  if (/(asdf|qwer|zxcv|hjkl|uiop|dfgh|cvbn|jklm|fghj)/i.test(text)) return true;
+  if (/[bcdfghjklmnpqrstvwxz]{7,}/i.test(text)) return true;
+  const compact = text.toLowerCase().replace(/\s+/g, '');
+  if (compact.length >= 10 && new Set(compact).size <= 3) return true;
+  return false;
+}
+
+type EvaluatedSurveyQuality = {
+  qualityStatus: SurveyQualityStatus;
+  qualityAutoStatus: SurveyQualityStatus;
+  qualityOverride: SurveyQualityStatus | null;
+  qualityFlags: SurveyQualityFlag[];
+  ipClusterCount: number;
+  deviceResponseCount: number;
+};
+
+function evaluateSurveyQuality(
+  resp: StoredSurveyResponse,
+  versionResponses: StoredSurveyResponse[],
+): EvaluatedSurveyQuality {
+  const flags: SurveyQualityFlag[] = [];
+
+  // 1. duplicate_device — 2nd+ submission from the exact same visitorId in this version
+  const sameVisitor = versionResponses
+    .map((r, idx) => ({ r, idx, ts: Date.parse(r.createdAt) || 0 }))
+    .filter((entry) => entry.r.visitorId === resp.visitorId)
+    .sort((a, b) => a.ts - b.ts || b.idx - a.idx);
+  const deviceResponseCount = Math.max(1, sameVisitor.length);
+  const rankOnDevice = sameVisitor.findIndex((entry) => entry.r.id === resp.id);
+  if (deviceResponseCount > 1 && rankOnDevice > 0) {
+    flags.push('duplicate_device');
+  }
+
+  // 2. ip_burst — 4+ responses from same IP cluster
+  const ipClusterCount = Math.max(1, resp.ipClusterCount ?? 1);
+  if (ipClusterCount >= 4) {
+    flags.push('ip_burst');
+  }
+
+  // 3. too_fast — telemetry duration < 8s across >= 4 choice answers, or 4+ fast questions
+  const answers = resp.answers ?? {};
+  let answeredChoiceCount = 0;
+  for (const qid of CHOICE_QUESTION_IDS) {
+    const val = answers[qid];
+    if ((typeof val === 'string' && val.trim() !== '') || (Array.isArray(val) && val.length > 0)) {
+      answeredChoiceCount += 1;
+    }
+  }
+  const hasDuration = typeof resp.durationMs === 'number' && Number.isFinite(resp.durationMs) && resp.durationMs >= 0;
+  const fastCount = typeof resp.fastQuestionCount === 'number' ? resp.fastQuestionCount : 0;
+  if ((hasDuration && answeredChoiceCount >= 4 && (resp.durationMs as number) < 8000) || fastCount >= 4) {
+    flags.push('too_fast');
+  }
+
+  // 4. all_options_mash — ticking every option across >= 2 multi-select questions
+  let maxedMultiCount = 0;
+  if (Array.isArray(answers.date_fit) && answers.date_fit.length >= 4) maxedMultiCount += 1;
+  if (Array.isArray(answers.merch_interest) && answers.merch_interest.length >= 5) maxedMultiCount += 1;
+  if (Array.isArray(answers.other_acts) && answers.other_acts.length >= 4) maxedMultiCount += 1;
+  if (maxedMultiCount >= 2) {
+    flags.push('all_options_mash');
+  }
+
+  // 5. straight_line — picking all-first or all-last options across >= 5 single-choice questions
+  let singleAnswered = 0;
+  let allFirst = true;
+  let allLast = true;
+  for (const [qid, firstVal] of Object.entries(FIRST_OPTION_BY_Q)) {
+    const val = answers[qid];
+    if (typeof val === 'string' && val.trim() !== '') {
+      singleAnswered += 1;
+      if (val !== firstVal) allFirst = false;
+      if (val !== LAST_OPTION_BY_Q[qid]) allLast = false;
+    }
+  }
+  if (singleAnswered >= 5 && (allFirst || allLast)) {
+    flags.push('straight_line');
+  }
+
+  // 6. budget_mismatch — lowest ticket comfort paired with highest luxury bundle budget
+  if (answers.price_comfort === '150k_200k' && answers.gift_bundle_budget === '1200k_1500k') {
+    flags.push('budget_mismatch');
+  }
+
+  // 7. gibberish_text — keyboard mash / repeated-char spam in free-text fields
+  for (const key of FREE_TEXT_ANSWER_KEYS) {
+    const val = answers[key];
+    if (typeof val === 'string' && looksLikeGibberish(val)) {
+      flags.push('gibberish_text');
+      break;
+    }
+  }
+
+  const qualityAutoStatus: SurveyQualityStatus = flags.length > 0 ? 'flagged' : 'clean';
+  const qualityOverride: SurveyQualityStatus | null = resp.qualityOverride ?? null;
+  const qualityStatus: SurveyQualityStatus = qualityOverride ?? qualityAutoStatus;
+
+  return {
+    qualityStatus,
+    qualityAutoStatus,
+    qualityOverride,
+    qualityFlags: flags,
+    ipClusterCount,
+    deviceResponseCount,
+  };
+}
+
+function creditReferrerIfEligible(
+  referredUserId: string,
+  rawReferrerCode: string | null | undefined,
+  responseId: string,
+  visitorId?: string | null,
+): void {
   if (!rawReferrerCode) return;
   const cleanCode = rawReferrerCode.trim().toLowerCase();
   if (!/^[a-z0-9]{4,16}$/.test(cleanCode)) return;
@@ -1266,6 +1528,27 @@ function creditReferrerIfEligible(referredUserId: string, rawReferrerCode: strin
   // Referrer must have completed survey / hold a Wave 2 coupon
   const referrerCoupon = findWave2SurveyCoupon(referrer.id);
   if (!referrerCoupon) return;
+
+  // Same-device anti-farming guard (REQ-015):
+  // Block if this device (visitorId) belongs to the referrer OR already submitted a signed-in Wave 2
+  // response under another account. Anonymous-to-login rescue on a fresh device still passes cleanly.
+  const cleanVid = visitorId?.trim();
+  if (cleanVid) {
+    const usedByReferrer = state.surveyResponses.some(
+      (r) => r.userId === referrer.id && r.visitorId === cleanVid,
+    );
+    if (usedByReferrer) return;
+
+    const usedByAnotherAccount = state.surveyResponses.some(
+      (r) =>
+        r.surveyVersion === 'wave2' &&
+        r.id !== responseId &&
+        r.userId !== null &&
+        r.userId !== referredUserId &&
+        r.visitorId === cleanVid,
+    );
+    if (usedByAnotherAccount) return;
+  }
 
   const existingCount = countUserReferrals(referrer.id);
   if (existingCount >= REFERRAL_MAX_COUNT) return;
@@ -2271,6 +2554,22 @@ export const standIn: ApiClient = {
         ensureUserReferralCode(user);
       }
 
+      const tel = input.telemetry ?? null;
+      const durationMs =
+        tel && typeof tel.durationMs === 'number' && Number.isFinite(tel.durationMs) && tel.durationMs >= 0
+          ? Math.round(tel.durationMs)
+          : null;
+      const fastQuestionCount =
+        tel && typeof tel.fastCount === 'number' && Number.isFinite(tel.fastCount) && tel.fastCount >= 0
+          ? Math.round(tel.fastCount)
+          : 0;
+      const nudgeShownCount =
+        tel && typeof tel.nudgeShownCount === 'number' && Number.isFinite(tel.nudgeShownCount) && tel.nudgeShownCount >= 0
+          ? Math.round(tel.nudgeShownCount)
+          : 0;
+      const questionMs =
+        tel && tel.questionMs && typeof tel.questionMs === 'object' ? { ...tel.questionMs } : null;
+
       state.surveyResponses.unshift({
         id: responseId,
         visitorId: input.visitorId.trim(),
@@ -2282,10 +2581,16 @@ export const standIn: ApiClient = {
         answers: input.answers,
         couponCode: coupon?.code ?? null,
         createdAt,
+        durationMs,
+        questionMs,
+        fastQuestionCount,
+        nudgeShownCount,
+        qualityOverride: null,
+        ipClusterCount: 1,
       });
 
       if (user && referrerCode) {
-        creditReferrerIfEligible(user.id, referrerCode, responseId);
+        creditReferrerIfEligible(user.id, referrerCode, responseId, input.visitorId.trim());
       }
 
       if (referrerCode) {
@@ -2347,7 +2652,7 @@ export const standIn: ApiClient = {
 
       ensureUserReferralCode(user);
       if (resp.referrerCode) {
-        creditReferrerIfEligible(user.id, resp.referrerCode, resp.id);
+        creditReferrerIfEligible(user.id, resp.referrerCode, resp.id, resp.visitorId);
         recordReferralEventInternal(resp.referrerCode, resp.visitorId, 'signup', user.id);
         recordReferralEventInternal(resp.referrerCode, resp.visitorId, 'survey_complete', user.id);
       }
@@ -2482,16 +2787,46 @@ export const standIn: ApiClient = {
       };
     }),
 
-  staffSurveySummary: (surveyVersion = 'wave2') =>
+  staffSurveySummary: (surveyVersion = 'wave2', quality: SurveyQualityFilter = 'clean') =>
     run('staffSurveySummary', (): StaffSurveySummary => {
       requireRole('marketing', 'admin');
-      const matching = state.surveyResponses.filter((r) => !surveyVersion || r.surveyVersion === surveyVersion);
-      const signedUpResponses = matching.filter((r) => r.userId !== null).length;
+      const filterMode: SurveyQualityFilter =
+        quality === 'all' || quality === 'flagged' || quality === 'clean' ? quality : 'clean';
+      const versionRows = state.surveyResponses.filter((r) => !surveyVersion || r.surveyVersion === surveyVersion);
+
+      const byFlag = {} as Record<SurveyQualityFlag, number>;
+      for (const flag of SURVEY_QUALITY_FLAGS) byFlag[flag] = 0;
+
+      const evaluated = versionRows.map((r) => {
+        const q = evaluateSurveyQuality(r, versionRows);
+        if (q.qualityStatus === 'flagged') {
+          for (const f of q.qualityFlags) {
+            byFlag[f] = (byFlag[f] ?? 0) + 1;
+          }
+        }
+        return { r, q };
+      });
+
+      const cleanCount = evaluated.filter((e) => e.q.qualityStatus === 'clean').length;
+      const flaggedCount = evaluated.length - cleanCount;
+      const qualityCounts: SurveyQualityCounts = {
+        total: evaluated.length,
+        clean: cleanCount,
+        flagged: flaggedCount,
+        byFlag,
+      };
+
+      const matching =
+        filterMode === 'all'
+          ? evaluated
+          : evaluated.filter((e) => e.q.qualityStatus === filterMode);
+
+      const signedUpResponses = matching.filter((e) => e.r.userId !== null).length;
       const anonymousResponses = matching.length - signedUpResponses;
-      const couponsIssued = matching.filter((r) => r.couponCode !== null).length;
+      const couponsIssued = matching.filter((e) => e.r.couponCode !== null).length;
 
       const dayMap = new Map<string, { date: string; total: number; auth: number; anon: number }>();
-      for (const r of matching) {
+      for (const { r } of matching) {
         const day = r.createdAt.slice(0, 10);
         const bucket = dayMap.get(day) ?? { date: day, total: 0, auth: 0, anon: 0 };
         bucket.total += 1;
@@ -2508,7 +2843,9 @@ export const standIn: ApiClient = {
         anonymousResponses,
         couponsIssued,
         byDay,
-        recent: matching.slice(0, 100).map((r) => ({
+        qualityFilter: filterMode,
+        qualityCounts,
+        recent: matching.slice(0, 100).map(({ r, q }) => ({
           id: r.id,
           createdAt: r.createdAt,
           authenticated: r.userId !== null,
@@ -2516,7 +2853,37 @@ export const standIn: ApiClient = {
           linkCode: r.linkCode,
           couponCode: r.couponCode,
           answers: r.answers,
+          durationMs: r.durationMs ?? null,
+          fastQuestionCount: r.fastQuestionCount ?? 0,
+          nudgeShownCount: r.nudgeShownCount ?? 0,
+          qualityStatus: q.qualityStatus,
+          qualityAutoStatus: q.qualityAutoStatus,
+          qualityOverride: q.qualityOverride,
+          qualityFlags: q.qualityFlags,
+          ipClusterCount: q.ipClusterCount,
+          deviceResponseCount: q.deviceResponseCount,
         })),
+      };
+    }),
+
+  staffSetSurveyQuality: (responseId, override) =>
+    run('staffSetSurveyQuality', (): StaffSetSurveyQualityResult => {
+      requireRole('marketing', 'admin');
+      if (override !== null && override !== 'clean' && override !== 'flagged') {
+        throw badRequest('override must be clean, flagged, or null', 'override');
+      }
+      const idStr = String(responseId ?? '').trim();
+      const resp = state.surveyResponses.find((r) => r.id === idStr);
+      if (!resp) throw fail('not_found', 'Survey response not found');
+      resp.qualityOverride = override;
+      const versionRows = state.surveyResponses.filter((r) => r.surveyVersion === resp.surveyVersion);
+      const q = evaluateSurveyQuality(resp, versionRows);
+      return {
+        id: resp.id,
+        qualityStatus: q.qualityStatus,
+        qualityAutoStatus: q.qualityAutoStatus,
+        qualityOverride: q.qualityOverride,
+        qualityFlags: q.qualityFlags,
       };
     }),
 
