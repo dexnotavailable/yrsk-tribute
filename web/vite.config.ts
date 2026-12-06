@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react';
 
 function htmlMetaPlugin(isTeaser: boolean, hasPin: boolean): Plugin {
   const allowIndexing = isTeaser && !hasPin;
+  const colorScheme = isTeaser ? 'dark' : 'only light';
+  const dataColorScheme = isTeaser ? 'dark' : 'light';
   const themeColor = isTeaser ? '#191B20' : '#ffffff';
   const bootBg = isTeaser ? '#191B20' : '#ffffff';
   const bootColor = isTeaser ? '#F6F5F1' : '#14224a';
@@ -15,6 +17,8 @@ function htmlMetaPlugin(isTeaser: boolean, hasPin: boolean): Plugin {
     transformIndexHtml(html) {
       return html
         .replaceAll('%ROBOTS_META%', robotsMeta)
+        .replaceAll('%COLOR_SCHEME%', colorScheme)
+        .replaceAll('%DATA_COLOR_SCHEME%', dataColorScheme)
         .replaceAll('%THEME_COLOR%', themeColor)
         .replaceAll('%BOOT_BG%', bootBg)
         .replaceAll('%BOOT_COLOR%', bootColor);

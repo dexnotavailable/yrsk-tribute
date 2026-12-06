@@ -8,10 +8,14 @@
 /* ---- Page shell ---- */
 
 html:has(.spage) {
+  color-scheme: dark;
+  forced-color-adjust: none;
   background: var(--teaser-bg);
 }
 
 html:has(.spage) body {
+  color-scheme: dark;
+  forced-color-adjust: none;
   background: var(--teaser-bg);
   height: auto;
 }
@@ -20,6 +24,8 @@ html:has(.spage) body {
   --gp-bone: #f6f3ea;
   --gp-pad: clamp(20px, 5vw, 48px);
 
+  color-scheme: dark;
+  forced-color-adjust: none;
   position: relative;
   min-height: 100dvh;
   background-color: var(--teaser-bg);
@@ -61,6 +67,7 @@ html:has(.spage) body {
   display: block;
   height: 32px;
   width: auto;
+  forced-color-adjust: none;
 }
 
 @media (hover: hover) {
@@ -247,6 +254,7 @@ html:has(.spage) body {
 }
 
 .sflow__option-item {
+  forced-color-adjust: none;
   display: flex;
   flex-direction: column;
   border: 1px solid var(--sf-border);
@@ -268,6 +276,8 @@ html:has(.spage) body {
 
 /* Selected: the whole card turns bone-white. Unmistakable at a glance. */
 .sflow__option-item[data-selected='true'] {
+  color-scheme: only light;
+  forced-color-adjust: none;
   border-color: var(--sf-bone);
   background: var(--sf-bone);
   color: var(--teaser-bg);
@@ -364,6 +374,8 @@ html:has(.spage) body {
 /* The typed text sits on its line: a 44 px field, 8 px under the text, a 1 px rule at 40% ink
    that thickens to 2 px when focused (the padding gives back the extra pixel, so nothing shifts). */
 .sflow__other-input {
+  color-scheme: only light;
+  forced-color-adjust: none;
   display: block;
   width: 100%;
   height: 44px;
@@ -404,6 +416,8 @@ html:has(.spage) body {
 }
 
 .sflow__textarea {
+  color-scheme: dark;
+  forced-color-adjust: none;
   width: 100%;
   min-height: calc(4lh + 34px);
   padding: 16px 18px;
@@ -477,6 +491,7 @@ html:has(.spage) body {
 }
 
 .sflow__btn {
+  forced-color-adjust: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -496,6 +511,8 @@ html:has(.spage) body {
 }
 
 .sflow__btn--primary {
+  color-scheme: only light;
+  forced-color-adjust: none;
   border: 1px solid var(--sf-bone);
   background: var(--sf-bone);
   color: var(--teaser-bg);
@@ -503,8 +520,8 @@ html:has(.spage) body {
 
 @media (hover: hover) {
   .sflow__btn--primary:hover:not(:disabled) {
-    background: #ffffff;
-    border-color: #ffffff;
+    background: #faf8f2;
+    border-color: #faf8f2;
   }
 }
 

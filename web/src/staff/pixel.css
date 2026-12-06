@@ -86,6 +86,8 @@
   --px-font-sans: 'Be Vietnam Pro', 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --px-font-mono: 'Cascadia Mono', 'JetBrains Mono', ui-monospace, Consolas, monospace;
 
+  color-scheme: dark;
+  forced-color-adjust: none;
   min-height: 100dvh;
   width: 100%;
   background-color: var(--px-canvas);
@@ -1935,7 +1937,7 @@
 .px-root .px-door-holder {
   font-size: clamp(18px, 2.5vw, 24px);
   font-weight: 700;
-  color: #ffffff;
+  color: var(--px-text);
 }
 
 .px-root .px-door-meta {
@@ -2073,5 +2075,37 @@
   }
   .px-root .px-user-pill__email {
     max-width: 130px;
+  }
+}
+
+/* Explicit dark-mode reaffirmation so Samsung Internet & Chromium Auto Dark never invert /staff */
+@media (prefers-color-scheme: dark) {
+  .px-root {
+    color-scheme: dark;
+    forced-color-adjust: none;
+    background-color: var(--px-canvas);
+    color: var(--px-text);
+  }
+
+  .px-root .px-panel,
+  .px-root .px-kpi {
+    forced-color-adjust: none;
+    background-color: var(--px-surface);
+    color: var(--px-text);
+  }
+
+  .px-root .px-input,
+  .px-root .px-select,
+  .px-root .px-door-input,
+  .px-root textarea {
+    color-scheme: dark;
+    forced-color-adjust: none;
+    background-color: var(--px-well);
+    color: var(--px-text);
+  }
+
+  .px-root .px-btn {
+    color-scheme: dark;
+    forced-color-adjust: none;
   }
 }

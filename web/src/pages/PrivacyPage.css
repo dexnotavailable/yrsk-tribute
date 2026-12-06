@@ -4,10 +4,14 @@
   `data-ground="light"` (Paper #F6F5F1) when siteMode is 'full'.
 */
 html:has(.privacy[data-ground='dark']) {
+  color-scheme: dark;
+  forced-color-adjust: none;
   background: var(--teaser-bg);
 }
 
 html:has(.privacy[data-ground='dark']) body {
+  color-scheme: dark;
+  forced-color-adjust: none;
   background: var(--teaser-bg);
   height: auto;
 }
@@ -19,6 +23,8 @@ html:has(.privacy[data-ground='dark']) body {
   --p-rule: var(--rule);
   --p-link: var(--deep-sky);
 
+  color-scheme: only light;
+  forced-color-adjust: none;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -28,10 +34,13 @@ html:has(.privacy[data-ground='dark']) body {
 
 .privacy[data-ground='dark'] {
   --p-bg: var(--teaser-bg);
-  --p-fg: var(--cloud);
-  --p-muted: color-mix(in srgb, var(--cloud) 68%, transparent);
-  --p-rule: color-mix(in srgb, var(--cloud) 16%, transparent);
+  --p-fg: var(--bone);
+  --p-muted: color-mix(in srgb, var(--bone) 68%, transparent);
+  --p-rule: color-mix(in srgb, var(--bone) 16%, transparent);
   --p-link: var(--marker);
+
+  color-scheme: dark;
+  forced-color-adjust: none;
 }
 
 /* ---------- Top bar ---------- */

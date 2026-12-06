@@ -8,6 +8,8 @@
   --sd-bone: #f6f3ea;
   --sd-line: rgba(246, 243, 234, 0.12);
 
+  color-scheme: dark;
+  forced-color-adjust: none;
   width: 100%;
   max-width: var(--survey-col, 560px);
   margin: 0 auto;
@@ -236,6 +238,8 @@
 }
 
 .sdone__input {
+  color-scheme: dark;
+  forced-color-adjust: none;
   width: 100%;
   min-height: 48px;
   padding: 0 14px;
@@ -271,6 +275,8 @@
 }
 
 .sdone__submit {
+  color-scheme: only light;
+  forced-color-adjust: none;
   width: 100%;
   min-height: 48px;
   padding: 0 20px;
@@ -290,8 +296,8 @@
 
 @media (hover: hover) {
   .sdone__submit:hover:not(:disabled) {
-    background: #ffffff;
-    border-color: #ffffff;
+    background: #faf8f2;
+    border-color: #faf8f2;
   }
 }
 
