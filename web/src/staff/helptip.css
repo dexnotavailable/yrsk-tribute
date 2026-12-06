@@ -1,0 +1,242 @@
+/*
+  Kodomare // Staff Console — Accessible Collision-Safe HelpTip Tooltips.
+  Trigger styles are scoped under `.px-root`; the portaled popover (`.px-tip-pop`)
+  mounts on `document.body` so it is never clipped by overflow containers, hence
+  its styles are completely self-contained with zero leakage to public routes.
+*/
+
+@keyframes px-tip-in {
+  0% {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes px-tip-in-bottom {
+  0% {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Inline hover/focus/tap term trigger */
+.px-root .px-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: help;
+  position: relative;
+  vertical-align: baseline;
+  max-width: 100%;
+  transition: color 90ms ease;
+}
+
+.px-root .px-tip--underline > .px-tip__label {
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(180, 185, 197, 0.52);
+  transition: text-decoration-color 90ms ease, color 90ms ease;
+}
+
+.px-root .px-tip:hover > .px-tip__label,
+.px-root .px-tip:focus-visible > .px-tip__label,
+.px-root .px-tip[data-open='true'] > .px-tip__label {
+  text-decoration-color: var(--px-sky);
+}
+
+.px-root .px-tip:focus-visible {
+  outline: 2px solid var(--px-amber);
+  outline-offset: 2px;
+}
+
+/* Quiet muted `?` micro-cue (inline inside HelpTip or standalone HelpTipCue) */
+.px-root .px-tip__cue,
+.px-root .px-tip-cue {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  font-family: var(--px-font-sans);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  font-style: normal;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--px-text-muted);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--px-border-hi);
+  border-radius: 2px;
+  vertical-align: middle;
+  transition:
+    color 90ms ease,
+    border-color 90ms ease,
+    background-color 90ms ease;
+}
+
+.px-root .px-tip-cue {
+  cursor: help;
+  padding: 0;
+  margin: 0;
+}
+
+.px-root .px-tip:hover .px-tip__cue,
+.px-root .px-tip:focus-visible .px-tip__cue,
+.px-root .px-tip[data-open='true'] .px-tip__cue,
+.px-root .px-tip-cue:hover,
+.px-root .px-tip-cue:focus-visible,
+.px-root .px-tip-cue[data-open='true'] {
+  color: var(--px-sky);
+  border-color: var(--px-sky);
+  background: rgba(125, 211, 252, 0.12);
+}
+
+.px-root .px-tip-cue:focus-visible {
+  outline: 2px solid var(--px-amber);
+  outline-offset: 2px;
+}
+
+/* Non-interactive hover wrapper around buttons/pills (preserves native click) */
+.px-root .px-tip-wrap {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+}
+
+/* Inline cluster helper when pairing a button or control with a standalone `?` cue */
+.px-root .px-tip-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  .px-root .px-grab-bar__actions > .px-tip-pair:first-child {
+    width: 100%;
+  }
+  .px-root .px-grab-bar__actions > .px-tip-pair:first-child .px-btn {
+    flex: 1 1 auto;
+    width: auto;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Portaled Popover Surface (mounted directly in document.body)
+   Self-contained styling so it never depends on `.px-root` variables.
+   --------------------------------------------------------------------------- */
+
+.px-tip-pop {
+  position: fixed;
+  z-index: 9999;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(310px, calc(100vw - 24px));
+  padding: 10px 12px;
+  background: #1a1d24;
+  color: #f4f5f7;
+  border: 1px solid #4c5468;
+  border-radius: 3px;
+  box-shadow:
+    0 14px 32px rgba(0, 0, 0, 0.65),
+    0 2px 8px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  font-family: 'Be Vietnam Pro', 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+  white-space: normal;
+  word-break: break-word;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  pointer-events: auto;
+}
+
+.px-tip-pop[data-ready='false'] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.px-tip-pop[data-ready='true'][data-side='top'] {
+  animation: px-tip-in 110ms ease-out;
+}
+
+.px-tip-pop[data-ready='true'][data-side='bottom'] {
+  animation: px-tip-in-bottom 110ms ease-out;
+}
+
+.px-tip-pop__title {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #7dd3fc;
+  margin-bottom: 4px;
+  line-height: 1.3;
+}
+
+.px-tip-pop__body {
+  display: block;
+  color: #e6e8ee;
+}
+
+/* Caret arrow anchored to trigger horizontal center */
+.px-tip-pop::before,
+.px-tip-pop::after {
+  content: '';
+  position: absolute;
+  left: var(--px-tip-arrow, 50%);
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-style: solid;
+  pointer-events: none;
+}
+
+.px-tip-pop[data-side='top']::before {
+  bottom: -7px;
+  border-width: 7px 7px 0 7px;
+  border-color: #4c5468 transparent transparent transparent;
+}
+
+.px-tip-pop[data-side='top']::after {
+  bottom: -6px;
+  border-width: 6px 6px 0 6px;
+  border-color: #1a1d24 transparent transparent transparent;
+}
+
+.px-tip-pop[data-side='bottom']::before {
+  top: -7px;
+  border-width: 0 7px 7px 7px;
+  border-color: transparent transparent #4c5468 transparent;
+}
+
+.px-tip-pop[data-side='bottom']::after {
+  top: -6px;
+  border-width: 0 6px 6px 6px;
+  border-color: transparent transparent #1a1d24 transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .px-tip-pop[data-ready='true'][data-side='top'],
+  .px-tip-pop[data-ready='true'][data-side='bottom'] {
+    animation: none;
+  }
+}

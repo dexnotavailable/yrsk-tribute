@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { api, isApiError, qrPngDataUrl, type StaffLink, type StaffUpdateLinkPatch } from '../api';
+import { HelpTip } from './HelpTip';
 import { useStaffCopy, useStaffLang } from './i18n';
 
 const SHARE_ORIGIN = 'https://kodomare.com';
@@ -273,7 +274,7 @@ function LinkRow({ link, registerPostUrlRef, onUpdated, onError }: LinkRowProps)
         </select>
       </td>
 
-      <td style={{ minWidth: '210px' }}>
+      <td style={{ minWidth: '160px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
           <input
             ref={(el) => registerPostUrlRef(link.code, el)}
@@ -301,7 +302,7 @@ function LinkRow({ link, registerPostUrlRef, onUpdated, onError }: LinkRowProps)
         </div>
       </td>
 
-      <td style={{ minWidth: '175px' }}>
+      <td style={{ minWidth: '140px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
           <input
             type="text"
@@ -549,10 +550,17 @@ export function LinksTab() {
         <div className="px-grab-bar__main">
           <div className="px-grab-bar__left">
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <span className="px-badge px-badge--ready">
-                <span className="px-led px-led--emerald" />
-                {tx('NEXT READY LINK', 'LINK SẴN SÀNG TIẾP THEO')}
-              </span>
+              <HelpTip
+                underline={false}
+                cue
+                en="Opaque /p/ short links hide ugly tracking parameters from fans while still recording visits, survey starts, signups, and ticket sales per post."
+                vi="Link rút gọn /p/ ẩn toàn bộ tham số theo dõi dài dòng trước mắt khán giả nhưng vẫn đo chính xác lượt xem, khảo sát, đăng ký và doanh số vé của từng bài."
+              >
+                <span className="px-badge px-badge--ready">
+                  <span className="px-led px-led--emerald" />
+                  {tx('NEXT READY LINK', 'LINK SẴN SÀNG TIẾP THEO')}
+                </span>
+              </HelpTip>
               {readyLink && <span className="px-muted px-count" style={{ fontSize: '12px' }}>#{readyLink.seq}</span>}
               {claimFlash && <span className="px-badge px-badge--emerald">{claimFlash}</span>}
             </div>
@@ -594,18 +602,26 @@ export function LinksTab() {
 
           <div className="px-grab-bar__actions">
             {readyLink ? (
-              <button
-                type="button"
-                className="px-btn px-btn--amber px-btn--lg"
-                disabled={claiming}
-                onClick={() => void handleCopyAndClaim()}
-              >
-                {claiming
-                  ? tx('CLAIMING…', 'ĐANG NHẬN…')
-                  : claimFlash
-                    ? tx('COPIED + CLAIMED!', 'ĐÃ CHÉP + NHẬN!')
-                    : tx('COPY & CLAIM', 'CHÉP & NHẬN LINK')}
-              </button>
+              <span className="px-tip-pair">
+                <button
+                  type="button"
+                  className="px-btn px-btn--amber px-btn--lg"
+                  disabled={claiming}
+                  onClick={() => void handleCopyAndClaim()}
+                >
+                  {claiming
+                    ? tx('CLAIMING…', 'ĐANG NHẬN…')
+                    : claimFlash
+                      ? tx('COPIED + CLAIMED!', 'ĐÃ CHÉP + NHẬN!')
+                      : tx('COPY & CLAIM', 'CHÉP & NHẬN LINK')}
+                </button>
+                <HelpTip
+                  mode="cue"
+                  ariaLabel={tx('How Copy & Claim works', 'Giải thích nút Chép & Nhận link')}
+                  en="Assigns this unclaimed /p/ link to your staff name, copies kodomare.com/p/code to your clipboard, automatically prepares the next fresh link, and focuses its Post URL input below."
+                  vi="Gán link /p/ chưa dùng này cho tên bạn, chép sẵn kodomare.com/p/mã vào bộ nhớ tạm, tự tạo thêm link mới dự phòng và nhảy ngay vào ô Link bài đăng bên dưới."
+                />
+              </span>
             ) : (
               <button
                 type="button"
@@ -617,22 +633,38 @@ export function LinksTab() {
               </button>
             )}
 
-            <button
-              type="button"
-              className={`px-btn ${showCustom ? 'px-btn--sky' : 'px-btn--ghost'}`}
-              onClick={() => setShowCustom((v) => !v)}
-            >
-              {showCustom ? tx('CLOSE SLUG', 'ĐÓNG TẠO MÃ') : tx('+ CUSTOM SLUG', '+ TẠO LINK RIÊNG')}
-            </button>
-
-            <label className="px-check">
-              <input
-                type="checkbox"
-                checked={showArchived}
-                onChange={(e) => setShowArchived(e.target.checked)}
+            <span className="px-tip-pair">
+              <button
+                type="button"
+                className={`px-btn ${showCustom ? 'px-btn--sky' : 'px-btn--ghost'}`}
+                onClick={() => setShowCustom((v) => !v)}
+              >
+                {showCustom ? tx('CLOSE SLUG', 'ĐÓNG TẠO MÃ') : tx('+ CUSTOM SLUG', '+ TẠO LINK RIÊNG')}
+              </button>
+              <HelpTip
+                mode="cue"
+                ariaLabel={tx('About Custom Slugs', 'Giải thích Tạo link riêng')}
+                en="Create a human-readable link like kodomare.com/p/hanoi-flyer-01 for printed posters, cafe standees, or partner shoutouts."
+                vi="Tạo đường dẫn dễ đọc như kodomare.com/p/hanoi-flyer-01 để in lên poster, standee quán cafe hoặc gửi đối tác truyền thông."
               />
-              {tx('SHOW ARCHIVED', 'HIỆN ĐÃ LƯU TRỮ')}
-            </label>
+            </span>
+
+            <span className="px-tip-pair">
+              <label className="px-check">
+                <input
+                  type="checkbox"
+                  checked={showArchived}
+                  onChange={(e) => setShowArchived(e.target.checked)}
+                />
+                {tx('SHOW ARCHIVED', 'HIỆN ĐÃ LƯU TRỮ')}
+              </label>
+              <HelpTip
+                mode="cue"
+                ariaLabel={tx('About archived links', 'Giải thích link đã lưu trữ')}
+                en="Archived links are hidden to keep this table tidy, but old URLs still redirect fans safely and keep all historical stats."
+                vi="Link đã lưu trữ chỉ ẩn khỏi bảng cho gọn — đường dẫn cũ vẫn chuyển hướng bình thường và giữ nguyên toàn bộ số liệu."
+              />
+            </span>
           </div>
         </div>
 
@@ -689,7 +721,7 @@ export function LinksTab() {
         <div className="px-section-head">
           <div>
             <div className="px-section-title">
-              <span>{tx('ATTRIBUTION LINKS LEDGER', 'DANH SÁCH LINK SHARE & HIỆU QUẢ')}</span>
+              <span>{tx('SHARE LINKS LEDGER', 'DANH SÁCH LINK SHARE & HIỆU QUẢ')}</span>
               <span className="px-count">({sortedLinks.length})</span>
             </div>
             <div className="px-section-sub">
@@ -726,16 +758,86 @@ export function LinksTab() {
               <thead>
                 <tr>
                   <th className="px-num">#</th>
-                  <th>{tx('Short Link', 'Link rút gọn')}</th>
-                  <th>{tx('Plat', 'Kênh')}</th>
-                  <th>{tx('Post URL', 'Link bài đăng')}</th>
-                  <th>{tx('Label', 'Nhãn')}</th>
-                  <th className="px-num">{tx('Visits', 'Lượt xem')}</th>
-                  <th className="px-num">{tx('Starts', 'Bắt đầu')}</th>
-                  <th className="px-num">{tx('Done (A/U)', 'Xong (TK/Ẩn)')}</th>
-                  <th className="px-num">{tx('Conv %', 'Tỷ lệ %')}</th>
-                  <th className="px-num">{tx('Tickets / VND', 'Vé / VND')}</th>
-                  <th>{tx('Claimed By', 'Người nhận')}</th>
+                  <th>
+                    <HelpTip
+                      en="Opaque kodomare.com/p/<code> short URL. Use COPY to paste into posts or QR to download a crisp 720px PNG for posters."
+                      vi="Link rút gọn kodomare.com/p/<code> giúp giấu tham số theo dõi. Bấm CHÉP để dán vào bài hoặc QR để tải ảnh in 720px."
+                    >
+                      {tx('Short Link', 'Link rút gọn')}
+                    </HelpTip>
+                  </th>
+                  <th>
+                    <HelpTip
+                      en="Where this link is posted (Facebook, TikTok, Instagram, Threads, YouTube, Discord, or printed Flyer). Auto-detected when you paste a Post URL."
+                      vi="Kênh đăng bài (Facebook, TikTok, Instagram, Threads, YouTube, Discord hoặc Tờ rơi). Tự động nhận diện khi bạn dán Link bài đăng."
+                    >
+                      {tx('Channel', 'Kênh')}
+                    </HelpTip>
+                  </th>
+                  <th>
+                    <HelpTip
+                      en="Direct link to the social post using this code so teammates can audit creative performance. Saves automatically on blur or Enter."
+                      vi="Đường dẫn tới bài đăng gốc đang gắn link này để team dễ đối chiếu nội dung. Tự lưu khi rời ô hoặc nhấn Enter."
+                    >
+                      {tx('Post URL', 'Link bài đăng')}
+                    </HelpTip>
+                  </th>
+                  <th>
+                    <HelpTip
+                      en="Short internal campaign or post description (e.g. 'Teaser reel #2' or 'Cafe standee'). Never shown to fans."
+                      vi="Tên ngắn mô tả chiến dịch hoặc bài đăng nội bộ (VD: 'Reel teaser #2', 'Standee quán cafe'). Không hiện với khán giả."
+                    >
+                      {tx('Label', 'Nhãn')}
+                    </HelpTip>
+                  </th>
+                  <th className="px-num">
+                    <HelpTip
+                      en="Unique visitors who clicked this /p/ link (deduplicated per visitor so repeat refreshes do not inflate counts)."
+                      vi="Số người dùng duy nhất đã bấm vào link /p/ này (lọc trùng để F5 nhiều lần không làm ảo số liệu)."
+                    >
+                      {tx('Visits', 'Lượt xem')}
+                    </HelpTip>
+                  </th>
+                  <th className="px-num">
+                    <HelpTip
+                      en="Unique visitors from this link who opened and started answering the Wave 2 survey."
+                      vi="Số khách từ link này đã mở và bắt đầu trả lời khảo sát Đợt 2."
+                    >
+                      {tx('Starts', 'Bắt đầu')}
+                    </HelpTip>
+                  </th>
+                  <th className="px-num">
+                    <HelpTip
+                      en="Completed Wave 2 surveys from this link, split by Signed-in (A — earned the 10–25% account discount) vs Anonymous (U — no account)."
+                      vi="Số lượt hoàn thành khảo sát Đợt 2 từ link này, tách giữa Có tài khoản (TK — nhận ưu đãi 10–25%) và Ẩn danh (Ẩn — không đăng nhập)."
+                    >
+                      {tx('Completed (A/U)', 'Hoàn thành (TK/Ẩn)')}
+                    </HelpTip>
+                  </th>
+                  <th className="px-num">
+                    <HelpTip
+                      en="Conversion rate: percentage of unique link visitors who completed the Wave 2 survey. Highlights emerald at 20%+."
+                      vi="Tỷ lệ chuyển đổi: phần trăm khách truy cập link đã hoàn thành khảo sát Đợt 2. Hiện xanh lá khi đạt từ 20% trở lên."
+                    >
+                      {tx('Conv %', 'Tỷ lệ %')}
+                    </HelpTip>
+                  </th>
+                  <th className="px-num">
+                    <HelpTip
+                      en="Confirmed paid tickets and VND revenue attributed to buyers who originally arrived via this link."
+                      vi="Số vé đã thanh toán và doanh thu VND được ghi nhận từ những khán giả lần đầu vào web qua link này."
+                    >
+                      {tx('Tickets / VND', 'Vé / VND')}
+                    </HelpTip>
+                  </th>
+                  <th>
+                    <HelpTip
+                      en="READY = unclaimed code waiting in the grab pool; a staff name = claimed by that teammate; ARCHIVED = hidden from active list."
+                      vi="SẴN SÀNG = link chưa ai nhận đang nằm ở thanh lấy nhanh; tên nhân sự = người đã nhận; ĐÃ LƯU TRỮ = đã ẩn khỏi danh sách chính."
+                    >
+                      {tx('Owner', 'Người nhận')}
+                    </HelpTip>
+                  </th>
                   <th>{tx('Action', 'Thao tác')}</th>
                 </tr>
               </thead>
