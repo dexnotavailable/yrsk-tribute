@@ -392,8 +392,8 @@ Records a unique visitor event for `/p/<code>`.
 
 Submits Survey Wave 2 (`p_survey_version` defaults to `'wave2'`). `p_answers` must be a non-empty JSON object; `p_link_code` and `p_referrer_code` (from `/r/<code>`) are optional (unknown codes are ignored quietly so submission never fails).
 
-- **Logged in:** upserts the account's response for `(survey_version, user_id)`, records `survey_complete` + `signup` link events when `p_link_code` is valid, issues (or returns) the account's strictly **account-bound** Wave 2 discount (`10%` base, `shareable = false`, `maxUses = 1`), ensures their 7-char `referralCode`, credits a valid referrer (`+5%`, capped at `25%`, anti-self/anti-duplicate), and answers `{ "responseId": 12, "coupon": Coupon, "reward": SurveyReward }`.
-- **Anonymous (`anon`):** inserts response with `user_id = null` (storing `referrer_code` for post-signup rescue), records `survey_complete` when `p_link_code` is valid, and answers `{ "responseId": 12, "coupon": null, "reward": null }`.
+- **Logged in:** upserts the account's response for `(survey_version, user_id)`, records `survey_complete` + `signup` link events when `p_link_code` is valid (and matching `referral_events` when `p_referrer_code` is valid), issues (or returns) the account's strictly **account-bound** Wave 2 discount (`10%` base, `shareable = false`, `maxUses = 1`), ensures their 7-char `referralCode`, credits a valid referrer (`+5%`, capped at `25%`, anti-self/anti-duplicate), and answers `{ "responseId": 12, "coupon": Coupon, "reward": SurveyReward }`.
+- **Anonymous (`anon`):** inserts response with `user_id = null` (storing `referrer_code` for post-signup rescue), records `survey_complete` in `tracking_events` / `referral_events` when valid, and answers `{ "responseId": 12, "coupon": null, "reward": null }`.
 
 ```json
 Coupon = {
@@ -436,6 +436,58 @@ Returns the caller's live `SurveyReward` snapshot (when not yet completed: `comp
 ### `my_coupons()` — drafted — logged in
 
 Lists coupons owned by the logged-in account, newest first: `{ "coupons": [ Coupon ] }`.
+
+### `record_referral_event(p_code, p_visitor_id, p_event_type)` — drafted — everyone (`anon`, `authenticated`)
+
+Records a unique visitor funnel event for a fan's personal `/r/<code>` referral link (migration `20261206000000_referral_funnel_tracking.sql`, kept 100% separate from `/p/<code>` marketing `tracking_events` and `profiles.{first_source, last_source}`).
+
+- `p_visitor_id`: opaque client-generated ID, 8 to 128 characters.
+- `p_event_type`: `visit`, `survey_start`, `survey_complete`, or `signup`.
+- Deduplicated on `(referral_code, visitor_id, event_type)` (plus per-user dedupe for `survey_complete`/`signup` across devices).
+- Unknown `p_code` or self-click (`auth.uid() = referrer_user_id`) returns `{ "recorded": false }` quietly; valid events return `{ "recorded": true }`.
+
+### `staff_referral_stats(p_limit)` — drafted — marketing, admin
+
+Staff-only `/r/<code>` referral funnel totals and per-referrer leaderboard (`p_limit` clamped `1..500`, default `100`). `totals.ticketsSold` and `totals.revenueVnd` deduplicate valid tickets across all referred buyers; `referrers` is ordered by `visits desc, creditedReferrals desc, lastActivityAt desc nulls last, referralCode asc`.
+
+```json
+{
+  "totals": {
+    "activeReferrers": 18,
+    "sharersWithClicks": 9,
+    "visits": 74,
+    "surveyStarts": 36,
+    "signups": 21,
+    "surveyCompletedAuth": 21,
+    "surveyCompletedAnon": 6,
+    "creditedReferrals": 19,
+    "conversionPct": 36.5,
+    "ticketsSold": 5,
+    "revenueVnd": 1150000
+  },
+  "referrers": [
+    {
+      "userId": "uuid",
+      "email": "fan@example.com",
+      "name": "Nguyen A",
+      "referralCode": "k8m4x9a",
+      "discountPct": 25,
+      "creditedReferrals": 3,
+      "metrics": {
+        "visits": 14,
+        "surveyStarts": 9,
+        "surveyCompletedAuth": 4,
+        "surveyCompletedAnon": 1,
+        "signups": 4,
+        "conversionPct": 35.7,
+        "ticketsSold": 2,
+        "revenueVnd": 550000
+      },
+      "lastActivityAt": "2026-12-06T08:40:00+00:00"
+    }
+  ]
+}
+```
 
 ### `staff_list_links(p_include_archived)` — drafted — marketing, admin
 
@@ -521,6 +573,16 @@ Searches and filters all accounts (`auth.users` + `profiles` + `staff` + orders/
       "lastSource": "k7m9x2",
       "referralCode": "k8m4x9a",
       "referralCount": 1,
+      "referralMetrics": {
+        "visits": 14,
+        "surveyStarts": 9,
+        "surveyCompletedAuth": 4,
+        "surveyCompletedAnon": 1,
+        "signups": 4,
+        "conversionPct": 35.7,
+        "ticketsSold": 2,
+        "revenueVnd": 550000
+      },
       "createdAt": "...",
       "lastSignInAt": "...",
       "surveyCompleted": true,
@@ -576,7 +638,7 @@ Controls the site-wide emergency banner returned by `site_banner()`. `p_level` i
 
 ### `staff_reset_survey(p_user_id, p_reason, p_revoke_coupon, p_clear_earned_referrals, p_survey_version)` — drafted — admin
 
-Resets an account's survey submission so it can cleanly re-take the survey while keeping 1-per-account enforcement by default (migration `20261205020000_staff_reset_survey.sql`). Defaults: `p_revoke_coupon = true` (deletes unused `uses_count = 0` coupon so re-taking mints a fresh one; revokes used `uses_count > 0` coupons to preserve history), `p_clear_earned_referrals = false`, `p_survey_version = 'wave2'`. Removes any incoming referral row and recomputes the referrer's live discount (`recompute_survey_discount` steps back down accurately); when `p_clear_earned_referrals = true`, also clears the account's earned outgoing referrals and recomputes their discount. Audits `'reset_survey'` in `public.staff_log`.
+Resets an account's survey submission so it can cleanly re-take the survey while keeping 1-per-account enforcement by default (migration `20261205020000_staff_reset_survey.sql`, updated in `20261206000000_referral_funnel_tracking.sql`). Defaults: `p_revoke_coupon = true` (deletes unused `uses_count = 0` coupon so re-taking mints a fresh one; revokes used `uses_count > 0` coupons to preserve history), `p_clear_earned_referrals = false`, `p_survey_version = 'wave2'`. Removes any incoming referral row and that user's `survey_complete` row from `referral_events`, then recomputes the referrer's live discount (`recompute_survey_discount` steps back down accurately); when `p_clear_earned_referrals = true`, also clears the account's earned outgoing referrals and recomputes their discount. Audits `'reset_survey'` in `public.staff_log`.
 
 ```json
 {
