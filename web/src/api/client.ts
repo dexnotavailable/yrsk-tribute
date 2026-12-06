@@ -26,6 +26,7 @@ import type {
   PaymentCheck,
   Progress,
   RecordLinkEventResult,
+  RecordReferralEventResult,
   RegisterInput,
   ResolvePaymentInput,
   ResolvePaymentResult,
@@ -41,6 +42,7 @@ import type {
   StaffLink,
   StaffManageCouponInput,
   StaffPayment,
+  StaffReferralStats,
   StaffResetSurveyInput,
   StaffResetSurveyResult,
   StaffStats,
@@ -117,6 +119,8 @@ export interface ApiClient {
   // --- Survey, Coupons & Opaque Link Attribution ---
   /** `record_link_event(p_code, p_visitor_id, p_event_type)` */
   recordLinkEvent(code: string, visitorId: string, eventType: LinkEventType): Promise<RecordLinkEventResult>;
+  /** `record_referral_event(p_code, p_visitor_id, p_event_type)` */
+  recordReferralEvent(code: string, visitorId: string, eventType: LinkEventType): Promise<RecordReferralEventResult>;
   /** `submit_survey(p_answers, p_visitor_id, p_link_code?, p_survey_version?, p_referrer_code?)` */
   submitSurvey(input: SubmitSurveyInput): Promise<SubmitSurveyResult>;
   /** `claim_survey_coupon(p_response_id, p_visitor_id)` */
@@ -135,6 +139,8 @@ export interface ApiClient {
   staffClaimLink(code: string): Promise<StaffLink>;
   /** `staff_update_link(p_code, p_post_url?, p_label?, p_platform?, p_archived?)` — marketing, admin */
   staffUpdateLink(code: string, patch: StaffUpdateLinkPatch): Promise<StaffLink>;
+  /** `staff_referral_stats(p_limit?)` — marketing, admin */
+  staffReferralStats(limit?: number): Promise<StaffReferralStats>;
   /** `staff_survey_summary(p_survey_version?)` — marketing, admin */
   staffSurveySummary(surveyVersion?: string): Promise<StaffSurveySummary>;
   /** `stats()` — admin, stats */
