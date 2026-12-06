@@ -2,6 +2,17 @@
 
 What we decided and why, newest first. One line each where possible. Add to the top.
 
+## 6 Dec 2026 — The phone's Back button steps back a screen (REQ-011)
+
+A reviewer found during REQ-009 that the phone's own Back button left the site from every teaser screen, mid-survey included, and the answers went with it. Dex said to build the fix.
+
+- **Back steps back one screen.** Question, the question before it, the sign-in gate (only for someone not signed in), the homepage, and only from the homepage out of the site. Forward retraces the same steps. The in-page "Quay lại" and the phone's Back are the same move, so they cannot drift apart.
+- **Answers so far are kept for the tab.** They sit in the browser's session storage (this tab only, sent nowhere) until the survey is sent, so Back, Forward and a reload keep them, and a reload stays on the same question. Sending the survey clears them, and so does an admin reset.
+- **After sending, Back from the finish screen is the homepage.** The questions of a sent survey never come back: Back or Forward onto one goes on to the homepage.
+- **How.** Every step forward adds a browser history entry at the same address, with the position kept in the entry. Entries are only ever added after a tap, because Chrome's Back button skips entries a page adds on its own. All of it lives in `web/src/survey/flowHistory.ts`.
+- **`/survey` opened directly** steps the same way. Back from its first screen leaves to wherever the visitor came from.
+- **Not changed:** what the survey asks, what is sent, any server code, any visible text.
+
 ## 6 Dec 2026 — Light on any device (REQ-009)
 
 Dex saw buttons twitch for a few frames on the teaser while his graphics memory was nearly full, and asked for the site to run light on any device.

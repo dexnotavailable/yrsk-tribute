@@ -2,7 +2,7 @@
 
 The look and feel of the public site: mood, colours, type, layout, motion, and what the artists deliver. The Web lane builds from this page. Its build notes, screen by screen and with every small design call, are in `web/README.md`.
 
-**Version 3.4, 6 Dec 2026.** "What is live now" gains "Light on any device": nothing reacts to the pointer while its screen moves, and a page at rest holds no extra graphics layers.
+**Version 3.4, 6 Dec 2026.** "What is live now" gains "Light on any device": nothing reacts to the pointer while its screen moves, and a page at rest holds no extra graphics layers. It also gains "Back means back" (REQ-011).
 
 **Version 3.3, 5 Dec 2026 (evening).** "What is live now" is updated for the second polish pass (REQ-009): screens change by travelling instead of fading, the discount is a ticket, the flag language switch is back, and the city line sits inside the title.
 
@@ -33,6 +33,7 @@ Polished on 5 Dec 2026: four rounds with critics (REQ-006), then a second pass o
 - **Nobody waits.** The button works from the first frame. Any tap, key or scroll settles the opening. It plays once per browser session. People who asked their phone for less motion get the finished page in one fade.
 - **Pace.** A little slow, deliberate. Presses answer at once. Things you can press lift 2px on hover and sink a little when pressed.
 - **Screens change by travelling.** Nothing fades out between screens. Going forward, the pieces of the current screen fly out past the edges, growing as they pass, and the next screen comes up from depth: small and dim, then full size and bright by half-way. Going back is the reverse: the screen shrinks away and the previous one's pieces return from beyond the edges. About 0.84 seconds for a whole screen, about half a second between questions. The language switch stays where it is throughout. Rule 6's "the title stays still" holds while a screen is at rest. With reduced motion, screens change with a short plain fade.
+- **Back means back.** The phone's Back button steps back one screen, the same move as "Quay lại": question, the question before, gate, homepage, and only then out of the site. Answers so far stay picked, and a reload stays on the same question. After the survey is sent, Back from the finish screen is the homepage.
 - **Light on any device.** A screen takes no pointer while it moves, so nothing flips to its hover look in mid-flight; a tap during the arrival still reaches the control under it. Pieces get a graphics layer only for the move and give it back after. Hover never changes opacity. New motion follows the same three rules.
 - **The logo swings.** Leaving the homepage, the signature at the bottom whips off the left edge with a stretch, and the small mark comes in from the same side at the top-left corner, overshoots a little and settles. Coming back runs the mirror.
 - **The language switch** is the boxed flag switch, top right, solid white on the dark ground: the same one the full site uses.
