@@ -7,16 +7,49 @@ import {
   type StaffBankTx,
   type StaffPayment,
 } from '../api';
+import { HelpTip } from './HelpTip';
 import { staffLocale, useStaffCopy, useStaffLang, type StaffLang } from './i18n';
 
 type PaymentFilter = 'queued' | 'matched' | 'dismissed' | 'all';
 type CategoryFilter = 'all' | BankTxCategory;
 
-const PAYMENT_FILTERS: readonly { id: PaymentFilter; label: { en: string; vi: string } }[] = [
-  { id: 'queued', label: { en: 'QUEUED', vi: 'CHƯA KHỚP' } },
-  { id: 'matched', label: { en: 'MATCHED', vi: 'ĐÃ KHỚP' } },
-  { id: 'dismissed', label: { en: 'DISMISSED', vi: 'ĐÃ BỎ QUA' } },
-  { id: 'all', label: { en: 'ALL', vi: 'TẤT CẢ' } },
+const PAYMENT_FILTERS: readonly {
+  id: PaymentFilter;
+  label: { en: string; vi: string };
+  help: { en: string; vi: string };
+}[] = [
+  {
+    id: 'queued',
+    label: { en: 'QUEUED', vi: 'CHƯA KHỚP' },
+    help: {
+      en: 'Unmatched bank transfers waiting for an admin to attach to a ticket order or dismiss with a note.',
+      vi: 'Các giao dịch chưa tự khớp đơn vé, đang chờ Admin gắn thủ công vào đơn hoặc bỏ qua kèm ghi chú.',
+    },
+  },
+  {
+    id: 'matched',
+    label: { en: 'MATCHED', vi: 'ĐÃ KHỚP' },
+    help: {
+      en: 'Transfers already linked to a ticket order (either auto-matched by YTxxxxxx code or attached manually).',
+      vi: 'Các giao dịch đã khớp thành công với đơn vé (tự động theo mã YTxxxxxx hoặc Admin gắn thủ công).',
+    },
+  },
+  {
+    id: 'dismissed',
+    label: { en: 'DISMISSED', vi: 'ĐÃ BỎ QUA' },
+    help: {
+      en: 'Transfers cleared from the unmatched queue with a staff note (e.g. non-ticket transfer or refund handled separately).',
+      vi: 'Các giao dịch đã được Admin loại khỏi hàng đợi kèm ghi chú xử lý (VD: chuyển khoản ngoài vé hoặc đã hoàn tiền riêng).',
+    },
+  },
+  {
+    id: 'all',
+    label: { en: 'ALL', vi: 'TẤT CẢ' },
+    help: {
+      en: 'Shows every SePay payment record across Queued, Matched, and Dismissed.',
+      vi: 'Hiển thị toàn bộ giao dịch SePay ở cả 3 trạng thái: Chưa khớp, Đã khớp và Đã bỏ qua.',
+    },
+  },
 ];
 
 const AUTO_SYNC_MS = 60_000;
@@ -31,12 +64,51 @@ function formatClockTime(lang: StaffLang): string {
   });
 }
 
-const CATEGORIES: readonly { value: BankTxCategory; label: { en: string; vi: string } }[] = [
-  { value: 'fund', label: { en: 'FUND', vi: 'QUỸ CHUNG' } },
-  { value: 'ticket', label: { en: 'TICKET', vi: 'TIỀN VÉ' } },
-  { value: 'expense', label: { en: 'EXPENSE', vi: 'CHI PHÍ' } },
-  { value: 'other', label: { en: 'OTHER', vi: 'KHÁC' } },
-  { value: 'personal_ignored', label: { en: 'PERSONAL_IGNORED', vi: 'CÁ NHÂN (BỎ QUA)' } },
+const CATEGORIES: readonly {
+  value: BankTxCategory;
+  label: { en: string; vi: string };
+  help: { en: string; vi: string };
+}[] = [
+  {
+    value: 'fund',
+    label: { en: 'FUND', vi: 'QUỸ CHUNG' },
+    help: {
+      en: 'FUND: organizer contributions, donations, or sponsorships. COUNTS toward the show fund total.',
+      vi: 'QUỸ CHUNG (FUND): đóng góp BTC, tài trợ hoặc ủng hộ quỹ. CÓ TÍNH vào tổng Quỹ sự kiện.',
+    },
+  },
+  {
+    value: 'ticket',
+    label: { en: 'TICKET', vi: 'TIỀN VÉ' },
+    help: {
+      en: 'TICKET: fan ticket purchase transfers. COUNTS toward the show fund total.',
+      vi: 'TIỀN VÉ (TICKET): tiền chuyển khoản mua vé từ khán giả. CÓ TÍNH vào tổng Quỹ sự kiện.',
+    },
+  },
+  {
+    value: 'expense',
+    label: { en: 'EXPENSE', vi: 'CHI PHÍ' },
+    help: {
+      en: 'EXPENSE: venue deposits, sound/lighting, printing, or production costs. SUBTRACTED from the show fund total.',
+      vi: 'CHI PHÍ (EXPENSE): cọc địa điểm, âm thanh ánh sáng, in ấn và vận hành. TRỪ KHỎI tổng Quỹ sự kiện.',
+    },
+  },
+  {
+    value: 'other',
+    label: { en: 'OTHER', vi: 'KHÁC' },
+    help: {
+      en: 'OTHER: miscellaneous show-related bank movements (e.g. bank interest or small adjustments). COUNTS toward the show fund total.',
+      vi: 'KHÁC (OTHER): các khoản thu/chi liên quan đến sự kiện không thuộc 3 nhóm trên. CÓ TÍNH vào tổng Quỹ sự kiện.',
+    },
+  },
+  {
+    value: 'personal_ignored',
+    label: { en: 'PERSONAL (EXCLUDED)', vi: 'CÁ NHÂN (BỎ QUA)' },
+    help: {
+      en: 'PERSONAL_IGNORED: unrelated personal transfers on this bank account. EXCLUDED from the show fund total and hidden from public Sao kê.',
+      vi: 'CÁ NHÂN / BỎ QUA (PERSONAL_IGNORED): giao dịch cá nhân không thuộc sự kiện. KHÔNG TÍNH vào Quỹ và ẩn khỏi Sao kê công khai.',
+    },
+  },
 ];
 
 function formatVnd(amount: number, lang: StaffLang): string {
@@ -87,6 +159,61 @@ function reasonLabel(reason: string | null, lang: StaffLang): string {
       return vi ? 'GHẾ ĐÃ CÓ NGƯỜI ĐẶT' : 'SEATS TAKEN';
     default:
       return reason ? reason.toUpperCase() : vi ? 'CHƯA RÕ LÝ DO' : 'UNSPECIFIED';
+  }
+}
+
+function reasonHelp(reason: string | null): { en: string; vi: string } {
+  switch (reason) {
+    case 'wrong_amount':
+      return {
+        en: 'The transfer matched a real YTxxxxxx order code, but the VND amount did not equal the order total. Verify the difference before attaching or dismissing.',
+        vi: 'Giao dịch có mã đơn YTxxxxxx hợp lệ nhưng số tiền chuyển không khớp tổng đơn. Kiểm tra lại phần chênh lệch trước khi gắn đơn hoặc bỏ qua.',
+      };
+    case 'unknown_code':
+      return {
+        en: 'A YT-style code appeared in the bank memo, but no order with that code exists (likely a typo by the buyer). Find the real order code in 05 Orders and attach it.',
+        vi: 'Nội dung chuyển khoản có mã dạng YT nhưng không khớp đơn nào trong hệ thống (thường do khách gõ nhầm). Tìm đúng mã đơn ở 05 Đơn hàng rồi gắn vào.',
+      };
+    case 'no_code':
+      return {
+        en: 'No YTxxxxxx order code was found in the transfer memo while an active checkout hold existed. Check if it belongs to a held order or dismiss it if it is a fund transfer.',
+        vi: 'Không thấy mã đơn YTxxxxxx trong nội dung chuyển khoản khi đang có đơn giữ chỗ. Kiểm tra xem có thuộc đơn nào không, hoặc bỏ qua nếu là tiền quỹ.',
+      };
+    case 'already_paid':
+      return {
+        en: 'The referenced order was already paid earlier (possible duplicate transfer from the buyer). Check before refunding or dismissing.',
+        vi: 'Mã đơn này đã được thanh toán trước đó (có thể khách chuyển trùng 2 lần). Kiểm tra kỹ trước khi hoàn tiền hoặc bỏ qua.',
+      };
+    case 'seats_taken':
+      return {
+        en: 'The original 15-minute hold expired and another buyer already took those seats. Contact the buyer to pick new seats or refund.',
+        vi: 'Đơn giữ chỗ 15 phút đã hết hạn và ghế đã có người khác mua. Liên hệ khách chọn ghế mới hoặc hoàn tiền.',
+      };
+    default:
+      return {
+        en: 'This transfer could not be auto-confirmed and needs an admin to inspect and either attach or dismiss it.',
+        vi: 'Giao dịch này không thể tự xác nhận vé và cần Admin kiểm tra để gắn vào đơn hoặc bỏ qua.',
+      };
+  }
+}
+
+function sourceHelp(source: StaffPayment['source']): { en: string; vi: string } {
+  switch (source) {
+    case 'webhook':
+      return {
+        en: 'WEBHOOK: pushed to our server instantly by SePay seconds after the bank received the transfer.',
+        vi: 'WEBHOOK: SePay tự động báo tức thì về máy chủ ngay vài giây sau khi ngân hàng nhận được tiền.',
+      };
+    case 'poll':
+      return {
+        en: 'POLL (SYNC): pulled during a scheduled or manual bank sync check with SePay as a backup to webhooks.',
+        vi: 'ĐỒNG BỘ (POLL): được kéo về trong lượt quét đối soát định kỳ với SePay để dự phòng cho webhook.',
+      };
+    case 'test':
+      return {
+        en: 'TEST: simulated payment injected in sandbox / testing mode.',
+        vi: 'THỬ NGHIỆM (TEST): giao dịch giả lập dùng để kiểm thử luồng thanh toán.',
+      };
   }
 }
 
@@ -205,12 +332,23 @@ function PaymentQueueCard({ payment, onResolved }: PaymentQueueCardProps) {
         ? 'px-pay-card--dismissed'
         : '';
 
+  const srcHelp = sourceHelp(payment.source);
+  const rsnHelp = payment.reason ? reasonHelp(payment.reason) : null;
+
   return (
     <div className={`px-pay-card ${cardStatusClass}`}>
       <div className="px-pay-card__top">
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <span className="px-badge px-badge--muted px-badge--code">SEPAY #{payment.sepayId}</span>
-          <span className="px-badge px-badge--sky">{paymentSourceLabel(payment.source, lang)}</span>
+          <HelpTip
+            underline={false}
+            en="Unique bank transaction reference assigned by SePay (Vietnam bank webhook & sync service)."
+            vi="Mã định danh giao dịch duy nhất từ SePay (dịch vụ tự động đồng bộ biến động số dư ngân hàng)."
+          >
+            <span className="px-badge px-badge--muted px-badge--code">SEPAY #{payment.sepayId}</span>
+          </HelpTip>
+          <HelpTip underline={false} en={srcHelp.en} vi={srcHelp.vi}>
+            <span className="px-badge px-badge--sky">{paymentSourceLabel(payment.source, lang)}</span>
+          </HelpTip>
           <span
             className={`px-badge ${
               payment.status === 'matched'
@@ -222,10 +360,12 @@ function PaymentQueueCard({ payment, onResolved }: PaymentQueueCardProps) {
           >
             {paymentStatusLabel(payment.status, lang)}
           </span>
-          {payment.reason && (
-            <span className={`px-badge ${reasonBadgeClass(payment.reason)}`}>{reasonLabel(payment.reason, lang)}</span>
+          {payment.reason && rsnHelp && (
+            <HelpTip underline={false} en={rsnHelp.en} vi={rsnHelp.vi}>
+              <span className={`px-badge ${reasonBadgeClass(payment.reason)}`}>{reasonLabel(payment.reason, lang)}</span>
+            </HelpTip>
           )}
-          <span className="px-muted" style={{ fontSize: '11px' }}>
+          <span className="px-muted" style={{ fontSize: '11.5px' }}>
             {tx('Bank time:', 'Giờ ngân hàng:')} {formatDateTime(payment.bankTime, lang)}
           </span>
         </div>
@@ -238,8 +378,13 @@ function PaymentQueueCard({ payment, onResolved }: PaymentQueueCardProps) {
           {payment.note || <span className="px-muted">{tx('(empty transfer note)', '(không có nội dung chuyển khoản)')}</span>}
         </div>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-          <span className="px-muted" style={{ fontSize: '11px' }}>
-            {tx('EXTRACTED CODE:', 'MÃ TRÍCH XUẤT:')}
+          <span className="px-muted" style={{ fontSize: '11.5px' }}>
+            <HelpTip
+              en="Order code (YTxxxxxx) our parser spotted inside the bank transfer memo. Blank/NONE means the buyer omitted or mistyped it."
+              vi="Mã đơn (YTxxxxxx) hệ thống tự trích xuất từ nội dung chuyển khoản. KHÔNG CÓ nghĩa là khách quên ghi hoặc ghi sai định dạng."
+            >
+              {tx('EXTRACTED CODE:', 'MÃ TRÍCH XUẤT:')}
+            </HelpTip>
           </span>
           {payment.code ? (
             <span className="px-badge px-badge--sky px-badge--code">{payment.code}</span>
@@ -258,7 +403,15 @@ function PaymentQueueCard({ payment, onResolved }: PaymentQueueCardProps) {
       {payment.status === 'queued' ? (
         <div className="px-pay-actions">
           <div className="px-pay-action-box">
-            <div className="px-field__label px-emerald">{tx('ATTACH TO ORDER', 'GẮN VÀO ĐƠN HÀNG')}</div>
+            <div className="px-field__label px-emerald">
+              <HelpTip
+                cue
+                en="Manually links this transfer to a buyer's order code, marks the order PAID, and activates their QR tickets immediately."
+                vi="Gắn thủ công khoản chuyển khoản này vào mã đơn của khách, đánh dấu ĐÃ THANH TOÁN và kích hoạt ngay mã QR vé."
+              >
+                {tx('ATTACH TO ORDER', 'GẮN VÀO ĐƠN HÀNG')}
+              </HelpTip>
+            </div>
             <div className="px-pay-action-box__row">
               <input
                 type="text"
@@ -288,7 +441,15 @@ function PaymentQueueCard({ payment, onResolved }: PaymentQueueCardProps) {
           </div>
 
           <div className="px-pay-action-box">
-            <div className="px-field__label px-crimson">{tx('DISMISS TRANSFER', 'BỎ QUA GIAO DỊCH')}</div>
+            <div className="px-field__label px-crimson">
+              <HelpTip
+                cue
+                en="Clears this transfer from the unmatched queue without issuing tickets. Requires a short reason for the admin audit log."
+                vi="Loại giao dịch này khỏi hàng đợi đối soát mà không phát hành vé. Bắt buộc nhập lý do ngắn để lưu lịch sử kiểm tra."
+              >
+                {tx('DISMISS TRANSFER', 'BỎ QUA GIAO DỊCH')}
+              </HelpTip>
+            </div>
             <div className="px-pay-action-box__row">
               <input
                 type="text"
@@ -680,16 +841,16 @@ export function PaymentsTab() {
     PAYMENT_FILTERS.find((f) => f.id === payFilter)?.label[lang] ?? payFilter.toUpperCase();
 
   const autoSyncBadge = (
-    <span
-      className="px-badge px-badge--muted px-badge--num"
-      title={tx(
-        'Silently refreshes every 60s and when returning to this tab',
-        'Tự động làm mới mỗi 60 giây và khi quay lại tab này',
-      )}
+    <HelpTip
+      underline={false}
+      en="Silently refreshes the payment queue, BTC fund balance, and bank ledger every 60 seconds and whenever you switch back to this tab — without wiping any notes you are typing."
+      vi="Tự động làm mới âm thầm hàng đợi thanh toán, số dư quỹ và sao kê mỗi 60 giây hoặc khi bạn quay lại tab này — không làm mất ghi chú bạn đang gõ."
     >
-      {tx('AUTO-SYNC 60S', 'TỰ ĐỒNG BỘ 60S')}
-      {lastSynced ? ` · ${lastSynced}` : ''}
-    </span>
+      <span className="px-badge px-badge--muted px-badge--num">
+        {tx('AUTO-SYNC 60S', 'TỰ ĐỒNG BỘ 60S')}
+        {lastSynced ? ` · ${lastSynced}` : ''}
+      </span>
+    </HelpTip>
   );
 
   const paymentQueuePanel = (
@@ -709,7 +870,11 @@ export function PaymentsTab() {
         <div>
           <div className="px-section-title">
             <span className={`px-led ${hasQueued ? 'px-led--amber' : 'px-led--emerald'}`} />
-            <span>
+            <HelpTip
+              cue
+              en="Valid YTxxxxxx ticket transfers confirm automatically, and non-ticket inflows auto-file directly into the BTC Fund ledger below. Only broken ticket codes, wrong amounts, or uncoded transfers during an active checkout hold stop here."
+              vi="Chuyển khoản đúng mã vé YTxxxxxx tự động xác nhận vé; khoản thu ngoài vé tự ghi thẳng vào Sổ Quỹ BTC. Chỉ giao dịch sai mã, lệch tiền hoặc thiếu mã khi đang có đơn giữ chỗ mới dừng ở hàng đợi này."
+            >
               {hasQueued
                 ? tx('PAYMENT QUEUE // UNMATCHED', 'ĐỐI SOÁT THANH TOÁN // CHƯA KHỚP')
                 : payFilter === 'queued'
@@ -718,7 +883,7 @@ export function PaymentsTab() {
                       `PAYMENT QUEUE // ALL CLEAR · ${payFilter.toUpperCase()}`,
                       `ĐỐI SOÁT THANH TOÁN // ĐÃ XỬ LÝ HẾT · ${activePayFilterLabel}`,
                     )}
-            </span>
+            </HelpTip>
             <span className="px-count">({payments.length})</span>
           </div>
           <div className="px-section-sub">
@@ -745,25 +910,32 @@ export function PaymentsTab() {
             aria-label={tx('Payment queue status filter', 'Lọc trạng thái hàng đợi thanh toán')}
           >
             {PAYMENT_FILTERS.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                role="tab"
-                aria-selected={payFilter === f.id}
-                className={`px-pill ${
-                  f.id === 'queued'
-                    ? 'px-pill--amber'
-                    : f.id === 'matched'
-                      ? 'px-pill--emerald'
-                      : f.id === 'dismissed'
-                        ? 'px-pill--crimson'
-                        : ''
-                } ${payFilter === f.id ? 'px-pill--active' : ''}`}
-                onClick={() => setPayFilter(f.id)}
-              >
-                {f.label[lang]}
-              </button>
+              <HelpTip key={f.id} mode="wrap" en={f.help.en} vi={f.help.vi}>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={payFilter === f.id}
+                  className={`px-pill ${
+                    f.id === 'queued'
+                      ? 'px-pill--amber'
+                      : f.id === 'matched'
+                        ? 'px-pill--emerald'
+                        : f.id === 'dismissed'
+                          ? 'px-pill--crimson'
+                          : ''
+                  } ${payFilter === f.id ? 'px-pill--active' : ''}`}
+                  onClick={() => setPayFilter(f.id)}
+                >
+                  {f.label[lang]}
+                </button>
+              </HelpTip>
             ))}
+            <HelpTip
+              mode="cue"
+              ariaLabel={tx('Queue status definitions', 'Giải thích các trạng thái hàng đợi')}
+              en="QUEUED = waiting for admin review; MATCHED = confirmed to an order; DISMISSED = cleared with a note; ALL = full history."
+              vi="CHƯA KHỚP = đang chờ Admin duyệt; ĐÃ KHỚP = đã gắn vào đơn vé; ĐÃ BỎ QUA = đã loại kèm ghi chú; TẤT CẢ = toàn bộ lịch sử."
+            />
           </div>
           {hasQueued && autoSyncBadge}
           <button
@@ -823,7 +995,13 @@ export function PaymentsTab() {
         <div>
           <div className="px-section-title">
             <span className="px-led px-led--emerald" />
-            {tx('BTC FUND ("SAO KE") LEDGER', 'SỔ QUỸ BTC ("SAO KÊ")')}
+            <HelpTip
+              cue
+              en="Full bank transaction log ('Sao kê') synced via SePay. Classifying rows and writing clean public notes updates the live Project Fund balance and transparency ledger."
+              vi="Sổ giao dịch ngân hàng ('Sao kê') đồng bộ từ SePay. Phân loại từng dòng và đặt ghi chú dễ hiểu sẽ cập nhật trực tiếp Số dư Quỹ dự án và bảng sao kê minh bạch."
+            >
+              {tx('BTC FUND ("SAO KÊ") LEDGER', 'SỔ QUỸ BTC ("SAO KÊ")')}
+            </HelpTip>
           </div>
           <div className="px-section-sub">
             {fund
@@ -853,10 +1031,18 @@ export function PaymentsTab() {
 
       {/* Fund Summary Strip */}
       {fund && (
-        <div style={{ marginBottom: '16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <div style={{ marginBottom: '20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <div className="px-kpi-grid">
             <div className="px-kpi px-kpi--emerald">
-              <div className="px-kpi__label">{tx('PROJECT FUND BALANCE', 'SỐ DƯ QUỸ DỰ ÁN')}</div>
+              <div className="px-kpi__label">
+                <HelpTip
+                  cue
+                  en="Accumulated net balance of the concert fund: Total Inflows minus Total Outflows across included categories (FUND, TICKET, EXPENSE, OTHER). Excludes PERSONAL (EXCLUDED)."
+                  vi="Số dư lũy kế ròng của quỹ sự kiện: Tổng thu trừ Tổng chi trong các mục được tính (Quỹ chung, Tiền vé, Chi phí, Khác). Không tính giao dịch Cá nhân (bỏ qua)."
+                >
+                  {tx('PROJECT FUND BALANCE', 'SỐ DƯ QUỸ DỰ ÁN')}
+                </HelpTip>
+              </div>
               <div className="px-kpi__val px-kpi__val--vnd px-emerald">
                 {formatVnd(fund.balanceVnd, lang)}
               </div>
@@ -871,17 +1057,33 @@ export function PaymentsTab() {
             </div>
 
             <div className="px-kpi px-kpi--sky">
-              <div className="px-kpi__label">{tx('TOTAL INFLOWS', 'TỔNG THU')}</div>
+              <div className="px-kpi__label">
+                <HelpTip
+                  cue
+                  en="Accumulated incoming credits counted toward the show (FUND, TICKET, and OTHER inflows). Any transaction marked PERSONAL (EXCLUDED) is left out."
+                  vi="Tổng tiền thu vào được tính cho sự kiện (Quỹ chung, Tiền vé và Khác). Mọi khoản gắn nhãn Cá nhân (bỏ qua) đều được loại trừ."
+                >
+                  {tx('TOTAL INFLOWS', 'TỔNG THU')}
+                </HelpTip>
+              </div>
               <div className="px-kpi__val px-kpi__val--vnd px-emerald">
                 +{formatVnd(fund.totalInVnd, lang)}
               </div>
               <div className="px-kpi__sub">
-                <span>{tx('Excludes personal_ignored', 'Không tính khoản cá nhân (bỏ qua)')}</span>
+                <span>{tx('Excludes personal transfers', 'Không tính khoản cá nhân (bỏ qua)')}</span>
               </div>
             </div>
 
             <div className="px-kpi px-kpi--crimson">
-              <div className="px-kpi__label">{tx('TOTAL OUTFLOWS', 'TỔNG CHI')}</div>
+              <div className="px-kpi__label">
+                <HelpTip
+                  cue
+                  en="Total show production expenses paid out from the bank account (venue deposits, gear, printing, logistics)."
+                  vi="Tổng chi phí tổ chức sự kiện đã thanh toán ra từ tài khoản (cọc địa điểm, thiết bị, in ấn, hậu cần)."
+                >
+                  {tx('TOTAL OUTFLOWS', 'TỔNG CHI')}
+                </HelpTip>
+              </div>
               <div className="px-kpi__val px-kpi__val--vnd px-crimson">
                 -{formatVnd(fund.totalOutVnd, lang)}
               </div>
@@ -891,7 +1093,15 @@ export function PaymentsTab() {
             </div>
 
             <div className="px-kpi px-kpi--amber">
-              <div className="px-kpi__label">{tx('TARGET BUDGET', 'NGÂN SÁCH MỤC TIÊU')}</div>
+              <div className="px-kpi__label">
+                <HelpTip
+                  cue
+                  en="Planned concert production budget target. The green progress bar below tracks how close the current Project Fund Balance is."
+                  vi="Mục tiêu ngân sách dự kiến để tổ chức concert. Thanh tiến độ xanh bên dưới cho thấy Quỹ hiện tại đã đạt bao nhiêu phần trăm."
+                >
+                  {tx('TARGET BUDGET', 'NGÂN SÁCH MỤC TIÊU')}
+                </HelpTip>
+              </div>
               <div className="px-kpi__val px-kpi__val--vnd px-amber">
                 {formatVnd(fund.targetVnd, lang)}
               </div>
@@ -921,9 +1131,9 @@ export function PaymentsTab() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '10px',
+          gap: '12px',
           flexWrap: 'wrap',
-          marginBottom: '12px',
+          marginBottom: '16px',
         }}
       >
         <div
@@ -941,27 +1151,42 @@ export function PaymentsTab() {
             {tx('ALL', 'TẤT CẢ')}
           </button>
           {CATEGORIES.map((c) => (
-            <button
-              key={c.value}
-              type="button"
-              role="tab"
-              aria-selected={catFilter === c.value}
-              className={`px-pill ${catFilter === c.value ? 'px-pill--active' : ''}`}
-              onClick={() => setCatFilter(c.value)}
-            >
-              {c.label[lang]}
-            </button>
+            <HelpTip key={c.value} mode="wrap" en={c.help.en} vi={c.help.vi}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={catFilter === c.value}
+                className={`px-pill ${catFilter === c.value ? 'px-pill--active' : ''}`}
+                onClick={() => setCatFilter(c.value)}
+              >
+                {c.label[lang]}
+              </button>
+            </HelpTip>
           ))}
+          <HelpTip
+            mode="cue"
+            ariaLabel={tx('Category accounting rules', 'Giải thích cách tính từng phân loại')}
+            en="FUND, TICKET, and OTHER add to the show fund; EXPENSE subtracts from it; PERSONAL (EXCLUDED) is completely ignored from the show fund and public Sao kê."
+            vi="QUỸ CHUNG, TIỀN VÉ và KHÁC được cộng vào quỹ; CHI PHÍ trừ khỏi quỹ; CÁ NHÂN (BỎ QUA) không tính vào quỹ và ẩn khỏi Sao kê công khai."
+          />
         </div>
 
-        <label className="px-check">
-          <input
-            type="checkbox"
-            checked={onlyUnreviewed}
-            onChange={(e) => setOnlyUnreviewed(e.target.checked)}
+        <span className="px-tip-pair">
+          <label className="px-check">
+            <input
+              type="checkbox"
+              checked={onlyUnreviewed}
+              onChange={(e) => setOnlyUnreviewed(e.target.checked)}
+            />
+            {tx('UNREVIEWED ONLY', 'CHỈ CHỜ DUYỆT')}
+          </label>
+          <HelpTip
+            mode="cue"
+            ariaLabel={tx('About Unreviewed Only filter', 'Giải thích bộ lọc Chỉ chờ duyệt')}
+            en="Shows only newly synced bank entries that no admin has verified yet. Clicking SAVE on a row marks it REVIEWED."
+            vi="Chỉ hiện các giao dịch mới đồng bộ chưa có Admin nào kiểm tra. Nhấn LƯU ở mỗi dòng để xác nhận và đánh dấu ĐÃ DUYỆT."
           />
-          {tx('UNREVIEWED ONLY', 'CHỈ CHỜ DUYỆT')}
-        </label>
+        </span>
       </div>
 
       {bankError && (
@@ -981,13 +1206,62 @@ export function PaymentsTab() {
           <table className="px-table">
             <thead>
               <tr>
-                <th>{tx('SePay ID', 'Mã SePay')}</th>
-                <th>{tx('Dir', 'Thu/Chi')}</th>
-                <th className="px-num">{tx('Amount', 'Số tiền')}</th>
-                <th>{tx('Raw Bank Note', 'Nội dung gốc')}</th>
-                <th>{tx('Display Note (Inline)', 'Ghi chú Sao kê')}</th>
-                <th>{tx('Category', 'Phân loại')}</th>
-                <th>{tx('Review', 'Duyệt')}</th>
+                <th>
+                  <HelpTip
+                    en="Unique transaction number synced from SePay along with the exact bank timestamp."
+                    vi="Số thứ tự giao dịch duy nhất đồng bộ từ SePay kèm thời gian ghi nhận tại ngân hàng."
+                  >
+                    {tx('SePay #', 'Mã SePay')}
+                  </HelpTip>
+                </th>
+                <th>
+                  <HelpTip
+                    en="+IN means money received into the bank account; -OUT means money paid out."
+                    vi="+THU là tiền chuyển vào tài khoản; -CHI là tiền thanh toán ra."
+                  >
+                    {tx('Dir', 'Thu/Chi')}
+                  </HelpTip>
+                </th>
+                <th className="px-num">
+                  <HelpTip
+                    en="Transfer amount in VND. Adds to or subtracts from the accumulated fund balance unless categorized as Personal (Excluded)."
+                    vi="Số tiền giao dịch (VND). Được cộng hoặc trừ vào số dư lũy kế Quỹ dự án trừ khi phân loại Cá nhân (bỏ qua)."
+                  >
+                    {tx('Amount', 'Số tiền')}
+                  </HelpTip>
+                </th>
+                <th>
+                  <HelpTip
+                    en="Unedited transfer description straight from the bank statement (internal reference only)."
+                    vi="Nội dung chuyển khoản gốc từ ngân hàng gửi về (chỉ hiển thị nội bộ để đối chiếu)."
+                  >
+                    {tx('Raw Bank Note', 'Nội dung gốc')}
+                  </HelpTip>
+                </th>
+                <th>
+                  <HelpTip
+                    en="Clean, human-friendly label shown on the public Sao kê page instead of messy bank codes. Edit inline and click SAVE."
+                    vi="Mô tả ngắn gọn, dễ hiểu để hiển thị trên trang Sao kê công khai thay cho nội dung gốc. Gõ trực tiếp rồi nhấn LƯU."
+                  >
+                    {tx('Public Sao Kê Note', 'Ghi chú Sao kê')}
+                  </HelpTip>
+                </th>
+                <th>
+                  <HelpTip
+                    en="FUND, TICKET, EXPENSE, and OTHER count toward the show fund balance; PERSONAL (EXCLUDED) is excluded from totals and public Sao kê."
+                    vi="QUỸ CHUNG, TIỀN VÉ, CHI PHÍ và KHÁC được tính vào số dư Quỹ; CÁ NHÂN (BỎ QUA) không tính vào tổng và ẩn khỏi Sao kê công khai."
+                  >
+                    {tx('Category', 'Phân loại')}
+                  </HelpTip>
+                </th>
+                <th>
+                  <HelpTip
+                    en="UNREVIEWED means no admin has confirmed this row yet. Clicking SAVE updates the ledger and marks it REVIEWED."
+                    vi="CHỜ DUYỆT nghĩa là chưa có Admin nào xác nhận dòng này. Nhấn LƯU để cập nhật sổ quỹ và đánh dấu ĐÃ DUYỆT."
+                  >
+                    {tx('Review', 'Duyệt')}
+                  </HelpTip>
+                </th>
                 <th>{tx('Action', 'Thao tác')}</th>
               </tr>
             </thead>

@@ -8,12 +8,14 @@ import { api, isApiError, isStandIn, setStandInRole, type Role } from '../api';
 import { logOut, refreshSession, setPreviewSession, useSession } from '../state/session';
 import { OAuthButtons } from '../teaser/OAuthButtons';
 import { AccountsTab } from './AccountsTab';
+import { HelpTip } from './HelpTip';
 import { HqTab } from './HqTab';
-import { StaffLangSwitch, staffRoleLabel, useStaffCopy, useStaffLang, type StaffLang } from './i18n';
+import { StaffLangSwitch, staffRoleHelp, staffRoleLabel, useStaffCopy, useStaffLang, type StaffLang } from './i18n';
 import { LinksTab } from './LinksTab';
 import { OrdersDoorTab } from './OrdersDoorTab';
 import { PaymentsTab } from './PaymentsTab';
 import { SurveyTab } from './SurveyTab';
+import { useSiteMode } from '../state/siteMode';
 
 type StaffRole = 'admin' | 'marketing' | 'door';
 
@@ -85,13 +87,21 @@ type RoleLockCardProps = {
 function RoleLockCard({ route, currentRole, allowedRoles, onGoHome }: RoleLockCardProps) {
   const lang = useStaffLang();
   const tx = useStaffCopy();
+  const currentHelp = staffRoleHelp(currentRole);
   return (
     <div className="px-panel px-panel--accent-crimson" style={{ maxWidth: '580px', margin: '18px auto', width: '100%' }}>
       <div className="px-section-head">
         <div>
           <div className="px-section-title px-crimson">
             <span className="px-led px-led--crimson" />
-            {tx('CLEARANCE LOCKED', 'KHÔNG ĐỦ QUYỀN TRUY CẬP')} // {route.toUpperCase()}
+            <HelpTip
+              cue
+              en="This tab is locked for your current role so sensitive tools (like bank finance or account editing) stay protected. Ask an Admin to update your role in 06 Accounts if you need access."
+              vi="Mục này đang khóa với vai trò hiện tại để bảo vệ các công cụ nhạy cảm (như tài chính hay quản lý tài khoản). Nhờ Admin đổi vai trò ở mục 06 Tài khoản nếu bạn cần truy cập."
+            >
+              {tx('ACCESS RESTRICTED', 'KHÔNG ĐỦ QUYỀN TRUY CẬP')}
+            </HelpTip>{' '}
+            // {route.toUpperCase()}
           </div>
           <div className="px-section-sub">
             {tx(
@@ -100,13 +110,15 @@ function RoleLockCard({ route, currentRole, allowedRoles, onGoHome }: RoleLockCa
             )}
           </div>
         </div>
-        <span className={`px-badge ${roleBadgeClass(currentRole)}`}>
-          {tx('CURRENT', 'HIỆN TẠI')}: {staffRoleLabel(currentRole, lang)}
-        </span>
+        <HelpTip en={currentHelp.en} vi={currentHelp.vi} underline={false}>
+          <span className={`px-badge ${roleBadgeClass(currentRole)}`}>
+            {tx('CURRENT', 'HIỆN TẠI')}: {staffRoleLabel(currentRole, lang)}
+          </span>
+        </HelpTip>
       </div>
 
-      <p className="px-dim" style={{ marginBottom: '14px' }}>
-        {tx('Required clearance:', 'Quyền yêu cầu:')}{' '}
+      <p className="px-dim" style={{ marginBottom: '16px', lineHeight: 1.55 }}>
+        {tx('Required role:', 'Vai trò yêu cầu:')}{' '}
         <strong style={{ color: 'var(--px-text)' }}>
           {allowedRoles.map((r) => staffRoleLabel(r, lang)).join(lang === 'vi' ? ' hoặc ' : ' or ')}
         </strong>
@@ -189,6 +201,7 @@ const NAV_TABS: readonly NavTabDef[] = [
 
 export function StaffApp() {
   const session = useSession();
+  const siteMode = useSiteMode();
   const [location, setLocation] = useLocation();
   const lang = useStaffLang();
   const tx = useStaffCopy();
@@ -272,10 +285,24 @@ export function StaffApp() {
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                 <StaffLangSwitch />
-                <span className="px-status-chip">
-                  <span className={`px-led ${isStandIn ? 'px-led--amber' : 'px-led--emerald'}`} />
-                  {isStandIn ? tx('STAND-IN', 'GIẢ LẬP') : 'LIVE'}
-                </span>
+                <HelpTip
+                  underline={false}
+                  en={
+                    isStandIn
+                      ? 'Demo / Stand-in mode: running on safe fake data in your browser. Nothing here touches the real Supabase database.'
+                      : 'Live mode: connected to the real Supabase database for kodomare.com. Changes made here take effect immediately.'
+                  }
+                  vi={
+                    isStandIn
+                      ? 'Chế độ Giả lập (Demo): đang chạy bằng dữ liệu mẫu an toàn ngay trên trình duyệt, không ảnh hưởng dữ liệu thật.'
+                      : 'Chế độ Trực tuyến (Live): đang kết nối trực tiếp tới cơ sở dữ liệu thật của kodomare.com. Mọi thay đổi sẽ có hiệu lực ngay.'
+                  }
+                >
+                  <span className="px-status-chip">
+                    <span className={`px-led ${isStandIn ? 'px-led--amber' : 'px-led--emerald'}`} />
+                    {isStandIn ? tx('STAND-IN', 'GIẢ LẬP') : 'LIVE'}
+                  </span>
+                </HelpTip>
               </div>
             </div>
 
@@ -341,7 +368,13 @@ export function StaffApp() {
               <div className="px-dev-box">
                 <div className="px-dev-box__title">
                   <span className="px-led px-led--amber" />
-                  {tx('DEV QUICK LOGIN (STAND-IN SANDBOX)', 'ĐĂNG NHẬP NHANH DEV (CHẾ ĐỘ GIẢ LẬP)')}
+                  <HelpTip
+                    cue
+                    en="Local sandbox shortcut: pick any role to test the staff console without real accounts or touching production data."
+                    vi="Lối tắt kiểm thử nội bộ: chọn nhanh một vai trò để trải nghiệm bảng điều khiển bằng dữ liệu giả lập, không ảnh hưởng dữ liệu thật."
+                  >
+                    {tx('DEV QUICK LOGIN (STAND-IN SANDBOX)', 'ĐĂNG NHẬP NHANH DEV (CHẾ ĐỘ GIẢ LẬP)')}
+                  </HelpTip>
                 </div>
                 <div className="px-dev-box__grid">
                   <button
@@ -385,6 +418,7 @@ export function StaffApp() {
 
   // 3. Logged in as buyer or non-staff role -> Access Denied Card
   if (!isStaffRole(session.user.role)) {
+    const deniedRoleHelp = staffRoleHelp(session.user.role);
     return (
       <div className="px-root" data-lang={lang}>
         <div className="px-gate-wrap">
@@ -403,7 +437,9 @@ export function StaffApp() {
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                 <StaffLangSwitch />
-                <span className="px-badge px-badge--crimson">{staffRoleLabel(session.user.role, lang)}</span>
+                <HelpTip en={deniedRoleHelp.en} vi={deniedRoleHelp.vi} underline={false}>
+                  <span className="px-badge px-badge--crimson">{staffRoleLabel(session.user.role, lang)}</span>
+                </HelpTip>
               </div>
             </div>
 
@@ -478,6 +514,7 @@ export function StaffApp() {
   const currentUserId = session.user.id;
   const normalizedPath = location.replace(/\/+$/, '') || '/staff';
   const visibleTabs = NAV_TABS.filter((tab) => tab.allowed.includes(role));
+  const activeRoleHelp = staffRoleHelp(role);
 
   const renderRouteBody = () => {
     if (normalizedPath === '/staff') {
@@ -587,17 +624,51 @@ export function StaffApp() {
                   KODOMARE <span className="px-brand__slash">//</span> OPS
                 </div>
               </div>
-              <span className="px-status-chip">
-                <span className={`px-led ${isStandIn ? 'px-led--amber' : 'px-led--emerald'}`} />
-                {isStandIn ? tx('STAND-IN', 'GIẢ LẬP') : tx('ONLINE', 'TRỰC TUYẾN')}
-              </span>
+              <HelpTip
+                underline={false}
+                en={
+                  isStandIn
+                    ? 'Stand-in (Demo) mode: using safe local mock data in this browser tab. Nothing touches real accounts, payments, or live banners.'
+                    : 'Online (Live) mode: connected directly to the real Supabase backend for kodomare.com. Every change is live immediately.'
+                }
+                vi={
+                  isStandIn
+                    ? 'Chế độ Giả lập (Demo): đang dùng dữ liệu mẫu trên trình duyệt này. Mọi thao tác không ảnh hưởng tới tài khoản, tiền hay banner thật.'
+                    : 'Chế độ Trực tuyến (Live): đang kết nối trực tiếp với hệ thống thật của kodomare.com. Mọi thay đổi có hiệu lực ngay lập tức.'
+                }
+              >
+                <span className="px-status-chip">
+                  <span className={`px-led ${isStandIn ? 'px-led--amber' : 'px-led--emerald'}`} />
+                  {isStandIn ? tx('STAND-IN', 'GIẢ LẬP') : tx('ONLINE', 'TRỰC TUYẾN')}
+                </span>
+              </HelpTip>
+              <HelpTip
+                underline={false}
+                en={
+                  siteMode === 'teaser'
+                    ? 'Public site mode is LIVE TEASER: visitors on kodomare.com see the Phase 1 dark poster teaser and Wave 2 survey.'
+                    : 'Public site mode is PREVIEW (FULL SITE): this tab renders the full concert homepage & ticketing preview instead of the Phase 1 teaser.'
+                }
+                vi={
+                  siteMode === 'teaser'
+                    ? 'Chế độ trang công khai: TEASER LIVE — khách vào kodomare.com sẽ thấy trang teaser poster tối và khảo sát Đợt 2.'
+                    : 'Chế độ trang công khai: BẢN XEM TRƯỚC (FULL SITE) — tab này đang hiển thị đầy đủ trang chủ concert & bản xem trước đặt vé.'
+                }
+              >
+                <span className="px-status-chip">
+                  <span className={`px-led ${siteMode === 'teaser' ? 'px-led--sky' : 'px-led--amber'}`} />
+                  {siteMode === 'teaser' ? tx('SITE: LIVE', 'WEB: LIVE') : tx('SITE: PREVIEW', 'WEB: XEM TRƯỚC')}
+                </span>
+              </HelpTip>
             </div>
 
             <div className="px-topbar__right">
               <div className="px-user-pill" title={`${session.user.email} · ${staffRoleLabel(role, lang)}`}>
                 <span className="px-user-pill__email">{session.user.email}</span>
                 <span>·</span>
-                <span className={`px-badge ${roleBadgeClass(role)}`}>{staffRoleLabel(role, lang)}</span>
+                <HelpTip en={activeRoleHelp.en} vi={activeRoleHelp.vi} underline={false}>
+                  <span className={`px-badge ${roleBadgeClass(role)}`}>{staffRoleLabel(role, lang)}</span>
+                </HelpTip>
               </div>
 
               {isStandIn && (
@@ -606,7 +677,12 @@ export function StaffApp() {
                   role="group"
                   aria-label={tx('Dev stand-in role switcher', 'Chuyển quyền giả lập Dev')}
                 >
-                  <span className="px-role-switcher__tag">DEV</span>
+                  <HelpTip
+                    en="Dev role simulator (Stand-in only): switch between Admin, Marketing, Door, and Buyer views locally to test permissions."
+                    vi="Bộ giả lập vai trò (chỉ ở chế độ Giả lập): chuyển nhanh giữa Admin, Marketing, Soát vé và Khách để kiểm tra phân quyền."
+                  >
+                    <span className="px-role-switcher__tag">DEV</span>
+                  </HelpTip>
                   {DEV_SWITCH_ROLES.map((item) => (
                     <button
                       key={item.role}

@@ -12,7 +12,8 @@ import {
   type StaffSurveySummary,
 } from '../api';
 import './bannerControl.css';
-import { staffLocale, staffRoleLabel, useStaffCopy, useStaffLang, type StaffLang } from './i18n';
+import { HelpTip } from './HelpTip';
+import { staffLocale, staffRoleHelp, staffRoleLabel, useStaffCopy, useStaffLang, type StaffLang } from './i18n';
 
 export type HqTabProps = {
   role: Role;
@@ -495,10 +496,13 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
               {tx('MISSION CONTROL // HQ', 'TRUNG TÂM ĐIỀU HÀNH // TỔNG QUAN')}
             </div>
             <div className="px-section-sub">
-              {tx(
-                'Kodomare Yorushika Tribute · Hanoi · 11 Apr 2027 · Auto-sync 60s',
-                'Kodomare Yorushika Tribute · Hà Nội · 11/04/2027 · Tự đồng bộ 60s',
-              )}
+              {tx('Kodomare Yorushika Tribute · Hanoi · 11 Apr 2027 · ', 'Kodomare Yorushika Tribute · Hà Nội · 11/04/2027 · ')}
+              <HelpTip
+                en="HQ numbers refresh silently every 60 seconds and when you switch back to this tab, without clearing any unsaved Emergency Banner text."
+                vi="Số liệu Tổng quan tự động làm mới âm thầm mỗi 60 giây và khi bạn quay lại tab này, không làm mất nội dung Banner bạn đang soạn dở."
+              >
+                {tx('Auto-sync 60s', 'Tự đồng bộ 60s')}
+              </HelpTip>
               {lastSynced ? tx(` · Synced ${lastSynced}`, ` · Đồng bộ lúc ${lastSynced}`) : ''}
             </div>
           </div>
@@ -546,7 +550,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
       {feedFailures.length > 0 && (
         <div className="px-alert px-alert--amber" role="status">
           <span>
-            <strong className="px-pixel">{tx('PARTIAL TELEMETRY:', 'THIẾU MỘT SỐ DỮ LIỆU:')}</strong>{' '}
+            <strong className="px-pixel">{tx('PARTIAL DATA:', 'THIẾU MỘT SỐ DỮ LIỆU:')}</strong>{' '}
             {feedFailures.join(' · ')}
           </span>
           <button type="button" className="px-btn px-btn--sm px-btn--ghost" onClick={() => void loadAll()}>
@@ -570,7 +574,13 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
           <div className="px-banner-head">
             <div className="px-banner-head__left">
               <div className="px-section-title">
-                {tx('EMERGENCY BANNER // LIVE SITE BROADCAST', 'BANNER KHẨN CẤP // PHÁT TOÀN TRANG')}
+                <HelpTip
+                  cue
+                  en="Broadcasts a sticky announcement bar at the top of every public page on kodomare.com right away. Visitors with the site open see updates automatically without reloading."
+                  vi="Ghim ngay một thanh thông báo nổi trên cùng mọi trang công khai của kodomare.com. Khách đang mở trang sẽ thấy cập nhật ngay mà không cần tải lại."
+                >
+                  {tx('EMERGENCY BANNER // LIVE SITE BROADCAST', 'BANNER KHẨN CẤP // PHÁT TOÀN TRANG')}
+                </HelpTip>
               </div>
               <div className="px-section-sub">
                 {tx(
@@ -587,20 +597,38 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                 </span>
               )}
               {!isBannerLive ? (
-                <span className="px-badge px-badge--muted">
-                  <span className="px-led px-banner-led--muted" />
-                  {tx('OFF', 'ĐANG TẮT')}
-                </span>
+                <HelpTip
+                  underline={false}
+                  en="Banner is currently OFF — public pages show no top announcement bar."
+                  vi="Banner đang TẮT — các trang công khai hiện không hiển thị thanh thông báo."
+                >
+                  <span className="px-badge px-badge--muted">
+                    <span className="px-led px-banner-led--muted" />
+                    {tx('OFF', 'ĐANG TẮT')}
+                  </span>
+                </HelpTip>
               ) : liveBannerLevel === 'critical' ? (
-                <span className="px-badge px-badge--crimson">
-                  <span className="px-led px-led--crimson" />
-                  {tx('RED ALERT LIVE', 'ĐANG PHÁT (ĐỎ)')}
-                </span>
+                <HelpTip
+                  underline={false}
+                  en="Red Critical alert is LIVE on kodomare.com right now. Click DISABLE BANNER when the incident is resolved."
+                  vi="Cảnh báo Đỏ khẩn cấp đang PHÁT TRỰC TIẾP trên kodomare.com. Nhấn TẮT BANNER khi sự cố đã được xử lý."
+                >
+                  <span className="px-badge px-badge--crimson">
+                    <span className="px-led px-led--crimson" />
+                    {tx('RED ALERT LIVE', 'ĐANG PHÁT (ĐỎ)')}
+                  </span>
+                </HelpTip>
               ) : (
-                <span className="px-badge px-badge--amber">
-                  <span className="px-led px-led--amber" />
-                  {tx('YELLOW LIVE', 'ĐANG PHÁT (VÀNG)')}
-                </span>
+                <HelpTip
+                  underline={false}
+                  en="Yellow Warning notice is LIVE on kodomare.com right now. Click DISABLE BANNER to hide it from visitors."
+                  vi="Thông báo Vàng đang PHÁT TRỰC TIẾP trên kodomare.com. Nhấn TẮT BANNER để ẩn khỏi trang công khai."
+                >
+                  <span className="px-badge px-badge--amber">
+                    <span className="px-led px-led--amber" />
+                    {tx('YELLOW LIVE', 'ĐANG PHÁT (VÀNG)')}
+                  </span>
+                </HelpTip>
               )}
             </div>
           </div>
@@ -625,38 +653,66 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                 role="group"
                 aria-label={tx('Banner severity', 'Mức độ cảnh báo banner')}
               >
-                <button
-                  type="button"
-                  aria-pressed={bannerLevel === 'warning'}
-                  disabled={bannerBusy !== null}
-                  className={`px-banner-sev-btn px-banner-sev-btn--warning ${
-                    bannerLevel === 'warning' ? 'px-banner-sev-btn--active' : ''
-                  }`}
-                  onClick={() => {
-                    bannerDirtyRef.current = true;
-                    setBannerLevel('warning');
-                    setBannerActionError(null);
-                  }}
-                >
-                  <span className="px-banner-swatch px-banner-swatch--warning" aria-hidden="true" />
-                  {tx('YELLOW · WARNING', 'VÀNG · CẢNH BÁO')}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={bannerLevel === 'critical'}
-                  disabled={bannerBusy !== null}
-                  className={`px-banner-sev-btn px-banner-sev-btn--critical ${
-                    bannerLevel === 'critical' ? 'px-banner-sev-btn--active' : ''
-                  }`}
-                  onClick={() => {
-                    bannerDirtyRef.current = true;
-                    setBannerLevel('critical');
-                    setBannerActionError(null);
-                  }}
-                >
-                  <span className="px-banner-swatch px-banner-swatch--critical" aria-hidden="true" />
-                  {tx('RED · CRITICAL', 'ĐỎ · KHẨN CẤP')}
-                </button>
+                <span className="px-tip-pair">
+                  <HelpTip
+                    mode="wrap"
+                    en="Yellow Warning: use for important heads-ups like door opening shifts, queue guidance, or ticket window reminders."
+                    vi="Vàng (Cảnh báo): dùng cho thông báo quan trọng như đổi giờ mở cửa, hướng dẫn xếp hàng hoặc nhắc lịch mở bán vé."
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={bannerLevel === 'warning'}
+                      disabled={bannerBusy !== null}
+                      className={`px-banner-sev-btn px-banner-sev-btn--warning ${
+                        bannerLevel === 'warning' ? 'px-banner-sev-btn--active' : ''
+                      }`}
+                      onClick={() => {
+                        bannerDirtyRef.current = true;
+                        setBannerLevel('warning');
+                        setBannerActionError(null);
+                      }}
+                    >
+                      <span className="px-banner-swatch px-banner-swatch--warning" aria-hidden="true" />
+                      {tx('YELLOW · WARNING', 'VÀNG · CẢNH BÁO')}
+                    </button>
+                  </HelpTip>
+                  <HelpTip
+                    mode="cue"
+                    ariaLabel={tx('About Yellow Warning banner', 'Giải thích banner Vàng Cảnh báo')}
+                    en="Yellow Warning: use for important heads-ups like door opening shifts, queue guidance, or ticket window reminders."
+                    vi="Vàng (Cảnh báo): dùng cho thông báo quan trọng như đổi giờ mở cửa, hướng dẫn xếp hàng hoặc nhắc lịch mở bán vé."
+                  />
+                </span>
+                <span className="px-tip-pair">
+                  <HelpTip
+                    mode="wrap"
+                    en="Red Critical: high-urgency alert for severe show-day disruptions (weather, delays, emergency venue changes, or payment downtime)."
+                    vi="Đỏ (Khẩn cấp): cảnh báo mức cao nhất cho sự cố khẩn (thời tiết xấu, hoãn giờ diễn, đổi địa điểm gấp hoặc bảo trì thanh toán)."
+                  >
+                    <button
+                      type="button"
+                      aria-pressed={bannerLevel === 'critical'}
+                      disabled={bannerBusy !== null}
+                      className={`px-banner-sev-btn px-banner-sev-btn--critical ${
+                        bannerLevel === 'critical' ? 'px-banner-sev-btn--active' : ''
+                      }`}
+                      onClick={() => {
+                        bannerDirtyRef.current = true;
+                        setBannerLevel('critical');
+                        setBannerActionError(null);
+                      }}
+                    >
+                      <span className="px-banner-swatch px-banner-swatch--critical" aria-hidden="true" />
+                      {tx('RED · CRITICAL', 'ĐỎ · KHẨN CẤP')}
+                    </button>
+                  </HelpTip>
+                  <HelpTip
+                    mode="cue"
+                    ariaLabel={tx('About Red Critical banner', 'Giải thích banner Đỏ Khẩn cấp')}
+                    en="Red Critical: high-urgency alert for severe show-day disruptions (weather, delays, emergency venue changes, or payment downtime)."
+                    vi="Đỏ (Khẩn cấp): cảnh báo mức cao nhất cho sự cố khẩn (thời tiết xấu, hoãn giờ diễn, đổi địa điểm gấp hoặc bảo trì thanh toán)."
+                  />
+                </span>
               </div>
 
               {bannerFlash && (
@@ -815,15 +871,23 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                 )}
               </div>
             </div>
-            <span className="px-badge px-badge--emerald">
-              {tx('ROLE', 'VAI TRÒ')}: {staffRoleLabel(role, lang)}
-            </span>
+            <HelpTip en={staffRoleHelp(role).en} vi={staffRoleHelp(role).vi} underline={false}>
+              <span className="px-badge px-badge--emerald">
+                {tx('ROLE', 'VAI TRÒ')}: {staffRoleLabel(role, lang)}
+              </span>
+            </HelpTip>
           </div>
 
-          <div className="px-kpi-grid" style={{ marginBottom: '16px' }}>
+          <div className="px-kpi-grid" style={{ marginBottom: '18px' }}>
             <div className="px-kpi px-kpi--emerald">
               <div className="px-kpi__label">
-                <span>{tx('TICKETS SOLD', 'VÉ ĐÃ BÁN')}</span>
+                <HelpTip
+                  cue
+                  en="Total confirmed paid seats out of the venue's full seat capacity. Use this to estimate expected crowd size at the door."
+                  vi="Tổng số ghế đã thanh toán xác nhận trên tổng sức chứa khán phòng — giúp ước lượng lượng khách check-in tại cổng."
+                >
+                  {tx('TICKETS SOLD', 'VÉ ĐÃ BÁN')}
+                </HelpTip>
                 {doorProgress.error && <span className="px-badge px-badge--crimson">{tx('ERR', 'LỖI')}</span>}
               </div>
               <div className="px-kpi__val px-emerald">
@@ -843,7 +907,13 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
 
             <div className="px-kpi px-kpi--amber">
               <div className="px-kpi__label">
-                <span>{tx('VIP PACK REMINDER', 'NHẮC TRAO QUÀ VIP')}</span>
+                <HelpTip
+                  cue
+                  en="VIP tickets include an exclusive merch pack. When scanned at the door, the screen pulses gold so volunteers remember to hand over the pack."
+                  vi="Vé VIP đi kèm bộ quà merch độc quyền. Khi quét tại cổng, màn hình sẽ nháy vàng nổi bật để tình nguyện viên nhớ trao quà."
+                >
+                  {tx('VIP PACK REMINDER', 'NHẮC TRAO QUÀ VIP')}
+                </HelpTip>
               </div>
               <div className="px-kpi__val px-amber px-pixel" style={{ fontSize: '15px' }}>
                 {tx('WATCH AMBER BANNER', 'CHÚ Ý CẢNH BÁO VÀNG')}
@@ -874,13 +944,25 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
         <div className="px-kpi-grid">
           <div className="px-kpi px-kpi--sky">
             <div className="px-kpi__label">
-              <span>{tx('UNIQUE LINK VISITS', 'LƯỢT TRUY CẬP LINK')}</span>
+              <HelpTip
+                cue
+                en="Unique visitors who arrived through tracked /p/ short links across all campaigns (deduplicated per visitor, not raw page refreshes)."
+                vi="Số khách duy nhất truy cập qua các link rút gọn /p/ trên mọi bài đăng (đã lọc trùng theo người dùng, không tính bấm F5)."
+              >
+                {tx('LINK VISITS', 'LƯỢT TRUY CẬP LINK')}
+              </HelpTip>
               {links.error ? (
                 <span className="px-badge px-badge--crimson">{tx('OFFLINE', 'MẤT KẾT NỐI')}</span>
               ) : (
-                <span className="px-badge px-badge--sky px-badge--num">
-                  {claimedLinksCount} {tx('LIVE', 'ĐANG CHẠY')}
-                </span>
+                <HelpTip
+                  underline={false}
+                  en="Number of claimed /p/ links currently active in posts (out of all non-archived links)."
+                  vi="Số link /p/ đã được nhân sự nhận và gắn vào bài đăng đang chạy."
+                >
+                  <span className="px-badge px-badge--sky px-badge--num">
+                    {claimedLinksCount} {tx('ACTIVE LINKS', 'LINK CHẠY')}
+                  </span>
+                </HelpTip>
               )}
             </div>
             <div className="px-kpi__val px-sky">
@@ -898,7 +980,13 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
 
           <div className="px-kpi px-kpi--lavender">
             <div className="px-kpi__label">
-              <span>{tx('SURVEY COMPLETED', 'KHẢO SÁT HOÀN THÀNH')}</span>
+              <HelpTip
+                cue
+                en="Total completed Wave 2 fan surveys, split between signed-in accounts (who receive the ticket discount) and anonymous respondents."
+                vi="Tổng số lượt hoàn thành khảo sát Đợt 2, chia theo người có tài khoản (nhận được ưu đãi vé) và người trả lời ẩn danh."
+              >
+                {tx('SURVEY FINISH', 'KHẢO SÁT HOÀN THÀNH')}
+              </HelpTip>
               {survey.error && <span className="px-badge px-badge--crimson">{tx('OFFLINE', 'MẤT KẾT NỐI')}</span>}
             </div>
             <div className="px-kpi__val px-lavender">
@@ -906,7 +994,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
             </div>
             <div className="px-kpi__sub">
               <span className="px-sky">
-                {surveyAuth} {tx('AUTH', 'ĐĂNG NHẬP')}
+                {surveyAuth} {tx('SIGNED IN', 'ĐĂNG NHẬP')}
               </span>
               <span>·</span>
               <span>
@@ -917,11 +1005,17 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
 
           <div className="px-kpi px-kpi--emerald">
             <div className="px-kpi__label">
-              <span>{tx('SIGN-UP CONV %', 'TỶ LỆ ĐĂNG KÝ %')}</span>
+              <HelpTip
+                cue
+                en="Percentage of link visitors who signed up for an account (or, before link traffic arrives, the share of survey takers who signed in)."
+                vi="Tỷ lệ khách từ link share đã tạo tài khoản (hoặc tỷ lệ người làm khảo sát có đăng nhập khi chưa có dữ liệu truy cập link)."
+              >
+                {tx('SIGNUP CONVERSION', 'TỶ LỆ ĐĂNG KÝ %')}
+              </HelpTip>
               <span className="px-badge px-badge--emerald">
                 {totalVisits > 0
                   ? tx('SIGNUP/VISIT', 'ĐK / TRUY CẬP')
-                  : tx('AUTH SHARE', 'TỶ LỆ CÓ TK')}
+                  : tx('SIGNED-IN %', 'TỶ LỆ CÓ TK')}
               </span>
             </div>
             <div className="px-kpi__val px-emerald">
@@ -934,25 +1028,31 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                       `${totalSignups} sign-ups / ${totalVisits} visits`,
                       `${totalSignups} đăng ký / ${totalVisits} lượt xem`,
                     )
-                  : tx(`${surveyAuth} auth / ${surveyTotal} total`, `${surveyAuth} có TK / ${surveyTotal} tổng`)}
+                  : tx(`${surveyAuth} signed-in / ${surveyTotal} total`, `${surveyAuth} có TK / ${surveyTotal} tổng`)}
               </span>
               <span>
-                {tx('Survey auth:', 'Khảo sát có TK:')} {formatPct(surveyAuth, surveyTotal)}
+                {tx('Survey signed-in:', 'Khảo sát có TK:')} {formatPct(surveyAuth, surveyTotal)}
               </span>
             </div>
           </div>
 
           <div className="px-kpi px-kpi--lavender">
             <div className="px-kpi__label">
-              <span>{tx('COUPONS ISSUED', 'MÃ GIẢM GIÁ ĐÃ PHÁT')}</span>
-              <span className="px-badge px-badge--lavender px-badge--num">{tx('10% OFF', 'GIẢM 10%')}</span>
+              <HelpTip
+                cue
+                en="Account-bound discounts unlocked by signed-in fans who finished Wave 2: 10% base discount + 5% extra per referred friend who signs in and finishes Wave 2 (up to 25% max for 3 friends)."
+                vi="Ưu đãi gắn trực tiếp vào tài khoản của khán giả hoàn thành khảo sát Đợt 2: giảm sẵn 10% + thêm 5% cho mỗi bạn bè đăng nhập và làm khảo sát qua link giới thiệu (tối đa 25% với 3 bạn)."
+              >
+                {tx('SURVEY COUPONS', 'ƯU ĐÃI KHẢO SÁT')}
+              </HelpTip>
+              <span className="px-badge px-badge--lavender px-badge--num">{tx('10–25% OFF', 'GIẢM 10–25%')}</span>
             </div>
             <div className="px-kpi__val">
               {survey.loading && !survey.data ? '…' : couponsIssued.toLocaleString('en-US')}
             </div>
             <div className="px-kpi__sub">
               <span>
-                {tx('Claim rate:', 'Tỷ lệ nhận mã:')} {formatPct(couponsIssued, surveyTotal)}
+                {tx('Claim rate:', 'Tỷ lệ nhận ưu đãi:')} {formatPct(couponsIssued, surveyTotal)}
               </span>
               <span>{survey.data?.version ?? 'wave2'}</span>
             </div>
@@ -962,7 +1062,13 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
             <>
               <div className="px-kpi px-kpi--emerald">
                 <div className="px-kpi__label">
-                  <span>{tx('EVENT FUND BALANCE', 'SỐ DƯ QUỸ SỰ KIỆN')}</span>
+                  <HelpTip
+                    cue
+                    en="Net balance of the show's BTC fund (included bank inflows minus recorded expenses, excluding personal_ignored transfers) tracked against the concert target budget."
+                    vi="Số dư ròng của Quỹ BTC (tổng thu hợp lệ trừ chi phí đã ghi nhận, không tính khoản cá nhân bỏ qua) so với mục tiêu ngân sách sự kiện."
+                  >
+                    {tx('PROJECT FUND', 'SỐ DƯ QUỸ SỰ KIỆN')}
+                  </HelpTip>
                   {fund.error ? (
                     <span className="px-badge px-badge--crimson">{tx('OFFLINE', 'MẤT KẾT NỐI')}</span>
                   ) : (
@@ -985,7 +1091,13 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
 
               <div className="px-kpi px-kpi--sky">
                 <div className="px-kpi__label">
-                  <span>{tx('TICKETS SOLD & REV', 'VÉ ĐÃ BÁN & DOANH THU')}</span>
+                  <HelpTip
+                    cue
+                    en="Confirmed paid seats out of total hall capacity, total confirmed ticket revenue, plus seats currently on a temporary 15-minute checkout hold."
+                    vi="Số ghế đã thanh toán trên tổng số ghế khán phòng, tổng doanh thu vé đã xác nhận và số ghế đang được giữ chỗ tạm 15 phút."
+                  >
+                    {tx('SEATS SOLD & REV', 'GHẾ ĐÃ BÁN & DOANH THU')}
+                  </HelpTip>
                   {stats.error && <span className="px-badge px-badge--crimson">{tx('OFFLINE', 'MẤT KẾT NỐI')}</span>}
                 </div>
                 <div className="px-kpi__val">
@@ -1003,15 +1115,29 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                 </div>
               </div>
 
-              <button
-                type="button"
+              <div
+                role="button"
+                tabIndex={0}
                 className={`px-kpi px-kpi--clickable ${
                   queuedCount > 0 ? 'px-kpi--crimson' : 'px-kpi--emerald'
                 }`}
                 onClick={() => onNavigate('/staff/payments')}
+                onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return;
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onNavigate('/staff/payments');
+                  }
+                }}
               >
                 <div className="px-kpi__label">
-                  <span>{tx('UNMATCHED QUEUE', 'CHỜ ĐỐI SOÁT')}</span>
+                  <HelpTip
+                    cue
+                    en="Bank transfers that need manual review in 04 Finance — only broken ticket codes, wrong amounts, or uncoded transfers during an active checkout hold stop here. Non-ticket fund transfers auto-file into BTC Fund."
+                    vi="Các khoản chuyển khoản cần Admin kiểm tra thủ công ở mục 04 Tài chính — chỉ giữ lại giao dịch sai mã vé, lệch tiền hoặc thiếu mã khi đang có đơn giữ chỗ. Tiền quỹ không phải vé sẽ tự vào Sổ Quỹ BTC."
+                  >
+                    {tx('PAYMENT QUEUE', 'HÀNG ĐỢI ĐỐI SOÁT')}
+                  </HelpTip>
                   {stats.error ? (
                     <span className="px-badge px-badge--crimson">{tx('OFFLINE', 'MẤT KẾT NỐI')}</span>
                   ) : queuedCount > 0 ? (
@@ -1048,7 +1174,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                   </span>
                   <span className="px-amber px-pixel">{tx('OPEN →', 'MỞ →')}</span>
                 </div>
-              </button>
+              </div>
             </>
           )}
         </div>
@@ -1061,7 +1187,15 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
           <div className="px-panel">
             <div className="px-section-head">
               <div>
-                <div className="px-section-title">{tx('TOP ATTRIBUTION LINKS', 'TOP LINK HIỆU QUẢ NHẤT')}</div>
+                <div className="px-section-title">
+                  <HelpTip
+                    cue
+                    en="Top 5 tracked /p/ share links ranked by unique visitors. Manage all links and grab fresh codes in 02 Links."
+                    vi="Top 5 link share /p/ có lượt truy cập duy nhất cao nhất. Quản lý toàn bộ và lấy link mới ở mục 02 Link Share."
+                  >
+                    {tx('TOP SHARE LINKS', 'TOP LINK HIỆU QUẢ NHẤT')}
+                  </HelpTip>
+                </div>
                 <div className="px-section-sub">
                   {tx(
                     'Ranked by unique visits across active posts',
@@ -1090,7 +1224,14 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                       <th>{tx('Label', 'Nhãn')}</th>
                       <th className="px-num">{tx('Visits', 'Lượt xem')}</th>
                       <th className="px-num">{tx('Done', 'Hoàn thành')}</th>
-                      <th className="px-num">{tx('Conv', 'Tỷ lệ')}</th>
+                      <th className="px-num">
+                        <HelpTip
+                          en="Percentage of unique visitors from this link who completed the Wave 2 survey."
+                          vi="Phần trăm lượt khách truy cập từ link này đã hoàn thành khảo sát Đợt 2."
+                        >
+                          {tx('Conv %', 'Tỷ lệ %')}
+                        </HelpTip>
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1126,7 +1267,15 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
             <div className="px-panel">
               <div className="px-section-head">
                 <div>
-                  <div className="px-section-title">{tx('BTC FUND & TIER PULSE', 'QUỸ BTC & PHÂN BỔ HẠNG VÉ')}</div>
+                  <div className="px-section-title">
+                    <HelpTip
+                      cue
+                      en="Latest 5 bank movements counted in the BTC Fund ('Sao kê') plus confirmed ticket counts per tier. Open 04 Finance to classify or edit public notes."
+                      vi="5 giao dịch gần nhất được tính vào Quỹ BTC (Sao kê) cùng số vé đã bán theo từng hạng. Mở 04 Tài chính để phân loại hoặc sửa ghi chú công khai."
+                    >
+                      {tx('BTC FUND & TIER PULSE', 'QUỸ BTC & PHÂN BỔ HẠNG VÉ')}
+                    </HelpTip>
+                  </div>
                   <div className="px-section-sub">
                     {fund.data
                       ? `${fund.data.accountLabel} · ${tx('Synced', 'Đồng bộ')} ${formatTimeShort(fund.data.lastSyncedAt, lang)}`
@@ -1138,7 +1287,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                   className="px-btn px-btn--sm px-btn--ghost"
                   onClick={() => onNavigate('/staff/payments')}
                 >
-                  {tx('SAO KE →', 'SAO KÊ →')}
+                  {tx('SAO KÊ →', 'SAO KÊ →')}
                 </button>
               </div>
 
@@ -1148,8 +1297,8 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                     display: 'flex',
                     gap: '14px',
                     flexWrap: 'wrap',
-                    marginBottom: '12px',
-                    fontSize: '12px',
+                    marginBottom: '14px',
+                    fontSize: '12.5px',
                   }}
                 >
                   <span className="px-emerald" style={{ fontWeight: 700 }}>
@@ -1170,9 +1319,23 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                   <table className="px-table">
                     <thead>
                       <tr>
-                        <th>{tx('Dir', 'Thu/Chi')}</th>
+                        <th>
+                          <HelpTip
+                            en="+IN means money received into the BTC bank account; -OUT means a recorded show expense paid out."
+                            vi="+THU là tiền chuyển vào tài khoản BTC; -CHI là khoản chi phí sự kiện đã thanh toán ra."
+                          >
+                            {tx('Dir', 'Thu/Chi')}
+                          </HelpTip>
+                        </th>
                         <th>{tx('Note', 'Nội dung')}</th>
-                        <th>{tx('Cat', 'Mục')}</th>
+                        <th>
+                          <HelpTip
+                            en="Ledger category assigned in 04 Finance (Fund, Ticket, Expense, or Other)."
+                            vi="Phân loại giao dịch đặt ở mục 04 Tài chính (Quỹ, Vé, Chi phí hoặc Khác)."
+                          >
+                            {tx('Category', 'Phân loại')}
+                          </HelpTip>
+                        </th>
                         <th className="px-num">{tx('Amount', 'Số tiền')}</th>
                       </tr>
                     </thead>
