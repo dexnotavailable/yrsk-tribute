@@ -18,6 +18,7 @@
 }
 
 .oauth__btn {
+  forced-color-adjust: none;
   position: relative;
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) 20px;
@@ -42,6 +43,11 @@
 .oauth__icon {
   display: block;
   justify-self: center;
+  forced-color-adjust: none;
+}
+
+.oauth__icon svg {
+  forced-color-adjust: none;
 }
 
 /* One-colour marks (the email row) sit in the same 20 px box, centred. */
@@ -104,6 +110,11 @@
 }
 
 /* ---------- Dark ground (teaser, gate, survey) ---------- */
+.oauth[data-theme='dark'] {
+  color-scheme: dark;
+  forced-color-adjust: none;
+}
+
 .oauth[data-theme='dark'] .oauth__btn {
   background: var(--teaser-inset);
   color: var(--bone);
@@ -127,6 +138,11 @@
 }
 
 /* ---------- Light ground (Paper booking / log-in slip) ---------- */
+.oauth[data-theme='light'] {
+  color-scheme: only light;
+  forced-color-adjust: none;
+}
+
 .oauth[data-theme='light'] .oauth__btn {
   background: var(--cloud);
   color: var(--ink);

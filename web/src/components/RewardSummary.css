@@ -18,6 +18,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--s5);
+  color-scheme: dark;
+  forced-color-adjust: none;
   color: var(--rw-bone);
   font-family: var(--font-plain);
 }
@@ -46,6 +48,8 @@
 }
 
 .reward__paper {
+  color-scheme: only light;
+  forced-color-adjust: none;
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(var(--rw-stub), max-content);
@@ -154,6 +158,7 @@
   height: calc(2 * var(--rw-notch));
   border-radius: 50%;
   background: var(--rw-ground);
+  forced-color-adjust: none;
   z-index: 3;
 }
 
@@ -287,6 +292,7 @@
   border-radius: 50%;
   background: var(--rw-bone);
   border: 1.5px solid color-mix(in srgb, var(--rw-ink) 50%, var(--rw-bone)); /* 3.2:1 on bone */
+  forced-color-adjust: none;
 }
 
 /* A reached node: a hole through the paper. */
@@ -295,6 +301,7 @@
   inset: 0;
   border-radius: 50%;
   background: var(--rw-ground);
+  forced-color-adjust: none;
   z-index: 3;
 }
 
@@ -305,6 +312,7 @@
   border-radius: 50%;
   background: var(--rw-bone);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rw-ink) 16%, transparent);
+  forced-color-adjust: none;
   z-index: 4;
   pointer-events: none;
 }
@@ -361,6 +369,7 @@
 
 /* Outline at rest so the ticket stays the brightest thing; on copy it fills with paper. */
 .reward__copy {
+  forced-color-adjust: none;
   position: relative;
   flex: 1 1 auto;
   display: inline-grid;
@@ -412,6 +421,7 @@
 }
 
 .reward__share {
+  forced-color-adjust: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;

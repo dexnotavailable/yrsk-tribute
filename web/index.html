@@ -1,9 +1,11 @@
 <!doctype html>
-<html lang="vi" translate="no" class="notranslate">
+<html lang="vi" translate="no" class="notranslate" data-color-scheme="%DATA_COLOR_SCHEME%">
   <head>
     <meta charset="utf-8" />
     <meta name="google" content="notranslate" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />%ROBOTS_META%
+    <meta name="color-scheme" content="%COLOR_SCHEME%" />
+    <meta name="supported-color-schemes" content="%COLOR_SCHEME%" />
     <meta name="theme-color" content="%THEME_COLOR%" />
     <title>Yorushika Tribute — Kodomare</title>
     <meta name="description" content="Yorushika Tribute by Kodomare · Hà Nội 2027." />
@@ -25,7 +27,7 @@
     <link rel="icon" href="/favicon.png?v=2" type="image/png" sizes="64x64" />
     <link rel="apple-touch-icon" sizes="512x512" href="/kodomare-icon-512.png" />
     <style>
-      html, body { margin: 0; height: 100%; background: %BOOT_BG%; }
+      html, body { margin: 0; height: 100%; color-scheme: %COLOR_SCHEME%; forced-color-adjust: none; background: %BOOT_BG%; color: %BOOT_COLOR%; }
       #boot {
         position: fixed; inset: 0; z-index: 100; background: %BOOT_BG%; color: %BOOT_COLOR%;
         font: 500 14px/20px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -62,6 +64,25 @@
         if (p.lang === 'en') {
           document.documentElement.lang = 'en';
           document.getElementById('boot-text').textContent = 'Loading…';
+        }
+        var path = location.pathname;
+        var darkRoute =
+          path === '/staff' || path.indexOf('/staff/') === 0 ||
+          path === '/teaser' || path === '/survey' ||
+          path.indexOf('/p/') === 0 || path.indexOf('/r/') === 0;
+        if (darkRoute && document.documentElement.dataset.colorScheme !== 'dark') {
+          document.documentElement.dataset.colorScheme = 'dark';
+          var metas = [['color-scheme', 'dark'], ['supported-color-schemes', 'dark'], ['theme-color', '#191B20']];
+          for (var i = 0; i < metas.length; i++) {
+            var m = document.querySelector('meta[name="' + metas[i][0] + '"]');
+            if (m) m.setAttribute('content', metas[i][1]);
+          }
+          document.documentElement.style.background = '#191B20';
+          document.documentElement.style.color = '#F6F3EA';
+          document.body.style.background = '#191B20';
+          document.body.style.color = '#F6F3EA';
+          var b = document.getElementById('boot');
+          if (b) { b.style.background = '#191B20'; b.style.color = '#F6F5F1'; }
         }
       } catch (e) {}
     </script>
