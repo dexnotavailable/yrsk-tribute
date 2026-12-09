@@ -64,13 +64,13 @@ Dex asked for improvement rounds on the live teaser, gate and survey: slower and
 - **Phase 1 Live Teaser + 1-by-1 Branching Wave 2 Survey:** Live next week on `kodomare.com` with a dark coming-soon landing (`YORUSHIKA TRIBUTE · HA NOI, VIETNAM · COMING SOON`) → split gate (Left: 1-tap OAuth / Email login for ticket discount coupon; Right: continue as anonymous) → 1-question-at-a-time branching survey (final questions locked at the 5 Dec meeting).
 - **Account-bound `%`-off + shareable coupon (Dex):** Wave 2 sign-up discount is percentage-off and bound directly to the user's account **in addition to** a lenient shareable code (`W2-XXXXXX`, default `max_uses = 2`) they can keep or give to a friend.
 - **Whole Staff Backend Website (`/staff/*`) in a dark-grey pixel aesthetic** (Dex): English ops console (`marketing`, `door`, `admin` roles) covering HQ stats, **Link Tracker** (`/staff/links`, Grab & Claim board with opaque 6-char random paths `/p/<code>` stripped from the address bar on arrival + inline post-URL input + flyer QR download + full-funnel conversion metrics), **Survey Pulse** (`/staff/survey`), **Payments & Fund Queue** (`/staff/payments`), **Orders**, and **Door Check-In**.
-- **`hiwaeri`'s VPBank `…2003` confirmed Kodomare-only** (Dex): `fund_dedicated_account = true` and `fund_account_label = 'Quỹ sự kiện'` — no bank name/digits shown on the `#finance` widget.
+- **`dwmaanx`'s VPBank `…2003` confirmed Kodomare-only** (Dex): `fund_dedicated_account = true` and `fund_account_label = 'Quỹ sự kiện'` — no bank name/digits shown on the `#finance` widget.
 - **All 3 new additive SQL migrations applied live on Supabase** (`20261204100000_fund_ledger`, `20261204120000_teaser_survey_links`, `20261204130000_coupon_pct_and_dedicated_fund`; 9/9 in `schema_migrations`, live smoke-tested).
 - **Discord `#backend` (`1578351775168335882`)** opened for short, lowkey plain-text progress updates (no widgets). Bot also gained a reusable read-only `npm run sync-discord` bridge (`bot/outbox/`, gitignored) so any coordinator agent can pull team updates without posting.
 
 ## 4 Dec 2026 — Discord sync: SePay fund updates approved; venue back to 3-way Plan A/B scout
 
-- **Bot gets SePay fund ("sao kê") updates** (Dex). `hiwaeri` promised BTC transparent fund updates in `#finance` (`1577195668127227904`). Bot lane is building a clean visual update widget (preview samples first; all Discord posting stays OFF until Dex approves the visual, channel allowlist, and personal-transfer filter).
+- **Bot gets SePay fund ("sao kê") updates** (Dex). `dwmaanx` promised BTC transparent fund updates in `#finance` (`1577195668127227904`). Bot lane is building a clean visual update widget (preview samples first; all Discord posting stays OFF until Dex approves the visual, channel allowlist, and personal-transfer filter).
 - **Venue reopened for a 3-way Plan A / Plan B scout** (Discord `#thông-báo` & `#planning / Venue`, 2–4 Dec):
   - **Rạp Đại Nam** raised prices since Sep 2026; the venue scheduled an in-person meeting **Mon 7 Dec noon** to give the new rate.
   - **Hub Cổng Nối** (Số 2 Trịnh Công Sơn) scouted at ~20M list (10M hall + 5M sound + 5M light/LED; backline extra), rumored negotiable to ~15M, **200+ seated** / up to 400 standing.
@@ -101,10 +101,10 @@ Dex asked for improvement rounds on the live teaser, gate and survey: slower and
 
 ## 2 Dec 2026 — repo made public
 
-- **The GitHub repo is public.** Dex asked for it so hiwaeri's assistant can read it. The coordinator first listed what would become readable — the budget and cash on hand, the sales playbook, the treasurer's bank account ending and initials in `deploy/sepay.md`, team nicknames, Dex's Windows username in paths — and recommended a collaborator invite instead. Dex chose public.
+- **The GitHub repo is public.** Dex asked for it so dwmaanx's assistant can read it. The coordinator first listed what would become readable — the budget and cash on hand, the sales playbook, the treasurer's bank account ending and initials in `deploy/sepay.md`, team nicknames, Dex's Windows username in paths — and recommended a collaborator invite instead. Dex chose public.
 - **Checked before flipping:** no passwords, keys or tokens anywhere in the history; the only pictures ever committed are the Kodomare logo and the bot's sample charts.
 - **From now on:** anything committed is readable by anyone, history included. Secrets, personal data and other people's art stay out, as before, and that now matters more.
-- **A one-page handoff** for hiwaeri and her assistant is in [handoff.md](handoff.md).
+- **A one-page handoff** for dwmaanx and her assistant is in [handoff.md](handoff.md).
 
 ## 2 Dec 2026 — date and venue locked
 

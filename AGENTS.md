@@ -27,12 +27,12 @@ This repository is shared by **Dex** and invited Kodomare teammates, along with 
 
 Every board entry and every git commit must clearly state **who requested the change** and **which collaborator + agent built it**:
 
-- **On `docs/agent-board.md`:** Always fill both **`Requested By`** (the human teammate, e.g. `Dex`, `hiwaeri`, `Mel`, `Kylain`) and **`Built By / Claimed By`** (collaborator handle + agent tool, e.g. `eiraine (Claude Code)`, `dexnotavailable (Antigravity)`).
+- **On `docs/agent-board.md`:** Always fill both **`Requested By`** (the human teammate, e.g. `Dex`, `dwmaanx`, `Mel`, `Kylain`) and **`Built By / Claimed By`** (collaborator handle + agent tool, e.g. `eiraine (Claude Code)`, `dexnotavailable (Antigravity)`). *(Identity split: use `dwmaanx` for band manager, secretary/treasurer, comms/marketing, SePay/VPBank, and general BTC/repo attribution; use `hiwaeri` only for artist credits, Art / Design work — logo, mascot, typography, KV, artwork, merch art — and Visual LED.)*
 - **In git commit messages:** Include short trailers at the bottom of the commit body:
   ```text
   web(survey): refine gift bundle options
 
-  Requested-by: hiwaeri
+  Requested-by: dwmaanx
   Built-by: eiraine (Claude Code)
   Board: REQ-005
   ```

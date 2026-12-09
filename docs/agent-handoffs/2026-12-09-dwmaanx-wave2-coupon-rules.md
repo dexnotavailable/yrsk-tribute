@@ -1,7 +1,7 @@
 # Wave 2 Survey Coupon Redemption Rules (Phase 2 Checkout)
 
 - **Board Ref:** `REQ-018`
-- **Requested By:** `hiwaeri`
+- **Requested By:** `dwmaanx`
 - **Written By:** `eiraine` (Antigravity)
 - **Date (VN):** 2026-12-09 16:46
 - **Status:** `OPEN` (implement with Phase 2 checkout before `16/01/2027`; live Supabase migration will be `NEEDS DEX`)
@@ -36,7 +36,7 @@ Wave 2 survey accounts already earn an account-bound, single-use discount (`publ
 6. **Pre-launch noise review (ops — tooling already exists):**
    - Review `FLAGGED` responses in `/staff/survey` (7 automated flags from `REQ-015` + same-device referral anti-farming) before launch and use existing admin RPCs `staff_manage_coupon` (`update` / `revoke`) or `staff_reset_survey` on clear abuse.
 
-## Resolved Clarifications (Confirmed by `hiwaeri`, 2026-12-09 16:52 VN)
+## Resolved Clarifications (Confirmed by `dwmaanx`, 2026-12-09 16:52 VN)
 - [x] **Standard-wave cap:** Yes — keep the **150,000 VND** cap on Standard prices as well (`min(round_to_1000(base_price * pct / 100), 150_000)` on both EB and Standard).
 - [x] **Multi-tier single order:** Auto-apply the 1-ticket coupon to the **highest-priced** eligible ticket in the order (still capped at `150,000 VND`).
 - [x] **Pre-launch teaser disclosure of `150,000 VND` cap:** Keep hidden from `survey.done.terms` on the teaser finish screen for now.
@@ -51,5 +51,5 @@ Wave 2 survey accounts already earn an account-bound, single-use discount (`publ
 ## Acceptance / Next Action
 - [x] Record approved Wave 2 coupon policy in handoff doc and link from `docs/agent-board.md` (`REQ-018`).
 - [x] Show concise non-price terms line (`survey.done.terms`) on the Wave 2 completion screen (`RewardSummary.tsx`, VI & EN).
-- [x] Resolve the 3 open clarifications above with `hiwaeri`.
+- [x] Resolve the 3 open clarifications above with `dwmaanx`.
 - [ ] Implement backend migration + tests + booking checkout breakdown once venue and final Phase 2 tiers are locked (before `16/01/2027`).

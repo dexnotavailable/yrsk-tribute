@@ -9,7 +9,7 @@ YYYY-MM-DD-<human>-<short-topic>.md
 ```
 
 Examples:
-- `2026-12-05-hiwaeri-survey-copy.md`
+- `2026-12-05-dwmaanx-survey-copy.md`
 - `2026-12-06-mel-music-subdomain.md`
 - `2026-12-07-dex-venue-lock.md`
 

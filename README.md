@@ -78,7 +78,7 @@ npm --prefix bot run samples   # redraw KPI & SePay fund preview PNGs in bot/sam
 
 ## Team & Ground Rules
 
-* **Coordinators:** **Dex** & **Kylain** (Dex leads the repo, backend, and technical lanes alongside **Mel**; **hiwaeri** leads treasury, comms, and art). Wider roles live in Google Drive (`2704_YRSK Tribute` → `TỔNG`).
+* **Coordinators:** **Dex** & **Kylain** (Dex leads the repo, backend, and technical lanes alongside **Mel**; **dwmaanx** leads band management, treasury, and comms, and credits Art / Design & Visual LED as **hiwaeri**). Wider roles live in Google Drive (`2704_YRSK Tribute` → `TỔNG`).
 * **Public repository:** Everything committed here — including git history — is readable by anyone. **Never commit passwords, API tokens, preview PINs, personal contact info, or borrowed placeholder artwork.** Secrets stay in Windows Credential Manager (`wincred://`) or Cloudflare/Supabase dashboard secrets (see [deploy/secrets/README.md](deploy/secrets/README.md)).
 * **No silent live flips:** `PREVIEW_MODE` stays `true` and Discord auto-posting stays `off` until Dex explicitly authorizes going live.
 * **Plain English docs:** Keep docs short, honest, and easy to read. Never invent prices, seat counts, or dates.

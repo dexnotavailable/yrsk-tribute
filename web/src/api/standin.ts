@@ -383,7 +383,7 @@ function makeSeededLinks(): StoredLink[] {
       platform: 'facebook',
       label: 'Yorushika VN Group teaser post',
       targetPath: '/',
-      claimedBy: 'hiwaeri',
+      claimedBy: 'dwmaanx',
       claimedAt: '2026-12-03T12:10:00.000Z',
       archived: false,
       createdAt: '2026-12-03T12:00:00.000Z',
@@ -422,7 +422,7 @@ function makeSeededLinks(): StoredLink[] {
       platform: 'flyer',
       label: 'Hanoi indie cafe QR standees',
       targetPath: '/',
-      claimedBy: 'hiwaeri',
+      claimedBy: 'dwmaanx',
       claimedAt: '2026-12-01T14:00:00.000Z',
       archived: false,
       createdAt: '2026-12-01T13:30:00.000Z',
@@ -738,7 +738,7 @@ function makeSeededPayments(): StaffPayment[] {
       reason: 'no_code',
       orderCode: null,
       resolvedAt: '2026-12-02T06:00:00.000Z',
-      resolvedBy: 'hiwaeri',
+      resolvedBy: 'dwmaanx',
       resolutionNote: 'Personal transfer on shared account',
     },
   ];
@@ -759,7 +759,7 @@ function makeSeededBankTx(): StaffBankTx[] {
       bankTime: '2026-12-04T08:10:00.000Z',
       receivedAt: '2026-12-04T08:15:00.000Z',
       reviewedAt: '2026-12-04T08:20:00.000Z',
-      reviewedBy: 'hiwaeri',
+      reviewedBy: 'dwmaanx',
       reviewNote: 'Confirmed',
     },
     {
@@ -775,7 +775,7 @@ function makeSeededBankTx(): StaffBankTx[] {
       bankTime: '2026-12-03T13:20:00.000Z',
       receivedAt: '2026-12-03T13:25:00.000Z',
       reviewedAt: '2026-12-03T13:40:00.000Z',
-      reviewedBy: 'hiwaeri',
+      reviewedBy: 'dwmaanx',
       reviewNote: null,
     },
     {
@@ -951,7 +951,7 @@ function makeSeededUsers(): StoredUser[] {
       id: 'u-staff-mktg',
       email: 'marketing@kodomare.preview',
       role: 'marketing',
-      name: 'Hiwaeri (Marketing)',
+      name: 'dwmaanx (Marketing)',
       phone: '0911002200',
       createdAt: '2026-12-01T08:00:00.000Z',
       passwordHash: hashPassword('marketing@kodomare.preview', 'previewpass'),
@@ -3777,7 +3777,7 @@ export function setStandInRole(role: Role): User {
   if (!user) {
     const names: Record<Role, string> = {
       admin: 'Dex (Admin)',
-      marketing: 'Hiwaeri (Marketing)',
+      marketing: 'dwmaanx (Marketing)',
       door: 'Kylain (Door)',
       buyer: 'Preview Buyer',
       stats: 'Bot Stats',

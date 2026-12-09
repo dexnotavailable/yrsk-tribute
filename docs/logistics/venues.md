@@ -45,7 +45,7 @@ Three kinds of fact are kept apart here: what Dex and the team learned directly 
   - **FREE local ward clearance fee (`chi phí luật với cơ quan địa phương / Phường`)**.
 - **Capacity & photos:** **200–400** (**200+ seated** depending on chair layout; up to ~400 standing). Photos shared in Discord on 4 Dec 2026.
 - **Prior negotiation note:** Earlier rumor from a prior renter suggested negotiation down to ~15M — clarify on Monday whether 20M is the firm bundled floor.
-- **Scheduled visit:** Team strongly positive on the deal; `hiwaeri` asked `tookya chan` to book an **in-person visit on Mon 7 Dec right after Rạp Đại Nam**.
+- **Scheduled visit:** Team strongly positive on the deal; `dwmaanx` asked `tookya chan` to book an **in-person visit on Mon 7 Dec right after Rạp Đại Nam**.
 - **Still needed (verify Mon 7 Dec):** Exact seated chair count & sightlines (and chair inclusion), total hours included, rehearsal block/fee, physical compatibility & condition of the free drumset and amps (plus monitor/IEM routing on the ATAS rig), deposit % & post-show balance terms, lobby space, and merch/drinks/filming rules.
 
 ### Polygon Musik Complex 01 (29 ngách 31 ngõ 167 Tây Sơn)

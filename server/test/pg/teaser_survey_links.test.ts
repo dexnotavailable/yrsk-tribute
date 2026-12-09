@@ -25,7 +25,7 @@ describe('teaser link tracking, survey wave 2, and coupons', () => {
     fan2 = await db.user('fan2@example.test');
     fan3 = await db.user('fan3@example.test');
     await db.call(mkt1, 'update_me', { p_name: 'Kylain' });
-    await db.call(mkt2, 'update_me', { p_name: 'Hiwaeri' });
+    await db.call(mkt2, 'update_me', { p_name: 'dwmaanx' });
   });
   after(async () => { await db.close(); });
 
