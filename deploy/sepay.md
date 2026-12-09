@@ -17,7 +17,7 @@ What is left is mostly Dex's:
 | Thing | What is there |
 |---|---|
 | Plan | **Free.** 50 transactions a month, 1 used. Started 1 Dec 2026, no end date, active |
-| Bank account | One. **VPBank, ending 2003**, connected through the bank's own API ("Đã kết nối API"). Held in an individual's name (initials L.T.D., the same name as the SePay login), labelled "dwmaanx". Not a company or project name |
+| Bank account | One. **VPBank, ending 2003**, connected through the bank's own API ("Đã kết nối API"). Held in an individual's name (initials L.T.D., the same name as the SePay login), labelled under `hiwaeri`'s handle (recorded 1 Dec 2026; rename the account label directly in the SePay dashboard if still using the previous handle). Not a company or project name |
 | Transactions | One: +2,000đ in, 1 Dec 2026 09:58 |
 | API access | Available on the Free plan |
 | API tokens | One: `yrsk-tribute-server`, made today by this job |
