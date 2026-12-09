@@ -20,11 +20,14 @@ Wave 2 survey accounts already earn an account-bound, single-use discount (`publ
    - Then compute the Wave 2 survey coupon on top of `P_EB` (not `P_std`).
 3. **Scope & monetary cap (`max_discount_vnd = 150_000`):**
    - **Ticket tiers only (including gifts bundled inside VIP / top-tier ticket packages).** Standalone merch / add-ons ordered separately are excluded from the Wave 2 survey coupon (they may carry separate promotions if BTC defines any).
-   - **Per-ticket coupon cap:** on Early Bird pricing, the extra survey-coupon deduction is capped at **150,000 VND**:
+   - **Per-ticket coupon cap:** applies uniformly on **both Early Bird (`P_EB`) and Standard (`P_std`)** pricing — the extra survey-coupon deduction is always capped at **150,000 VND**:
      ```text
-     coupon_discount_vnd = min(round_to_1000(P_EB * discount_pct / 100), 150_000)
+     base_price          = P_EB during Early Bird window, else P_std
+     coupon_discount_vnd = min(round_to_1000(base_price * discount_pct / 100), 150_000)
      ```
      *(Round to a clean 1,000 VND step for SePay bank-transfer clarity unless Dex locks another rounding rule.)*
+   - **Multi-tier single order:** when one order contains multiple tickets of different tiers, auto-apply the 1-ticket survey coupon to the **highest-priced eligible ticket** (still capped at `150,000 VND`).
+   - **Pre-launch teaser display:** keep the `150,000 VND` cap **hidden** from the live Wave 2 teaser UI (`survey.done.terms`) for now so visitors cannot infer upper-tier pricing before `16/01/2027`.
 4. **Pre-launch pricing check (ops — no code change):**
    - After Wave 2 survey closes and before publishing prices on `16/01/2027`, simulate expected average discount across the actual `10% / 15% / 20% / 25%` account distribution in `/staff` and confirm net revenue clears breakeven.
 5. **Validity window — first 21 days of ticket sales:**
@@ -33,10 +36,10 @@ Wave 2 survey accounts already earn an account-bound, single-use discount (`publ
 6. **Pre-launch noise review (ops — tooling already exists):**
    - Review `FLAGGED` responses in `/staff/survey` (7 automated flags from `REQ-015` + same-device referral anti-farming) before launch and use existing admin RPCs `staff_manage_coupon` (`update` / `revoke`) or `staff_reset_survey` on clear abuse.
 
-## Open Clarifications (Confirm with `hiwaeri` before Coding Checkout)
-- [ ] **Standard-wave cap:** After Early Bird ends, is the `150,000 VND` cap still enforced on Standard prices (`min(P_std * pct / 100, 150_000)`), or does a different rule apply?
-- [ ] **Multi-tier single order:** When a buyer holds multiple tickets of different tiers in one order (e.g., 1 VIP + 1 Standard), should the 1-ticket coupon auto-apply to the **highest-priced** ticket (still capped at `150,000 VND`) or the **lowest-priced** ticket?
-- [ ] **Pre-launch teaser disclosure of `150,000 VND` cap:** Currently omitted from `survey.done.terms` on the teaser finish screen (`web/src/i18n/vi.ts`, `en.ts`) so visitors cannot back-calculate upper-tier pricing before `16/01/2027`; add if `hiwaeri` wants the cap shown during Wave 2.
+## Resolved Clarifications (Confirmed by `hiwaeri`, 2026-12-09 16:52 VN)
+- [x] **Standard-wave cap:** Yes — keep the **150,000 VND** cap on Standard prices as well (`min(round_to_1000(base_price * pct / 100), 150_000)` on both EB and Standard).
+- [x] **Multi-tier single order:** Auto-apply the 1-ticket coupon to the **highest-priced** eligible ticket in the order (still capped at `150,000 VND`).
+- [x] **Pre-launch teaser disclosure of `150,000 VND` cap:** Keep hidden from `survey.done.terms` on the teaser finish screen for now.
 
 ## Files / Scope (When Building Phase 2 Checkout)
 - `server/supabase/migrations/` — additive migration updating `public.coupons` metadata (e.g. `max_tickets`, `max_discount_vnd`, `expires_at` / settings-driven `sales_open_at + interval '21 days'`), `public.orders` breakdown columns (`eb_discount_vnd`, `coupon_code`, `coupon_discount_vnd`, `coupon_ticket_id`), and redemption/rollback inside `public.place_order()` + `private.release_order()` (**`NEEDS DEX`** to apply live).
@@ -48,5 +51,5 @@ Wave 2 survey accounts already earn an account-bound, single-use discount (`publ
 ## Acceptance / Next Action
 - [x] Record approved Wave 2 coupon policy in handoff doc and link from `docs/agent-board.md` (`REQ-018`).
 - [x] Show concise non-price terms line (`survey.done.terms`) on the Wave 2 completion screen (`RewardSummary.tsx`, VI & EN).
-- [ ] Resolve the 3 open clarifications above with `hiwaeri`.
+- [x] Resolve the 3 open clarifications above with `hiwaeri`.
 - [ ] Implement backend migration + tests + booking checkout breakdown once venue and final Phase 2 tiers are locked (before `16/01/2027`).
