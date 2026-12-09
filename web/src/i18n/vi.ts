@@ -219,8 +219,8 @@ export const vi = {
   // ---- Teaser, Split Gate & Survey ----
   'teaser.location': 'HÀ NỘI · 2027',
   'teaser.cta': 'Làm khảo sát',
-  'teaser.cta_hint.before': 'Đăng\u00a0nhập\u00a0và\u00a0làm\u00a0khảo\u00a0sát để\u00a0được\u00a0giảm\u00a0lên\u00a0đến\u00a0', // non-breaking spaces: the line may only wrap between its two halves
-  'teaser.cta_hint.pct': '25%',
+  'teaser.cta_hint.before': 'Đăng\u00a0nhập\u00a0và\u00a0làm\u00a0khảo\u00a0sát để\u00a0được\u00a0giảm\u00a0', // non-breaking spaces: the line may only wrap between its two halves
+  'teaser.cta_hint.pct': 'lên\u00a0đến\u00a025%',
   'teaser.cta_hint.after': '',
   'teaser.done.thanks': 'Cảm ơn bạn đã làm khảo sát',
   'reward.label': 'Ưu đãi vé của bạn',
@@ -249,6 +249,11 @@ export const vi = {
   'gate.login.email_hide': 'Ẩn khung email',
   'gate.anon.cta': 'Tiếp tục ẩn danh',
 
+  'survey.intro.heading': 'Bật mí một chút về đêm diễn',
+  'survey.intro.p1': 'Đây là liveshow fan-made tribute kỷ niệm 10 năm hành trình âm nhạc của Yorushika do chúng mình (Kodomare) cùng các band khách mời tại Hà Nội biểu diễn live full band, dự kiến vào tháng 4/2027.',
+  'survey.intro.p2': 'Hoạt động chính là liveshow sẽ diễn ra khoảng 3 tiếng, kèm một vài góc trải nghiệm nho nhỏ để mọi người lưu giữ kỷ niệm cùng nhạc Yorushika >w<',
+  'survey.intro.p3': 'Khảo sát lần này chỉ mất khoảng 1–2 phút để giúp chúng mình hiểu rõ hơn về các bạn - những người ủng hộ của chúng mình để chúng mình có thể mang tới cho các bạn một trải nghiệm đáng nhớ :3',
+  'survey.intro.cta': 'Bắt đầu',
   'survey.progress': 'Câu {current} / {total}',
   'survey.back': 'Quay lại',
   'survey.next': 'Tiếp tục',
