@@ -628,6 +628,7 @@ export function RewardSummary({ reward, variant = 'page', revealDelay = REWARD_B
               {session.user.email}
             </p>
           ) : null}
+          <p className="reward__terms">{t('survey.done.terms')}</p>
         </m.div>
       ) : null}
 

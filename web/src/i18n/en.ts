@@ -239,6 +239,7 @@ export const en: Record<MessageKey, string> = {
   'survey.error': 'Could not submit right now. Please try again.',
   'survey.done.title': 'Thank you for helping shape the\u00a0show',
   'survey.done.attached_to': 'On your account · applied when sales open.',
+  'survey.done.terms': 'Applies to 1 ticket/account for the first 21 days of sales · stacks with Early Bird · excludes standalone merch.',
   'survey.done.ref.copy': 'Copy link',
   'survey.done.ref.copied': 'Copied',
   'survey.done.ref.maxed': 'Maximum {max}% discount reached. Thank you!',

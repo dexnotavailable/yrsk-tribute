@@ -482,6 +482,14 @@
   text-overflow: ellipsis;
 }
 
+.reward__terms {
+  margin-top: var(--s2);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: rgba(246, 243, 234, 0.48);
+  text-wrap: pretty;
+}
+
 /* ---- home: centred, compact ---- */
 
 .reward--home {
