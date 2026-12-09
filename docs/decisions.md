@@ -43,9 +43,9 @@ Dex went through the live teaser after REQ-006 and gave five notes, then one mor
 
 ## 5 Dec 2026 — Teaser and survey polish (REQ-006)
 
-Dex asked for improvement rounds on the live teaser, gate and survey: slower and more deliberate motion, a simpler survey, small confident details. maanx delivered the title artwork the same afternoon.
+Dex asked for improvement rounds on the live teaser, gate and survey: slower and more deliberate motion, a simpler survey, small confident details. hiwaeri delivered the title artwork the same afternoon.
 
-- **The title is maanx's drawing, and it draws itself in** (Dex). A girl's line drawing, YORUSHIKA in hand-cut capitals, "Tribute" in script. It replaces the typeset title on the teaser. The page shows her real pixels and only decides when each one appears: 44 pen strokes in the order a hand would make them, about 3.5 seconds. Sources are in `art/brand/title/`; `web/scripts/trace-title.py` rebuilds the timing.
+- **The title is hiwaeri's drawing, and it draws itself in** (Dex). A girl's line drawing, YORUSHIKA in hand-cut capitals, "Tribute" in script. It replaces the typeset title on the teaser. The page shows her real pixels and only decides when each one appears: 44 pen strokes in the order a hand would make them, about 3.5 seconds. Sources are in `art/brand/title/`; `web/scripts/trace-title.py` rebuilds the timing.
 - **The Kodomare logo signs the page** at the bottom, letter by letter with a small bounce, once the pen has finished. It is the band's signature now, not the first thing on the page.
 - **Nobody waits for the drawing.** The button can be tapped from the first frame and is fully on screen at about 1.5 seconds. A tap, key or scroll settles the opening in a quarter of a second. It plays once per browser session; after that the page arrives in one short fade.
 - **Pace: a little slow, deliberate** (Dex: "not too snappy"). Things arrive in about half a second and leave in a quarter; presses answer at once. One set of timings for the whole public site, in `web/src/styles/tokens.css` and `web/src/motion/springs.ts`.
@@ -64,13 +64,13 @@ Dex asked for improvement rounds on the live teaser, gate and survey: slower and
 - **Phase 1 Live Teaser + 1-by-1 Branching Wave 2 Survey:** Live next week on `kodomare.com` with a dark coming-soon landing (`YORUSHIKA TRIBUTE · HA NOI, VIETNAM · COMING SOON`) → split gate (Left: 1-tap OAuth / Email login for ticket discount coupon; Right: continue as anonymous) → 1-question-at-a-time branching survey (final questions locked at the 5 Dec meeting).
 - **Account-bound `%`-off + shareable coupon (Dex):** Wave 2 sign-up discount is percentage-off and bound directly to the user's account **in addition to** a lenient shareable code (`W2-XXXXXX`, default `max_uses = 2`) they can keep or give to a friend.
 - **Whole Staff Backend Website (`/staff/*`) in a dark-grey pixel aesthetic** (Dex): English ops console (`marketing`, `door`, `admin` roles) covering HQ stats, **Link Tracker** (`/staff/links`, Grab & Claim board with opaque 6-char random paths `/p/<code>` stripped from the address bar on arrival + inline post-URL input + flyer QR download + full-funnel conversion metrics), **Survey Pulse** (`/staff/survey`), **Payments & Fund Queue** (`/staff/payments`), **Orders**, and **Door Check-In**.
-- **`maanx`'s VPBank `…2003` confirmed Kodomare-only** (Dex): `fund_dedicated_account = true` and `fund_account_label = 'Quỹ sự kiện'` — no bank name/digits shown on the `#finance` widget.
+- **`hiwaeri`'s VPBank `…2003` confirmed Kodomare-only** (Dex): `fund_dedicated_account = true` and `fund_account_label = 'Quỹ sự kiện'` — no bank name/digits shown on the `#finance` widget.
 - **All 3 new additive SQL migrations applied live on Supabase** (`20261204100000_fund_ledger`, `20261204120000_teaser_survey_links`, `20261204130000_coupon_pct_and_dedicated_fund`; 9/9 in `schema_migrations`, live smoke-tested).
 - **Discord `#backend` (`1578351775168335882`)** opened for short, lowkey plain-text progress updates (no widgets). Bot also gained a reusable read-only `npm run sync-discord` bridge (`bot/outbox/`, gitignored) so any coordinator agent can pull team updates without posting.
 
 ## 4 Dec 2026 — Discord sync: SePay fund updates approved; venue back to 3-way Plan A/B scout
 
-- **Bot gets SePay fund ("sao kê") updates** (Dex). `maanx` promised BTC transparent fund updates in `#finance` (`1577195668127227904`). Bot lane is building a clean visual update widget (preview samples first; all Discord posting stays OFF until Dex approves the visual, channel allowlist, and personal-transfer filter).
+- **Bot gets SePay fund ("sao kê") updates** (Dex). `hiwaeri` promised BTC transparent fund updates in `#finance` (`1577195668127227904`). Bot lane is building a clean visual update widget (preview samples first; all Discord posting stays OFF until Dex approves the visual, channel allowlist, and personal-transfer filter).
 - **Venue reopened for a 3-way Plan A / Plan B scout** (Discord `#thông-báo` & `#planning / Venue`, 2–4 Dec):
   - **Rạp Đại Nam** raised prices since Sep 2026; the venue scheduled an in-person meeting **Mon 7 Dec noon** to give the new rate.
   - **Hub Cổng Nối** (Số 2 Trịnh Công Sơn) scouted at ~20M list (10M hall + 5M sound + 5M light/LED; backline extra), rumored negotiable to ~15M, **200+ seated** / up to 400 standing.
@@ -101,10 +101,10 @@ Dex asked for improvement rounds on the live teaser, gate and survey: slower and
 
 ## 2 Dec 2026 — repo made public
 
-- **The GitHub repo is public.** Dex asked for it so maanx's assistant can read it. The coordinator first listed what would become readable — the budget and cash on hand, the sales playbook, the treasurer's bank account ending and initials in `deploy/sepay.md`, team nicknames, Dex's Windows username in paths — and recommended a collaborator invite instead. Dex chose public.
+- **The GitHub repo is public.** Dex asked for it so hiwaeri's assistant can read it. The coordinator first listed what would become readable — the budget and cash on hand, the sales playbook, the treasurer's bank account ending and initials in `deploy/sepay.md`, team nicknames, Dex's Windows username in paths — and recommended a collaborator invite instead. Dex chose public.
 - **Checked before flipping:** no passwords, keys or tokens anywhere in the history; the only pictures ever committed are the Kodomare logo and the bot's sample charts.
 - **From now on:** anything committed is readable by anyone, history included. Secrets, personal data and other people's art stay out, as before, and that now matters more.
-- **A one-page handoff** for maanx and her assistant is in [handoff.md](handoff.md).
+- **A one-page handoff** for hiwaeri and her assistant is in [handoff.md](handoff.md).
 
 ## 2 Dec 2026 — date and venue locked
 

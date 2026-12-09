@@ -1,6 +1,6 @@
 # Project Overview & Team Handoff
 
-One-page guide to the Yorushika tribute project for teammates (**maanx**, **Mel**, **Kylain**, BTC) and any assistant helping them. Updated **4 Dec 2026**. If anything here disagrees with [docs/decisions.md](decisions.md), the decisions file wins.
+One-page guide to the Yorushika tribute project for teammates (**hiwaeri**, **Mel**, **Kylain**, BTC) and any assistant helping them. Updated **4 Dec 2026**. If anything here disagrees with [docs/decisions.md](decisions.md), the decisions file wins.
 
 ---
 
@@ -59,7 +59,7 @@ One-page guide to the Yorushika tribute project for teammates (**maanx**, **Mel*
 
 ## 5. Waiting on the Team
 
-- **Sat 5 Dec 21:00 Meeting:** Lock Plan A / Plan B venue criteria, show name + concept/theme (`maanx` & `Kylain`), Wave 2 survey questions, and comms timeline.
+- **Sat 5 Dec 21:00 Meeting:** Lock Plan A / Plan B venue criteria, show name + concept/theme (`hiwaeri` & `Kylain`), Wave 2 survey questions, and comms timeline.
 - **Mon 7 Dec Noon & Venue Visits:** Get Rạp Đại Nam's new post-Sep-2026 quote, plus in-person checks for Hub Cổng Nối & Polygon (deposit %, payment timing, real seating chart, sound/monitors/drums/lighting, load-in/curfew).
 - **Before Ticket Sales (9 or 16 Jan):** Upgrade SePay plan, register `sepay-webhook` (`SEPAY_WEBHOOK_KEY`), create bot's `stats` Supabase login, finalize Early Bird / VIP / merch pricing, confirm guest bands & reveal dates, and replace placeholder site art with the team's own artwork ([docs/design.md](design.md)).
 

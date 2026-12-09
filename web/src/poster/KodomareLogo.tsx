@@ -1,5 +1,5 @@
 /*
-  The band's official 2027 Kodomare logo (コドマレ / KODOMARE), drawn by maanx.
+  The band's official 2027 Kodomare logo (コドマレ / KODOMARE), drawn by hiwaeri.
   Uses the dedicated dark-ground website variant on #0A0A0A surfaces and the
   original navy/coral variant on light surfaces. Never a font.
 */
