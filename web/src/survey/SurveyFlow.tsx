@@ -133,15 +133,17 @@ function isQuestionAnswered(question: SurveyQuestion, answers: SurveyAnswers): b
 }
 
 /**
-  The question a step taken from history may land on: within the visible list (it depends on
-  earlier answers), and never past the first required question that has no answer yet.
+  The step taken from history may land on: 0 is the show intro screen, 1..N are the visible
+  questions (which depend on earlier answers), never past the first unanswered required question.
 */
 function reachableStep(answers: SurveyAnswers, step: number): number {
+  if (step <= 0) return 0;
   const list = visibleQuestions(answers);
-  const clamped = Math.min(Math.max(0, step), Math.max(0, list.length - 1));
-  for (let i = 0; i < clamped; i += 1) {
+  if (list.length === 0) return 0;
+  const clamped = Math.min(step, list.length);
+  for (let i = 0; i < clamped - 1; i += 1) {
     const q = list[i];
-    if (q?.required && !isQuestionAnswered(q, answers)) return i;
+    if (q?.required && !isQuestionAnswered(q, answers)) return i + 1;
   }
   return clamped;
 }
@@ -335,11 +337,13 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
   }, [done]);
 
   const questions = visibleQuestions(answers);
-  const safeStep = Math.min(Math.max(0, step), Math.max(0, questions.length - 1));
-  const current = questions[safeStep];
-  const isLast = safeStep >= questions.length - 1;
+  const safeStep = Math.min(Math.max(0, step), questions.length);
+  const isIntro = safeStep === 0;
+  const qIndex = safeStep - 1;
+  const current = isIntro ? undefined : questions[qIndex];
+  const isLast = !isIntro && qIndex >= questions.length - 1;
   const answered = current ? isQuestionAnswered(current, answers) : false;
-  const canAdvance = current ? !current.required || answered : false;
+  const canAdvance = isIntro ? questions.length > 0 : current ? !current.required || answered : false;
 
   // Read by the history listener and the auto-advance timer, which outlive a render.
   const stepRef = useRef(safeStep);
@@ -382,28 +386,30 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
   }, [clearAutoAdvance, onBack, safeStep]);
 
   const goNext = useCallback(() => {
-    if (!current || !canAdvance || isLast) return;
+    if (!canAdvance || (!isIntro && (!current || isLast))) return;
     if (Date.now() - lastStepAdvanceAtRef.current < 320) return;
-    const floor = speedFloorMs(current);
-    const elapsed = flushActiveTime();
-    if (floor > 0) {
-      if (elapsed >= floor) {
-        consecutiveFastRef.current = 0;
-      } else if (!fastRecordedThisVisitRef.current) {
-        fastRecordedThisVisitRef.current = true;
-        consecutiveFastRef.current += 1;
-        fastQuestionsRef.current.add(current.id);
+    if (!isIntro && current) {
+      const floor = speedFloorMs(current);
+      const elapsed = flushActiveTime();
+      if (floor > 0) {
+        if (elapsed >= floor) {
+          consecutiveFastRef.current = 0;
+        } else if (!fastRecordedThisVisitRef.current) {
+          fastRecordedThisVisitRef.current = true;
+          consecutiveFastRef.current += 1;
+          fastQuestionsRef.current.add(current.id);
+        }
       }
     }
     clearAutoAdvance();
     lastStepAdvanceAtRef.current = Date.now();
     setSubmitError('');
     setSpeedNudge(false);
-    const next = Math.min(safeStep + 1, questions.length - 1);
+    const next = Math.min(safeStep + 1, questions.length);
     pushEntry('survey', next);
     setDirection(1);
     setStep(next);
-  }, [canAdvance, clearAutoAdvance, current, flushActiveTime, isLast, questions.length, safeStep]);
+  }, [canAdvance, clearAutoAdvance, current, flushActiveTime, isIntro, isLast, questions.length, safeStep]);
 
   const handleSubmit = useCallback(async () => {
     if (submitInFlightRef.current || submitting || !canAdvance) return;
@@ -472,7 +478,7 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
       }
 
       const nextVisible = visibleQuestions(nextAnswers);
-      const nextIsLast = safeStep >= nextVisible.length - 1;
+      const nextIsLast = qIndex >= nextVisible.length - 1;
 
       // If the gentle speed-read nudge is showing, hold auto-advance so the visitor sees it
       // and can confirm with Next (Next stays immediately enabled and never blocks).
@@ -484,14 +490,14 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
           setAutoPending(false);
           if (stepRef.current !== fromStep || doneRef.current) return;
           lastStepAdvanceAtRef.current = Date.now();
-          const next = Math.min(fromStep + 1, nextVisible.length - 1);
+          const next = Math.min(fromStep + 1, nextVisible.length);
           pushEntry('survey', next);
           setDirection(1);
           setStep(next);
         }, AUTO_ADVANCE_MS);
       }
     },
-    [answers, clearAutoAdvance, evaluateChoicePace, safeStep],
+    [answers, clearAutoAdvance, evaluateChoicePace, qIndex, safeStep],
   );
 
   const toggleMulti = useCallback(
@@ -534,7 +540,7 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
 
   // Keyboard navigation outside text fields: 1-9 select/toggle, Enter next/submit, Backspace/ArrowLeft back
   useEffect(() => {
-    if (done !== null || submitting || !current) return;
+    if (done !== null || submitting || (!isIntro && !current)) return;
 
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -550,7 +556,7 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
       if (inEditable) return;
 
       if (event.key >= '1' && event.key <= '9') {
-        if ((current.kind === 'single' || current.kind === 'multi') && current.options) {
+        if (current && (current.kind === 'single' || current.kind === 'multi') && current.options) {
           const opt = current.options[Number(event.key) - 1];
           if (opt) {
             event.preventDefault();
@@ -579,7 +585,7 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [canAdvance, current, done, goBack, goNext, handleSubmit, isLast, safeStep, selectSingle, submitting, toggleMulti]);
+  }, [canAdvance, current, done, goBack, goNext, handleSubmit, isIntro, isLast, safeStep, selectSingle, submitting, toggleMulti]);
 
   // Coming back to the last question with text already typed: size the box to it.
   const currentId = current?.id;
@@ -660,7 +666,7 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
     );
   }
 
-  if (!current) {
+  if (!isIntro && !current) {
     return (
       <FinishStage finished={false}>
         <div className="sflow" />
@@ -668,21 +674,22 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
     );
   }
 
-  const progress = questions.length > 0 ? (safeStep + 1) / questions.length : 1;
-  const progressLabel = t('survey.progress', { current: safeStep + 1, total: questions.length });
-  const headingId = `${headingPrefix}-${current.id}`;
-  const currentSingle = typeof answers[current.id] === 'string' ? (answers[current.id] as string) : '';
-  const currentMulti = Array.isArray(answers[current.id]) ? (answers[current.id] as string[]) : [];
+  const activeKey = isIntro ? '__intro__' : current!.id;
+  const progress = isIntro ? 0 : questions.length > 0 ? (qIndex + 1) / questions.length : 1;
+  const progressLabel = isIntro ? t('survey.intro.heading') : t('survey.progress', { current: qIndex + 1, total: questions.length });
+  const headingId = `${headingPrefix}-${activeKey}`;
+  const currentSingle = current && typeof answers[current.id] === 'string' ? (answers[current.id] as string) : '';
+  const currentMulti = current && Array.isArray(answers[current.id]) ? (answers[current.id] as string[]) : [];
   // Answers already picked when a question arrives (coming back to it) show their tick at rest
   // instead of replaying it; only a fresh tap animates.
-  if (arrivalRef.current?.id !== current.id) {
+  if (current && arrivalRef.current?.id !== current.id) {
     arrivalRef.current = { id: current.id, picked: new Set(currentSingle ? [currentSingle] : currentMulti) };
   }
-  const pickedOnArrival = arrivalRef.current.picked;
-  const currentText = typeof answers[current.id] === 'string' ? (answers[current.id] as string) : '';
-  const currentOtherRaw = answers[otherAnswerKey(current.id)];
+  const pickedOnArrival = arrivalRef.current?.picked ?? new Set<string>();
+  const currentText = current && typeof answers[current.id] === 'string' ? (answers[current.id] as string) : '';
+  const currentOtherRaw = current ? answers[otherAnswerKey(current.id)] : undefined;
   const currentOtherText = typeof currentOtherRaw === 'string' ? currentOtherRaw : '';
-  const maxLen = current.maxLength ?? 300;
+  const maxLen = current?.maxLength ?? 300;
   const canGoBack = safeStep > 0 || Boolean(onBack);
 
   const onTextareaKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -694,17 +701,18 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
     }
   };
 
-  const hasSelection = current.kind === 'multi' ? currentMulti.length > 0 : answered;
-  const showSkipStyle = !isLast && !current.required && !hasSelection;
-  const singleOtherPicked =
-    current.kind === 'single' && Boolean(current.options?.find((o) => o.value === currentSingle)?.otherText);
+  const hasSelection = current ? (current.kind === 'multi' ? currentMulti.length > 0 : answered) : false;
+  const showSkipStyle = !isIntro && !isLast && Boolean(current && !current.required) && !hasSelection;
+  const singleOtherPicked = Boolean(
+    current && current.kind === 'single' && current.options?.find((o) => o.value === currentSingle)?.otherText,
+  );
   // Single-choice questions move on by themselves, so the button only shows when it has a job:
-  // the last step, an "other" answer that needs typing, or an answer kept from an earlier visit.
+  // the intro screen, the last step, an "other" answer that needs typing, or an answer kept from before.
   const showPrimary =
-    current.kind !== 'single' || isLast || singleOtherPicked || (Boolean(currentSingle) && !autoPending);
+    isIntro || current!.kind !== 'single' || isLast || singleOtherPicked || (Boolean(currentSingle) && !autoPending);
 
-  const renderOption = (opt: SurveyOption, selected: boolean, onPick: () => void): ReactNode => {
-    const multi = current.kind === 'multi';
+  const renderOption = (question: SurveyQuestion, opt: SurveyOption, selected: boolean, onPick: () => void): ReactNode => {
+    const multi = question.kind === 'multi';
     return (
       <m.div
         key={opt.value}
@@ -760,7 +768,7 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
                   aria-label={pick(opt.label, lang)}
                   placeholder={opt.otherPlaceholder ? pick(opt.otherPlaceholder, lang) : undefined}
                   enterKeyHint={isLast ? 'send' : 'next'}
-                  onChange={(e) => updateOtherText(current, e.target.value)}
+                  onChange={(e) => updateOtherText(question, e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       e.preventDefault();
@@ -797,8 +805,8 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
           <div
             className="sflow__track"
             role="progressbar"
-            aria-valuenow={safeStep + 1}
-            aria-valuemin={1}
+            aria-valuenow={isIntro ? 0 : qIndex + 1}
+            aria-valuemin={0}
             aria-valuemax={questions.length}
             aria-label={progressLabel}
             aria-valuetext={progressLabel}
@@ -813,73 +821,88 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
         </div>
 
         <div className="sflow__stage">
-          <DepthStage screenKey={current.id} direction={direction} strength="step" clipTop>
-            <div className="sflow__card">
-              <div className="sflow__head">
-                <h2 id={headingId} className="sflow__prompt">
-                  {keepTogether(pick(current.prompt, lang))}
-                </h2>
-                {current.hint ? <p className="sflow__hint">{keepTogether(pick(current.hint, lang))}</p> : null}
-                <AnimatePresence initial={false}>
-                  {speedNudge ? (
-                    <m.p
-                      key="speed-nudge"
-                      className="sflow__nudge"
-                      role="status"
-                      aria-live="polite"
-                      initial={reduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0 }}
-                      transition={reduced ? { duration: dur.fade } : { duration: dur.fade, ease: ease.settle }}
-                    >
-                      {lang === 'vi'
-                        ? 'Đọc kỹ câu hỏi một chút trước khi chọn nha — câu trả lời thật giúp tụi mình chuẩn bị show chuẩn hơn.'
-                        : 'Take a quick second to read before picking — thoughtful answers help us plan the show right.'}
-                    </m.p>
-                  ) : null}
-                </AnimatePresence>
+          <DepthStage screenKey={activeKey} direction={direction} strength="step" clipTop>
+            {isIntro ? (
+              <div className="sflow__card sflow__card--intro" aria-labelledby={headingId}>
+                <div className="sflow__head">
+                  <h2 id={headingId} className="sflow__prompt">
+                    {t('survey.intro.heading')}
+                  </h2>
+                </div>
+                <div className="sflow__intro-body">
+                  <p>{t('survey.intro.p1')}</p>
+                  <p>{t('survey.intro.p2')}</p>
+                  <p>{t('survey.intro.p3')}</p>
+                </div>
               </div>
-
-              {current.kind === 'single' && current.options ? (
-                <div className="sflow__options" role="radiogroup" aria-labelledby={headingId}>
-                  {current.options.map((opt) =>
-                    renderOption(opt, currentSingle === opt.value, () => selectSingle(current, opt.value)),
-                  )}
+            ) : current ? (
+              <div className="sflow__card">
+                <div className="sflow__head">
+                  <h2 id={headingId} className="sflow__prompt">
+                    {keepTogether(pick(current.prompt, lang))}
+                  </h2>
+                  {current.hint ? <p className="sflow__hint">{keepTogether(pick(current.hint, lang))}</p> : null}
+                  <AnimatePresence initial={false}>
+                    {speedNudge ? (
+                      <m.p
+                        key="speed-nudge"
+                        className="sflow__nudge"
+                        role="status"
+                        aria-live="polite"
+                        initial={reduced ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0 }}
+                        transition={reduced ? { duration: dur.fade } : { duration: dur.fade, ease: ease.settle }}
+                      >
+                        {lang === 'vi'
+                          ? 'Đọc kỹ câu hỏi một chút trước khi chọn nha — câu trả lời thật giúp tụi mình chuẩn bị show chuẩn hơn.'
+                          : 'Take a quick second to read before picking — thoughtful answers help us plan the show right.'}
+                      </m.p>
+                    ) : null}
+                  </AnimatePresence>
                 </div>
-              ) : null}
 
-              {current.kind === 'multi' && current.options ? (
-                <div className="sflow__options" role="group" aria-labelledby={headingId}>
-                  {current.options.map((opt) =>
-                    renderOption(opt, currentMulti.includes(opt.value), () => toggleMulti(current, opt)),
-                  )}
-                </div>
-              ) : null}
+                {current.kind === 'single' && current.options ? (
+                  <div className="sflow__options" role="radiogroup" aria-labelledby={headingId}>
+                    {current.options.map((opt) =>
+                      renderOption(current, opt, currentSingle === opt.value, () => selectSingle(current, opt.value)),
+                    )}
+                  </div>
+                ) : null}
 
-              {current.kind === 'text' ? (
-                <div className="sflow__text-wrap">
-                  <textarea
-                    ref={noteRef}
-                    rows={4}
-                    className="sflow__textarea"
-                    aria-labelledby={headingId}
-                    value={currentText}
-                    maxLength={maxLen}
-                    placeholder={current.placeholder ? pick(current.placeholder, lang) : undefined}
-                    onChange={(e) => {
-                      updateText(current, e.target.value);
-                      growToFit(e.currentTarget);
-                    }}
-                    onKeyDown={onTextareaKeyDown}
-                  />
-                  {currentText.length >= maxLen - 50 ? (
-                    <span className="sflow__char-count" data-near={currentText.length >= maxLen - 10 || undefined}>
-                      {currentText.length} / {maxLen}
-                    </span>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
+                {current.kind === 'multi' && current.options ? (
+                  <div className="sflow__options" role="group" aria-labelledby={headingId}>
+                    {current.options.map((opt) =>
+                      renderOption(current, opt, currentMulti.includes(opt.value), () => toggleMulti(current, opt)),
+                    )}
+                  </div>
+                ) : null}
+
+                {current.kind === 'text' ? (
+                  <div className="sflow__text-wrap">
+                    <textarea
+                      ref={noteRef}
+                      rows={4}
+                      className="sflow__textarea"
+                      aria-labelledby={headingId}
+                      value={currentText}
+                      maxLength={maxLen}
+                      placeholder={current.placeholder ? pick(current.placeholder, lang) : undefined}
+                      onChange={(e) => {
+                        updateText(current, e.target.value);
+                        growToFit(e.currentTarget);
+                      }}
+                      onKeyDown={onTextareaKeyDown}
+                    />
+                    {currentText.length >= maxLen - 50 ? (
+                      <span className="sflow__char-count" data-near={currentText.length >= maxLen - 10 || undefined}>
+                        {currentText.length} / {maxLen}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </DepthStage>
         </div>
 
@@ -897,7 +920,7 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
         <AnimatePresence mode="wait" initial={false}>
           {showPrimary ? (
             <m.div
-              key={current.id}
+              key={activeKey}
               ref={barRef}
               className="sflow__actions"
               // The pinned bar flies as one piece (its fill with it), not just the button inside.
@@ -926,7 +949,7 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
                   disabled={!canAdvance || submitting}
                   onClick={goNext}
                 >
-                  <span>{showSkipStyle ? t('survey.skip') : t('survey.next')}</span>
+                  <span>{isIntro ? t('survey.intro.cta') : showSkipStyle ? t('survey.skip') : t('survey.next')}</span>
                   <Icon name="arrow-right" />
                 </button>
               )}

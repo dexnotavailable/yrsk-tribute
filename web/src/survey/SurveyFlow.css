@@ -245,6 +245,17 @@ html:has(.spage) body {
   text-wrap: pretty;
 }
 
+.sflow__intro-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  max-width: var(--measure);
+  font-size: 1rem;
+  line-height: 1.72;
+  color: rgba(246, 243, 234, 0.82);
+  text-wrap: pretty;
+}
+
 /* Gentle speed-read cue: calm hairline tint, never scolding, never blocks Next. */
 .sflow__nudge {
   margin-top: var(--s1);

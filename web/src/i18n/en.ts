@@ -200,8 +200,8 @@ export const en: Record<MessageKey, string> = {
   // ---- Teaser, Split Gate & Survey ----
   'teaser.location': 'HANOI · 2027',
   'teaser.cta': 'Take survey',
-  'teaser.cta_hint.before': 'Sign in & take the survey for up to ',
-  'teaser.cta_hint.pct': '25%',
+  'teaser.cta_hint.before': 'Sign in & take the survey for ',
+  'teaser.cta_hint.pct': 'up to 25%',
   'teaser.cta_hint.after': ' off',
   'teaser.done.thanks': 'Thank you for taking the survey',
   'reward.label': 'Your ticket discount',
@@ -230,6 +230,11 @@ export const en: Record<MessageKey, string> = {
   'gate.login.email_hide': 'Hide email',
   'gate.anon.cta': 'Continue anonymously',
 
+  'survey.intro.heading': 'A quick peek at the show',
+  'survey.intro.p1': 'This is a fan-made tribute liveshow celebrating 10 years of Yorushika’s music, performed live full-band by us (Kodomare) and guest bands in Hanoi, planned for April 2027.',
+  'survey.intro.p2': 'The main liveshow will run for around 3 hours, alongside a few small interactive corners where everyone can capture memories with Yorushika’s music.',
+  'survey.intro.p3': 'This survey only takes about 1–2 minutes to help us understand you better — the people supporting us — so we can bring you a truly memorable experience.',
+  'survey.intro.cta': 'Start',
   'survey.progress': 'Question {current} of {total}',
   'survey.back': 'Back',
   'survey.next': 'Next',
