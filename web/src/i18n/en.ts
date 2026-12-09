@@ -200,8 +200,8 @@ export const en: Record<MessageKey, string> = {
   // ---- Teaser, Split Gate & Survey ----
   'teaser.location': 'HANOI · 2027',
   'teaser.cta': 'Take survey',
-  'teaser.cta_hint.before': 'Sign in & take the survey for ',
-  'teaser.cta_hint.pct': '10%',
+  'teaser.cta_hint.before': 'Sign in & take the survey for up to ',
+  'teaser.cta_hint.pct': '25%',
   'teaser.cta_hint.after': ' off',
   'teaser.done.thanks': 'Thank you for taking the survey',
   'reward.label': 'Your ticket discount',
