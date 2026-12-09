@@ -251,8 +251,8 @@ export const vi = {
 
   'survey.intro.heading': 'Bật mí một chút về đêm diễn',
   'survey.intro.p1': 'Đây là liveshow fan-made tribute kỷ niệm 10 năm hành trình âm nhạc của Yorushika do chúng mình (Kodomare) cùng các band khách mời tại Hà Nội biểu diễn live full band, dự kiến vào tháng 4/2027.',
-  'survey.intro.p2': 'Hoạt động chính là liveshow sẽ diễn ra khoảng 3 tiếng, kèm một vài góc trải nghiệm nho nhỏ để mọi người lưu giữ kỷ niệm cùng nhạc Yorushika.',
-  'survey.intro.p3': 'Khảo sát lần này chỉ mất khoảng 1–2 phút để giúp chúng mình hiểu rõ hơn về các bạn - những người ủng hộ của chúng mình để chúng mình có thể mang tới cho các bạn một trải nghiệm đáng nhớ.',
+  'survey.intro.p2': 'Hoạt động chính là liveshow sẽ diễn ra khoảng 3 tiếng, kèm một vài góc trải nghiệm nho nhỏ để mọi người lưu giữ kỷ niệm cùng nhạc Yorushika >w<',
+  'survey.intro.p3': 'Khảo sát lần này chỉ mất khoảng 1–2 phút để giúp chúng mình hiểu rõ hơn về các bạn - những người ủng hộ của chúng mình để chúng mình có thể mang tới cho các bạn một trải nghiệm đáng nhớ :3',
   'survey.intro.cta': 'Bắt đầu',
   'survey.progress': 'Câu {current} / {total}',
   'survey.back': 'Quay lại',
