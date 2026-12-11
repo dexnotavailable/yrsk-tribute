@@ -702,6 +702,149 @@ export type StaffResetSurveyResult = {
 };
 
 // ---------------------------------------------------------------------------
+// Projection Simulator (/staff/projection) — zero PII aggregates & drafts
+// ---------------------------------------------------------------------------
+
+export type ProjectionScenarioKey = 'worst' | 'likely' | 'hyper';
+export type ProjectionPriorKey = 'blended' | 'opus_conservative' | 'gemini_active';
+
+export type ProjectionConfigRow = {
+  key: string;
+  config: Record<string, unknown>;
+  updatedAt: string;
+  updatedByLabel: string | null;
+};
+
+export type ProjectionSnapshotRow = {
+  id: number;
+  label: string;
+  scenario: ProjectionScenarioKey;
+  priorPreset: ProjectionPriorKey;
+  seed: number;
+  payload: Record<string, unknown>;
+  createdAt: string;
+  createdByLabel: string | null;
+};
+
+export type SaveProjectionSnapshotInput = {
+  label: string;
+  scenario: ProjectionScenarioKey;
+  priorPreset: ProjectionPriorKey;
+  seed: number;
+  payload: Record<string, unknown>;
+};
+
+export type DeleteProjectionSnapshotResult = {
+  deleted: boolean;
+  id: number;
+};
+
+export type ProjectionCrossCell = {
+  bucket: string;
+  surveyedClean: number | null;
+  paidBuyers: number | null;
+  suppressed: boolean;
+};
+
+export type ProjectionPinnedSurvey = {
+  ord: number;
+  day: string;
+  isRemote: boolean;
+  loc: 'hanoi' | 'travel' | 'unsure' | 'remote';
+  area: string[];
+  vibe: string | null;
+  dates: string[];
+  slot: string | null;
+  group: string | null;
+  price: string | null;
+  intent: string | null;
+  bundle: string | null;
+  merch: string[];
+  acts: string[];
+  trustW: number;
+  couponPct: number;
+  isAuth: boolean;
+  hasRef: boolean;
+  platform: string;
+};
+
+export type ProjectionInputs = {
+  generatedAt: string;
+  version: string;
+  since: string;
+  survey: {
+    total: number;
+    clean: number;
+    flagged: number;
+    auth: number;
+    anon: number;
+    hanoiTotal: number;
+    hanoiClean: number;
+    remoteClean: number;
+    uniqueDevices: number;
+    uniqueIps: number;
+    hanoiUniqueIps: number;
+    first24hCount: number;
+    next24hCount: number;
+    nudgedCount: number;
+    weightSumHanoi: number;
+    kishNeffHanoi: number;
+    byDay: { day: string; total: number; clean: number }[];
+    flags: Record<string, number>;
+    cleanCounts: Record<string, Record<string, number>>;
+    weightedCounts: Record<string, Record<string, number>>;
+  };
+  referrals: {
+    visits: number;
+    starts: number;
+    completes: number;
+    authCompletes: number;
+    signups: number;
+    sharersWithClicks: number;
+    totalCredits: number;
+    flaggedCredits: number;
+    sameIpCredits: number;
+    bothFlaggedAndSameIp: number;
+    sameDeviceCredits: number;
+    cleanDistinctIpCredits: number;
+  };
+  coupons: {
+    total: number;
+    avgDiscountPct: number;
+    byPct: { pct: number; count: number; redeemedCount: number }[];
+  };
+  linksByPlatform: {
+    platform: string | null;
+    linkCount: number;
+    activeLinkCount: number;
+    visits: number;
+    starts: number;
+    completes: number;
+    signups: number;
+    paidTickets: number;
+  }[];
+  orders: {
+    heldCount: number;
+    paidCount: number;
+    cancelledOrExpiredCount: number;
+    paidTickets: number;
+    heldTickets: number;
+    checkedInTickets: number;
+    surveyCouponRedeemedOrders: number;
+    byDay: { day: string; paidOrders: number; paidTickets: number }[];
+    byTier: { tierId: string; paidTickets: number; checkedInTickets: number; grossVnd: number }[];
+  };
+  surveyToOrder: {
+    minCellSize: number;
+    byIntent: ProjectionCrossCell[];
+    suppressedIntentPaidTotal: number | null;
+    byArea: ProjectionCrossCell[];
+    suppressedAreaPaidTotal: number | null;
+  };
+  pinnedSurveys: ProjectionPinnedSurvey[];
+};
+
+// ---------------------------------------------------------------------------
 // Errors
 // ---------------------------------------------------------------------------
 
@@ -714,6 +857,7 @@ export type ApiErrorCode =
   | 'login_needed'
   | 'not_allowed'
   | 'not_found'
+  | 'rate_limited'
   | 'seat_taken'
   | 'seat_blocked'
   | 'tier_not_on_sale'

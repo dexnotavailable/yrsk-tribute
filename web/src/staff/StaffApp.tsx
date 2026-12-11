@@ -2,7 +2,7 @@ import '@fontsource/silkscreen/400.css';
 import '@fontsource/silkscreen/700.css';
 import './pixel.css';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'wouter';
 import { api, isApiError, isStandIn, setStandInRole, type Role } from '../api';
 import { logOut, refreshSession, setPreviewSession, useSession } from '../state/session';
@@ -16,6 +16,8 @@ import { OrdersDoorTab } from './OrdersDoorTab';
 import { PaymentsTab } from './PaymentsTab';
 import { SurveyTab } from './SurveyTab';
 import { useSiteMode } from '../state/siteMode';
+
+const ProjectionTab = lazy(() => import('./projection/ProjectionTab'));
 
 type StaffRole = 'admin' | 'marketing' | 'door';
 
@@ -196,6 +198,14 @@ const NAV_TABS: readonly NavTabDef[] = [
     href: () => '/staff/accounts',
     match: (path) => path === '/staff/accounts',
     allowed: ['admin'],
+  },
+  {
+    id: 'projection',
+    index: '07',
+    label: { en: 'PROJECTION', vi: 'DỰ BÁO' },
+    href: () => '/staff/projection',
+    match: (path) => path === '/staff/projection',
+    allowed: ['marketing', 'admin'],
   },
 ];
 
@@ -589,6 +599,29 @@ export function StaffApp() {
           currentRole={role}
           allowedRoles={['admin']}
           onGoHome={() => setLocation('/staff')}
+        />
+      );
+    }
+    if (normalizedPath === '/staff/projection') {
+      if (role === 'marketing' || role === 'admin') {
+        return (
+          <Suspense
+            fallback={
+              <div className="px-panel" style={{ padding: '24px', textAlign: 'center' }}>
+                <span className="px-mono px-dim">{tx('LOADING SIMULATOR…', 'ĐANG TẢI BỘ MÔ PHỎNG…')}</span>
+              </div>
+            }
+          >
+            <ProjectionTab role={role} />
+          </Suspense>
+        );
+      }
+      return (
+        <RoleLockCard
+          route="/staff/projection"
+          currentRole={role}
+          allowedRoles={['marketing', 'admin']}
+          onGoHome={() => setLocation(role === 'door' ? '/staff/door' : '/staff')}
         />
       );
     }
