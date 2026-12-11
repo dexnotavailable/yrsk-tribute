@@ -1239,4 +1239,41 @@ await check('same-device referral anti-farming blocks alt accounts on referrer/u
   assert.equal(afterFriend2.discountPct, 20);
 });
 
+await check('projection simulator RPCs enforce admin/marketing RBAC, shape checks, and snapshot lifecycle', async () => {
+  setStandInRole('door');
+  await rejects(() => api.staffProjectionInputs(), 'not_allowed');
+  await rejects(() => api.staffGetProjectionConfig(), 'not_allowed');
+
+  setStandInRole('marketing');
+  const inputs = shapes.projectionInputs(await api.staffProjectionInputs(), 'staffProjectionInputs');
+  assert.equal(inputs.referrals.cleanDistinctIpCredits, 26);
+  assert.equal(inputs.pinnedSurveys.length, 210);
+  await rejects(() => api.staffSaveProjectionConfig('default', { version: 1 }), 'not_allowed');
+
+  const snap = shapes.projectionSnapshot(
+    await api.staffSaveProjectionSnapshot({
+      label: 'Baseline test',
+      scenario: 'likely',
+      priorPreset: 'blended',
+      seed: 42,
+      payload: { launchDate: '2027-01-09', p10: [10], p50: [20], p90: [30] },
+    }),
+    'staffSaveProjectionSnapshot',
+  );
+  assert.equal(snap.label, 'Baseline test');
+  await rejects(() => api.staffDeleteProjectionSnapshot(snap.id), 'not_allowed');
+
+  setStandInRole('admin');
+  const savedCfg = shapes.projectionConfigRow(
+    await api.staffSaveProjectionConfig('default', { version: 1, venue: 'hub' }),
+    'staffSaveProjectionConfig',
+  );
+  assert.equal(savedCfg.key, 'default');
+  assert.ok(!savedCfg.updatedByLabel?.includes('@'));
+  const loadedCfg = shapes.projectionConfig(await api.staffGetProjectionConfig('default'), 'staffGetProjectionConfig');
+  assert.equal(loadedCfg?.config.venue, 'hub');
+  const del = shapes.deleteProjectionSnapshot(await api.staffDeleteProjectionSnapshot(snap.id), 'staffDeleteProjectionSnapshot');
+  assert.equal(del.deleted, true);
+});
+
 console.log(`All ${step} checks passed.`);
