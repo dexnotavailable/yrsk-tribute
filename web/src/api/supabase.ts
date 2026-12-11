@@ -51,7 +51,7 @@ function normalizeQualityCounts(raw?: SurveyQualityCounts): SurveyQualityCounts 
 
 /** "Errors": every code the contract's table has. Anything else is reported as 'bad_response'. */
 const CONTRACT_CODES: ReadonlySet<string> = new Set<ApiErrorCode>([
-  'bad_request', 'login_needed', 'not_allowed', 'not_found', 'seat_taken', 'seat_blocked',
+  'bad_request', 'login_needed', 'not_allowed', 'not_found', 'rate_limited', 'seat_taken', 'seat_blocked',
   'tier_not_on_sale', 'tier_sold_out', 'too_many_seats', 'order_not_held', 'checked_in', 'not_queued',
   'code_taken', 'already_claimed', 'cannot_demote_self', 'already_cancelled',
 ]);
@@ -618,6 +618,41 @@ export function createSupabaseClient(url: string, publishableKey: string): ApiCl
         p_survey_version: input.surveyVersion ?? 'wave2',
       });
       return { ...res, account: normalizeAccount(res.account) };
+    },
+
+    staffGetProjectionConfig: (key = 'default') =>
+      rpc('staff_get_projection_config', shapes.projectionConfig, { p_key: key }),
+
+    staffSaveProjectionConfig: (key, config) =>
+      rpc('staff_save_projection_config', shapes.projectionConfigRow, {
+        p_key: key,
+        p_config: config,
+      }),
+
+    staffListProjectionSnapshots: (limit = 30) =>
+      rpc('staff_list_projection_snapshots', shapes.projectionSnapshots, { p_limit: limit }),
+
+    staffSaveProjectionSnapshot: (input) =>
+      rpc('staff_save_projection_snapshot', shapes.projectionSnapshot, {
+        p_label: input.label,
+        p_scenario: input.scenario,
+        p_prior_preset: input.priorPreset,
+        p_seed: input.seed,
+        p_payload: input.payload,
+      }),
+
+    staffDeleteProjectionSnapshot: (id) =>
+      rpc('staff_delete_projection_snapshot', shapes.deleteProjectionSnapshot, { p_id: id }),
+
+    staffProjectionInputs: async (version = 'wave2', since = '2026-12-09T13:00:00Z') => {
+      const res = await rpc('staff_projection_inputs', shapes.projectionInputs, {
+        p_version: version,
+        p_since: since,
+      });
+      return {
+        ...res,
+        pinnedSurveys: res.pinnedSurveys.map((r) => ({ ...r, platform: r.platform ?? 'direct' })),
+      };
     },
   };
 }

@@ -23,6 +23,7 @@ import type {
   Buyer,
   CheckInResult,
   Coupon,
+  DeleteProjectionSnapshotResult,
   DoorTicket,
   FundStatus,
   FundTx,
@@ -34,8 +35,13 @@ import type {
   OrderTicket,
   Payment,
   PaymentCheck,
+  ProjectionConfigRow,
+  ProjectionInputs,
+  ProjectionPinnedSurvey,
+  ProjectionSnapshotRow,
   ReferralMetrics,
   Role,
+  SaveProjectionSnapshotInput,
   SearchTicketResult,
   Seat,
   SeatState,
@@ -359,6 +365,9 @@ type State = {
   staffPayments: StaffPayment[];
   bankTransactions: StaffBankTx[];
   demoDoorTickets: DemoDoorTicket[];
+  projectionConfigs?: Record<string, ProjectionConfigRow>;
+  projectionSnapshots?: (ProjectionSnapshotRow & { createdById?: string })[];
+  nextProjectionSnapshotId?: number;
 };
 
 function makeSeededLinks(): StoredLink[] {
@@ -1163,6 +1172,9 @@ function freshState(): State {
     staffPayments: makeSeededPayments(),
     bankTransactions: makeSeededBankTx(),
     demoDoorTickets: makeSeededDoorTickets(),
+    projectionConfigs: {},
+    projectionSnapshots: [],
+    nextProjectionSnapshotId: 1,
   };
 }
 
@@ -1225,6 +1237,7 @@ const STATUS_OF: Record<ApiErrorCode, number> = {
   login_needed: 401,
   not_allowed: 403,
   not_found: 404,
+  rate_limited: 429,
   seat_taken: 409,
   seat_blocked: 409,
   tier_not_on_sale: 409,
@@ -3755,6 +3768,260 @@ export const standIn: ApiClient = {
         incomingReferralCleared,
         earnedReferralsCleared,
         account: accountSummaryOf(user),
+      };
+    }),
+
+  staffGetProjectionConfig: (key = 'default') =>
+    run('staffGetProjectionConfig', (): ProjectionConfigRow | null => {
+      requireRole('marketing', 'admin');
+      const k = (key ?? 'default').trim().toLowerCase() || 'default';
+      if (!/^[a-z0-9][a-z0-9_-]{1,39}$/.test(k)) throw badRequest('Invalid config key', 'key');
+      const row = state.projectionConfigs?.[k];
+      return row ? (JSON.parse(JSON.stringify(row)) as ProjectionConfigRow) : null;
+    }),
+
+  staffSaveProjectionConfig: (key, config) =>
+    run('staffSaveProjectionConfig', (): ProjectionConfigRow => {
+      requireRole('admin');
+      const actor = currentUser()!;
+      const k = (key ?? 'default').trim().toLowerCase() || 'default';
+      if (!/^[a-z0-9][a-z0-9_-]{1,39}$/.test(k)) throw badRequest('Invalid config key', 'key');
+      if (!config || typeof config !== 'object' || Array.isArray(config)) {
+        throw badRequest('config must be a JSON object', 'config');
+      }
+      const raw = JSON.stringify(config);
+      if (new TextEncoder().encode(raw).length > 65536) {
+        throw badRequest('config exceeds 64 KB limit', 'config');
+      }
+      const safeName = actor.name && !actor.name.includes('@') ? actor.name.trim().slice(0, 40) : actor.role;
+      const row: ProjectionConfigRow = {
+        key: k,
+        config: JSON.parse(raw) as Record<string, unknown>,
+        updatedAt: nowIso(),
+        updatedByLabel: safeName,
+      };
+      if (!state.projectionConfigs) state.projectionConfigs = {};
+      state.projectionConfigs[k] = row;
+      return JSON.parse(JSON.stringify(row)) as ProjectionConfigRow;
+    }),
+
+  staffListProjectionSnapshots: (limit = 30) =>
+    run('staffListProjectionSnapshots', (): ProjectionSnapshotRow[] => {
+      requireRole('marketing', 'admin');
+      const lim = Math.min(100, Math.max(1, Math.round(limit || 30)));
+      const list = (state.projectionSnapshots ?? []).slice(0, lim).map(({ createdById: _c, ...rest }) => rest);
+      return JSON.parse(JSON.stringify(list)) as ProjectionSnapshotRow[];
+    }),
+
+  staffSaveProjectionSnapshot: (input: SaveProjectionSnapshotInput) =>
+    run('staffSaveProjectionSnapshot', (): ProjectionSnapshotRow => {
+      requireRole('marketing', 'admin');
+      const actor = currentUser()!;
+      const label = (input?.label ?? '').trim();
+      if (label.length < 1 || label.length > 80) throw badRequest('label must be 1–80 characters', 'label');
+      if (!['worst', 'likely', 'hyper'].includes(input.scenario)) throw badRequest('Invalid scenario', 'scenario');
+      if (!['blended', 'opus_conservative', 'gemini_active'].includes(input.priorPreset)) {
+        throw badRequest('Invalid priorPreset', 'priorPreset');
+      }
+      if (typeof input.seed !== 'number' || !Number.isFinite(input.seed)) throw badRequest('seed is required', 'seed');
+      if (!input.payload || typeof input.payload !== 'object' || Array.isArray(input.payload)) {
+        throw badRequest('payload must be a JSON object', 'payload');
+      }
+      const raw = JSON.stringify(input.payload);
+      if (new TextEncoder().encode(raw).length > 65536) throw badRequest('payload exceeds 64 KB limit', 'payload');
+      const list = (state.projectionSnapshots ??= []);
+      const cutoff = nowMs() - 60 * 60 * 1000;
+      const recent = list.filter((s) => s.createdById === actor.id && Date.parse(s.createdAt) >= cutoff).length;
+      if (recent >= 10) throw fail('rate_limited', 'Snapshot limit reached (max 10 per hour)', { limit: 10 });
+      const safeName = actor.name && !actor.name.includes('@') ? actor.name.trim().slice(0, 40) : actor.role;
+      const id = (state.nextProjectionSnapshotId ??= 1);
+      state.nextProjectionSnapshotId = id + 1;
+      const stored = {
+        id,
+        label,
+        scenario: input.scenario,
+        priorPreset: input.priorPreset,
+        seed: Math.round(input.seed),
+        payload: JSON.parse(raw) as Record<string, unknown>,
+        createdAt: nowIso(),
+        createdByLabel: safeName,
+        createdById: actor.id,
+      };
+      list.unshift(stored);
+      const { createdById: _c, ...pub } = stored;
+      return JSON.parse(JSON.stringify(pub)) as ProjectionSnapshotRow;
+    }),
+
+  staffDeleteProjectionSnapshot: (id: number) =>
+    run('staffDeleteProjectionSnapshot', (): DeleteProjectionSnapshotResult => {
+      requireRole('admin');
+      if (!Number.isFinite(id) || id <= 0) throw badRequest('Invalid snapshot id', 'id');
+      const list = (state.projectionSnapshots ??= []);
+      const before = list.length;
+      state.projectionSnapshots = list.filter((s) => s.id !== id);
+      return { deleted: state.projectionSnapshots.length < before, id };
+    }),
+
+  staffProjectionInputs: (version = 'wave2', since = '2026-12-09T13:00:00Z') =>
+    run('staffProjectionInputs', (): ProjectionInputs => {
+      requireRole('marketing', 'admin');
+      const ver = (version ?? 'wave2').trim().toLowerCase() || 'wave2';
+      if (!/^[a-z0-9_-]{1,32}$/.test(ver)) throw badRequest('Invalid survey version', 'version');
+      // Deterministic anonymized demo cohort shaped like Wave 2 aggregate proportions (zero real rows/PII).
+      let rng = 0x20270411;
+      const next = () => {
+        rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0;
+        return rng / 4294967296;
+      };
+      const pick = <T,>(items: readonly [T, number][]): T => {
+        let r = next();
+        for (const [val, w] of items) {
+          r -= w;
+          if (r <= 0) return val;
+        }
+        return items[items.length - 1]![0];
+      };
+      const pinnedSurveys: ProjectionPinnedSurvey[] = [];
+      for (let i = 1; i <= 210; i++) {
+        const isRemote = i > 201;
+        const loc = isRemote ? 'remote' : pick<'hanoi' | 'travel' | 'unsure'>([['hanoi', 0.85], ['travel', 0.07], ['unsure', 0.08]]);
+        const dates: string[] = [];
+        if (!isRemote) {
+          if (next() < 0.577) dates.push('2027-04-03');
+          if (next() < 0.607) dates.push('2027-04-04');
+          if (next() < 0.502) dates.push('2027-04-10');
+          if (next() < 0.493) dates.push('2027-04-11');
+          if (dates.length === 0) dates.push('2027-04-04');
+        }
+        const area: string[] = [];
+        if (!isRemote) {
+          if (next() < 0.49) area.push('tay_ho');
+          if (next() < 0.62) area.push('central');
+          if (next() < 0.71) area.push('cau_giay');
+          if (area.length === 0) area.push('other');
+        }
+        const merch: string[] = [];
+        if (next() < 0.67) merch.push('charm');
+        if (next() < 0.563) merch.push('tshirt');
+        if (next() < 0.544) merch.push('lightstick');
+        if (next() < 0.485) merch.push('postcard');
+        if (next() < 0.408) merch.push('tote');
+        const isAuth = next() < 0.85;
+        pinnedSurveys.push({
+          ord: i,
+          day: i <= 185 ? '2026-12-10' : '2026-12-11',
+          isRemote,
+          loc,
+          area,
+          vibe: isRemote ? null : pick([['seated_theater', 0.204], ['standing_livehouse', 0.343], ['either', 0.453]]),
+          dates,
+          slot: isRemote ? null : pick([['afternoon', 0.15], ['evening', 0.52], ['either', 0.33]]),
+          group: isRemote ? null : pick([['solo', 0.378], ['pair', 0.36], ['small_group', 0.2], ['big_group', 0.062]]),
+          price: isRemote ? null : pick([['150k', 0.254], ['200k', 0.299], ['250k', 0.224], ['350k', 0.119], ['450k_plus', 0.104]]),
+          intent: isRemote ? null : pick([['first_week', 0.398], ['closer_to_date', 0.139], ['depends', 0.418], ['just_looking', 0.045]]),
+          bundle: isRemote ? null : pick([['standard_only', 0.284], ['400k_600k', 0.289], ['800k_1000k', 0.065], ['1200k_1500k', 0.025], ['depends', 0.337]]),
+          merch,
+          acts: ['j_pop_rock'],
+          trustW: next() < 0.86 ? 1 : 0.72,
+          couponPct: isAuth ? pick([[10, 0.9], [15, 0.04], [20, 0.02], [25, 0.04]]) : 0,
+          isAuth,
+          hasRef: next() < 0.18,
+          platform: pick([['facebook', 0.62], ['referral', 0.18], ['discord', 0.12], ['direct', 0.08]]),
+        });
+      }
+      return {
+        generatedAt: nowIso(),
+        version: ver,
+        since,
+        survey: {
+          total: 238,
+          clean: 210,
+          flagged: 28,
+          auth: 202,
+          anon: 36,
+          hanoiTotal: 229,
+          hanoiClean: 201,
+          remoteClean: 9,
+          uniqueDevices: 226,
+          uniqueIps: 194,
+          hanoiUniqueIps: 185,
+          first24hCount: 210,
+          next24hCount: 28,
+          nudgedCount: 19,
+          weightSumHanoi: 204.6,
+          kishNeffHanoi: 192.4,
+          byDay: [
+            { day: '2026-12-09', total: 88, clean: 79 },
+            { day: '2026-12-10', total: 122, clean: 106 },
+            { day: '2026-12-11', total: 28, clean: 25 },
+          ],
+          flags: { duplicate_device: 6, ip_burst: 8, too_fast: 11, all_options_mash: 5, straight_line: 3, budget_mismatch: 2, gibberish_text: 0 },
+          cleanCounts: {
+            purchase_intent: { first_week: 80, closer_to_date: 28, depends: 84, just_looking: 9 },
+            price_comfort: { '150k': 51, '200k': 60, '250k': 45, '350k': 24, '450k_plus': 21 },
+            venue_vibe: { seated_theater: 41, standing_livehouse: 69, either: 91 },
+            date_fit: { '2027-04-03': 116, '2027-04-04': 122, '2027-04-10': 101, '2027-04-11': 99 },
+          },
+          weightedCounts: {},
+        },
+        referrals: {
+          visits: 112,
+          starts: 64,
+          completes: 49,
+          authCompletes: 43,
+          signups: 38,
+          sharersWithClicks: 29,
+          totalCredits: 43,
+          flaggedCredits: 9,
+          sameIpCredits: 14,
+          bothFlaggedAndSameIp: 6,
+          sameDeviceCredits: 0,
+          cleanDistinctIpCredits: 26,
+        },
+        coupons: {
+          total: 202,
+          avgDiscountPct: 10.97,
+          byPct: [
+            { pct: 10, count: 183, redeemedCount: 0 },
+            { pct: 15, count: 7, redeemedCount: 0 },
+            { pct: 20, count: 4, redeemedCount: 0 },
+            { pct: 25, count: 8, redeemedCount: 0 },
+          ],
+        },
+        linksByPlatform: [
+          { platform: 'facebook', linkCount: 38, activeLinkCount: 12, visits: 294, starts: 162, completes: 118, signups: 98, paidTickets: 0 },
+          { platform: 'discord', linkCount: 8, activeLinkCount: 3, visits: 64, starts: 38, completes: 29, signups: 26, paidTickets: 0 },
+          { platform: 'tiktok', linkCount: 5, activeLinkCount: 2, visits: 21, starts: 9, completes: 6, signups: 5, paidTickets: 0 },
+        ],
+        orders: {
+          heldCount: 0,
+          paidCount: 0,
+          cancelledOrExpiredCount: 0,
+          paidTickets: 0,
+          heldTickets: 0,
+          checkedInTickets: 0,
+          surveyCouponRedeemedOrders: 0,
+          byDay: [],
+          byTier: [],
+        },
+        surveyToOrder: {
+          minCellSize: 5,
+          byIntent: [
+            { bucket: 'first_week', surveyedClean: 80, paidBuyers: 0, suppressed: false },
+            { bucket: 'closer_to_date', surveyedClean: 28, paidBuyers: 0, suppressed: false },
+            { bucket: 'depends', surveyedClean: 84, paidBuyers: 0, suppressed: false },
+            { bucket: 'just_looking', surveyedClean: 9, paidBuyers: 0, suppressed: false },
+          ],
+          suppressedIntentPaidTotal: 0,
+          byArea: [
+            { bucket: 'tay_ho', surveyedClean: 99, paidBuyers: 0, suppressed: false },
+            { bucket: 'central', surveyedClean: 125, paidBuyers: 0, suppressed: false },
+            { bucket: 'cau_giay', surveyedClean: 143, paidBuyers: 0, suppressed: false },
+            { bucket: 'other', surveyedClean: 41, paidBuyers: 0, suppressed: false },
+          ],
+          suppressedAreaPaidTotal: 0,
+        },
+        pinnedSurveys,
       };
     }),
 };

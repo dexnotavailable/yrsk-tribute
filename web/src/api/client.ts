@@ -17,6 +17,7 @@ import type {
   ClassifyBankTxInput,
   Coupon,
   CreateOrderInput,
+  DeleteProjectionSnapshotResult,
   FundStatus,
   Hall,
   LinkEventType,
@@ -25,12 +26,16 @@ import type {
   Order,
   PaymentCheck,
   Progress,
+  ProjectionConfigRow,
+  ProjectionInputs,
+  ProjectionSnapshotRow,
   RecordLinkEventResult,
   RecordReferralEventResult,
   RegisterInput,
   ResolvePaymentInput,
   ResolvePaymentResult,
   Role,
+  SaveProjectionSnapshotInput,
   SearchTicketResult,
   SeatState,
   ServerTime,
@@ -190,6 +195,20 @@ export interface ApiClient {
   staffManageCoupon(input: StaffManageCouponInput): Promise<{ coupon: Coupon }>;
   /** `staff_reset_survey(p_user_id, ...)` — admin */
   staffResetSurvey(input: StaffResetSurveyInput): Promise<StaffResetSurveyResult>;
+
+  // --- Projection Simulator (/staff/projection) ---
+  /** `staff_get_projection_config(p_key?)` — marketing, admin */
+  staffGetProjectionConfig(key?: string): Promise<ProjectionConfigRow | null>;
+  /** `staff_save_projection_config(p_key, p_config)` — admin */
+  staffSaveProjectionConfig(key: string, config: Record<string, unknown>): Promise<ProjectionConfigRow>;
+  /** `staff_list_projection_snapshots(p_limit?)` — marketing, admin */
+  staffListProjectionSnapshots(limit?: number): Promise<ProjectionSnapshotRow[]>;
+  /** `staff_save_projection_snapshot(...)` — marketing, admin (10/hr rate limit) */
+  staffSaveProjectionSnapshot(input: SaveProjectionSnapshotInput): Promise<ProjectionSnapshotRow>;
+  /** `staff_delete_projection_snapshot(p_id)` — admin */
+  staffDeleteProjectionSnapshot(id: number): Promise<DeleteProjectionSnapshotResult>;
+  /** `staff_projection_inputs(p_version?, p_since?)` — marketing, admin */
+  staffProjectionInputs(version?: string, since?: string): Promise<ProjectionInputs>;
 }
 
 /** A logged-in flag with listeners, for a back to keep its auth state in. */
