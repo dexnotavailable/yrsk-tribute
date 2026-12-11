@@ -1276,4 +1276,11 @@ await check('projection simulator RPCs enforce admin/marketing RBAC, shape check
   assert.equal(del.deleted, true);
 });
 
+await check('staffSurveySummary exposes referrerCode, inviter email, and credit/block reasons', async () => {
+  setStandInRole('marketing');
+  const all = shapes.staffSurveySummary(await api.staffSurveySummary('wave2', 'all'), 'staffSurveySummary(all)');
+  assert.ok(all.recent.some((r) => r.referrerCode && r.referralCreditStatus === 'credited' && r.referrerEmail));
+  assert.ok(all.recent.some((r) => r.referrerCode && r.referralCreditStatus === 'same_device'));
+});
+
 console.log(`All ${step} checks passed.`);

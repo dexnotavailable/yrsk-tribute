@@ -7,6 +7,7 @@ import {
   type SurveyQualityFlag,
   type SurveyQualityStatus,
   type SurveyRecentItem,
+  type SurveyReferralCreditStatus,
 } from '../api';
 import { SURVEY_QUESTIONS, otherAnswerKey, type SurveyQuestion } from '../survey/questions';
 import { HelpTip } from './HelpTip';
@@ -28,6 +29,80 @@ type FlagMeta = {
   tone: 'crimson' | 'amber';
   descEn: (row?: SurveyRecentItem) => string;
   descVi: (row?: SurveyRecentItem) => string;
+};
+
+type RefStatusMeta = {
+  shortEn: string;
+  shortVi: string;
+  tone: 'emerald' | 'sky' | 'amber' | 'crimson' | 'muted';
+  descEn: string;
+  descVi: string;
+};
+
+const REF_STATUS_META: Record<SurveyReferralCreditStatus, RefStatusMeta> = {
+  credited: {
+    shortEn: '+5% COUNTED',
+    shortVi: 'CỘNG +5%',
+    tone: 'emerald',
+    descEn: 'This invite counted toward the inviter’s extra +5% discount.',
+    descVi: 'Lượt mời này đã được tính cộng thêm +5% giảm giá cho người mời.',
+  },
+  cap_reached: {
+    shortEn: 'AT 25% MAX',
+    shortVi: 'ĐÃ TỐI ĐA 25%',
+    tone: 'sky',
+    descEn: 'This invite was recorded, but the inviter already reached the 3-friend (25% off) discount cap.',
+    descVi: 'Lượt mời có được ghi nhận, nhưng người mời đã đạt trần tối đa 3 bạn (giảm 25%).',
+  },
+  same_device: {
+    shortEn: 'SAME DEVICE',
+    shortVi: 'TRÙNG THIẾT BỊ',
+    tone: 'crimson',
+    descEn: 'Blocked from +5% credit: submitted from the same phone or browser already used by the inviter or another signed-in account.',
+    descVi: 'Không cộng +5%: gửi từ cùng điện thoại hoặc trình duyệt đã được người mời hoặc một tài khoản khác sử dụng.',
+  },
+  anonymous: {
+    shortEn: 'NOT SIGNED IN',
+    shortVi: 'CHƯA ĐĂNG NHẬP',
+    tone: 'muted',
+    descEn: 'Not counted yet because this person finished without signing in. It will count automatically if they sign in and claim their coupon on the same device.',
+    descVi: 'Chưa được tính vì bạn này làm khảo sát ẩn danh. Sẽ tự cộng nếu bạn ấy đăng nhập nhận mã trên cùng thiết bị.',
+  },
+  self_referral: {
+    shortEn: 'SELF-INVITE',
+    shortVi: 'TỰ MỜI MÌNH',
+    tone: 'crimson',
+    descEn: 'Blocked: this person submitted using their own invite link.',
+    descVi: 'Không tính: tài khoản này tự mở link mời của chính mình.',
+  },
+  already_referred: {
+    shortEn: 'ALREADY INVITED',
+    shortVi: 'ĐÃ CÓ NGƯỜI MỜI',
+    tone: 'amber',
+    descEn: 'Not counted: this account was already credited under someone else’s invite link.',
+    descVi: 'Không tính: tài khoản này trước đó đã được tính cho một link mời khác.',
+  },
+  no_referrer_coupon: {
+    shortEn: 'NO INVITE COUPON',
+    shortVi: 'CHƯA CÓ MÃ MỜI',
+    tone: 'muted',
+    descEn: 'Not counted: the owner of this invite link does not hold an active Wave 2 survey coupon.',
+    descVi: 'Không tính: chủ link mời hiện không có mã giảm giá khảo sát Đợt 2.',
+  },
+  invalid_code: {
+    shortEn: 'UNKNOWN CODE',
+    shortVi: 'MÃ KHÔNG RÕ',
+    tone: 'muted',
+    descEn: 'Not counted: this invite code does not match any account.',
+    descVi: 'Không tính: mã giới thiệu này không khớp với tài khoản nào.',
+  },
+  not_credited: {
+    shortEn: 'NOT COUNTED',
+    shortVi: 'CHƯA TÍNH',
+    tone: 'amber',
+    descEn: 'This answer carried an invite link, but no referral credit row exists for it.',
+    descVi: 'Phản hồi có gắn link mời nhưng chưa có lượt cộng thưởng tương ứng.',
+  },
 };
 
 const FLAG_META: Record<SurveyQualityFlag, FlagMeta> = {
@@ -142,6 +217,10 @@ function buildSurveyCsv(summary: StaffSurveySummary): string {
     'authenticated',
     'userEmail',
     'linkCode',
+    'referrerCode',
+    'referrerEmail',
+    'referralCreditStatus',
+    'referralSameIp',
     'couponCode',
     'qualityStatus',
     'qualityFlags',
@@ -164,6 +243,10 @@ function buildSurveyCsv(summary: StaffSurveySummary): string {
       row.authenticated ? 'true' : 'false',
       row.userEmail ?? '',
       row.linkCode ?? '',
+      row.referrerCode ?? '',
+      row.referrerEmail ?? '',
+      row.referralCreditStatus ?? '',
+      row.referrerCode ? (row.referralSameIp ? 'true' : 'false') : '',
       row.couponCode ?? '',
       row.qualityStatus ?? 'clean',
       row.qualityFlags && row.qualityFlags.length > 0 ? row.qualityFlags.join(';') : '',
@@ -944,6 +1027,7 @@ export function SurveyTab() {
                       {item.authenticated ? tx('AUTH', 'CÓ TK') : tx('ANON', 'ẨN DANH')}
                     </span>
                     {item.linkCode && <span className="px-sky px-code">/p/{item.linkCode}</span>}
+                    {item.referrerCode && <span className="px-lavender px-code">/r/{item.referrerCode}</span>}
                     {item.couponCode && <span className="px-lavender px-code">{item.couponCode}</span>}
                   </div>
                   <span>{formatDateTime(item.createdAt, lang)}</span>
@@ -1004,8 +1088,8 @@ export function SurveyTab() {
                   </th>
                   <th>
                     <HelpTip
-                      en="Tracked /p/<code> share link that brought this fan to the site ('direct' means they arrived without a tracked post link)."
-                      vi="Link rút gọn /p/<code> đã đưa khán giả này tới trang ('trực tiếp' nghĩa là họ tự vào web không qua link share)."
+                      en="How this fan reached the survey: /p/<code> for staff promo links, /r/<code> for personal friend invite links (with whether the extra +5% counted or why it was blocked), or 'direct' when neither was attached."
+                      vi="Cách khán giả vào khảo sát: /p/<code> là link bài đăng của BTC, /r/<code> là link mời cá nhân từ bạn bè (kèm lý do đã cộng +5% hay bị chặn), còn 'trực tiếp' là không gắn link nào."
                     >
                       {tx('Source / Link Code', 'Nguồn / Link')}
                     </HelpTip>
@@ -1110,8 +1194,58 @@ export function SurveyTab() {
                           </div>
                         </td>
                         <td>
-                          {row.linkCode ? (
-                            <span className="px-link-code">/p/{row.linkCode}</span>
+                          {row.linkCode || row.referrerCode ? (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+                              {row.linkCode && <span className="px-link-code">/p/{row.linkCode}</span>}
+                              {row.referrerCode && (
+                                <HelpTip
+                                  underline={false}
+                                  en={
+                                    row.referrerEmail
+                                      ? `Personal friend invite link owned by ${row.referrerEmail}.`
+                                      : 'Personal friend invite link (/r/).'
+                                  }
+                                  vi={
+                                    row.referrerEmail
+                                      ? `Link mời bạn bè của tài khoản ${row.referrerEmail}.`
+                                      : 'Link mời bạn bè (/r/).'
+                                  }
+                                >
+                                  <span className="px-badge px-badge--lavender px-badge--code">/r/{row.referrerCode}</span>
+                                </HelpTip>
+                              )}
+                              {row.referralCreditStatus && (
+                                <HelpTip
+                                  underline={false}
+                                  en={
+                                    row.referrerEmail
+                                      ? `${REF_STATUS_META[row.referralCreditStatus].descEn} (Inviter: ${row.referrerEmail})`
+                                      : REF_STATUS_META[row.referralCreditStatus].descEn
+                                  }
+                                  vi={
+                                    row.referrerEmail
+                                      ? `${REF_STATUS_META[row.referralCreditStatus].descVi} (Người mời: ${row.referrerEmail})`
+                                      : REF_STATUS_META[row.referralCreditStatus].descVi
+                                  }
+                                >
+                                  <span className={`px-badge px-badge--${REF_STATUS_META[row.referralCreditStatus].tone}`}>
+                                    {tx(
+                                      REF_STATUS_META[row.referralCreditStatus].shortEn,
+                                      REF_STATUS_META[row.referralCreditStatus].shortVi,
+                                    )}
+                                  </span>
+                                </HelpTip>
+                              )}
+                              {row.referralSameIp && (
+                                <HelpTip
+                                  underline={false}
+                                  en="Submitted from the same Wi-Fi / internet connection as the inviter. Same Wi-Fi alone does not block credit — only same phone/browser does."
+                                  vi="Gửi từ cùng Wi-Fi / mạng internet với người mời. Riêng cùng mạng không tự chặn thưởng — chỉ chặn khi trùng điện thoại hoặc trình duyệt."
+                                >
+                                  <span className="px-badge px-badge--amber">{tx('SAME WI-FI', 'CÙNG MẠNG')}</span>
+                                </HelpTip>
+                              )}
+                            </div>
                           ) : (
                             <span className="px-muted">{tx('direct', 'trực tiếp')}</span>
                           )}

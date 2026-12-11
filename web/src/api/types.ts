@@ -410,12 +410,27 @@ export type SurveyDayBucket = {
   anon: number;
 };
 
+export type SurveyReferralCreditStatus =
+  | 'credited'
+  | 'cap_reached'
+  | 'anonymous'
+  | 'same_device'
+  | 'self_referral'
+  | 'already_referred'
+  | 'no_referrer_coupon'
+  | 'invalid_code'
+  | 'not_credited';
+
 export type SurveyRecentItem = {
   id: string;
   createdAt: string;
   authenticated: boolean;
   userEmail?: string | null;
   linkCode: string | null;
+  referrerCode?: string | null;
+  referrerEmail?: string | null;
+  referralCreditStatus?: SurveyReferralCreditStatus | null;
+  referralSameIp?: boolean;
   couponCode: string | null;
   answers: Record<string, unknown>;
   durationMs?: number | null;

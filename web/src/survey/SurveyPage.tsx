@@ -23,11 +23,11 @@ import { useT } from '../i18n';
 import { DepthStage } from '../motion/DepthStage';
 import { SwingMark } from '../motion/SwingMark';
 import { KodomareLogo } from '../poster/KodomareLogo';
-import { getPendingSurveyRescue } from '../state/attribution';
+import { getPendingSurveyRescue, trackReferralEvent } from '../state/attribution';
 import { useSession } from '../state/session';
 import { prefetchAuthProviders } from '../teaser/OAuthButtons';
 import { SplitGate } from '../teaser/SplitGate';
-import { subscribeRewardUpdates } from '../teaser/referral';
+import { getReferrerCode, normalizeReferralCode, saveReferrerCode, subscribeRewardUpdates } from '../teaser/referral';
 import { SurveyDone } from './SurveyDone';
 import { SurveyFlow } from './SurveyFlow';
 import { goHome, isStale, pushEntry, readPosition, retagEntry, stepBack, subscribeFlow, tagEntry } from './flowHistory';
@@ -69,6 +69,27 @@ export function SurveyPage(): JSX.Element {
   useEffect(() => {
     dismissBoot();
     prefetchAuthProviders();
+    try {
+      const url = new URL(window.location.href);
+      const fromQuery = normalizeReferralCode(url.searchParams.get('r') ?? url.searchParams.get('ref'));
+      if (fromQuery) {
+        saveReferrerCode(fromQuery);
+        void trackReferralEvent('visit', fromQuery);
+        if (url.searchParams.get('r') !== fromQuery || url.searchParams.has('ref')) {
+          url.searchParams.set('r', fromQuery);
+          url.searchParams.delete('ref');
+          window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+        }
+      } else {
+        const stored = getReferrerCode();
+        if (stored && !url.searchParams.has('r')) {
+          url.searchParams.set('r', stored);
+          window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
+        }
+      }
+    } catch {
+      // ignore URL or history restrictions
+    }
   }, []);
 
   const userId = session.user?.id ?? null;

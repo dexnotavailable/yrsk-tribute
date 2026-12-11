@@ -469,6 +469,10 @@ export function createSupabaseClient(url: string, publishableKey: string): ApiCl
             id: String(rec.id ?? item.id),
             authenticated: Boolean(rec.signedUp ?? rec.authenticated ?? rec.isAuthenticated ?? false),
             linkCode: (rec.linkCode as string | null | undefined) ?? null,
+            referrerCode: (rec.referrerCode as string | null | undefined) ?? null,
+            referrerEmail: (rec.referrerEmail as string | null | undefined) ?? null,
+            referralCreditStatus: (item.referralCreditStatus ?? null),
+            referralSameIp: Boolean(rec.referralSameIp ?? false),
             couponCode: (rec.couponCode as string | null | undefined) ?? null,
             qualityFlags: Array.isArray(item.qualityFlags) ? item.qualityFlags : undefined,
           };
