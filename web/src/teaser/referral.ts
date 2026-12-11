@@ -8,10 +8,17 @@ export const REWARD_UPDATED_EVENT = 'yrsk:reward-updated';
 const REWARD_CHANNEL_NAME = 'yrsk:reward';
 const REWARD_PING_KEY = 'yrsk.reward.ping';
 export const REFERRAL_CODE_RE = /^[a-z0-9]{4,16}$/i;
+const EDGE_NOISE_RE = /^[\s\u200B-\u200D\uFEFF.,;:!?()[\]{}<>'"`~\\/|«»“”‘’…]+|[\s\u200B-\u200D\uFEFF.,;:!?()[\]{}<>'"`~\\/|«»“”‘’…]+$/g;
 
 export function normalizeReferralCode(raw: string | null | undefined): string | null {
   if (!raw) return null;
-  const trimmed = raw.trim();
+  let decoded = raw;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    // keep raw text when percent-encoding is malformed
+  }
+  const trimmed = decoded.replace(EDGE_NOISE_RE, '');
   if (!REFERRAL_CODE_RE.test(trimmed)) return null;
   return trimmed.toLowerCase();
 }

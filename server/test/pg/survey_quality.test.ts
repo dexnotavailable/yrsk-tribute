@@ -441,12 +441,18 @@ describe('survey quality filter and referral anti-farming (REQ-015)', () => {
         p_answers: GOOD_HANOI, p_visitor_id: 'vis-friend-001', p_referrer_code: hostCode, p_telemetry: GOOD_TELEMETRY,
       });
       assert.equal((await cleanDb.call(host, 'my_survey_reward')).referralCount, 0);
+      const sumBeforeClaim = await cleanDb.call(mkt1, 'staff_survey_summary', { p_survey_version: 'wave2', p_quality: 'all' });
+      const beforeClaimRow = sumBeforeClaim.recent.find((r: any) => Number(r.id) === Number(anonF1.responseId));
+      assert.equal(beforeClaimRow.referrerCode, hostCode);
+      assert.equal(beforeClaimRow.referrerEmail, 'host-farm@example.test');
+      assert.equal(beforeClaimRow.referralCreditStatus, 'anonymous');
+      assert.equal(beforeClaimRow.referralSameIp, false);
       await cleanDb.call(friend1, 'claim_survey_coupon', { p_response_id: anonF1.responseId, p_visitor_id: 'vis-friend-001' });
       let hr = await cleanDb.call(host, 'my_survey_reward');
       assert.deepEqual([hr.discountPct, hr.referralCount], [15, 1], 'legitimate anon-to-login rescue credits referrer');
 
       // 5. 2nd alt account on Friend #1's device -> BLOCKED!
-      await cleanDb.call(altOnFriend1, 'submit_survey', {
+      const altF1 = await cleanDb.call(altOnFriend1, 'submit_survey', {
         p_answers: GOOD_HANOI, p_visitor_id: 'vis-friend-001', p_referrer_code: hostCode, p_telemetry: GOOD_TELEMETRY,
       });
       hr = await cleanDb.call(host, 'my_survey_reward');
@@ -458,6 +464,18 @@ describe('survey quality filter and referral anti-farming (REQ-015)', () => {
       });
       hr = await cleanDb.call(host, 'my_survey_reward');
       assert.deepEqual([hr.discountPct, hr.referralCount], [20, 2]);
+
+      // 7. staff_survey_summary retroactively surfaces referrerCode, referrerEmail, and credit/block reasons
+      const sumAll = await cleanDb.call(mkt1, 'staff_survey_summary', { p_survey_version: 'wave2', p_quality: 'all' });
+      const byId = (id: number | string) => sumAll.recent.find((r: any) => Number(r.id) === Number(id));
+      assert.equal(byId(hostSub.responseId).referrerCode, null);
+      assert.equal(byId(hostSub.responseId).referralCreditStatus, null);
+      assert.equal(byId(a1.responseId).referrerCode, hostCode);
+      assert.equal(byId(a1.responseId).referrerEmail, 'host-farm@example.test');
+      assert.equal(byId(a1.responseId).referralCreditStatus, 'same_device');
+      assert.equal(byId(anonF1.responseId).referralCreditStatus, 'credited');
+      assert.equal(byId(altF1.responseId).referrerCode, hostCode);
+      assert.equal(byId(altF1.responseId).referralCreditStatus, 'same_device');
     } finally {
       await cleanDb.close();
     }

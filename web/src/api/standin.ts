@@ -59,6 +59,7 @@ import type {
   SurveyQualityFilter,
   SurveyQualityFlag,
   SurveyQualityStatus,
+  SurveyRecentItem,
   SurveyReward,
   Ticket,
   TicketStatus,
@@ -2889,24 +2890,66 @@ export const standIn: ApiClient = {
         byDay,
         qualityFilter: filterMode,
         qualityCounts,
-        recent: matching.slice(0, 100).map(({ r, q }) => ({
-          id: r.id,
-          createdAt: r.createdAt,
-          authenticated: r.userId !== null,
-          userEmail: r.userEmail,
-          linkCode: r.linkCode,
-          couponCode: r.couponCode,
-          answers: r.answers,
-          durationMs: r.durationMs ?? null,
-          fastQuestionCount: r.fastQuestionCount ?? 0,
-          nudgeShownCount: r.nudgeShownCount ?? 0,
-          qualityStatus: q.qualityStatus,
-          qualityAutoStatus: q.qualityAutoStatus,
-          qualityOverride: q.qualityOverride,
-          qualityFlags: q.qualityFlags,
-          ipClusterCount: q.ipClusterCount,
-          deviceResponseCount: q.deviceResponseCount,
-        })),
+        recent: matching.slice(0, 100).map(({ r, q }) => {
+          const refCode = r.referrerCode ? r.referrerCode.trim().toLowerCase() : null;
+          const refOwner = refCode
+            ? state.users.find((u) => u.referralCode?.toLowerCase() === refCode)
+            : undefined;
+          const ownerRefs = refOwner
+            ? state.referrals
+                .filter((x) => x.referrerUserId === refOwner.id)
+                .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
+            : [];
+          const hitIdx = ownerRefs.findIndex(
+            (x) => x.responseId === r.id || (r.userId !== null && x.referredUserId === r.userId),
+          );
+          let referralCreditStatus: SurveyRecentItem['referralCreditStatus'] = null;
+          if (refCode) {
+            if (hitIdx >= 0 && hitIdx < REFERRAL_MAX_COUNT) referralCreditStatus = 'credited';
+            else if (hitIdx >= REFERRAL_MAX_COUNT) referralCreditStatus = 'cap_reached';
+            else if (!r.userId) referralCreditStatus = 'anonymous';
+            else if (!refOwner) referralCreditStatus = 'invalid_code';
+            else if (refOwner.id === r.userId) referralCreditStatus = 'self_referral';
+            else if (state.referrals.some((x) => x.referredUserId === r.userId && x.referrerUserId !== refOwner.id)) {
+              referralCreditStatus = 'already_referred';
+            } else if (!findWave2SurveyCoupon(refOwner.id)) referralCreditStatus = 'no_referrer_coupon';
+            else if (
+              state.surveyResponses.some(
+                (s) =>
+                  s.id !== r.id &&
+                  s.visitorId === r.visitorId &&
+                  s.userId !== null &&
+                  (s.userId === refOwner.id || (s.surveyVersion === r.surveyVersion && s.userId !== r.userId && Date.parse(s.createdAt) <= Date.parse(r.createdAt))),
+              )
+            ) {
+              referralCreditStatus = 'same_device';
+            } else {
+              referralCreditStatus = 'not_credited';
+            }
+          }
+          return {
+            id: r.id,
+            createdAt: r.createdAt,
+            authenticated: r.userId !== null,
+            userEmail: r.userEmail,
+            linkCode: r.linkCode,
+            referrerCode: refCode,
+            referrerEmail: refOwner?.email ?? null,
+            referralCreditStatus,
+            referralSameIp: false,
+            couponCode: r.couponCode,
+            answers: r.answers,
+            durationMs: r.durationMs ?? null,
+            fastQuestionCount: r.fastQuestionCount ?? 0,
+            nudgeShownCount: r.nudgeShownCount ?? 0,
+            qualityStatus: q.qualityStatus,
+            qualityAutoStatus: q.qualityAutoStatus,
+            qualityOverride: q.qualityOverride,
+            qualityFlags: q.qualityFlags,
+            ipClusterCount: q.ipClusterCount,
+            deviceResponseCount: q.deviceResponseCount,
+          };
+        }),
       };
     }),
 
