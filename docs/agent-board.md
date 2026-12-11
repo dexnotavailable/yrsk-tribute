@@ -29,7 +29,7 @@ Read [`AGENTS.md`](../AGENTS.md) first for the full protocol.
 
 | ID | Requested By | Claimed By | Target | Status | Summary & Done Criteria |
 |---|---|---|---|---|---|
-| `REQ-001` | Dex / Team | Unclaimed | `dev` → `main` | `BLOCKED` | Lock official show name & subtitle after Sat 5 Dec 21:00 VN meeting (candidates include *Nhất Dạ Thập Niên*, *Thập Niên Nhất Dạ*, *Một Đêm Trọn Thập Niên* + `dwmaanx` / `Kylain` options) and update teaser/OG copy if chosen. |
+| `REQ-001` | Dex / Team | `dwmaanx` (name) | `dev` → `main` | `NAME LOCKED` | Name chosen by `dwmaanx` 12 Dec 2026: **Yorushika tribute: To 'You'** (replaces the Hán-Viet candidates). Remaining: teaser/OG copy update (web lane, Dex) and ND doc — name, meaning, concept, story (KV lane). The 09/01 announcement post carries no prices. |
 | `REQ-002` | Dex / `dwmaanx` | Unclaimed | `docs/logistics/` | `BLOCKED` | Log Mon 7 Dec back-to-back site visits (**Rạp Đại Nam** noon quote → **Hub Cổng Nối** 20M all-in inspection) in `docs/logistics/venues.md` and lock Plan A / Plan B venue. |
 | `REQ-003` | Mel | Dex | Cloudflare DNS | `NEEDS DEX` | Add single-level `<name>.kodomare.com` CNAME record for Mel's self-hosted music service once Mel shares the target hostname/IP in `#backend`. |
 | `REQ-004` | Dex | Dex | Live `/staff` | `NEEDS DEX` | Pre-drop Wave 2 ops: generate channel tracking links (`/p/<code>`) in `/staff/links`, grant `marketing` / `admin` roles to `dwmaanx`, `Mel`, `Kylain` in `/staff/accounts` once they sign in on `kodomare.com`, and run 1 real mobile end-to-end check. |
