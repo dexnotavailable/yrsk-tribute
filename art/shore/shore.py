@@ -58,14 +58,14 @@ def add(name, data):
 def aim(obj, target):
     obj.rotation_euler = (Vector(target) - obj.location).to_track_quat('-Z', 'Y').to_euler()
 
-camera = add('Locked shore plate', bpy.data.cameras.new('Orthographic'))
+camera = add('Locked shore plate', bpy.data.cameras.new('58 mm · tide line'))
 camera.location = Vector((0,-4.25,6)).normalized() * (2.4 * 58 / 36)
 aim(camera, (0,0,0))
 camera.data.lens = 58
 camera.data.sensor_width = 36
 camera.data.dof.use_dof = True
-camera.data.dof.focus_distance = camera.location.length - .065
-camera.data.dof.aperture_fstop = 1.7
+camera.data.dof.focus_distance = camera.location.length - .16
+camera.data.dof.aperture_fstop = 5.6
 camera.data.dof.aperture_blades = 7
 scene.camera = camera
 
@@ -146,16 +146,16 @@ def crystal(name, tint, ior, rough):
     tree.links.new(combine.outputs[0],out.inputs[0])
     return material
 
-glass = crystal('Blown sea glass',(0.55,0.925,0.955),1.51,0.046)
-texture(glass,29,None,None,0.07,0.0011)
+glass = crystal('Blown sea glass',(0.57,0.925,0.955),1.51,0.018)
+texture(glass,29,None,None,0.04,0.00075)
 water = crystal('Beads of salt water',(0.98,1,1),1.333,0.035)
 sand = mat('Pale shell sand',(0.62,0.46,0.30),0.83)
 bump = texture(sand,353,(0.24,0.13,0.07),(1,0.87,0.61),0.52,0.004,1.75)
 paper = mat('Rice paper',(0.94,0.82,0.57),0.79)
 texture(paper,470,(0.64,0.45,0.28),(1,0.92,0.71),0.25,0.0005)
 paper_shader=paper.node_tree.nodes.get('Principled BSDF')
-paper_shader.inputs['Emission Color'].default_value=(1,.64,.30,1)
-paper_shader.inputs['Emission Strength'].default_value=1.3
+paper_shader.inputs['Emission Color'].default_value=(1,.48,.19,1)
+paper_shader.inputs['Emission Strength'].default_value=1.08
 stopper = mat('Natural cork',(0.39,0.18,0.08),0.84)
 texture(stopper,238,(0.081,0.028,0.012),(0.64,0.31,0.115),0.62,0.002)
 red = mat('Vermilion cord',(0.96,0.024,0.009),0.54)
@@ -164,7 +164,7 @@ red_shader.inputs['Emission Color'].default_value=(.92,.022,.008,1)
 red_shader.inputs['Emission Strength'].default_value=.48
 thread = mat('Flax',(0.78,0.47,0.19),0.8)
 texture(thread,560,(0.32,0.14,0.04),(0.9,0.64,0.32),0.4,0.001)
-ink = mat('Faded handwriting',(0.23,0.14,0.10))
+ink = mat('Fountain pen · midnight blue',(.014,.029,.066))
 white = mat('Nacre',(0.91,0.76,0.61),0.35)
 peach = mat('Cockle',(0.81,0.39,0.21),0.36)
 
@@ -239,27 +239,105 @@ def strand(name,coords,radius,material,parent=bottle):
     curve.materials.append(material)
     return obj
 
-def scroll(along, turns):
-    theta = turns*14.0+0.89
-    radius = .027+.016*turns+.0015*cos(3*theta+along*1.9)+.0035*abs(along-.48)
-    return (-.08+along*.236+.001*cos(2*theta+4*along),radius*cos(theta)+.006,radius*sin(theta)-.016)
-note = grid('Rolled letter',72,260,scroll,paper,bottle)
-solid = note.modifiers.new('Paper edge','SOLIDIFY')
-solid.thickness = .00072
-for index,along in enumerate([.114,.167,.22,.615,.666,.72,.811]):
-    for start,span in [(.842,.025),(.876,.055),(.94,.048)][:2 if index in [0,5,6] else 3]:
-        start+=random.uniform(0,.006)
-        span*=random.uniform(.73,.99)
-        points=[]
-        for step in range(48):
-            position,side,rise=scroll(along+.0036*cos(.6*step+index)+.004*sin(step*1.23+along*54)-.006*exp(-((step-15-index)/1.4)**2),start+span*step/47)
-            points.append((position,side*1.01,rise+.001))
-        strand('Ink',points,.00034,ink)
-for offset in [.013,.017,.021]:
-    strand('Scarlet binding',[(offset-.021+.0028*sin(2*theta),.046*cos(theta)+.006,.046*sin(theta)-.016) for theta in [tau*step/90 for step in range(91)]],.00215,red)
-for side in [-1,1]:
-    strand('Loops',[(-.003+side*.026*sin(theta*.5),.026+.011*sin(theta)+side*.017*sin(theta*.5),.032+.005*sin(theta*1.5)) for theta in [tau*step/75 for step in range(76)]],.002,red)
-    strand('Flying ends',[(-.003+side*.049*value,.026-.032*value+.008*sin(value*7),.032+.004*sin(value*9)) for value in [step/60 for step in range(61)]],.0017,red)
+def postmark(name, tint, glow, roughness=.64):
+    material = mat(name, tint, roughness)
+    face = material.node_tree.nodes.get('Principled BSDF')
+    face.inputs['Emission Color'].default_value = (*tint, 1)
+    face.inputs['Emission Strength'].default_value = glow
+    return material
+
+fold = postmark('Envelope folds', (.73,.45,.19), .88)
+linen = postmark('Buttercream vellum', (1,.63,.32), 1.46)
+crease = postmark('Burnished deckle', (.44,.218,.085), .42)
+gold = postmark('Gold leaf', (1,.57,.13), 2.4, .28)
+wax = postmark('Scarlet sealing wax', (.85,.022,.011), .51, .29)
+oxblood = postmark('Wax impression', (.33,.004,.003), .25, .41)
+
+def letter(horizontal, vertical, lift=0.):
+    curl = .021-.017*(horizontal/.05)**2+.002*cos(vertical*27)
+    side = horizontal-.004+vertical*.048
+    along = vertical-.005-horizontal*.048
+    rise = curl+lift
+    return along, .948*side+.318*rise, .948*rise-.318*side
+
+def sheet(name, material, left, right, top, bottom, lift):
+    def sample(column, row):
+        across = left+(right-left)*column
+        along = (1-row)*top(column)+row*bottom(column)
+        return letter(across,along,lift)
+    obj = grid(name,80,30,sample,material,bottle)
+    obj.modifiers.new('Paper thickness','SOLIDIFY').thickness = .00082
+    return obj
+
+def stroke(name, points, lift, width, material):
+    return strand(name,[letter(across,along,lift) for across,along in points],width,material)
+
+def flat(value):
+    return lambda column: value
+
+def flap(column):
+    return -.071+.061*(1.-abs(2*column-1))+.001*sin(pi*column)
+
+sheet('Folded letter · back',fold,-.049,.047,lambda column: -.077+.005*column,flat(.133),-.005)
+sheet('Ivory paper edge',linen,-.044,.049,lambda column: -.073-.004*column,flat(.128),-.003)
+sheet('Stationery',paper,-.047,.047,flat(-.071),flat(.13),0.)
+sheet('Closing flap',linen,-.047,.047,flat(-.071),flap,.0022)
+for inset in [0.,.0035]:
+    stroke('Crease',[(.094*step/80-.047,flap(step/80)-inset) for step in range(81)],.0031,.00063 if not inset else .00032,crease if not inset else gold)
+for direction in [-1,1]:
+    stroke('Marginal rule',[(direction*.043,along) for along in [-.062,.108]],.0012,.00047,fold)
+    stroke('Silk binding',[(.048*step/45,-.008+direction*.00235+step*.000057*sin(step*.043)) for step in range(-45,46)],.0049,.00132,red)
+    def ribbon(across, part):
+        edge = (across-.5)*.007
+        lateral = direction*(.024*part+.004*sin(7*part)) + edge
+        tip = (.025 if direction < 0 else .021)*part + .003*part*abs(2*across-1)
+        return letter(lateral,tip,.006+.001*sin(pi*part))
+    grid('Silk tails',8,24,ribbon,red,bottle)
+
+def seal(around, center):
+    theta = tau*around
+    radius = center*.0176*(1.+.055*sin(6*theta)+.046*cos(9*theta+.5)+.052*sin(3*theta+.8))
+    height = .006+.004*(1.-center**6)+.0019*exp(-((center-.84)/.09)**2)
+    return letter(cos(theta)*radius,-.008+sin(theta)*radius,height)
+
+seal_face = grid('Hand pressed seal',112,18,seal,wax,bottle)
+seal_face.modifiers.new('Wax edge','SOLIDIFY').thickness=.002
+def circle_stroke(name, radius, height, width, material):
+    stroke(name,[(radius*cos(tau*step/96),-.008+radius*sin(tau*step/96)) for step in range(97)],height,width,material)
+circle_stroke('Stamp border',.012,.0104,.001,oxblood)
+circle_stroke('Gilt rim',.0127,.0106,.00035,gold)
+for petal in range(5):
+    theta = tau*petal/5-pi/2
+    points=[]
+    for step in range(25):
+        phi = pi*step/24
+        radius = .0014+.0075*sin(phi)
+        lean = sin(phi*2)*.39
+        points.append((radius*cos(theta+lean),-.008+radius*sin(theta+lean)))
+    stroke('Five petal emblem',points,.0109,.0008,gold)
+
+def signature(points, width):
+    path=[]
+    for index in range(len(points)-1):
+        prev=Vector(points[max(0,index-1)])
+        first=Vector(points[index])
+        second=Vector(points[index+1])
+        following=Vector(points[min(index+2,len(points)-1)])
+        for step in range(9):
+            fraction=step/9
+            tip=first+(second-prev)*.16
+            tail=second-(following-first)*.16
+            mark=(1-fraction)**3*first+3*(1-fraction)**2*fraction*tip+3*(1-fraction)*fraction**2*tail+fraction**3*second
+            path.append(((mark.x-39)*.001,.038+mark.y*.001-.00011*mark.x))
+    stroke('Nib stroke',path,.0016,width,ink)
+
+signature([(3,4),(7,0),(18,1),(29,1),(31,-1)],.00083)
+signature([(17,1),(14,7),(10,15),(9,18),(12,16),(17,11)],.001)
+signature([(23,8),(19,9),(16,14),(17,17),(21,15),(24,10),(23,8),(21,10),(25,11),(30,9)],.00076)
+signature([(36,4),(40,1),(38,9),(40,12),(47,8),(52,1),(48,10),(42,21),(35,25),(34,22),(44,17),(52,12)],.00094)
+signature([(58,8),(54,9),(50,14),(52,17),(56,15),(59,10),(58,8),(56,10),(60,11),(65,8)],.00078)
+signature([(66,8),(62,16),(65,17),(72,8),(69,15),(71,16),(77,12)],.00093)
+signature([(17,24),(43,21),(61,21),(71,23),(66,24)],.00052)
 for index in range(5):
     offset = -.187+.00365*index
     strand('Twine',[(offset+.001*sin(theta),.0253*cos(theta),.0253*sin(theta)) for theta in [tau*step/120 for step in range(121)]],.002,thread)
@@ -322,6 +400,8 @@ for index in range(210):
     theta = random.uniform(.15,2.82)
     along = random.uniform(-.06,.166)
     size = .00063+.0043*random.random()**4
+    if .67 < theta < 1.85 and -.05 < along < .112:
+        size *= .19
     obj = add('Droplet',drop)
     obj.parent = bottle
     obj.location = (along,.0798*cos(theta),.0798*sin(theta))

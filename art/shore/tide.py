@@ -15,11 +15,13 @@ parser.add_argument("--frame", type=int)
 parser.add_argument("--size", type=int)
 parser.add_argument("--output", type=Path)
 parser.add_argument("--start", type=int, default=364)
+parser.add_argument("--cadence", type=int, choices=(12,24), default=12)
 args = parser.parse_args()
 base = Path(__file__).parent
 context = gl.create_standalone_context(require=430)
 fps = 24
 frames = fps * 16
+smears = (40,52,86,96,106,164,178,214,224,234,288,306,342,352,362)
 domain = (864, 576)
 start = time.time()
 args.cache.mkdir(exist_ok=True, parents=True)
@@ -114,19 +116,23 @@ def render():
     current.use(3)
     foam.use(4)
     portrait = args.portrait
-    size = args.size or (1600 if portrait else 1080)
+    size = args.size or (2240 if portrait else 1440)
     dimensions = (int(round(size*(9/16 if portrait else 16/9)/2))*2,size)
     supersample = 2
     rendered = tuple(axis*supersample for axis in dimensions)
     buffer = context.texture(rendered,4,dtype='f2')
     buffer.repeat_x = buffer.repeat_y = False
-    layer = context.framebuffer(color_attachments=[buffer])
+    currents = context.texture(rendered,4,dtype='f2')
+    currents.filter = (gl.LINEAR,gl.LINEAR)
+    currents.repeat_x = currents.repeat_y = False
+    layer = context.framebuffer(color_attachments=[buffer,currents])
     pigment = context.texture(rendered,4,dtype='f2')
     pigment.repeat_x = pigment.repeat_y = False
     canvas = context.framebuffer(color_attachments=[pigment])
     paint = context.program(vertex_shader=vertex,fragment_shader=(base/'paint.frag').read_text())
     strokes = context.vertex_array(paint,[])
     paint['film'] = 5
+    paint['currents'] = 7
     paint['grain'] = 1
     paint['size'] = rendered
     paint['portrait'] = portrait
@@ -139,19 +145,23 @@ def render():
     program['size'] = rendered
     program['portrait'] = portrait
     first = args.frame if args.frame is not None else args.start
-    count = frames if args.frame is None else 1
-    options = ['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{rendered[0]}x{rendered[1]}','-r',str(fps),'-i','pipe:0','-an']
+    stride = fps // args.cadence
+    count = frames // stride if args.frame is None else 1
+    options = ['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{rendered[0]}x{rendered[1]}','-r',str(args.cadence),'-i','pipe:0','-an']
     scale = f'scale={dimensions[0]}:{size}:flags=lanczos'
     if count > 1:
-        options += ['-vf',scale+':out_color_matrix=bt709','-c:v','libx264','-pix_fmt','yuv420p','-crf','19','-maxrate','4650k' if not portrait else '3150k','-bufsize','6M','-threads','12','-preset','medium','-movflags','+faststart','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709']
+        options += ['-vf',scale+':out_color_matrix=bt709','-c:v','libx264','-pix_fmt','yuv420p',
+                    '-crf','16','-maxrate','5650k' if not portrait else '3980k','-bufsize','8M',
+                    '-threads','12','-preset','slow','-movflags','+faststart',
+                    '-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709']
     else:
         options += ['-vf',scale,'-frames:v','1']
         if args.output.suffix == '.webp':
-            options += ['-quality','86','-compression_level','6']
+            options += ['-quality','90','-compression_level','6']
     args.output.parent.mkdir(parents=True,exist_ok=True)
     with subprocess.Popen([*options,str(args.output)],stdin=subprocess.PIPE) as encoder:
         for offset in range(count):
-            index = (first+offset)%frames if count > 1 else first
+            index = (first+offset*stride)%frames if count > 1 else first
             data = filename(index).read_bytes()
             current.write(data[:len(data)//2])
             foam.write(data[len(data)//2:])
@@ -160,8 +170,10 @@ def render():
             quad.render(gl.TRIANGLES,vertices=3)
             buffer.build_mipmaps(max_level=6)
             buffer.use(5)
+            currents.use(7)
             canvas.use()
             paint['turn'] = index*tau/frames
+            paint['accent'] = 1. if index in smears else .35 if index-2 in smears else 0.
             strokes.render(gl.TRIANGLES,vertices=3)
             pigment.build_mipmaps(max_level=6)
             pigment.use(6)

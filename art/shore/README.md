@@ -9,7 +9,7 @@ Run from the repository root. The tested setup is Blender 5.1.2 with Cycles CUDA
 ```powershell
 $plate = Join-Path $env:TEMP 'shore-plate'
 $cache = Join-Path $env:TEMP 'shore-cache'
-blender --background --factory-startup --python-exit-code 1 --python art/shore/shore.py -- $plate 1940
+blender --background --factory-startup --python-exit-code 1 --python art/shore/shore.py -- $plate 2550
 python art/shore/tide.py $plate $cache --bake
 python art/shore/tide.py $plate $cache --frame 364 --output web/public/shore/tide.webp
 python art/shore/tide.py $plate $cache --frame 364 --portrait --output web/public/shore/tide-portrait.webp
@@ -17,7 +17,8 @@ python art/shore/tide.py $plate $cache --output web/public/shore/tide.mp4
 python art/shore/tide.py $plate $cache --portrait --output web/public/shore/tide-portrait.mp4
 ```
 
-- **Camera and props.** `shore.py` saves the editable Cycles scene, a 58 mm beauty pass and a linear elevation mask. The glass, cork, flax, rolled letter, red cord, scuffs, highlights, shells and sand are geometry or procedural materials.
+- **Camera and props.** `shore.py` saves the editable Cycles scene, a 58 mm beauty pass and a linear elevation mask. The folded letter, fountain-pen lettering, wax seal and ribbon are geometry inside the glass. The lens is focused on the bottle; keep it out of any added smear pass.
 - **Tide.** `surf.comp` integrates shallow-water flow on sloping terrain with a submerged bottle footprint. `drift.comp` carries foam, wetness and residual bubbles. One cycle settles the flow before capture. Changing the bottle pose means updating the footprint and rebaking.
-- **Finishing.** `grade.frag` shades the water, foam lace and caustics; `paint.frag` uses an oriented, variance-weighted brush filter with separate treatment for the glass; `optics.frag` controls focus and highlight rolloff. The two framings share the 384-frame tide, not the same crop. Frame 364 opens the loop at 24 fps.
+- **Finishing.** `grade.frag` separates whitewater from sparse foam lace and outputs flow and wetness. `paint.frag` layers dry-brush pigments and shell chips over sand, and stretches fast-moving water along its local velocity on selected frames. `optics.frag` protects the glass from background blur. Desktop is 2560 × 1440, portrait 1260 × 2240.
+- **Timing.** The solver caches 384 frames at 24 fps. Both videos start on frame 364 and use every second drawing for a 16-second, 12 fps loop. Use `--cadence 24` for a comparison or `--frame 96` for an individual smear drawing. Match each still to frame 364.
 - **Review.** Check both MP4s through a full loop and the poster-to-playback transition. Test portrait, landscape, reduced motion, blocked video and a direct programme link. Use only synthetic preview bookings. Never publish simulation caches, reference files or account data.

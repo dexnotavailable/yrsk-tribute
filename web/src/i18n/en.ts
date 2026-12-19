@@ -30,6 +30,7 @@ export const en: Record<MessageKey, string> = {
   'poster.resume': 'Resume the waves',
   'poster.band': 'kodomare band',
   'poster.book': 'Book tickets',
+  'poster.buy': 'Buy tickets',
   'poster.programme': 'See the programme',
   'poster.tickets': 'View tickets',
   'poster.time': '{date}, {time}',

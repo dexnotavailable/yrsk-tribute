@@ -128,7 +128,10 @@ export function Poster({ active }: { active: boolean }) {
       <ShoreTitle />
       <LangSwitch className="poster__lang" ground="dark" />
       <Button className="poster__ticket" tone="ink" size="lg" href={ROUTES.booking}>
-        {translate('poster.book')}
+        <span>{translate('poster.buy')}</span>
+        <svg aria-hidden="true" viewBox="0 0 32 24" width="32" height="24" fill="none">
+          <path d="M2 12h26M18 3l10 9-10 9" stroke="currentColor" strokeWidth="3.2" strokeLinecap="square" />
+        </svg>
       </Button>
       {animate && (
         <Tide
