@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   api,
   isApiError,
+  isStandIn,
   type FundStatus,
   type Progress,
   type Role,
@@ -10,10 +11,11 @@ import {
   type StaffLink,
   type StaffReferralStats,
   type StaffStats,
-  type StaffSurveySummary,
 } from '../api';
 import './bannerControl.css';
 import { HelpTip } from './HelpTip';
+import { HqSignals, loadHqSurvey } from './insights/HqSignals';
+import { accessDenied, percentage as formatPct } from './insights/wave2';
 import { staffLocale, staffRoleHelp, staffRoleLabel, useStaffCopy, useStaffLang, type StaffLang } from './i18n';
 
 export type HqTabProps = {
@@ -34,16 +36,12 @@ function formatVnd(amount: number): string {
   return `${Math.round(amount).toLocaleString('en-US')}đ`;
 }
 
-function formatPct(num: number, den: number): string {
-  if (den <= 0) return '0.0%';
-  return `${((num / den) * 100).toFixed(1)}%`;
-}
-
 function formatTimeShort(iso: string | null, lang: StaffLang): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleString(staffLocale(lang), {
+    timeZone: 'Asia/Ho_Chi_Minh',
     month: 'short',
     day: '2-digit',
     hour: '2-digit',
@@ -55,6 +53,10 @@ function formatTimeShort(iso: string | null, lang: StaffLang): string {
 function errLabel(err: unknown, lang: StaffLang): string {
   if (isApiError(err)) return `${err.code}`;
   return err instanceof Error ? err.message : lang === 'vi' ? 'không khả dụng' : 'unavailable';
+}
+
+function failedFeed<T>(previous: FeedState<T>, err: unknown, lang: StaffLang): FeedState<T> {
+  return { data: accessDenied(err) ? null : previous.data, error: errLabel(err, lang), loading: false };
 }
 
 function bannerErrText(err: unknown, lang: StaffLang): string {
@@ -163,7 +165,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
     error: null,
     loading: canMarketing,
   });
-  const [survey, setSurvey] = useState<FeedState<StaffSurveySummary>>({
+  const [survey, setSurvey] = useState<FeedState<Awaited<ReturnType<typeof loadHqSurvey>>>>({
     data: null,
     error: null,
     loading: canMarketing,
@@ -198,6 +200,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
   const bannerFlashTimerRef = useRef<number | null>(null);
   const bannerDirtyRef = useRef(false);
   const lastSyncAtRef = useRef(0);
+  const pendingRole = useRef<Role | null>(null);
   const [lastSynced, setLastSynced] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -222,75 +225,66 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
 
   const loadAll = useCallback(
     async (silent = false) => {
+      if (pendingRole.current === role) return;
+      pendingRole.current = role;
       lastSyncAtRef.current = Date.now();
       if (!silent) setRefreshing(true);
 
       const tasks: Promise<void>[] = [];
 
       if (canMarketing) {
-        if (!silent) setLinks((prev) => ({ ...prev, loading: true, error: null }));
+        if (!silent) setLinks((prev) => ({ ...prev, loading: true }));
         tasks.push(
           api
             .staffListLinks(false)
             .then((data) => setLinks({ data, error: null, loading: false }))
             .catch((err: unknown) => {
-              if (!silent) {
-                setLinks((prev) => ({ data: prev.data, error: errLabel(err, langRef.current), loading: false }));
-              }
+              setLinks((prev) => failedFeed(prev, err, langRef.current));
             }),
         );
 
-        if (!silent) setSurvey((prev) => ({ ...prev, loading: true, error: null }));
+        if (!silent) setSurvey((prev) => ({ ...prev, loading: true }));
         tasks.push(
-          api
-            .staffSurveySummary('wave2', 'clean')
+          loadHqSurvey()
             .then((data) => setSurvey({ data, error: null, loading: false }))
             .catch((err: unknown) => {
-              if (!silent) {
-                setSurvey((prev) => ({ data: prev.data, error: errLabel(err, langRef.current), loading: false }));
-              }
+              setSurvey((prev) => failedFeed(prev, err, langRef.current));
             }),
         );
 
-        if (!silent) setReferrals((prev) => ({ ...prev, loading: true, error: null }));
+        if (!silent) setReferrals((prev) => ({ ...prev, loading: true }));
         tasks.push(
           api
             .staffReferralStats(10)
             .then((data) => setReferrals({ data, error: null, loading: false }))
             .catch((err: unknown) => {
-              if (!silent) {
-                setReferrals((prev) => ({ data: prev.data, error: errLabel(err, langRef.current), loading: false }));
-              }
+              setReferrals((prev) => failedFeed(prev, err, langRef.current));
             }),
         );
       }
 
       if (isAdmin) {
-        if (!silent) setStats((prev) => ({ ...prev, loading: true, error: null }));
+        if (!silent) setStats((prev) => ({ ...prev, loading: true }));
         tasks.push(
           api
             .stats()
             .then((data) => setStats({ data, error: null, loading: false }))
             .catch((err: unknown) => {
-              if (!silent) {
-                setStats((prev) => ({ data: prev.data, error: errLabel(err, langRef.current), loading: false }));
-              }
+              setStats((prev) => failedFeed(prev, err, langRef.current));
             }),
         );
 
-        if (!silent) setFund((prev) => ({ ...prev, loading: true, error: null }));
+        if (!silent) setFund((prev) => ({ ...prev, loading: true }));
         tasks.push(
           api
             .fundStatus(6)
             .then((data) => setFund({ data, error: null, loading: false }))
             .catch((err: unknown) => {
-              if (!silent) {
-                setFund((prev) => ({ data: prev.data, error: errLabel(err, langRef.current), loading: false }));
-              }
+              setFund((prev) => failedFeed(prev, err, langRef.current));
             }),
         );
 
-        if (!silent) setBannerFeed((prev) => ({ ...prev, loading: true, error: null }));
+        if (!silent) setBannerFeed((prev) => ({ ...prev, loading: true }));
         tasks.push(
           api
             .siteBanner()
@@ -304,30 +298,34 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
               }
             })
             .catch((err: unknown) => {
-              if (!silent) {
-                setBannerFeed((prev) => ({ data: prev.data, error: errLabel(err, langRef.current), loading: false }));
+              setBannerFeed((prev) => failedFeed(prev, err, langRef.current));
+              if (accessDenied(err) && !bannerDirtyRef.current) {
+                setBannerLevel('warning');
+                setBannerVi('');
+                setBannerEn('');
               }
             }),
         );
       }
 
       if (role === 'door') {
-        if (!silent) setDoorProgress((prev) => ({ ...prev, loading: true, error: null }));
+        if (!silent) setDoorProgress((prev) => ({ ...prev, loading: true }));
         tasks.push(
           api
             .progress()
             .then((data) => setDoorProgress({ data, error: null, loading: false }))
             .catch((err: unknown) => {
-              if (!silent) {
-                setDoorProgress((prev) => ({ data: prev.data, error: errLabel(err, langRef.current), loading: false }));
-              }
+              setDoorProgress((prev) => failedFeed(prev, err, langRef.current));
             }),
         );
       }
 
       await Promise.allSettled(tasks);
+      if (pendingRole.current !== role) return;
+      pendingRole.current = null;
       setLastSynced(
         new Date().toLocaleTimeString(staffLocale(langRef.current), {
+          timeZone: 'Asia/Ho_Chi_Minh',
           hour: '2-digit',
           minute: '2-digit',
           second: '2-digit',
@@ -380,10 +378,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
   const surveyFlaggedHidden = survey.data?.qualityCounts?.flagged ?? 0;
   const couponsIssued = survey.data?.couponsIssued ?? 0;
 
-  const signupConvDisplay =
-    totalVisits > 0
-      ? formatPct(totalSignups, totalVisits)
-      : formatPct(surveyAuth, surveyTotal);
+  const ticketPreview = isStandIn || stats.data?.preview === true;
 
   // Derived finance & ticketing metrics
   const fundPct =
@@ -405,6 +400,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
 
   const feedFailures = [
     links.error ? `${tx('LINKS', 'LINK SHARE')}: ${links.error}` : null,
+    referrals.error ? `${tx('REFERRALS', 'GIỚI THIỆU')}: ${referrals.error}` : null,
     survey.error ? `${tx('SURVEY', 'KHẢO SÁT')}: ${survey.error}` : null,
     stats.error ? `${tx('STATS', 'THỐNG KÊ')}: ${stats.error}` : null,
     fund.error ? `${tx('FUND', 'QUỸ BTC')}: ${fund.error}` : null,
@@ -516,18 +512,19 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
         >
           <div>
             <div className="px-section-title">
-              <span className="px-led px-led--emerald" />
+              <span className={feedFailures.length || isStandIn ? 'px-led px-led--amber' : 'px-led px-led--emerald'} />
               {tx('MISSION CONTROL // HQ', 'TRUNG TÂM ĐIỀU HÀNH // TỔNG QUAN')}
+              {isStandIn && <span className="px-badge px-badge--amber">{tx('DEMO DATA', 'DỮ LIỆU MẪU')}</span>}
             </div>
             <div className="px-section-sub">
-              {tx('Kodomare Yorushika Tribute · Hanoi · 11 Apr 2027 · ', 'Kodomare Yorushika Tribute · Hà Nội · 11/04/2027 · ')}
+              {tx('Kodomare Yorushika Tribute · Hanoi · 11 Apr 2027 (tentative) · ', 'Kodomare Yorushika Tribute · Hà Nội · 11/04/2027 (dự kiến) · ')}
               <HelpTip
                 en="HQ numbers refresh silently every 60 seconds and when you switch back to this tab, without clearing any unsaved Emergency Banner text."
                 vi="Số liệu Tổng quan tự động làm mới âm thầm mỗi 60 giây và khi bạn quay lại tab này, không làm mất nội dung Banner bạn đang soạn dở."
               >
                 {tx('Auto-sync 60s', 'Tự đồng bộ 60s')}
               </HelpTip>
-              {lastSynced ? tx(` · Synced ${lastSynced}`, ` · Đồng bộ lúc ${lastSynced}`) : ''}
+              {lastSynced ? tx(` · Checked ${lastSynced} VN`, ` · Kiểm tra lúc ${lastSynced} giờ VN`) : ''}
             </div>
           </div>
 
@@ -540,7 +537,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
             )}
             {canMarketing && (
               <button type="button" className="px-btn px-btn--lavender" onClick={() => onNavigate('/staff/survey')}>
-                {tx('EXPORT SURVEY', 'XUẤT KHẢO SÁT')}
+                {tx('SURVEY & CSV', 'KHẢO SÁT & CSV')}
               </button>
             )}
             {canDoor && (
@@ -574,13 +571,22 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
       {feedFailures.length > 0 && (
         <div className="px-alert px-alert--amber" role="status">
           <span>
-            <strong className="px-pixel">{tx('PARTIAL DATA:', 'THIẾU MỘT SỐ DỮ LIỆU:')}</strong>{' '}
+            <strong>{tx('Partial data · Previous values may remain:', 'Dữ liệu chưa đầy đủ · Có thể còn số liệu cũ:')}</strong>{' '}
             {feedFailures.join(' · ')}
           </span>
           <button type="button" className="px-btn px-btn--sm px-btn--ghost" onClick={() => void loadAll()}>
             {tx('RETRY', 'THỬ LẠI')}
           </button>
         </div>
+      )}
+
+      {canMarketing && survey.data && (
+        <HqSignals
+          snapshot={survey.data}
+          loadedAt={formatTimeShort(survey.data.loadedAt, lang)}
+          stale={Boolean(survey.error)}
+          onNavigate={onNavigate}
+        />
       )}
 
       {/* Admin-Only Emergency Banner Control Card */}
@@ -907,11 +913,14 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
               <div className="px-kpi__label">
                 <HelpTip
                   cue
-                  en="Total confirmed paid seats out of the venue's full seat capacity. Use this to estimate expected crowd size at the door."
-                  vi="Tổng số ghế đã thanh toán xác nhận trên tổng sức chứa khán phòng — giúp ước lượng lượng khách check-in tại cổng."
+                  en="Valid tickets including complimentary tickets, compared with venue capacity."
+                  vi="Vé hợp lệ, gồm cả vé tặng, so với sức chứa khán phòng."
                 >
-                  {tx('TICKETS SOLD', 'VÉ ĐÃ BÁN')}
+                  {tx('VALID TICKETS', 'VÉ HỢP LỆ')}
                 </HelpTip>
+                {(isStandIn || doorProgress.data?.preview) && (
+                  <span className="px-badge px-badge--amber">{tx('PREVIEW', 'THỬ NGHIỆM')}</span>
+                )}
                 {doorProgress.error && <span className="px-badge px-badge--crimson">{tx('ERR', 'LỖI')}</span>}
               </div>
               <div className="px-kpi__val px-emerald">
@@ -924,7 +933,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                         `${formatPct(doorProgress.data.ticketsSold, doorProgress.data.seatsTotal)} hall filled`,
                         `Đã lấp đầy ${formatPct(doorProgress.data.ticketsSold, doorProgress.data.seatsTotal)} khán phòng`,
                       )
-                    : tx('Loading hall progress…', 'Đang tải tiến độ khán phòng…')}
+                    : doorProgress.loading ? tx('Loading hall progress…', 'Đang tải tiến độ khán phòng…') : '—'}
                 </span>
               </div>
             </div>
@@ -970,8 +979,8 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
             <div className="px-kpi__label">
               <HelpTip
                 cue
-                en="Unique visitors who arrived through tracked /p/ short links across all campaigns (deduplicated per visitor, not raw page refreshes)."
-                vi="Số khách duy nhất truy cập qua các link rút gọn /p/ trên mọi bài đăng (đã lọc trùng theo người dùng, không tính bấm F5)."
+                en="Visits summed across non-archived /p/ links. A visitor can count on multiple links."
+                vi="Tổng lượt truy cập các link /p/ chưa lưu trữ. Một người có thể được tính ở nhiều link."
               >
                 {tx('LINK VISITS', 'LƯỢT TRUY CẬP LINK')}
               </HelpTip>
@@ -984,20 +993,20 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                   vi="Số link /p/ đã được nhân sự nhận và gắn vào bài đăng đang chạy."
                 >
                   <span className="px-badge px-badge--sky px-badge--num">
-                    {claimedLinksCount} {tx('ACTIVE LINKS', 'LINK CHẠY')}
+                    {links.data ? claimedLinksCount : '—'} {tx('ACTIVE LINKS', 'LINK CHẠY')}
                   </span>
                 </HelpTip>
               )}
             </div>
             <div className="px-kpi__val px-sky">
-              {links.loading && !links.data ? '…' : totalVisits.toLocaleString('en-US')}
+              {links.data ? totalVisits.toLocaleString('en-US') : links.loading ? '…' : '—'}
             </div>
             <div className="px-kpi__sub">
               <span>
-                {totalStarts.toLocaleString('en-US')} {tx('survey starts', 'lượt mở khảo sát')}
+                {links.data ? totalStarts.toLocaleString('en-US') : '—'} {tx('survey starts', 'lượt mở khảo sát')}
               </span>
               <span>
-                {readyLinksCount} {tx('ready', 'sẵn sàng')}
+                {links.data ? readyLinksCount : '—'} {tx('ready', 'sẵn sàng')}
               </span>
             </div>
           </div>
@@ -1014,15 +1023,15 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
               {survey.error && <span className="px-badge px-badge--crimson">{tx('OFFLINE', 'MẤT KẾT NỐI')}</span>}
             </div>
             <div className="px-kpi__val px-lavender">
-              {survey.loading && !survey.data ? '…' : surveyTotal.toLocaleString('en-US')}
+              {survey.data ? surveyTotal.toLocaleString('en-US') : survey.loading ? '…' : '—'}
             </div>
             <div className="px-kpi__sub">
               <span className="px-sky">
-                {surveyAuth} {tx('SIGNED IN', 'ĐĂNG NHẬP')}
+                {survey.data ? surveyAuth : '—'} {tx('SIGNED IN', 'ĐĂNG NHẬP')}
               </span>
               <span>·</span>
               <span>
-                {surveyAnon} {tx('ANON', 'ẨN DANH')}
+                {survey.data ? surveyAnon : '—'} {tx('ANON', 'ẨN DANH')}
               </span>
               {surveyFlaggedHidden > 0 && (
                 <>
@@ -1044,28 +1053,26 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
             <div className="px-kpi__label">
               <HelpTip
                 cue
-                en="Percentage of link visitors who signed up for an account (or, before link traffic arrives, the share of survey takers who signed in)."
-                vi="Tỷ lệ khách từ link share đã tạo tài khoản (hoặc tỷ lệ người làm khảo sát có đăng nhập khi chưa có dữ liệu truy cập link)."
+                en="Sign-up events divided by visits across active /p/ links. Not the share of survey responses linked to accounts."
+                vi="Lượt đăng ký chia cho lượt truy cập của các link /p/ đang dùng. Khác với tỷ lệ phản hồi có tài khoản."
               >
-                {tx('SIGNUP CONVERSION', 'TỶ LỆ ĐĂNG KÝ %')}
+                {tx('LINK SIGNUPS', 'ĐĂNG KÝ QUA LINK')}
               </HelpTip>
               <span className="px-badge px-badge--emerald">
-                {totalVisits > 0
-                  ? tx('SIGNUP/VISIT', 'ĐK / TRUY CẬP')
-                  : tx('SIGNED-IN %', 'TỶ LỆ CÓ TK')}
+                {tx('SIGNUP/VISIT', 'ĐK / TRUY CẬP')}
               </span>
             </div>
             <div className="px-kpi__val px-emerald">
-              {(links.loading && !links.data) || (survey.loading && !survey.data) ? '…' : signupConvDisplay}
+              {links.loading && !links.data ? '…' : formatPct(totalSignups, totalVisits)}
             </div>
             <div className="px-kpi__sub">
               <span>
-                {totalVisits > 0
+                {links.data
                   ? tx(
                       `${totalSignups} sign-ups / ${totalVisits} visits`,
                       `${totalSignups} đăng ký / ${totalVisits} lượt xem`,
                     )
-                  : tx(`${surveyAuth} signed-in / ${surveyTotal} total`, `${surveyAuth} có TK / ${surveyTotal} tổng`)}
+                  : '—'}
               </span>
               <span>
                 {tx('Survey signed-in:', 'Khảo sát có TK:')} {formatPct(surveyAuth, surveyTotal)}
@@ -1085,11 +1092,11 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
               <span className="px-badge px-badge--lavender px-badge--num">{tx('10–25% OFF', 'GIẢM 10–25%')}</span>
             </div>
             <div className="px-kpi__val">
-              {survey.loading && !survey.data ? '…' : couponsIssued.toLocaleString('en-US')}
+              {survey.data ? couponsIssued.toLocaleString('en-US') : survey.loading ? '…' : '—'}
             </div>
             <div className="px-kpi__sub">
               <span>
-                {tx('Claim rate:', 'Tỷ lệ nhận ưu đãi:')} {formatPct(couponsIssued, surveyTotal)}
+                {isStandIn ? tx('Demo · filtered', 'Mẫu · đã lọc') : tx('All quality groups', 'Mọi nhóm chất lượng')}
               </span>
               <span>{survey.data?.version ?? 'wave2'}</span>
             </div>
@@ -1109,7 +1116,9 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                   {fund.error ? (
                     <span className="px-badge px-badge--crimson">{tx('OFFLINE', 'MẤT KẾT NỐI')}</span>
                   ) : (
-                    <span className="px-badge px-badge--emerald px-badge--num">{fundPct.toFixed(0)}%</span>
+                    <span className="px-badge px-badge--emerald px-badge--num">
+                      {fund.data ? formatPct(fund.data.balanceVnd, fund.data.targetVnd) : '—'}
+                    </span>
                   )}
                 </div>
                 <div className="px-kpi__val px-kpi__val--vnd px-emerald">
@@ -1130,11 +1139,12 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                 <div className="px-kpi__label">
                   <HelpTip
                     cue
-                    en="Confirmed paid seats out of total hall capacity, total confirmed ticket revenue, plus seats currently on a temporary 15-minute checkout hold."
-                    vi="Số ghế đã thanh toán trên tổng số ghế khán phòng, tổng doanh thu vé đã xác nhận và số ghế đang được giữ chỗ tạm 15 phút."
+                    en="Valid tickets include comps. Matched payments are separate from ticket value and are not net receipts."
+                    vi="Vé hợp lệ gồm cả vé tặng. Thanh toán đã khớp không đồng nghĩa với giá trị vé hoặc tiền thực thu sau điều chỉnh."
                   >
-                    {tx('SEATS SOLD & REV', 'GHẾ ĐÃ BÁN & DOANH THU')}
+                    {tx('VALID TICKETS', 'VÉ HỢP LỆ')}
                   </HelpTip>
+                  {ticketPreview && <span className="px-badge px-badge--amber">{tx('PREVIEW', 'THỬ NGHIỆM')}</span>}
                   {stats.error && <span className="px-badge px-badge--crimson">{tx('OFFLINE', 'MẤT KẾT NỐI')}</span>}
                 </div>
                 <div className="px-kpi__val">
@@ -1146,7 +1156,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                 </div>
                 <div className="px-kpi__sub">
                   <span className="px-emerald" style={{ fontWeight: 700 }}>
-                    {stats.data ? formatVnd(stats.data.moneyInVnd) : '—'}
+                    {tx('Matched:', 'Đã khớp:')} {stats.data ? formatVnd(stats.data.moneyInVnd) : '—'}
                   </span>
                   <span>{stats.data ? `${stats.data.ticketsHeld} ${tx('held', 'đang giữ')}` : ''}</span>
                 </div>
@@ -1177,7 +1187,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                   </HelpTip>
                   {stats.error ? (
                     <span className="px-badge px-badge--crimson">{tx('OFFLINE', 'MẤT KẾT NỐI')}</span>
-                  ) : queuedCount > 0 ? (
+                  ) : !stats.data ? null : queuedCount > 0 ? (
                     <span className="px-badge px-badge--crimson">
                       <span className="px-led px-led--crimson" />
                       {tx('REVIEW', 'CẦN DUYỆT')}
@@ -1187,7 +1197,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                   )}
                 </div>
                 <div className={`px-kpi__val ${queuedCount > 0 ? 'px-crimson' : 'px-emerald'}`}>
-                  {stats.loading && !stats.data ? '…' : queuedCount}
+                  {stats.data ? queuedCount : stats.loading ? '…' : '—'}
                 </div>
                 <div className="px-kpi__hint">
                   {lang === 'vi' ? (
@@ -1205,7 +1215,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                 </div>
                 <div className="px-kpi__sub">
                   <span>
-                    {queuedCount > 0
+                    {!stats.data ? '—' : queuedCount > 0
                       ? tx('Attach or dismiss', 'Gắn đơn hoặc bỏ qua')
                       : tx('All clear', 'Không có giao dịch chờ')}
                   </span>
@@ -1247,7 +1257,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
 
             {topLinks.length === 0 ? (
               <div className="px-empty">
-                {tx(
+                {links.error ? tx('Link feed unavailable.', 'Không tải được số liệu link.') : links.loading ? '…' : tx(
                   'No link traffic recorded yet. Claim a link in LINKS to start tracking.',
                   'Chưa có lượt truy cập nào. Nhận một link ở mục LINK SHARE để bắt đầu theo dõi.',
                 )}
@@ -1290,7 +1300,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                         <td className="px-num">
                           {l.metrics.surveyCompletedAuth + l.metrics.surveyCompletedAnon}
                         </td>
-                        <td className="px-num px-emerald">{l.metrics.conversionPct.toFixed(1)}%</td>
+                        <td className="px-num px-emerald">{l.metrics.visits ? `${l.metrics.conversionPct.toFixed(1)}%` : '—'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1347,11 +1357,11 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                   {tx('BOOSTS:', 'THƯỞNG +5%:')} {refTotals.creditedReferrals}
                 </span>
                 <span className="px-emerald" style={{ fontWeight: 700 }}>
-                  {tx('CONV:', 'TỶ LỆ:')} {refTotals.conversionPct.toFixed(1)}%
+                  {tx('COMPLETIONS / VISITS:', 'HOÀN THÀNH / LƯỢT XEM:')} {refTotals.visits ? `${refTotals.conversionPct.toFixed(1)}%` : '—'}
                 </span>
-                {refTotals.ticketsSold > 0 && (
+                {refTotals.ticketsSold > 0 && survey.data?.sales.mode === 'live' && !survey.error && (
                   <span className="px-dim">
-                    {refTotals.ticketsSold} {tx('tickets', 'vé')} ({formatVnd(refTotals.revenueVnd)})
+                    {refTotals.ticketsSold} {tx('valid tickets · face value', 'vé hợp lệ · mệnh giá')} {formatVnd(refTotals.revenueVnd)}
                   </span>
                 )}
               </div>
@@ -1361,7 +1371,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
               <div className="px-empty">
                 {referrals.error
                   ? tx('Referral funnel feed unavailable right now.', 'Tạm chưa tải được số liệu phễu giới thiệu /r/.')
-                  : tx(
+                  : referrals.loading ? '…' : tx(
                       'No /r/ referral clicks recorded yet. Fan invite activity appears here as soon as sharers post their links.',
                       'Chưa có lượt click link /r/ nào. Hoạt động mời bạn bè sẽ hiện ngay khi khán giả bắt đầu chia sẻ link.',
                     )}
@@ -1397,7 +1407,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                         <td className="px-num">
                           <span className="px-amber">{r.creditedReferrals}/3</span>
                         </td>
-                        <td className="px-num px-emerald">{r.metrics.conversionPct.toFixed(1)}%</td>
+                        <td className="px-num px-emerald">{r.metrics.visits ? `${r.metrics.conversionPct.toFixed(1)}%` : '—'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1452,7 +1462,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
                     {tx('OUT:', 'CHI:')} -{formatVnd(fund.data.totalOutVnd)}
                   </span>
                   <span className="px-dim">
-                    {tx('TIERS:', 'HẠNG VÉ:')}{' '}
+                    {ticketPreview ? tx('PREVIEW TIERS:', 'HẠNG VÉ THỬ:') : tx('TIERS:', 'HẠNG VÉ:')}{' '}
                     {stats.data?.byTier.map((t) => `${t.id.toUpperCase()} ${t.sold}`).join(' · ') || '—'}
                   </span>
                 </div>

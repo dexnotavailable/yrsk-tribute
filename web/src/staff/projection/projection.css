@@ -789,3 +789,431 @@
   border-color: var(--px-crimson-bd);
   color: var(--px-crimson);
 }
+
+/* ------------------------------------------------------------------------
+   Cash runway, reality check, date fields (added with the cash-parity work)
+   ------------------------------------------------------------------------ */
+
+.px-root .prj-seg {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
+.px-root .prj-seg__btn--range.prj-seg__btn--active {
+  color: var(--px-lavender);
+  box-shadow: inset 0 -2px 0 var(--px-lavender);
+}
+
+.px-root .prj-topbar__note {
+  flex: 1 0 100%;
+  font-size: 11.5px;
+  padding-top: 6px;
+  border-top: 1px solid var(--px-divider);
+}
+
+.px-root .prj-dim {
+  color: var(--px-text-muted);
+  font-weight: 400;
+}
+
+.px-root .prj-echo {
+  font-family: var(--px-font-mono);
+  font-size: 10.5px;
+  color: var(--px-text-muted);
+}
+
+.px-root .prj-text-in--bad {
+  border-color: var(--px-crimson);
+}
+
+.px-root .prj-field .prj-select,
+.px-root .prj-field .prj-text-in {
+  width: 100%;
+  min-width: 0;
+}
+
+.px-root .prj-datespec {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.px-root .prj-datespec__in {
+  flex: 1 1 96px;
+  width: 96px;
+  min-width: 0;
+}
+
+.px-root .prj-datespec__out {
+  flex: 0 0 auto;
+  font-family: var(--px-font-mono);
+  font-size: 11px;
+  color: var(--px-sky);
+  white-space: nowrap;
+}
+
+.px-root .prj-datespec__out--bad {
+  color: var(--px-crimson);
+}
+
+.px-root .prj-btn-xs--tiny {
+  padding: 0 5px;
+  font-size: 9.5px;
+}
+
+.px-root .prj-chip--dropped {
+  border-style: dashed;
+  border-color: var(--px-amber-bd);
+  color: var(--px-amber);
+}
+
+/* Readout blocks inside a panel */
+.px-root .prj-stat-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 8px;
+}
+
+.px-root .prj-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  background: var(--px-well);
+  border: 1px solid var(--px-divider);
+  min-width: 0;
+}
+
+.px-root .prj-stat__k {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--px-text-dim);
+}
+
+.px-root .prj-stat__v {
+  font-family: var(--px-font-mono);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--px-text);
+}
+
+.px-root .prj-stat__s {
+  font-family: var(--px-font-mono);
+  font-size: 10.5px;
+  color: var(--px-text-muted);
+}
+
+/* Balance-by-day chart */
+.px-root .prj-runway-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.px-root .prj-runway-chart__read {
+  min-height: 18px;
+}
+
+.px-root .prj-runway-chart__wrap {
+  width: 100%;
+  background: var(--px-well);
+  border: 1px solid var(--px-divider);
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.px-root .prj-runway-chart__wrap svg {
+  display: block;
+  cursor: crosshair;
+}
+
+.px-root .prj-runway-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 11px;
+  color: var(--px-text-muted);
+}
+
+.px-root .prj-runway-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.px-root .prj-runway-legend i {
+  display: inline-block;
+  font-style: normal;
+}
+
+.px-root .prj-runway-legend__band {
+  width: 16px;
+  height: 9px;
+  background: rgba(125, 211, 252, 0.22);
+  border-top: 2px solid var(--px-sky);
+}
+
+.px-root .prj-runway-legend__zero {
+  width: 16px;
+  height: 0;
+  border-top: 2px dashed var(--px-crimson);
+}
+
+.px-root .prj-runway-legend__reread {
+  width: 16px;
+  height: 0;
+  border-top: 2px dashed var(--px-amber);
+}
+
+.px-root .prj-runway-legend__mark {
+  width: 13px;
+  height: 12px;
+  border: 1px solid var(--px-text-dim);
+  font-family: var(--px-font-mono);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 10px;
+  text-align: center;
+  color: var(--px-text-dim);
+}
+
+/* One row per payment */
+.px-root .prj-pay {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+}
+
+.px-root .prj-pay__row {
+  display: grid;
+  grid-template-columns: 26px 64px minmax(120px, 1.5fr) minmax(96px, 0.8fr) minmax(190px, 1.4fr) 70px;
+  gap: 4px 10px;
+  align-items: center;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--px-divider);
+}
+
+.px-root .prj-pay__row--head {
+  font-family: var(--px-font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--px-text-muted);
+  background: var(--px-well);
+}
+
+.px-root .prj-pay__row .num,
+.px-root .prj-pay__amt,
+.px-root .prj-pay__before,
+.px-root .prj-pay__cov {
+  text-align: right;
+}
+
+.px-root .prj-pay__n {
+  width: 18px;
+  height: 16px;
+  border: 1px solid var(--px-text-dim);
+  font-family: var(--px-font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  color: var(--px-text-dim);
+}
+
+.px-root .prj-pay__row em {
+  font-style: normal;
+  font-family: var(--px-font-sans);
+  font-size: 10.5px;
+  color: var(--px-text-muted);
+}
+
+.px-root .prj-pay__date,
+.px-root .prj-pay__what {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.px-root .prj-pay__what strong {
+  overflow-wrap: anywhere;
+}
+
+/* The inline labels only show when the header row is gone (narrow). */
+.px-root .prj-pay__before em,
+.px-root .prj-pay__cov em {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .px-root .prj-pay__row--head {
+    display: none;
+  }
+
+  .px-root .prj-pay__row {
+    grid-template-columns: 26px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'n what amt'
+      'n date cov'
+      'n before before';
+    align-items: start;
+  }
+
+  .px-root .prj-pay__n { grid-area: n; }
+  .px-root .prj-pay__what { grid-area: what; }
+  .px-root .prj-pay__amt { grid-area: amt; }
+  .px-root .prj-pay__date { grid-area: date; flex-direction: row; gap: 6px; align-items: baseline; }
+  .px-root .prj-pay__cov { grid-area: cov; }
+  .px-root .prj-pay__before { grid-area: before; text-align: left; }
+
+  .px-root .prj-pay__before em,
+  .px-root .prj-pay__cov em {
+    display: inline;
+    margin-right: 6px;
+  }
+}
+
+/* Float and bills editor */
+.px-root .prj-cash-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--px-divider);
+}
+
+.px-root .prj-cash-edit__private {
+  grid-column: 1 / -1;
+  font-size: 11.5px;
+}
+
+.px-root .prj-bills {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 380px) {
+  .px-root .prj-bills {
+    grid-template-columns: 1fr;
+  }
+}
+
+.px-root .prj-bill {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--px-well);
+  border: 1px solid var(--px-divider);
+  min-width: 0;
+}
+
+.px-root .prj-bill--off {
+  opacity: 0.6;
+}
+
+.px-root .prj-bill__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.px-root .prj-bill__on,
+.px-root .prj-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--px-text-dim);
+  cursor: pointer;
+}
+
+.px-root .prj-bill__on {
+  align-items: center;
+  flex: 0 0 auto;
+  font-weight: 600;
+}
+
+.px-root .prj-check input {
+  margin-top: 2px;
+  flex: 0 0 auto;
+}
+
+.px-root .prj-check strong {
+  color: var(--px-text);
+}
+
+.px-root .prj-bill__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  font-family: var(--px-font-sans);
+}
+
+.px-root .prj-bill__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 10px;
+  align-items: end;
+}
+
+.px-root .prj-bill__sum {
+  margin: 0;
+  font-family: var(--px-font-mono);
+  font-size: 11px;
+  color: var(--px-text-dim);
+}
+
+.px-root .prj-budget-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 8px 10px;
+  background: var(--px-well);
+  border: 1px dashed var(--px-border);
+}
+
+/* Reality check */
+.px-root .prj-reality-line {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--px-text);
+}
+
+/* Guess ranking swing bar */
+.px-root .prj-swing {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 110px;
+  font-size: 11px;
+}
+
+.px-root .prj-swing__bar {
+  height: 8px;
+  flex: 0 0 auto;
+  max-width: calc(100% - 44px);
+}
+
+@media (max-width: 640px) {
+  .px-root .prj-topbar {
+    padding: 8px;
+  }
+
+  .px-root .prj-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .px-root .prj-kpi__value {
+    font-size: 18px;
+  }
+
+  .px-root .prj-panel {
+    padding: 10px;
+  }
+}

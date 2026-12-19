@@ -12,14 +12,22 @@ import { MERCH_ITEMS, type DraftConfig, type McSummary, type MerchDraft, type Me
 type Props = {
   lang: StaffLang;
   cfg: DraftConfig;
+  /** The draft the batch on screen ran on (the P&L is read against this one). */
+  ranCfg: DraftConfig;
   mc: McSummary;
   medoid: WorldSummary;
   onUpdateCfg: (updater: (draft: DraftConfig) => DraftConfig) => void;
 };
 
-export function MerchAndPnl({ lang, cfg, mc, medoid, onUpdateCfg }: Props) {
+export function MerchAndPnl({ lang, cfg, ranCfg, mc, medoid, onUpdateCfg }: Props) {
   const vi = lang === 'vi';
-  const venue = cfg.venues[cfg.venue];
+  // What the model prints (merch, VIP packs, gift cards). Paid as its own bill unless that is switched off.
+  const printCogsVnd = medoid.merchCogsVnd + medoid.vipPackCogsVnd + medoid.giftCardCogsVnd;
+  // Keeps the waterfall honest: whatever the rows above do not explain is shown as its own line.
+  const netGapVnd =
+    medoid.netProfitVnd === null
+      ? 0
+      : medoid.netProfitVnd - (medoid.contributionBeforeFixedVnd - medoid.billsTotalVnd + (ranCfg.cash.autoPrintBill ? 0 : printCogsVnd));
   const spots = MERCH_ITEMS.map((item) => {
     const d = cfg.merch[item];
     return sweetSpot(item, mc.boothDemand[item], d.priceK, d.costK, d.boothStock);
@@ -45,7 +53,8 @@ export function MerchAndPnl({ lang, cfg, mc, medoid, onUpdateCfg }: Props) {
     });
   };
 
-  const deadStockVnd = MERCH_ITEMS.reduce((sum, item) => sum + medoid.merch[item].leftover * cfg.merch[item].costK * 1000, 0);
+  // Read against the draft the batch ran on, so every line of the P&L belongs to the same run.
+  const deadStockVnd = MERCH_ITEMS.reduce((sum, item) => sum + medoid.merch[item].leftover * ranCfg.merch[item].costK * 1000, 0);
 
   return (
     <div className="prj-wrap">
@@ -198,8 +207,8 @@ export function MerchAndPnl({ lang, cfg, mc, medoid, onUpdateCfg }: Props) {
         <section className="prj-panel">
           <div className="prj-panel__head">
             <span className="prj-panel__title">{vi ? 'DÒNG TIỀN & LÃI LỖ (KỊCH BẢN TRUNG VỊ)' : 'SHOW-DAY P&L WATERFALL (MEDOID WORLD)'}</span>
-            <span className={`prj-tag ${cfg.priceSource === 'live' ? 'prj-tag--DATA' : cfg.priceSource === 'team' ? 'prj-tag--BENCHMARK' : 'prj-tag--ASSUMPTION'}`}>
-              {cfg.priceSource.toUpperCase()}
+            <span className={`prj-tag ${ranCfg.priceSource === 'live' ? 'prj-tag--DATA' : ranCfg.priceSource === 'team' ? 'prj-tag--BENCHMARK' : 'prj-tag--ASSUMPTION'}`}>
+              {ranCfg.priceSource.toUpperCase()}
             </span>
           </div>
           <p className="prj-note">
@@ -210,15 +219,33 @@ export function MerchAndPnl({ lang, cfg, mc, medoid, onUpdateCfg }: Props) {
           <table className="prj-table">
             <tbody>
               <tr>
-                <td>{vi ? `Doanh thu vé (${medoid.paidTickets} vé, đã trừ coupon)` : `Net ticket revenue (${medoid.paidTickets} paid)`}</td>
-                <td className="num" style={{ color: 'var(--px-emerald)' }}>{fmtVndFull(medoid.grossTicketVnd)}</td>
+                <td>{vi ? `Giá niêm yết (${medoid.paidTickets} vé)` : `Ticket list value (${medoid.paidTickets} tickets)`}</td>
+                <td className="num">{fmtVndFull(medoid.grossTicketVnd)}</td>
               </tr>
               <tr>
-                <td style={{ color: 'var(--px-text-muted)', paddingLeft: 18 }}>
-                  {vi ? '└ Đã trừ giảm giá coupon khảo sát' : '└ Survey coupon discount applied'}
-                </td>
-                <td className="num" style={{ color: 'var(--px-text-muted)' }}>−{fmtVndFull(medoid.couponDiscountVnd)}</td>
+                <td>{vi ? 'Giảm giá Early Bird cố định' : 'Fixed Early Bird markdown'}</td>
+                <td className="num">−{fmtVndFull(medoid.ebDiscountVnd)}</td>
               </tr>
+              <tr>
+                <td>Wave 2 · {medoid.couponRedemptions} {vi ? 'lượt dùng' : 'redemptions'}</td>
+                <td className="num">−{fmtVndFull(medoid.couponDiscountVnd)}</td>
+              </tr>
+              {medoid.pairDiscountVnd > 0 && (
+                <tr>
+                  <td>{vi ? 'Giảm giá vé đôi' : 'Pair discount'}</td>
+                  <td className="num">−{fmtVndFull(medoid.pairDiscountVnd)}</td>
+                </tr>
+              )}
+              <tr className="prj-row-total">
+                <td>{vi ? 'Tiền vé sau giảm giá' : 'Ticket receipts after discounts'}</td>
+                <td className="num" style={{ color: 'var(--px-emerald)' }}>{fmtVndFull(medoid.ticketReceiptsVnd)}</td>
+              </tr>
+              {medoid.refundsVnd > 0 && (
+                <tr>
+                  <td>{vi ? 'Khoản hoàn tiền theo ngày' : 'Scheduled refunds'}</td>
+                  <td className="num">−{fmtVndFull(medoid.refundsVnd)}</td>
+                </tr>
+              )}
               <tr>
                 <td>{vi ? 'Doanh thu merch (đặt trước + quầy)' : 'Merch revenue (pre-order + booth)'}</td>
                 <td className="num" style={{ color: 'var(--px-emerald)' }}>{fmtVndFull(medoid.merchRevenueVnd)}</td>
@@ -236,7 +263,7 @@ export function MerchAndPnl({ lang, cfg, mc, medoid, onUpdateCfg }: Props) {
                 </tr>
               )}
               <tr>
-                <td>{vi ? `Giá vốn gói VIP (${medoid.ticketsByTier.vip} × ${cfg.vipPackCostK}k)` : `VIP pack COGS (${medoid.ticketsByTier.vip} × ${cfg.vipPackCostK}k)`}</td>
+                <td>{vi ? `Giá vốn gói VIP (${medoid.ticketsByTier.vip} × ${ranCfg.vipPackCostK}k)` : `VIP pack COGS (${medoid.ticketsByTier.vip} × ${ranCfg.vipPackCostK}k)`}</td>
                 <td className="num" style={{ color: 'var(--px-crimson)' }}>−{fmtVndFull(medoid.vipPackCogsVnd)}</td>
               </tr>
               {medoid.giftCardCogsVnd > 0 && (
@@ -246,17 +273,33 @@ export function MerchAndPnl({ lang, cfg, mc, medoid, onUpdateCfg }: Props) {
                 </tr>
               )}
               <tr className="prj-row-total">
-                <td>{vi ? 'Số dư trước chi phí cố định' : 'Contribution before fixed costs'}</td>
+                <td>{vi ? 'Số dư trước hóa đơn' : 'Contribution before bills'}</td>
                 <td className="num" style={{ color: 'var(--px-sky)' }}>{fmtVndFull(medoid.contributionBeforeFixedVnd)}</td>
               </tr>
               <tr>
-                <td>{vi ? `Ngân sách cố định (${venue.label})` : `Fixed venue & production budget (${venue.label})`}</td>
-                <td className="num" style={{ color: venue.fixedBudgetVnd === null ? 'var(--px-text-muted)' : 'var(--px-crimson)' }}>
-                  {venue.fixedBudgetVnd === null ? (vi ? '— chưa nhập' : '— not entered') : `−${fmtVndFull(venue.fixedBudgetVnd)}`}
+                <td>{vi ? `Hóa đơn đã nhập cho ${ranCfg.venues[ranCfg.venue].label} (phần Dòng tiền)` : `Bills entered for ${ranCfg.venues[ranCfg.venue].label} (cash runway)`}</td>
+                <td className="num" style={{ color: medoid.billsTotalVnd > 0 ? 'var(--px-crimson)' : 'var(--px-text-muted)' }}>
+                  {medoid.billsTotalVnd > 0 ? `−${fmtVndFull(medoid.billsTotalVnd)}` : vi ? '— chưa nhập' : '— none entered'}
                 </td>
               </tr>
+              {medoid.netProfitVnd !== null && !ranCfg.cash.autoPrintBill && printCogsVnd > 0 && (
+                <tr>
+                  <td>
+                    {vi
+                      ? 'Cộng lại tiền in ở trên: đang tắt "tự tính tiền in", nên tiền in nằm trong hóa đơn bạn nhập'
+                      : 'Print costs above added back: "count the print run as a bill" is off, so printing sits in the bills you entered'}
+                  </td>
+                  <td className="num">+{fmtVndFull(printCogsVnd)}</td>
+                </tr>
+              )}
+              {medoid.netProfitVnd !== null && Math.abs(netGapVnd) >= 1 && (
+                <tr>
+                  <td style={{ color: 'var(--px-text-muted)' }}>{vi ? 'Chênh lệch khác giữa hai cách tính' : 'Other difference between the two tallies'}</td>
+                  <td className="num">{fmtVndFull(netGapVnd)}</td>
+                </tr>
+              )}
               <tr className="prj-row-total">
-                <td>{vi ? 'Lãi / lỗ ròng' : 'Net profit'}</td>
+                <td>{vi ? 'Còn lại sau chi phí đã nhập (chưa tính quỹ ban đầu)' : 'Net after entered costs (excluding float)'}</td>
                 <td
                   className="num"
                   style={{
@@ -270,8 +313,8 @@ export function MerchAndPnl({ lang, cfg, mc, medoid, onUpdateCfg }: Props) {
                 >
                   {medoid.netProfitVnd === null
                     ? vi
-                      ? '— nhập ngân sách nháp'
-                      : '— enter draft budget'
+                      ? '— nhập hóa đơn ở phần Dòng tiền'
+                      : '— enter the bills in the cash runway'
                     : fmtVndFull(medoid.netProfitVnd)}
                 </td>
               </tr>

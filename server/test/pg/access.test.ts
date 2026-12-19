@@ -21,6 +21,7 @@ const ACCESS: Record<string, 'everyone' | 'user' | 'door' | 'marketing' | 'admin
   staff_get_projection_config: 'marketing', staff_list_projection_snapshots: 'marketing',
   staff_save_projection_snapshot: 'marketing', staff_projection_inputs: 'marketing',
   staff_save_projection_config: 'admin', staff_delete_projection_snapshot: 'admin',
+  staff_projection_receipts: 'admin',
   stats: 'stats', fund_status: 'stats',
   record_payment: 'service', record_bank_tx: 'service', release_expired_holds: 'service', sepay_pull_begin: 'service', sepay_pull_done: 'service',
 };

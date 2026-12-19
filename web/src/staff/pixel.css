@@ -2078,6 +2078,118 @@
   }
 }
 
+.px-root .px-insights {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.px-root .px-insights__split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr) minmax(0, 1fr);
+  color: var(--px-text-dim);
+}
+
+.px-root .px-insights__split > div {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+
+.px-root .px-insights__split > div + div {
+  margin-left: 20px;
+  padding-left: 20px;
+  border-left: 2px solid var(--px-border);
+}
+
+.px-root .px-insights__split small {
+  font-size: 14px;
+  color: var(--px-text);
+  letter-spacing: normal;
+}
+
+.px-root .px-insights__dates {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 12px;
+}
+
+.px-root .px-insights__dates :is(th, td) {
+  text-align: right;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--px-border);
+}
+
+.px-root .px-insights__dates th:first-child {
+  text-align: left;
+}
+
+.px-root .px-insights__dates thead th {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--px-text-dim);
+  background: var(--px-well);
+}
+
+.px-root .px-insights__dates thead th:nth-child(2) {
+  width: 48%;
+}
+
+.px-root .px-insights__score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 104px;
+  align-items: center;
+  gap: 12px;
+}
+
+.px-root .px-survey-breakdowns {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+}
+
+.px-root .px-survey-notes {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+}
+
+.px-root .px-survey-totals > .px-panel,
+.px-root .px-survey-breakdowns > .px-panel {
+  min-width: 0;
+}
+
+@media (max-width: 800px) {
+  .px-root .px-insights__split {
+    grid-template-columns: 1fr;
+  }
+
+  .px-root .px-insights__split > div + div {
+    margin: 12px 0 0;
+    padding: 12px 0 0;
+    border-left: 0;
+    border-top: 2px solid var(--px-border);
+  }
+
+  .px-root .px-insights__dates {
+    table-layout: fixed;
+    font-size: 12px;
+  }
+
+  .px-root .px-insights__dates :is(th, td) {
+    padding: 8px 4px;
+    overflow-wrap: anywhere;
+  }
+
+  .px-root .px-insights__dates thead th:nth-child(2) {
+    width: 35%;
+  }
+
+  .px-root .px-insights__score {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .px-root .px-insights__score .px-meter {
+    order: 1;
+  }
+}
+
 /* Explicit dark-mode reaffirmation so Samsung Internet & Chromium Auto Dark never invert /staff */
 @media (prefers-color-scheme: dark) {
   .px-root {

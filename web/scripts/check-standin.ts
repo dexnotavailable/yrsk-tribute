@@ -1239,6 +1239,56 @@ await check('same-device referral anti-farming blocks alt accounts on referrer/u
   assert.equal(afterFriend2.discountPct, 20);
 });
 
+await check('coupon mix uses issued counts and rounds each deduction before averaging', async () => {
+  const { couponMix } = await import('../src/staff/projection/model/couponMix.ts');
+  const { defaultDraftConfig } = await import('../src/staff/projection/model/priors.ts');
+  const prices = { ...defaultDraftConfig().prices, ebK: 190, standardK: 800 };
+  const distribution = {
+    total: 4,
+    avgDiscountPct: 13.75,
+    byPct: [{ pct: 10, count: 3, redeemedCount: 1 }, { pct: 25, count: 1, redeemedCount: 0 }],
+  };
+  const mix = couponMix(distribution, prices);
+  assert.equal(mix?.early, (171_000 * 3 + 142_000) / 4);
+  assert.equal(mix?.standard, (720_000 * 3 + 650_000) / 4);
+  assert.equal(couponMix({ ...distribution, total: 5 }, prices), null);
+  assert.equal(couponMix({ ...distribution, total: 0, byPct: [] }, prices), null);
+});
+
+await check('daily receipts are admin-only, keep bank dates and never replace missing money with face value', async () => {
+  const { matchedHistory } = await import('../src/staff/projection/calib/receipts.ts');
+  for (const role of ['door', 'marketing'] as const) {
+    setStandInRole(role);
+    await rejects(() => api.staffProjectionReceipts(), 'not_allowed');
+  }
+  setStandInRole('admin');
+  const preview = shapes.projectionReceipts(await api.staffProjectionReceipts(), 'staffProjectionReceipts');
+  assert.deepEqual(preview, { preview: true, byDay: [] });
+  const start = '2027-01-16';
+  const cutoff = '2027-01-20';
+  const unavailable = { salesOpen: false, actual: [] };
+  assert.deepEqual(matchedHistory(null, start, cutoff, 10), unavailable);
+  assert.deepEqual(matchedHistory(preview, start, cutoff, 10), unavailable);
+  assert.deepEqual(matchedHistory({ preview: false, byDay: [] }, start, cutoff, 10), unavailable);
+  const receipt = { day: '2027-01-17', matchedVnd: 332_000, paidTickets: 0 };
+  const feed = shapes.projectionReceipts({
+    preview: false,
+    byDay: [{ day: cutoff, matchedVnd: 123_000, paidTickets: 1 }, receipt, { day: '2027-01-18', matchedVnd: 0, paidTickets: 2 }],
+  }, 'staffProjectionReceipts');
+  const snapshot = matchedHistory(feed, start, cutoff, 10);
+  assert.deepEqual(snapshot.actual, [
+    { day: 0, cumTickets: 0, cumCashVnd: 0 },
+    { day: 1, cumTickets: 0, cumCashVnd: 332_000 },
+    { day: 2, cumTickets: 2, cumCashVnd: 332_000 },
+    { day: 3, cumTickets: 2, cumCashVnd: 332_000 },
+  ]);
+  assert.deepEqual(matchedHistory(feed, '2027-01-18', cutoff, 1), unavailable);
+  assert.deepEqual(matchedHistory(feed, start, cutoff, 10), snapshot);
+  assert.equal(matchedHistory({ preview: false, byDay: [receipt] }, start, cutoff, 10).actual.at(-1)?.cumCashVnd, 332_000);
+  assert.deepEqual(matchedHistory({ preview: false, byDay: [receipt, receipt] }, start, cutoff, 10), unavailable);
+  assert.throws(() => shapes.projectionReceipts({ preview: false, byDay: [{ day: start }] }, 'staffProjectionReceipts'));
+});
+
 await check('projection simulator RPCs enforce admin/marketing RBAC, shape checks, and snapshot lifecycle', async () => {
   setStandInRole('door');
   await rejects(() => api.staffProjectionInputs(), 'not_allowed');

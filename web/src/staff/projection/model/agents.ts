@@ -8,7 +8,8 @@
   random real respondent (weighted by answer quality), so the joint pattern of
   answers comes from data instead of independent guesses.
 */
-import { POOL_DEFAULTS, SUBSCRIBE, VIP_CEILING_K, WAVE1, WAVE2_FALLBACK, WTP_BUCKETS } from './priors';
+import { SUBSCRIBE, VIP_CEILING_K, WAVE1, WAVE2_FALLBACK, WTP_BUCKETS } from './priors';
+import { wave2Rate } from './pricing';
 import { S, hash32, u01 } from './rng';
 import {
   INTENT_COLD,
@@ -17,10 +18,10 @@ import {
   SEG_BANDS,
   SEG_CASUAL,
   SEG_CORE,
+  type Coupling,
   type DraftConfig,
   type Params,
   type PinnedSurvey,
-  type Scenario,
 } from './types';
 
 /** Reference ticket for the visitor conversion knobs: "converts at a 200k ticket". */
@@ -76,6 +77,35 @@ export type Population = {
   /** Mean of the merch wish factor, so attach rate means what it says. */
   meanWishF: number;
   sources: { pinned: number; wave1: number; cold: number };
+  /** Partner-page-only fans sit at the end of the core block: [partnerOnlyStart, segEnd[0]). */
+  partnerOnlyStart: number;
+  /** Signed-in, non-remote survey row. The pinned API does not expose clean status. */
+  matchable: Uint8Array;
+  /**
+   * A fixed uniform draw per person. The roster holds the largest crowd any
+   * guess allows; a world switches on the people whose rank is under the share
+   * its own pool guesses ask for, so a smaller pool is a subset of a larger one.
+   */
+  rank: Float32Array;
+  /** For "150k or less" answers: the draw that splits under / over 150k (2 = not that answer). */
+  u150: Float32Array;
+  /** The price limit on the other side of that split, so a run can move the split without rebuilding. */
+  wtpAltK: Float32Array;
+  /** What the roster was built with, so a run can move these guesses without rebuilding. */
+  built: {
+    /** Roster size per crowd; the core figure leaves out partner-only fans. */
+    sizes: number[];
+    coldCore: number;
+    w1: number;
+    partnerOnly: number;
+    partyTarget: number;
+    wtpDeflator: number;
+    below150: number;
+    softK: number;
+    stdK: number;
+  };
+  /** How the friend and referral strengths landed against their targets (set by the pilot runs). */
+  coupling: Coupling | null;
 };
 
 const AREA_KEYS = ['tay_ho', 'central', 'cau_giay', 'other'];
@@ -126,15 +156,38 @@ export function sampleWtp(bucket: number, below150: number, u1: number, u2: numb
   return Math.exp(Math.log(lo) + (Math.log(hi) - Math.log(lo)) * u2);
 }
 
-export function segmentSizes(cfg: DraftConfig, params: Params, scenario: Scenario, minCore: number): number[] {
+/** Sizes of the five crowds for one set of guesses. Partner-page-only fans are extra, on top of the core. */
+export function segmentSizes(cfg: DraftConfig, params: Params, minCore: number): number[] {
   const base = [params.poolCore, params.poolAdj, params.poolJcult, params.poolBands, params.poolCasual].map((x) =>
     Math.max(0, Math.round(x)),
   );
   const target = cfg.poolSize ?? null;
-  const sum = base.reduce((a, b) => a + b, 0) || POOL_DEFAULTS[scenario];
+  const sum = base.reduce((a, b) => a + b, 0) || 1;
   const scaled = target ? base.map((x) => Math.round((x * target) / sum)) : base;
   scaled[SEG_CORE] = Math.max(scaled[SEG_CORE] ?? 0, minCore);
   return scaled;
+}
+
+/** Wave 1-only fans for one set of guesses (aggregate count; x 0.85 for being in Hanoi). */
+export function wave1OnlyCount(params: Params): number {
+  return Math.max(0, Math.round(WAVE1.n * (1 - params.w1Overlap) * 0.85));
+}
+
+/** How many people the roster must hold. */
+export type RosterCaps = { coldCore: number; w1: number; partnerOnly: number; others: number[] };
+
+/** The largest crowd any of the given sets of guesses asks for, part by part. */
+export function rosterCaps(cfg: DraftConfig, paramSets: readonly Params[], pinnedCount: number): RosterCaps {
+  const caps: RosterCaps = { coldCore: 1, w1: 0, partnerOnly: 0, others: [0, 0, 0, 0] };
+  for (const ps of paramSets) {
+    const w1 = wave1OnlyCount(ps);
+    const sizes = segmentSizes(cfg, ps, pinnedCount + w1 + 1);
+    caps.w1 = Math.max(caps.w1, w1);
+    caps.coldCore = Math.max(caps.coldCore, (sizes[SEG_CORE] ?? 0) - pinnedCount - w1);
+    caps.partnerOnly = Math.max(caps.partnerOnly, Math.max(0, Math.round(ps.poolPartnerOnly)));
+    for (let s = 1; s < 5; s++) caps.others[s - 1] = Math.max(caps.others[s - 1] ?? 0, sizes[s] ?? 0);
+  }
+  return caps;
 }
 
 type Source = { dates: number; vibe: number; slot: number; group: number; merch: number; bundle: number; price: number; areaMask: number };
@@ -168,16 +221,25 @@ function fallbackSource(seed: number, i: number): Source {
   };
 }
 
+/**
+ * `caps` sizes the roster. Left out, the roster is exactly the crowd these
+ * guesses describe; the batch runner passes the largest crowd any scenario
+ * allows, and each world then switches on its own share (see `rank`).
+ */
 export function buildPopulation(
   cfg: DraftConfig,
   params: Params,
-  scenario: Scenario,
   pinnedRows: readonly PinnedSurvey[],
   seed: number,
+  caps?: RosterCaps,
 ): Population {
   const pinned = pinnedRows.filter((r) => r.trustW > 0);
-  const w1Count = Math.max(0, Math.round(WAVE1.n * (1 - params.w1Overlap) * 0.85));
-  const sizes = segmentSizes(cfg, params, scenario, pinned.length + w1Count + 1);
+  const cap = caps ?? rosterCaps(cfg, [params], pinned.length);
+  const w1Count = cap.w1;
+  const coldCore = Math.max(1, cap.coldCore);
+  const nPartnerOnly = cap.partnerOnly;
+  const coreBuilt = pinned.length + w1Count + coldCore;
+  const sizes = [coreBuilt + nPartnerOnly, ...cap.others];
   const n = sizes.reduce((a, b) => a + b, 0);
 
   const pop: Population = {
@@ -217,6 +279,23 @@ export function buildPopulation(
     refBoost: 1,
     meanWishF: 1,
     sources: { pinned: pinned.length, wave1: w1Count, cold: n - pinned.length - w1Count },
+    partnerOnlyStart: 0,
+    matchable: new Uint8Array(n),
+    rank: new Float32Array(n),
+    u150: new Float32Array(n).fill(2),
+    wtpAltK: new Float32Array(n),
+    built: {
+      sizes: [coreBuilt, ...cap.others],
+      coldCore,
+      w1: w1Count,
+      partnerOnly: nPartnerOnly,
+      partyTarget: params.partyTarget,
+      wtpDeflator: params.wtpDeflator,
+      below150: params.below150Share,
+      softK: params.wtpSoftK,
+      stdK: cfg.prices.standardK,
+    },
+    coupling: null,
   };
 
   let cursor = 0;
@@ -226,6 +305,7 @@ export function buildPopulation(
     pop.segEnd.push(cursor);
     for (let i = pop.segStart[s] ?? 0; i < cursor; i++) pop.seg[i] = s;
   }
+  pop.partnerOnlyStart = (pop.segEnd[SEG_CORE] ?? 0) - nPartnerOnly;
 
   // Bootstrap table: real non-remote answers, weighted by answer quality.
   const sources: Source[] = [];
@@ -270,9 +350,17 @@ export function buildPopulation(
   const firstAreaBit = (mask: number) => (mask & 1 ? 0 : mask & 2 ? 1 : mask & 4 ? 2 : mask & 8 ? 3 : 1);
 
   const setWallet = (i: number, priceBucket: number) => {
-    const raw = sampleWtp(priceBucket, params.below150Share, u01(seed, i, 0, S.wtpBucket), u01(seed, i, 0, S.wtpInside));
-    pop.wtpK[i] = raw * (AGE_WTP[pop.age[i]!] ?? 1) * params.wtpDeflator;
+    const u1 = u01(seed, i, 0, S.wtpBucket);
+    const u2 = u01(seed, i, 0, S.wtpInside);
+    const scale = (AGE_WTP[pop.age[i]!] ?? 1) * params.wtpDeflator;
+    pop.wtpK[i] = sampleWtp(priceBucket, params.below150Share, u1, u2) * scale;
+    if (PRICE_KEYS[priceBucket] === '150k') {
+      // Keep the limit from the other side of the under / over 150k split too.
+      pop.u150[i] = u1;
+      pop.wtpAltK[i] = sampleWtp(priceBucket, u1 < params.below150Share ? 0 : 1, u1, u2) * scale;
+    }
     pop.vipCeilK[i] = (VIP_CEILING_K[BUNDLE_KEYS[pop.bundle[i]!] ?? 'standard_only'] ?? 0) * params.wtpDeflator;
+    pop.rank[i] = u01(seed, i, 0, S.poolRank);
   };
 
   // 1. Real Wave 2 answers.
@@ -281,7 +369,7 @@ export function buildPopulation(
     pop.seg[i] = SEG_CORE;
     pop.pinnedOrd[i] = r.ord;
     pop.trustW[i] = Math.max(0, Math.min(1, r.trustW));
-    pop.couponPct[i] = Math.max(0, Math.min(100, Math.round(r.couponPct)));
+    pop.couponPct[i] = r.isAuth ? wave2Rate(r.couponPct) : 0;
     pop.loc[i] = r.isRemote ? 3 : r.loc === 'travel' ? 1 : r.loc === 'unsure' ? 2 : 0;
     pop.intent[i] = r.isRemote ? INTENT_REMOTE : idx(r.intent, INTENT_KEYS, 2);
     pop.areaMask[i] = maskOf(r.area, AREA_KEYS);
@@ -296,6 +384,7 @@ export function buildPopulation(
     pop.fandom[i] = 0.75 + 0.25 * u01(seed, i, 0, S.fandom);
     pop.firstTimer[i] = u01(seed, i, 0, S.firstTimer) * 100 < WAVE1.firstTimerPct ? 1 : 0;
     pop.surveyDay[i] = surveyDayIndex(r.day, cfg.launchDate);
+    pop.matchable[i] = !r.isRemote && r.isAuth ? 1 : 0;
     setWallet(i, idx(r.price, PRICE_KEYS, 1));
     i++;
   }
@@ -343,7 +432,9 @@ export function buildPopulation(
   for (let a = 0; a < n; a++) {
     let mask = 0;
     const row = SUBSCRIBE[pop.seg[a]!] ?? SUBSCRIBE[0]!;
-    for (let c = 0; c < 7; c++) if (u01(seed, a, c, S.channels) < (row[c] ?? 0)) mask |= 1 << c;
+    // Partner-page-only fans follow nothing of ours: only a partner post reaches them.
+    if (a >= pop.partnerOnlyStart && a < (pop.segEnd[SEG_CORE] ?? 0)) mask = 1 << 4;
+    else for (let c = 0; c < 7; c++) if (u01(seed, a, c, S.channels) < (row[c] ?? 0)) mask |= 1 << c;
     if (pop.pinnedOrd[a]! >= 0 || pop.wave1[a]! > 0) mask |= 1 << 7;
     pop.channels[a] = mask;
     for (let c = 0; c < 8; c++) if (mask & (1 << c)) lists[c]!.push(a);

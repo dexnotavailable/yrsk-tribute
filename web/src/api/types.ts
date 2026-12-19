@@ -783,6 +783,11 @@ export type ProjectionPinnedSurvey = {
   platform: string;
 };
 
+export type ProjectionReceipts = {
+  preview: boolean;
+  byDay: { day: string; matchedVnd: number; paidTickets: number }[];
+};
+
 export type ProjectionInputs = {
   generatedAt: string;
   version: string;

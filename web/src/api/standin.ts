@@ -3905,6 +3905,12 @@ export const standIn: ApiClient = {
       return { deleted: state.projectionSnapshots.length < before, id };
     }),
 
+  staffProjectionReceipts: () =>
+    run('staffProjectionReceipts', () => {
+      requireRole('admin');
+      return { preview: true, byDay: [] };
+    }),
+
   staffProjectionInputs: (version = 'wave2', since = '2026-12-09T13:00:00Z') =>
     run('staffProjectionInputs', (): ProjectionInputs => {
       requireRole('marketing', 'admin');

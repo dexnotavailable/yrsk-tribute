@@ -1,8 +1,10 @@
 /*
   Turns calendar dates into sales-day numbers. Day 0 is the day sales open
-  (Early Bird, Sat 9 Jan 2027 20:00 in the selling.md plan). The show day is
+  (not the price-free announcement). The show day is
   the last day; sales online run to the day before, the door sells on the day.
 */
+import { REF_LAUNCH } from './priors';
+import { COUPON_DAYS } from './pricing';
 import type { Beat, DraftConfig } from './types';
 
 const DAY_MS = 86_400_000;
@@ -29,6 +31,36 @@ export function shortDate(day: number, launchIso: string): string {
 
 export type ResolvedBeat = Beat & { day: number };
 
+/**
+ * A due date or post date as a sales-day number. Accepts an ISO day or a
+ * relative form: 'launch+N', 'launch-N', 'show-N', 'show+N'.
+ */
+export function resolveDay(spec: string, cfg: DraftConfig): number {
+  const m = /^(launch|show)([+-])(\d{1,3})$/.exec(spec.trim());
+  if (m) {
+    const base = m[1] === 'show' ? dayIndex(cfg.showDate, cfg.launchDate) : 0;
+    const n = Number.parseInt(m[3] ?? '0', 10) || 0;
+    return base + (m[2] === '-' ? -n : n);
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(spec.trim())) return dayIndex(spec.trim(), cfg.launchDate);
+  return 0;
+}
+
+/** Days the launch has moved from the sales target (negative = earlier). */
+export function launchShiftDays(cfg: DraftConfig): number {
+  return dayIndex(cfg.launchDate, REF_LAUNCH);
+}
+
+/** The show's sales-day number. A campaign is at least a week long. */
+export function showDayOf(cfg: DraftConfig): number {
+  return Math.max(7, dayIndex(cfg.showDate, cfg.launchDate));
+}
+
+/** The day the print order is locked: pre-orders close and the print run is paid. */
+export function lockDayOf(cfg: DraftConfig): number {
+  return showDayOf(cfg) - Math.max(0, cfg.merchLockDays);
+}
+
 export type Calendar = {
   showDay: number;
   lateDay: number;
@@ -36,6 +68,8 @@ export type Calendar = {
   lockDay: number;
   couponEndDay: number;
   beats: ResolvedBeat[];
+  /** Enabled posts that fall before sales open or on/after show day, so they sell nothing here. */
+  droppedBeats: { id: string; day: number }[];
   /** Per-day multipliers. */
   reachMult: Float32Array;
   studentReachMult: Float32Array;
@@ -50,18 +84,14 @@ export type Calendar = {
 const DATE_BITS: Record<string, number> = { '2027-04-03': 0, '2027-04-04': 1, '2027-04-10': 2, '2027-04-11': 3 };
 
 export function resolveBeatDay(beat: Beat, cfg: DraftConfig): number {
-  if (beat.date.startsWith('show-')) {
-    const back = Number.parseInt(beat.date.slice(5), 10) || 7;
-    return dayIndex(cfg.showDate, cfg.launchDate) - back;
-  }
-  return dayIndex(beat.date, cfg.launchDate);
+  return resolveDay(beat.date, cfg);
 }
 
 export function buildCalendar(
   cfg: DraftConfig,
   knobs: { tetReach: number; tetWallet: number; examDampener: number },
 ): Calendar {
-  const showDay = Math.max(7, dayIndex(cfg.showDate, cfg.launchDate));
+  const showDay = showDayOf(cfg);
   const len = showDay + 1;
   const reachMult = new Float32Array(len).fill(1);
   const studentReachMult = new Float32Array(len).fill(1);
@@ -80,10 +110,14 @@ export function buildCalendar(
   if (cfg.toggles.janExams) range('2027-01-11', '2027-01-30', (d) => (studentReachMult[d] = knobs.examDampener));
 
   const beats: ResolvedBeat[] = [];
+  const droppedBeats: { id: string; day: number }[] = [];
   for (const b of cfg.beats) {
     if (!b.enabled) continue;
     const day = resolveBeatDay(b, cfg);
-    if (day < 0 || day >= showDay) continue;
+    if (day < 0 || day >= showDay) {
+      droppedBeats.push({ id: b.id, day });
+      continue;
+    }
     beats.push({ ...b, day });
     if (b.effect === 'pair_promo') {
       for (let d = Math.max(0, day - 2); d <= Math.min(showDay - 1, day + 2); d++) pairWindow[d] = 1;
@@ -96,9 +130,10 @@ export function buildCalendar(
     showDay,
     lateDay: Math.min(showDay, Math.max(0, dayIndex(cfg.lateStepDate, cfg.launchDate))),
     vipDay: Math.min(showDay, Math.max(0, dayIndex(cfg.vipOpenDate, cfg.launchDate))),
-    lockDay: showDay - Math.max(0, cfg.merchLockDays),
-    couponEndDay: Math.max(0, cfg.couponDays),
+    lockDay: lockDayOf(cfg),
+    couponEndDay: COUPON_DAYS,
     beats,
+    droppedBeats,
     reachMult,
     studentReachMult,
     walletMult,
