@@ -2,7 +2,6 @@
 layout(local_size_x=16,local_size_y=16) in;
 layout(rgba32f, binding=0) uniform readonly image2D before;
 layout(rgba32f, binding=1) uniform writeonly image2D after;
-uniform sampler2D elevation;
 uniform sampler2D grain;
 uniform float phase;
 uniform float delta;
@@ -11,16 +10,13 @@ const float gravity = 3.6;
 const vec2 offshore = vec2(.671,.741);
 const vec2 coast = vec2(.741,-.671);
 
-float terrain(vec2 point,vec2 uv) {
+float terrain(vec2 point) {
     vec2 coord=vec2(dot(point,coast), dot(point,offshore));
     float bed=-.101*coord.y+.0025*sin(7.*coord.x+1.3)+.003*sin(12.*coord.y+4.*coord.x);
-    bed+=.0041*(textureLod(grain,point*.025,0.).r-.5)+.0016*(textureLod(grain,point*.081,0.).g-.5);
-    float feature=textureLod(elevation,uv,1.).r;
-    vec2 foot=point+vec2(.043,.124);
+    bed+=.0018*(textureLod(grain,point*.013,0.).r-.5);
+    vec2 foot=point+vec2(.055,.134);
     float radius=length(vec2(dot(foot,vec2(.88,-.475)),dot(foot,vec2(.475,.88))*.76));
-    float buried=1.-smoothstep(.047,.091,radius);
-    float shore=max(0.,feature-.028)*(1.-smoothstep(.18,.33,feature));
-    return bed+max(shore*.128,buried*.09);
+    return bed+.09*(1.-smoothstep(.046,.085,radius));
 }
 
 vec3 openSea(vec2 point,float floorHeight) {
@@ -64,7 +60,7 @@ void main() {
     vec2 uv=(vec2(pos)+.5)/vec2(size);
     vec2 point=(uv-.5)*vec2(2.4,1.6);
     if(initial) {
-        float floorHeight=terrain(point,uv);
+        float floorHeight=terrain(point);
         imageStore(after,pos,vec4(openSea(point,floorHeight),floorHeight));
         return;
     }

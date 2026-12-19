@@ -18,17 +18,20 @@ void main() {
     vec4 inputState=textureLod(state,uv,0.);
     vec2 drift=velocity(inputState);
     float depth=inputState.x;
-    vec4 here=textureLod(memoryMap,uv,0.);
-    vec2 upstream=uv-drift*delta/vec2(2.4,1.6);
+    vec2 dt=delta/vec2(2.4,1.6);
+    vec2 carrier=velocity(textureLod(state,uv-.5*dt*drift,0.));
+    vec2 upstream=uv-carrier*dt;
     vec4 old=textureLod(memoryMap,upstream,0.);
     float divergence=velocity(textureLod(state,uv+vec2(px.x,0.),0.)).x-velocity(textureLod(state,uv-vec2(px.x,0.),0.)).x
                     +velocity(textureLod(state,uv+vec2(0.,px.y),0.)).y-velocity(textureLod(state,uv-vec2(0.,px.y),0.)).y;
     float wet=smoothstep(.0003,.002,depth);
     float front=(1.-smoothstep(.001,.014,depth))*smoothstep(.018,.095,length(drift))*wet;
     float churn=smoothstep(.002,.038,-divergence)*wet;
-    float salt=textureLod(grain,uv*.11+vec2(.01*cos(6.283185*phase),.01*sin(6.283185*phase)),0.).r;
+    vec2 shift=vec2(cos(6.283185*phase),sin(6.283185*phase));
+    float salt=textureLod(grain,uv*.11+.01*shift,0.).r;
     float foam=max(old.x*exp(-delta*1.6),max(front*.78,churn*(.65+.34*salt)));
-    float damp=max(here.y*exp(-delta*.56),wet);
-    float bubbles=max(here.z*exp(-delta*1.35),front);
-    imageStore(outFlow,pos,vec4(foam,damp,bubbles,max(wet*.001,depth)));
+    vec2 transport=old.yz*exp(-delta*1.28)+carrier*delta;
+    float source=wet*max(front,churn)*smoothstep(.3,.8,salt);
+    float bubbles=mix(old.w*exp(-delta*1.25),1.,1.-exp(-source*delta*12.));
+    imageStore(outFlow,pos,vec4(foam,transport,bubbles));
 }

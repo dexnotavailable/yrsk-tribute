@@ -149,15 +149,20 @@ def crystal(name, tint, ior, rough):
 glass = crystal('Blown sea glass',(0.57,0.925,0.955),1.51,0.018)
 texture(glass,29,None,None,0.04,0.00075)
 water = crystal('Beads of salt water',(0.98,1,1),1.333,0.035)
-sand = mat('Pale shell sand',(0.62,0.46,0.30),0.83)
-bump = texture(sand,353,(0.24,0.13,0.07),(1,0.87,0.61),0.52,0.004,1.75)
+sand = mat('Sunlit quartz',(0.87,0.753,0.506),0.78)
+texture(sand,714,(0.51,0.384,0.223),(0.99,0.91,0.702),0.31,0.0016,2.4)
 paper = mat('Rice paper',(0.94,0.82,0.57),0.79)
 texture(paper,470,(0.64,0.45,0.28),(1,0.92,0.71),0.25,0.0005)
 paper_shader=paper.node_tree.nodes.get('Principled BSDF')
 paper_shader.inputs['Emission Color'].default_value=(1,.48,.19,1)
 paper_shader.inputs['Emission Strength'].default_value=1.08
-stopper = mat('Natural cork',(0.39,0.18,0.08),0.84)
-texture(stopper,238,(0.081,0.028,0.012),(0.64,0.31,0.115),0.62,0.002)
+stopper = mat('Natural cork',(0.41,0.176,0.056),0.94)
+texture(stopper,216,(0.086,0.029,0.008),(0.67,0.317,0.105),0.48,0.0017)
+cork_surface = stopper.node_tree.nodes.get('Principled BSDF')
+cork_surface.inputs['Transmission Weight'].default_value = 0
+cork_surface.inputs['Specular IOR Level'].default_value = .13
+cork_surface.inputs['Emission Color'].default_value = (.22,.066,.014,1)
+cork_surface.inputs['Emission Strength'].default_value = .35
 red = mat('Vermilion cord',(0.96,0.024,0.009),0.54)
 red_shader=red.node_tree.nodes.get('Principled BSDF')
 red_shader.inputs['Emission Color'].default_value=(.92,.022,.008,1)
@@ -220,7 +225,7 @@ body = shell('Handblown vessel',wall,glass)
 subd = body.modifiers.new('Soft shoulders','SUBSURF')
 subd.levels = 1
 subd.render_levels = 2
-shell('Stopper',[(-.251,.00001),(-.251,.019),(-.25,.022),(-.248,.023),(-.219,.022),(-.217,.019),(-.208,.017),(-.175,.016),(-.172,.015),(-.172,.00001)],stopper)
+plug = shell('Stopper',[(-.251,.00001),(-.251,.019),(-.25,.022),(-.248,.023),(-.219,.022),(-.217,.01745),(-.208,.01695),(-.164,.0168),(-.162,.016),(-.162,.00001)],stopper)
 for offset, radius, thick in [(-.192,.023,.0014),(.174,.0795,.0011),(.185,.08,.0014),(-.059,.0795,.0011)]:
     shell('Molded rim',[(offset+thick*sin(tau*step/16),radius+thick*cos(tau*step/16)) for step in range(17)],glass)
 
@@ -351,7 +356,9 @@ def beach_height(pos_x,pos_y):
     dune = noise.fractal(Vector((pos_x*4,pos_y*4,.27)),1.0,2.0,5)
     grain = noise.noise(Vector((pos_x*92,pos_y*92,.32)))
     rim = (.027+.007*cos(82*along)+.005*grain)*exp(-((delta-.081)/.033)**2)
-    return .007*dune+.00175*grain+rim-.008*exp(-(delta/.055)**2)
+    tideline = pos_x*.673+pos_y*.74
+    ripple = .00067*cos(64*tideline+4*dune+1.16*sin(8*pos_x))
+    return .0036*dune+.00052*grain+ripple+rim-.008*exp(-(delta/.055)**2)
 def shore_point(horizontal,vertical):
     pos_x,pos_y = horizontal*2.48-1.24,vertical*1.9-.95
     return pos_x,pos_y,beach_height(pos_x,pos_y)
@@ -380,7 +387,7 @@ def instance_shape(material):
     data = pebble.copy()
     data.materials.append(material)
     return data
-flakes = [instance_shape(mat('Sand mineral',color)) for color in [(.21,.119,.079),(.076,.068,.068),(.49,.26,.13),(.9,.81,.71),(.92,.68,.38),(.4,.33,.24)]]
+flakes = [instance_shape(mat('Sand mineral',color)) for color in [(.62,.426,.239),(.37,.24,.127),(.83,.618,.332),(.96,.91,.783),(.98,.815,.58),(.79,.753,.662)]]
 for index in range(6800):
     pos_x = random.uniform(-1.16,.78)
     pos_y = random.uniform(-.89,.89)
@@ -390,7 +397,7 @@ for index in range(6800):
         across = sin(theta)*.086+random.gauss(0,.012)
         pos_x = along*cos(angle)-across*sin(angle)+.005
         pos_y = along*sin(angle)+across*cos(angle)-.086
-    size = random.uniform(.00046,.00145)+.0042*random.random()**14
+    size = random.uniform(.00035,.0011)+.00255*random.random()**16
     obj = add('Shell sand',random.choice(flakes))
     obj.location = (pos_x,pos_y,beach_height(pos_x,pos_y))
     obj.scale = (size,size*random.uniform(.51,1),size*.45)
@@ -460,6 +467,8 @@ for begin,end,latitude,width in [(-.068,.037,.27,.046),(.053,.114,.277,.023),(-.
     grid('Brush highlight',24,2,reflected_line,paint,bottle)
 for along,radius,begin,end,width in [(-.213,.0295,.4,1.58,.0015),(-.211,.0295,1.72,2.25,.0006),(-.197,.0259,.52,1.42,.0008),(-.079,.078,1.31,2.21,.0012),(-.081,.077,.84,1.08,.001),(-.062,.0803,.21,.78,.0007)]:
     strand('Rim glint',[(along,radius*cos(theta),radius*sin(theta)) for theta in [begin+(end-begin)*step/32 for step in range(33)]],width,paint)
+for detail in bottle.children:
+    detail.pass_index = 1 if detail == plug else 2
 scene.render.filepath=str(output/'shore.png')
 bpy.ops.wm.save_as_mainfile(filepath=str(output/'To-You.blend'))
 bpy.ops.render.render(write_still=True)
@@ -469,14 +478,27 @@ geo = tree.nodes.new('ShaderNodeNewGeometry')
 split = tree.nodes.new('ShaderNodeSeparateXYZ')
 tree.links.new(geo.outputs['Position'],split.inputs[0])
 glow = tree.nodes.new('ShaderNodeEmission')
-glow.inputs[1].default_value=5.6
-tree.links.new(split.outputs['Z'],glow.inputs[0])
+pack = tree.nodes.new('ShaderNodeCombineXYZ')
+levels = tree.nodes.new('ShaderNodeMath')
+levels.operation = 'MULTIPLY'
+levels.inputs[1].default_value = 5.6
+tree.links.new(split.outputs['Z'], levels.inputs[0])
+tree.links.new(levels.outputs[0],pack.inputs[0])
+identity = tree.nodes.new('ShaderNodeObjectInfo')
+for channel in (1,2):
+    matte = tree.nodes.new('ShaderNodeMath')
+    matte.operation = 'COMPARE'
+    matte.inputs[1].default_value = channel
+    matte.inputs[2].default_value = .01
+    tree.links.new(identity.outputs['Object Index'],matte.inputs[0])
+    tree.links.new(matte.outputs[0],pack.inputs[channel])
+tree.links.new(pack.outputs[0],glow.inputs[0])
 tree.links.new(glow.outputs[0],tree.nodes.get('Material Output').inputs[0])
 camera.data.dof.use_dof=False
 scene.view_layers[0].material_override=height
-scene.cycles.samples=2
+scene.cycles.samples=5
 scene.cycles.use_denoising=False
 scene.view_settings.view_transform='Raw'
 scene.view_settings.exposure=0
-scene.render.filepath=str(output/'elevation.png')
+scene.render.filepath=str(output/'relief.png')
 bpy.ops.render.render(write_still=True)
