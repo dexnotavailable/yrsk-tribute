@@ -1,0 +1,34 @@
+#version 430
+layout(local_size_x=16,local_size_y=16) in;
+layout(rgba16f,binding=2) uniform writeonly image2D outFlow;
+uniform sampler2D memoryMap;
+uniform sampler2D state;
+uniform sampler2D grain;
+uniform float delta;
+uniform float phase;
+vec2 velocity(vec4 values) {
+    return values.yz/max(.0009,values.x);
+}
+void main() {
+    ivec2 pos=ivec2(gl_GlobalInvocationID.xy);
+    ivec2 size=imageSize(outFlow);
+    if(any(greaterThanEqual(pos,size))) return;
+    vec2 uv=(vec2(pos)+.5)/vec2(size);
+    vec2 px=1./vec2(size);
+    vec4 inputState=textureLod(state,uv,0.);
+    vec2 drift=velocity(inputState);
+    float depth=inputState.x;
+    vec4 here=textureLod(memoryMap,uv,0.);
+    vec2 upstream=uv-drift*delta/vec2(2.4,1.6);
+    vec4 old=textureLod(memoryMap,upstream,0.);
+    float divergence=velocity(textureLod(state,uv+vec2(px.x,0.),0.)).x-velocity(textureLod(state,uv-vec2(px.x,0.),0.)).x
+                    +velocity(textureLod(state,uv+vec2(0.,px.y),0.)).y-velocity(textureLod(state,uv-vec2(0.,px.y),0.)).y;
+    float wet=smoothstep(.0003,.002,depth);
+    float front=(1.-smoothstep(.001,.014,depth))*smoothstep(.018,.095,length(drift))*wet;
+    float churn=smoothstep(.002,.038,-divergence)*wet;
+    float salt=textureLod(grain,uv*.11+vec2(.01*cos(6.283185*phase),.01*sin(6.283185*phase)),0.).r;
+    float foam=max(old.x*exp(-delta*1.6),max(front*.78,churn*(.65+.34*salt)));
+    float damp=max(here.y*exp(-delta*.56),wet);
+    float bubbles=max(here.z*exp(-delta*1.35),front);
+    imageStore(outFlow,pos,vec4(foam,damp,bubbles,max(wet*.001,depth)));
+}

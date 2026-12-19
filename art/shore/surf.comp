@@ -1,0 +1,82 @@
+#version 430
+layout(local_size_x=16,local_size_y=16) in;
+layout(rgba32f, binding=0) uniform readonly image2D before;
+layout(rgba32f, binding=1) uniform writeonly image2D after;
+uniform sampler2D elevation;
+uniform sampler2D grain;
+uniform float phase;
+uniform float delta;
+uniform bool initial;
+const float gravity = 3.6;
+const vec2 offshore = vec2(.671,.741);
+const vec2 coast = vec2(.741,-.671);
+
+float terrain(vec2 point,vec2 uv) {
+    vec2 coord=vec2(dot(point,coast), dot(point,offshore));
+    float bed=-.101*coord.y+.0025*sin(7.*coord.x+1.3)+.003*sin(12.*coord.y+4.*coord.x);
+    bed+=.0041*(textureLod(grain,point*.025,0.).r-.5)+.0016*(textureLod(grain,point*.081,0.).g-.5);
+    float feature=textureLod(elevation,uv,1.).r;
+    vec2 foot=point+vec2(.043,.124);
+    float radius=length(vec2(dot(foot,vec2(.88,-.475)),dot(foot,vec2(.475,.88))*.76));
+    float buried=1.-smoothstep(.047,.091,radius);
+    float shore=max(0.,feature-.028)*(1.-smoothstep(.18,.33,feature));
+    return bed+max(shore*.128,buried*.09);
+}
+
+vec3 openSea(vec2 point,float floorHeight) {
+    float crossShore=dot(point,offshore);
+    float along=dot(point,coast);
+    float turn=phase*6.2831853;
+    float primary=turn*3.+crossShore*7.+.42*sin(5.*along+turn)-.62;
+    float swell=.019*cos(primary)+.006*cos(2.*primary+.7)
+        +.0055*sin(turn*2.+crossShore*6.-3.*along)
+        +.0022*sin(turn*8.+crossShore*15.+5.*along)
+        +.0012*sin(turn*15.+crossShore*31.-11.*along);
+    float depth=max(0.,swell-.0035-floorHeight);
+    vec2 drift=-offshore*(swell*4.8)+coast*.012*sin(turn*3.+along*9.);
+    return vec3(depth,depth*drift);
+}
+
+vec3 hydro(vec4 state,float bed) {
+    float depth=max(0.,state.x+state.w-bed);
+    return vec3(depth,state.yz*(depth/max(.000001,state.x)));
+}
+
+vec3 flux(vec3 state,vec2 normal) {
+    float velocity=dot(state.yz,normal)/max(.00001,state.x);
+    return state*velocity+vec3(0.,normal)*(.5*gravity*state.x*state.x);
+}
+
+vec3 face(vec4 current,vec4 adjacent,vec2 normal) {
+    float bed=max(current.w,adjacent.w);
+    vec3 local=hydro(current,bed);
+    vec3 other=hydro(adjacent,bed);
+    float speed=max(sqrt(gravity*local.x)+abs(dot(local.yz,normal))/max(local.x,.00001),
+                    sqrt(gravity*other.x)+abs(dot(other.yz,normal))/max(other.x,.00001));
+    vec3 correction=vec3(0.,normal)*(.5*gravity*(current.x*current.x-local.x*local.x));
+    return .5*(flux(local,normal)+flux(other,normal)-speed*(other-local))+correction;
+}
+
+void main() {
+    ivec2 pos=ivec2(gl_GlobalInvocationID.xy);
+    ivec2 size=imageSize(before);
+    if(any(greaterThanEqual(pos,size))) return;
+    vec2 uv=(vec2(pos)+.5)/vec2(size);
+    vec2 point=(uv-.5)*vec2(2.4,1.6);
+    if(initial) {
+        float floorHeight=terrain(point,uv);
+        imageStore(after,pos,vec4(openSea(point,floorHeight),floorHeight));
+        return;
+    }
+    vec4 state=imageLoad(before,pos);
+    vec3 balance=face(state,imageLoad(before,min(pos+ivec2(1,0),size-1)),vec2(1,0))
+                +face(state,imageLoad(before,max(pos-ivec2(1,0),ivec2(0))),vec2(-1,0))
+                +face(state,imageLoad(before,min(pos+ivec2(0,1),size-1)),vec2(0,1))
+                +face(state,imageLoad(before,max(pos-ivec2(0,1),ivec2(0))),vec2(0,-1));
+    vec3 next=state.xyz-balance*(delta*float(size.x)/2.4);
+    if(next.x<.00001) next=vec3(0.);
+    next.yz/=1.+delta*(.22+.006/max(next.x,.00007));
+    float launch=smoothstep(.27,.58,dot(point,offshore));
+    next=mix(next,openSea(point,state.w),min(1.,launch*delta*17.));
+    imageStore(after,pos,vec4(next,state.w));
+}

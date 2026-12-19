@@ -24,7 +24,10 @@ export const en: Record<MessageKey, string> = {
   'header.lang.en': 'EN',
   'header.lang.vi': 'VI',
 
-  'poster.kicker': 'Yorushika Tribute',
+  'poster.kicker': 'Yorushika tribute:',
+  'poster.title': 'To ‘You’',
+  'poster.pause': 'Pause the waves',
+  'poster.resume': 'Resume the waves',
   'poster.band': 'kodomare band',
   'poster.book': 'Book tickets',
   'poster.programme': 'See the programme',
