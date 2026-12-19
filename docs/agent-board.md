@@ -51,6 +51,7 @@ Read [`AGENTS.md`](../AGENTS.md) first for the full protocol.
 | `REQ-020` | Dex | `dexnotavailable` (Codex) | `dev` → `main` | `NEEDS DEX` | Staff HQ, survey date comparison and simulator. Dex: review and merge to production; apply additive migration `20261219000000_projection_receipts.sql` separately for admin reconciliation. Missing or preview data leaves actuals unscored. REQ-018 checkout and ticket launch unchanged. |
 | `REQ-021` | Dex | `dexnotavailable` (Codex) | `dev` | `ON DEV` | Full-site shoreline landing for review. Artist slot in `ShoreTitle.tsx` for hiwaeri's final title, existing language switch and standalone ticket link. [Shot and render notes](../art/shore/README.md). Teaser, sales and site mode unchanged. |
 | `REQ-022` | Dex | `dexnotavailable` (Codex) | `dev` | `ON DEV` | Refine the shoreline: hand-painted sand and whitewater, sparser lace, animation timing and smears, sharper glass with a redesigned letter, stronger ticket CTA. |
+| `REQ-023` | Dex | `dexnotavailable` (Codex) | `dev` | `ON DEV` | Shoreline animation: pale quartz sand, opaque cork and smooth waterline, with painted moving crests, foam, trailing bubbles and bottle interaction. Preserve the letter, layout and ticket action. |
 
 ---
 
@@ -60,6 +61,7 @@ Read [`AGENTS.md`](../AGENTS.md) first for the full protocol.
 
 | Date (VN) | Ref | Requested By | Built By (Human + Agent) | Branch & Commit | What Shipped & Verification Proof |
 |---|---|---|---|---|---|
+| 2026-12-19 | `REQ-023` | Dex | `dexnotavailable` (Codex) | `dev` `99c8faf` | Painted 30 fps tide, quartz sand and isolated cork mask. Local: both builds; 46 stand-in, 81 PG17, 15 bot checks; 480 frames per view, Brave desktop/phone viewport loops, VI/EN and booking navigation. |
 | 2026-12-19 | `REQ-022` | Dex | `dexnotavailable` (Codex) | `dev` `3fc2995` | 12 fps painted shoreline, localized smears, a sealed letter and one red ticket. Both builds; 46 stand-in, 81 PG17 and 15 bot checks; local Brave desktop and phone loops, VI/EN, touch, keyboard and reduced motion. |
 | 2026-12-19 | `REQ-021` | Dex | `dexnotavailable` (Codex) | `dev` `8c34525` | Original 16s shoreline loops and stills, independent title, immediate booking CTA. Local: both web builds, 46 stand-in + 81 PG17 + 15 bot checks, Brave VI/EN desktop and phone, pause, reduced motion, fallback and preview booking navigation. |
 | 2026-12-19 | `REQ-019`, `REQ-020` | Dex | `dexnotavailable` (Codex; Claude Code draft) | `dev` `2c5f79d` | HQ intent and date fit, simulated discounts and cash due, admin receipts migration drafted. Local: both web builds, insights, 40 simulation, 46 stand-in, 81 PG17 and 15 bot checks passed; Brave EN/VI desktop + mobile stand-in. No live database or sales switch. |
