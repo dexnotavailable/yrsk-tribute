@@ -3000,7 +3000,7 @@ export const standIn: ApiClient = {
 
       return {
         preview: true,
-        showDate: '2027-04-11',
+        showDate: '2027-04-04',
         salesOpen: EARLY_BIRD_OPENS,
         seatsTotal: SEATS.length,
         targetTickets: SEATS.length,

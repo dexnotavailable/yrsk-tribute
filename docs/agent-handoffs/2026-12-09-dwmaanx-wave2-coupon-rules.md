@@ -3,13 +3,13 @@
 - **Board Ref:** `REQ-018`
 - **Requested By:** `dwmaanx`
 - **Written By:** `eiraine` (Antigravity)
-- **Date (VN):** 2026-12-09 16:46
-- **Status:** `OPEN` (implement with Phase 2 checkout before `16/01/2027`; live Supabase migration will be `NEEDS DEX`)
+- **Date (VN):** 2026-12-09 16:46 (timeline synced 2026-12-21)
+- **Status:** `OPEN` (implement with Phase 2 checkout before `09/01/2027 20:00`; live Supabase migration will be `NEEDS DEX`)
 
 ## Context
 Wave 2 survey accounts already earn an account-bound, single-use discount (`public.coupons`: `source = 'wave2_survey'`, `shareable = false`, `max_uses = 1`, `discount_pct` starting at `10%` and climbing `+5%` per referred signed-in finisher up to `25%` max — live via migration `20261205010000_survey_referrals_and_account_discount.sql`). Because `public.place_order()` (`20261201100100_rules.sql`) and `web/src/booking/` do not redeem coupons yet, this handoff locks the approved redemption & revenue-protection rules so `25%` can stay live without eroding high-tier or multi-ticket margins.
 
-> **Public-repo guardrail:** Unreleased ticket tier names and final prices are intentionally omitted here until public announcement / ticket launch (`16/01/2027`). Refer to the private BTC pricing sheet for concrete `P_std` and fixed Early Bird `P_EB` values.
+> **Public-repo guardrail:** Unreleased ticket final prices are intentionally omitted here until ticket launch (`09/01/2027 20:00`; combined Show + Concept announcement is `05/01/2027 20:00` with no prices and no venue/lobby reveal in January). Refer to the private BTC pricing sheet for concrete `P_std` and fixed Early Bird `P_EB` values.
 
 ## Approved Redemption Rules (`source = 'wave2_survey'`)
 1. **1 ticket per account (`max_tickets = 1`, `max_uses = 1`, `shareable = false`):**
@@ -27,12 +27,13 @@ Wave 2 survey accounts already earn an account-bound, single-use discount (`publ
      ```
      *(Round to a clean 1,000 VND step for SePay bank-transfer clarity unless Dex locks another rounding rule.)*
    - **Multi-tier single order:** when one order contains multiple tickets of different tiers, auto-apply the 1-ticket survey coupon to the **highest-priced eligible ticket** (still capped at `150,000 VND`).
-   - **Pre-launch teaser display:** keep the `150,000 VND` cap **hidden** from the live Wave 2 teaser UI (`survey.done.terms`) for now so visitors cannot infer upper-tier pricing before `16/01/2027`.
-4. **Pre-launch pricing check (ops — no code change):**
-   - After Wave 2 survey closes and before publishing prices on `16/01/2027`, simulate expected average discount across the actual `10% / 15% / 20% / 25%` account distribution in `/staff` and confirm net revenue clears breakeven.
-5. **Validity window — first 21 days of ticket sales:**
-   - Survey coupon redemption is valid only during the **first 21 days after official ticket sales open** (`sales_open_at` + 21 days in `Asia/Ho_Chi_Minh`, checked server-side via `private.app_now()`).
+   - **Pre-launch teaser display:** keep the `150,000 VND` cap **hidden** from the live Wave 2 teaser UI (`survey.done.terms`) for now so visitors cannot infer upper-tier pricing before `09/01/2027 20:00`.
+4. **Pre-launch pricing check (ops - no code change):**
+   - After Wave 2 survey closes (`07/01/2027 23:59`) and before publishing prices on `09/01/2027 20:00`, simulate expected average discount across the actual `10% / 15% / 20% / 25%` account distribution in `/staff` and confirm net revenue clears breakeven.
+5. **Validity window - first 21 days of ticket sales (`09/01/2027 20:00 -> 30/01/2027`):**
+   - Survey coupon redemption is valid only during the **first 21 days after official ticket sales open** (`sales_open_at` + 21 days in `Asia/Ho_Chi_Minh`, checked server-side via `private.app_now()` - `09/01/2027 -> 30/01/2027` under the locked schedule).
    - Reject expired usage cleanly server-side and display the expiry date in checkout/account views once sales open.
+   - *(Related Phase 2 cutoffs synced 21/12/2026: target show date Sun `04/04/2027` / backup `11/04/2027`; Pre-order Merch `18/02/2027 20:00 - 16/03/2027 23:59`; hard close for Pre-order Merch & top-tier TRIBUTE package `16/03/2027 23:59`.)*
 6. **Pre-launch noise review (ops — tooling already exists):**
    - Review `FLAGGED` responses in `/staff/survey` (7 automated flags from `REQ-015` + same-device referral anti-farming) before launch and use existing admin RPCs `staff_manage_coupon` (`update` / `revoke`) or `staff_reset_survey` on clear abuse.
 
@@ -52,4 +53,4 @@ Wave 2 survey accounts already earn an account-bound, single-use discount (`publ
 - [x] Record approved Wave 2 coupon policy in handoff doc and link from `docs/agent-board.md` (`REQ-018`).
 - [x] Show concise non-price terms line (`survey.done.terms`) on the Wave 2 completion screen (`RewardSummary.tsx`, VI & EN).
 - [x] Resolve the 3 open clarifications above with `dwmaanx`.
-- [ ] Implement backend migration + tests + booking checkout breakdown once venue and final Phase 2 tiers are locked (before `16/01/2027`).
+- [ ] Implement backend migration + tests + booking checkout breakdown for standing-show flow and final Phase 2 tiers (before `09/01/2027 20:00`).

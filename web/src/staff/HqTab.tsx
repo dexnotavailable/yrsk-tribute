@@ -517,7 +517,7 @@ export function HqTab({ role, onNavigate }: HqTabProps) {
               {isStandIn && <span className="px-badge px-badge--amber">{tx('DEMO DATA', 'DỮ LIỆU MẪU')}</span>}
             </div>
             <div className="px-section-sub">
-              {tx('Kodomare Yorushika Tribute · Hanoi · 11 Apr 2027 (tentative) · ', 'Kodomare Yorushika Tribute · Hà Nội · 11/04/2027 (dự kiến) · ')}
+              {tx('Kodomare Yorushika Tribute · Hanoi · 04 Apr 2027 · ', 'Kodomare Yorushika Tribute · Hà Nội · 04/04/2027 · ')}
               <HelpTip
                 en="HQ numbers refresh silently every 60 seconds and when you switch back to this tab, without clearing any unsaved Emergency Banner text."
                 vi="Số liệu Tổng quan tự động làm mới âm thầm mỗi 60 giây và khi bạn quay lại tab này, không làm mất nội dung Banner bạn đang soạn dở."
