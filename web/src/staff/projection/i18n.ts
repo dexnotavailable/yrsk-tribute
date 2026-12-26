@@ -3,7 +3,8 @@
   Reuses the staff console's global EN / VI language state.
 */
 import type { StaffLang } from '../i18n';
-import type { MerchItem, PriorPreset, Scenario, ShelfMode, SourceTag } from './model/types';
+import { shortDate } from './model/calendar';
+import type { KnobDef, MerchItem, PriorPreset, Scenario, ShelfMode, SourceTag } from './model/types';
 
 export type Bi = { en: string; vi: string };
 
@@ -14,6 +15,28 @@ export const SCENARIO_META: Record<Scenario, { label: Bi; accent: string; poolHi
   likely: { label: { en: 'Likely', vi: 'Khả dĩ' }, accent: 'var(--px-sky)', poolHint: '25k' },
   hyper: { label: { en: 'Hyper', vi: 'Bùng nổ' }, accent: 'var(--px-emerald)', poolHint: '46k' },
 };
+
+/** What the range on screen means in each mode, so nobody reads a book-end as a forecast. */
+export const SPREAD_NOTE: Record<Scenario | 'range', Bi> = {
+  worst: {
+    en: 'Worst puts every guess at its cautious end at the same time. It is a book-end, not a forecast.',
+    vi: 'Thận trọng đặt mọi giả định ở mức xấu cùng lúc. Đây là mốc chặn dưới, không phải dự báo.',
+  },
+  likely: {
+    en: 'Likely puts every guess at its middle value. The P10 to P90 range here shows luck only, not doubt about the guesses.',
+    vi: 'Khả dĩ đặt mọi giả định ở mức giữa. Dải P10 đến P90 ở đây chỉ là may rủi, chưa tính độ không chắc của giả định.',
+  },
+  hyper: {
+    en: 'Hyper puts every guess at its good end at the same time. It is a book-end, not a forecast.',
+    vi: 'Bùng nổ đặt mọi giả định ở mức tốt cùng lúc. Đây là mốc chặn trên, không phải dự báo.',
+  },
+  range: {
+    en: 'Each run varies the assumptions together. P10–P90 covers the middle 80% of these simulations, not a guarantee about real sales.',
+    vi: 'Mỗi lần chạy thay đổi đồng thời các giả định. Dải P10–P90 gồm 80% kết quả mô phỏng ở giữa, không đảm bảo doanh số thực tế.',
+  },
+};
+
+export const RANGE_LABEL: Bi = { en: 'All guesses varied', vi: 'Mọi giả định cùng đổi' };
 
 export const PRESET_META: Record<PriorPreset, { label: Bi; short: Bi; note: Bi }> = {
   blended: {
@@ -162,4 +185,29 @@ export function fmtInt(n: number): string {
 export function fmtDayRel(day: number, showDay: number): string {
   if (day >= showDay) return 'SHOW';
   return `D${day === 0 ? '+0' : `+${day}`}`;
+}
+
+/** A knob value in its own unit. */
+export function fmtKnob(val: number, unit: KnobDef['unit']): string {
+  if (unit === 'count') return Math.round(val).toLocaleString('en-US');
+  if (unit === 'share') return `${(val * 100).toFixed(1)}%`;
+  if (unit === 'days') return `${val.toFixed(2)} d`;
+  if (unit === 'k') return `${Math.round(val)}k`;
+  if (unit === 'pp') return `${val.toFixed(1)} pp`;
+  return `${val.toFixed(2)}×`;
+}
+
+/**
+ * A cash-flow slot as a date. Slots: -1 = before sales open, 0..showDay =
+ * sales days, showDay + 1 = settled after the show.
+ */
+export function slotLabel(slot: number, showDay: number, launchIso: string, vi: boolean): string {
+  if (slot < 0) return vi ? 'trước mở bán' : 'before sales open';
+  if (slot > showDay) return vi ? 'sau show' : 'after the show';
+  return shortDate(slot, launchIso);
+}
+
+/** Today's date on the Vietnam calendar (UTC+7), as an ISO day. */
+export function vietnamToday(now: number = Date.now()): string {
+  return new Date(now + 7 * 3_600_000).toISOString().slice(0, 10);
 }

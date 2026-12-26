@@ -1,374 +1,181 @@
-/*
-  The poster (direction of 2 Dec 2026). The numbers come from the mock Dex
-  approved (public/placeholders/mock-poster.html, type 2, "wheat + moon,
-  toned"). Inside the frame everything is sized from the frame itself
-  (container units), so the picture keeps its composition at any shape.
-
-  Two shapes, by orientation, like the letterbox tokens in tokens.css:
-  - landscape (computers, sideways phones): black bars above and below a 2:1 frame;
-  - portrait (upright phones): no bars, the frame is the whole screen.
-*/
-
-/* Where the page shows past its edges (the top area, over-scroll), it is black like the bars. */
-html:has(#poster) {
-  background: var(--black);
-}
-
-/* index.html pins the body to one screen; let Paper cover the whole page so only the edges show black. */
 html:has(#poster) body {
   height: auto;
 }
 
 .poster {
   position: relative;
-  height: 100dvh;
-  background: var(--black);
-  color: var(--ink);
+  isolation: isolate;
+  height: 100vh;
+  height: 100svh;
   overflow: clip;
+  background: #e9dcc3;
+  color: var(--ink);
 }
 
-/* Hidden from the very first paint until the arrival reaches each piece. */
-.poster[data-stage='waiting'] [data-arrive]:not([data-arrive='sky']) {
-  opacity: 0;
-}
-
-.poster__frame {
+.poster__media {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: var(--lb-bar);
-  height: var(--lb-frame);
-  overflow: hidden;
-  background: var(--sky); /* what shows if the picture is missing */
-  container-type: size;
-}
-
-/* ---------- The background picture: framed, toned, swaying by itself ---------- */
-
-.poster__sky-arrive {
-  position: absolute;
+  z-index: -1;
   inset: 0;
-}
-
-.poster__sky {
-  position: absolute;
-  inset: -6%;
-  background-repeat: no-repeat;
-  background-size: 114% auto;
-  background-position: 0% 16%;
-  filter: brightness(1.06) contrast(0.9) saturate(0.9);
-  opacity: 0;
-  transition: opacity 0.8s var(--ease-out);
-  animation: poster-sway 34s ease-in-out infinite;
-}
-
-.poster[data-picture='ready'] .poster__sky {
-  opacity: 1;
-}
-
-.poster[data-picture='missing'] .poster__sky {
-  display: none;
-}
-
-.poster[data-sway='paused'] .poster__sky {
-  animation-play-state: paused;
-}
-
-/* The colour layer that tones the picture to the site's sky, and a faint paper layer. */
-.poster__sky::after,
-.poster__sky::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-
-.poster__sky::after {
-  background: #8eafd2; /* = --sky, the mock's exact colour layer */
-  mix-blend-mode: color;
-  opacity: 0.45;
-}
-
-.poster__sky::before {
-  background: var(--paper);
-  opacity: 0.1;
-}
-
-@keyframes poster-sway {
-  0%,
-  100% {
-    transform: scale(1.06) translate(0, 0);
-  }
-  25% {
-    transform: scale(1.07) translate(-1.4%, -0.5%);
-  }
-  50% {
-    transform: scale(1.08) translate(-0.2%, -1%);
-  }
-  75% {
-    transform: scale(1.07) translate(1.3%, -0.4%);
-  }
-}
-
-.poster__ph {
-  z-index: 4;
-}
-
-/* ---------- The column: masthead, logo, room, date line, button ---------- */
-
-.poster__col {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 5cqh var(--gutter) 5.5cqh;
-}
-
-.poster__col > * {
-  flex-shrink: 0;
-}
-
-/* The masthead. Its size is the one thing that gives when room runs short. */
-.poster__comp {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  margin-top: auto;
-  font-size: min(12.5cqw, 17cqh, calc((100cqh - 230px) / 3));
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 62% center;
+  pointer-events: none;
   user-select: none;
 }
 
-.poster__line {
-  grid-column: 1;
-  position: relative;
-  color: var(--ink);
-  white-space: nowrap;
+.poster__media[hidden],
+.poster__media[data-ready='false'] {
+  opacity: 0;
 }
 
-.poster__name {
-  grid-row: 1;
-  z-index: 1;
-  margin-top: 1.15em; /* room for the character's head above the name */
-  font-family: var(--font-loud);
-  font-weight: 800;
-  text-transform: uppercase;
-  line-height: 0.8;
-  letter-spacing: -0.045em;
+.poster__media[data-ready='true'] {
+  transition: opacity var(--t-fade) var(--ease-out);
 }
 
-/* The same name again, in front of the character: only the U shows. */
-.poster__name--front {
-  z-index: 3;
+@media (max-aspect-ratio: 3/4) {
+  .poster__media {
+    object-position: center;
+  }
 }
 
-.poster__name--front span {
-  visibility: hidden;
+@media (3/4 < aspect-ratio < 6/5) {
+  .poster__media {
+    object-position: 55% center;
+  }
 }
 
-.poster__name--front span[data-front] {
-  visibility: visible;
+@media (min-aspect-ratio: 23/10) {
+  .poster__media {
+    object-position: 62% 40%;
+  }
 }
 
-.poster__accent {
-  grid-row: 2;
-  z-index: 3;
-  justify-self: end;
-  margin: -0.12em 0.1em 0 0;
-  font-family: var(--font-soft);
-  font-style: italic;
-  font-weight: 400;
-  font-size: 0.74em;
-  line-height: 0.9;
-  letter-spacing: -0.01em;
-}
-
-/* The character, between the two copies of the name. */
-.poster__mascot {
+.poster__lang,
+.poster__motion {
   position: absolute;
-  z-index: 2;
+  right: max(var(--gutter), env(safe-area-inset-right) + 1rem);
+}
+
+.poster__lang {
+  top: max(clamp(1.25rem, 5svh, 3rem), env(safe-area-inset-top) + 0.75rem);
+}
+
+.poster__motion {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  bottom: max(2.5svh, env(safe-area-inset-bottom));
+  margin-right: -12px;
+  color: var(--ink);
+  filter: drop-shadow(0 0 2px var(--bone));
+  touch-action: manipulation;
+}
+
+.poster__ticket.btn {
+  --ticket-fill: #bd3026;
+  --ticket-edge: #7c1e24;
+  --ticket-label: #fffaf0;
+  --ticket-stub: clamp(3.8rem, 5.1vw, 4.75rem);
+  position: absolute;
   left: 50%;
-  bottom: 0.42em;
-  height: 2.15em;
-  aspect-ratio: 796.3 / 1024; /* the drawing's viewBox, so the stand-in keeps the same box */
-  transform: translateX(-45%);
+  top: min(80%, 100% - max(5rem, env(safe-area-inset-bottom) + 3rem));
+  translate: -50% -50%;
+  width: min(clamp(16.5rem, 21vw, 21rem), 100% - 2 * var(--gutter));
+  filter: drop-shadow(0 4px 0 var(--ticket-edge)) drop-shadow(0 7px 9px rgb(40 21 28 / 22%));
+  touch-action: manipulation;
 }
 
-.poster__mascot-arrive,
-.mascot,
-.mascot__drawing,
-.mascot__drawing svg {
+.poster__ticket.btn .btn__face {
+  display: grid;
+  grid-template-columns: 1fr var(--ticket-stub);
+  gap: 0;
   position: relative;
-  width: 100%;
-  height: 100%;
+  min-width: 0;
+  min-height: clamp(4.125rem, 8.2svh, 5rem);
+  padding: 0;
+  border-radius: 5px;
+  color: var(--ticket-label);
+  background: var(--ticket-fill);
+  font-size: clamp(1.375rem, 1.07rem + 0.54vw, 1.72rem);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  mask: radial-gradient(circle at calc(100% - var(--ticket-stub)) 0, transparent 5px, black 5.75px)
+    0 0 / 100% 51% no-repeat,
+    radial-gradient(circle at calc(100% - var(--ticket-stub)) 100%, transparent 5px, black 5.75px)
+    0 100% / 100% 51% no-repeat;
 }
 
-.mascot__drawing svg {
-  display: block;
-  max-width: none;
-}
-
-/* No drawing on this machine: a plain outline holds the place. */
-.mascot__standin {
+.poster__ticket .btn__face::before {
   position: absolute;
-  inset: 4% 8% 2%;
-  border: var(--line) solid var(--ink);
-  background: var(--cloud);
+  content: '';
+  inset-block: 9px;
+  right: var(--ticket-stub);
+  border-right: 2px dashed currentColor;
+  opacity: 0.56;
 }
 
-/*
-  The Kodomare logo, original colours. Sized to match the mock's ink: the mock's
-  file has 9.6% empty margin top and bottom, ours is fitted to the ink
-  (8cqh in the mock = 6.5cqh of ink here; its 3.4cqh gap + margin = 4.2cqh).
-*/
-.poster__logo {
-  margin-top: 4.2cqh;
-  line-height: 0;
+.poster__ticket svg {
+  justify-self: center;
+  transition: translate var(--t-release) var(--ease-settle);
 }
 
-.poster__logo-mark {
-  display: block;
-  height: min(10.5cqh, 9.2cqw);
-  width: auto;
-  object-fit: contain;
+.poster__ticket.btn:active {
+  translate: -50% calc(-50% + 3px);
+  filter: drop-shadow(0 1px 0 var(--ticket-edge));
+}
+.poster__ticket:focus-visible,
+.poster__motion:focus-visible,
+.poster__lang :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 4px var(--bone);
 }
 
-.poster__when {
-  margin: auto 0 0;
-  padding-top: 2cqh;
-  font-family: var(--font-plain);
-  font-size: clamp(15px, 2.4cqh, 19px);
-  font-weight: 500;
-  line-height: 1.3;
-  letter-spacing: 0.005em;
-  text-align: center;
-  color: var(--ink);
-}
-
-.poster__cta {
-  margin-top: 14px;
-}
-
-/* Quiet text links under the button: "Xem vé" for ticket owners, and "Xem chương trình" on upright phones. */
-.poster__links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  column-gap: var(--s4);
-  margin-top: 4px;
-}
-
-.poster__link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 var(--s2);
-  font-family: var(--font-plain);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.3em;
+.poster__programme {
+  position: absolute;
+  bottom: 1rem;
+  left: 50%;
+  translate: -50%;
+  padding: var(--s2) var(--s3);
+  background: var(--bone);
   white-space: nowrap;
+}
+
+.poster__programme:not(:focus-visible) {
+  clip-path: inset(50%);
+  pointer-events: none;
 }
 
 @media (hover: hover) {
-  .poster__link:hover {
-    text-decoration-thickness: 2px;
+  .poster__ticket.btn:hover .btn__face {
+    background: color-mix(in srgb, var(--ticket-fill) 91%, black);
+  }
+
+  .poster__ticket.btn:hover svg {
+    translate: 3px 0;
   }
 }
 
-/* Computers and sideways phones: "Xem chương trình" sits centred in the empty bottom bar, light on black. */
-.poster__bottom {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: var(--lb-bar);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.poster__programme--bar {
-  color: var(--cloud);
-}
-
-.poster__programme--column {
-  display: none;
-}
-
-/* Short frames (sideways phones). */
-@media (max-height: 500px) {
-  .poster__logo {
-    margin-top: 2.7cqh;
-  }
-  .poster__logo-mark {
-    height: 5.7cqh;
+@media (max-height: 480px) {
+  .poster__ticket.btn .btn__face {
+    min-height: 52px;
+    font-size: 1.0625rem;
   }
 }
 
-/* ---------- Upright phones: the frame is the whole screen ---------- */
-
-@media (orientation: portrait) {
-  .poster__sky {
-    background-size: cover;
-    background-position: 47% center; /* the moon above the title, the figure off to the side */
-  }
-
-  .poster__col {
-    /* Room for the header at the top; at the bottom, clear of the preview tab in the corner. */
-    padding: calc(64px + env(safe-area-inset-top)) var(--gutter) max(40px, env(safe-area-inset-bottom));
-  }
-
-  .poster__comp {
-    font-size: min(15.5cqw, calc((100cqh - 330px) / 4));
-  }
-
-  .poster__name {
-    margin-top: 2.5em;
-  }
-
-  .poster__mascot {
-    height: 3.45em;
-    bottom: 0.36em;
-  }
-
-  /* The mock's 56cqw box is 52cqw of ink. */
-  .poster__logo {
-    margin-top: calc(3.4cqh + 2cqw);
-  }
-
-  .poster__logo-mark {
-    width: 52cqw;
-    height: auto;
-  }
-
-  /* The button spans the column (capped on portrait tablets); its look is Button's own. */
-  .poster__cta {
-    align-self: center;
-    width: 100%;
-    max-width: 28rem;
-  }
-
-  .poster__cta .btn {
-    display: block;
-  }
-
-  .poster__bottom {
-    display: none;
-  }
-
-  .poster__programme--column {
-    display: inline-flex;
-  }
-}
-
-/* Less motion: the picture stands still. */
 @media (prefers-reduced-motion: reduce) {
-  .poster__sky {
-    animation: none;
-    transition: none;
+  .poster__ticket.btn:active {
+    translate: -50% -50%;
+  }
+
+  .poster__ticket.btn:hover svg {
+    translate: none;
+  }
+
+  .poster__ticket.btn:is(:hover, :active) .btn__face {
+    translate: none;
+    scale: none;
   }
 }

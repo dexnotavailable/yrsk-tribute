@@ -60,11 +60,18 @@ export const S1_VISITED = 3;
 export const S1_SHARED = 4;
 export const S1_BOUGHT = 5;
 export const S1_WAITLIST = 6;
+/**
+ * Not drawn: a roster member this world leaves out. The roster always holds
+ * the largest crowd any scenario allows, and each world switches part of it
+ * on. Someone switched off who is later brought in by a friend leaves the pool
+ * stage and shows from then on.
+ */
+export const S1_HIDDEN = 255;
 
 export type StageSnapshot = {
   day: number;
   bays: BayLayout[];
-  /** Per-agent logical center position (world coords) and current bay index (0..6). */
+  /** Per-agent logical center position (world coords) and current bay index (0..6, or S1_HIDDEN with size 0). */
   agentX: Float32Array;
   agentY: Float32Array;
   agentBay: Uint8Array;
@@ -138,6 +145,10 @@ export function buildFunnelLayout(pop: Population, st: WorldState, day: number, 
   const agentBay = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     const b = stageOfAgent(st, i, day);
+    if (b === S1_POOL && st.inWorld[i] === 0) {
+      agentBay[i] = S1_HIDDEN;
+      continue;
+    }
     agentBay[i] = b;
     buckets[b]!.push(i);
   }

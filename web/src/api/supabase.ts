@@ -648,6 +648,8 @@ export function createSupabaseClient(url: string, publishableKey: string): ApiCl
     staffDeleteProjectionSnapshot: (id) =>
       rpc('staff_delete_projection_snapshot', shapes.deleteProjectionSnapshot, { p_id: id }),
 
+    staffProjectionReceipts: () => rpc('staff_projection_receipts', shapes.projectionReceipts),
+
     staffProjectionInputs: async (version = 'wave2', since = '2026-12-09T13:00:00Z') => {
       const res = await rpc('staff_projection_inputs', shapes.projectionInputs, {
         p_version: version,

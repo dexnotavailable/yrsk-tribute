@@ -1,5 +1,11 @@
 # How the site looks
 
+**19 Dec 2026 · REQ-021 · full-site preview only.** The shoreline replaces the older full-site opening and letterboxed poster below. The public teaser and Wave 2 flow stay separate. See [the original shot and render notes](../art/shore/README.md).
+
+- Start on the poster. Keep the title upper left, the boxed language switch upper right and a single ink ticket centred near 80% of the viewport height. No subtitle or loading interstitial. Account and sound controls sit just below the shot.
+- The current lockup combines the existing team mark and provisional typesetting. Swap the lockup in `ShoreTitle.tsx` when hiwaeri supplies the final artwork. Keep lettering out of the motion plates and retain the accessible title.
+- The old opening is still available explicitly at `/?opening=first` or `/?opening=returning`. Motion can be paused; reduced motion or data saving uses the matching still. No change to checkout or the sales switch.
+
 The look and feel of the public site: mood, colours, type, layout, motion, and what the artists deliver. The Web lane builds from this page. Its build notes, screen by screen and with every small design call, are in `web/README.md`.
 
 **Version 3.4, 6 Dec 2026.** "What is live now" gains "Light on any device": nothing reacts to the pointer while its screen moves, and a page at rest holds no extra graphics layers. It also gains "Back means back" (REQ-011).

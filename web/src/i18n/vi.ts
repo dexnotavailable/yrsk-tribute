@@ -27,9 +27,13 @@ export const vi = {
   'header.lang.vi': 'VI',
 
   // Poster
-  'poster.kicker': 'Yorushika Tribute',
+  'poster.kicker': 'Yorushika tribute:',
+  'poster.title': 'To ‘You’',
+  'poster.pause': 'Dừng chuyển động của sóng',
+  'poster.resume': 'Tiếp tục chuyển động của sóng',
   'poster.band': 'kodomare band',
   'poster.book': 'Đặt vé',
+  'poster.buy': 'Mua vé',
   'poster.programme': 'Xem chương trình',
   'poster.tickets': 'Xem vé',
   'poster.time': '{date}, {time}',

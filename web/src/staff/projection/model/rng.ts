@@ -61,6 +61,16 @@ export function poisson(mean: number, seed: number, a: number, b: number, stream
   return k;
 }
 
+/** A stable 32-bit number for a text id (FNV-1a), so a draw can be keyed by a name instead of a position. */
+export function hashStr(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h | 0;
+}
+
 /** Stream ids, so two uses never share draws. */
 export const S = {
   segment: 1,
@@ -105,6 +115,12 @@ export const S = {
   visitShare: 45,
   visitShareTarget: 46,
   chairRoll: 47,
+  refSameSeg: 48,
+  visitShareDay: 49,
+  poolRank: 50,
+  pilot: 77,
+  rangeDraw: 80,
+  rangeCommon: 81,
   macro: 60,
   persona: 70,
 } as const;

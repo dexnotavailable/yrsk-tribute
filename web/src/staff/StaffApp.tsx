@@ -522,13 +522,14 @@ export function StaffApp() {
   // 4. Authenticated Staff Console
   const role: StaffRole = session.user.role;
   const currentUserId = session.user.id;
+  const staffViewKey = `${currentUserId}:${role}`;
   const normalizedPath = location.replace(/\/+$/, '') || '/staff';
   const visibleTabs = NAV_TABS.filter((tab) => tab.allowed.includes(role));
   const activeRoleHelp = staffRoleHelp(role);
 
   const renderRouteBody = () => {
     if (normalizedPath === '/staff') {
-      return <HqTab role={role} onNavigate={setLocation} />;
+      return <HqTab key={staffViewKey} role={role} onNavigate={setLocation} />;
     }
     if (normalizedPath === '/staff/links') {
       if (role === 'marketing' || role === 'admin') return <LinksTab />;
@@ -542,7 +543,7 @@ export function StaffApp() {
       );
     }
     if (normalizedPath === '/staff/survey') {
-      if (role === 'marketing' || role === 'admin') return <SurveyTab />;
+      if (role === 'marketing' || role === 'admin') return <SurveyTab key={staffViewKey} />;
       return (
         <RoleLockCard
           route="/staff/survey"
@@ -612,7 +613,7 @@ export function StaffApp() {
               </div>
             }
           >
-            <ProjectionTab role={role} />
+            <ProjectionTab key={staffViewKey} role={role} />
           </Suspense>
         );
       }
@@ -690,7 +691,7 @@ export function StaffApp() {
               >
                 <span className="px-status-chip">
                   <span className={`px-led ${siteMode === 'teaser' ? 'px-led--sky' : 'px-led--amber'}`} />
-                  {siteMode === 'teaser' ? tx('SITE: LIVE', 'WEB: LIVE') : tx('SITE: PREVIEW', 'WEB: XEM TRƯỚC')}
+                  {siteMode === 'teaser' ? tx('SITE: TEASER', 'WEB: TEASER') : tx('SITE: PREVIEW', 'WEB: XEM TRƯỚC')}
                 </span>
               </HelpTip>
             </div>

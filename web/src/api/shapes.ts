@@ -20,6 +20,7 @@ import type {
   Progress,
   ProjectionConfigRow,
   ProjectionInputs,
+  ProjectionReceipts,
   ProjectionSnapshotRow,
   RecordLinkEventResult,
   RecordReferralEventResult,
@@ -694,6 +695,9 @@ export const shapes = {
       deleted: bool,
       id: num,
     }),
+  ),
+  projectionReceipts: checker<ProjectionReceipts>(
+    obj({ preview: bool, byDay: list(obj({ day: str, matchedVnd: int, paidTickets: int })) }),
   ),
   projectionInputs: checker<ProjectionInputs>(
     obj({
