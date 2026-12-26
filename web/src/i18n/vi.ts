@@ -288,6 +288,7 @@ export const vi = {
   'privacy.s3.title': '3. Yêu cầu xoá dữ liệu',
   'privacy.s3.body': 'Bạn có thể yêu cầu xoá tài khoản, dữ liệu đăng nhập Facebook/Google/Discord, câu trả lời khảo sát hoặc thông tin liên hệ bất cứ lúc nào bằng cách gửi email tới {email} từ đúng địa chỉ email đã đăng ký (hoặc kèm mã tài khoản). Tụi mình sẽ xử lý và xác nhận trong vòng 7 ngày.',
   'privacy.back': 'Về trang chính',
+  'legal.disclaimer': 'Sự kiện fan-made tribute không chính thức, không trực thuộc Yorushika. Toàn bộ bản quyền âm nhạc thuộc về Yorushika và Universal Music Japan.',
 } as const;
 
 export type MessageKey = keyof typeof vi;

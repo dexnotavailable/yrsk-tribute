@@ -34,6 +34,7 @@ export function LastScreen() {
               {EVENT.supportEmail}
             </a>
           </p>
+          <p className="last__disclaimer">{t('legal.disclaimer')}</p>
         </div>
       </div>
     </section>

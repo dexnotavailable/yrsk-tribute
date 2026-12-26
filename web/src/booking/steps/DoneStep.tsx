@@ -4,7 +4,8 @@
   the panel's top right on the heading's baseline; it fades in and settles
   once, after the step has slid in. Then the way to the tickets.
 
-  The invite parcel (docs/design.md) is not built: invite codes are not in the server's contract yet.
+  The post-purchase invite/referral parcel ("Mã mời bạn", docs/design.md) is permanently dropped
+  (27 Dec 2026); keep checkout done focused on paid tickets only.
 */
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';

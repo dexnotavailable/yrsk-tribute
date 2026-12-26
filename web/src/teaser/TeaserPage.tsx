@@ -783,45 +783,48 @@ export function TeaserPage(props?: TeaserPageProps) {
                 </div>
 
                 <m.footer className="teaser__foot" data-depth="0.25" {...chromeFade(AT.chrome)}>
-                  <span className="teaser__foot-item">
-                    <button
-                      type="button"
-                      className="teaser__foot-link"
-                      onClick={() => void handleCopyDiscord()}
-                      aria-label="Discord: dexnotavailable"
-                      title="Discord: dexnotavailable"
-                    >
-                      <Icon name="discord" className="teaser__foot-icon" />
-                      <span className="teaser__foot-text" aria-hidden="true">
-                        Discord: dexnotavailable
-                      </span>
-                    </button>
-                    {discordCopied ? (
-                      <span className="teaser__foot-copied" role="status" aria-live="polite">
-                        {t('teaser.discord_copied')}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="teaser__foot-sep" aria-hidden="true">
-                    ·
-                  </span>
-                  <a
-                    href={`mailto:${EVENT.supportEmail}`}
-                    className="teaser__foot-link"
-                    aria-label={EVENT.supportEmail}
-                    title={EVENT.supportEmail}
-                  >
-                    <Icon name="mail" className="teaser__foot-icon" />
-                    <span className="teaser__foot-text" aria-hidden="true">
-                      {EVENT.supportEmail}
+                  <div className="teaser__foot-links">
+                    <span className="teaser__foot-item">
+                      <button
+                        type="button"
+                        className="teaser__foot-link"
+                        onClick={() => void handleCopyDiscord()}
+                        aria-label="Discord: dexnotavailable"
+                        title="Discord: dexnotavailable"
+                      >
+                        <Icon name="discord" className="teaser__foot-icon" />
+                        <span className="teaser__foot-text" aria-hidden="true">
+                          Discord: dexnotavailable
+                        </span>
+                      </button>
+                      {discordCopied ? (
+                        <span className="teaser__foot-copied" role="status" aria-live="polite">
+                          {t('teaser.discord_copied')}
+                        </span>
+                      ) : null}
                     </span>
-                  </a>
-                  <span className="teaser__foot-sep" aria-hidden="true">
-                    ·
-                  </span>
-                  <Link href={ROUTES.privacy} className="teaser__foot-link">
-                    {t('teaser.privacy')}
-                  </Link>
+                    <span className="teaser__foot-sep" aria-hidden="true">
+                      ·
+                    </span>
+                    <a
+                      href={`mailto:${EVENT.supportEmail}`}
+                      className="teaser__foot-link"
+                      aria-label={EVENT.supportEmail}
+                      title={EVENT.supportEmail}
+                    >
+                      <Icon name="mail" className="teaser__foot-icon" />
+                      <span className="teaser__foot-text" aria-hidden="true">
+                        {EVENT.supportEmail}
+                      </span>
+                    </a>
+                    <span className="teaser__foot-sep" aria-hidden="true">
+                      ·
+                    </span>
+                    <Link href={ROUTES.privacy} className="teaser__foot-link">
+                      {t('teaser.privacy')}
+                    </Link>
+                  </div>
+                  <p className="teaser__disclaimer">{t('legal.disclaimer')}</p>
                 </m.footer>
               </>
             ) : null}

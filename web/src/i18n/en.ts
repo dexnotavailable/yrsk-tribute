@@ -269,4 +269,5 @@ export const en: Record<MessageKey, string> = {
   'privacy.s3.title': '3. Data deletion requests',
   'privacy.s3.body': 'You can request deletion of your account, Facebook/Google/Discord login link, survey answers, or contact details at any time by emailing {email} from your registered email address (or including your account ID). We will delete your data and confirm within 7 days.',
   'privacy.back': 'Back to home',
+  'legal.disclaimer': 'Unofficial fan-made tribute event, not affiliated with Yorushika. All music copyrights belong to Yorushika and Universal Music Japan.',
 };

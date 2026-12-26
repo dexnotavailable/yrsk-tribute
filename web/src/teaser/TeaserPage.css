@@ -386,13 +386,12 @@ html:has(.teaser) body {
   }
 }
 
-/* ---------- Footer: one quiet line at every size ---------- */
+/* ---------- Footer: quiet contact row + fan-made disclaimer ---------- */
 .teaser__foot {
   display: flex;
-  flex-wrap: nowrap;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: var(--s2);
+  gap: 2px;
   padding:
     0
     var(--gp-pad)
@@ -400,7 +399,24 @@ html:has(.teaser) body {
   font-size: var(--text-xs);
   line-height: 1.4;
   color: color-mix(in srgb, var(--gp-bone) 52%, transparent);
+}
+
+.teaser__foot-links {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
   white-space: nowrap;
+}
+
+.teaser__disclaimer {
+  max-width: 60ch;
+  text-align: center;
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--gp-bone) 38%, transparent);
+  text-wrap: pretty;
 }
 
 .teaser__foot-item {
@@ -437,7 +453,7 @@ html:has(.teaser) body {
 }
 
 @media (max-width: 639px) {
-  .teaser__foot {
+  .teaser__foot-links {
     gap: 0;
   }
 
@@ -445,7 +461,7 @@ html:has(.teaser) body {
     display: none;
   }
 
-  .teaser__foot > a:last-child {
+  .teaser__foot-links > a:last-child {
     margin-left: var(--s2);
   }
 }

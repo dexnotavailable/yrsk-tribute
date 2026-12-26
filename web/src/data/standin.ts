@@ -1,10 +1,10 @@
 /*
   STAND-IN DATA for the preview. None of it is the real programme.
 
-  What is known (docs/spec.md section 1): 12 songs in 3 sets by the host band,
-  plus 2 guest sets. Which songs, in what order, and who the guests are is not
-  decided. So everything below is marked `sample: true`, and the page shows a
-  "sample content" label wherever it appears.
+  What is known (docs/spec.md section 1, synced 27 Dec 2026): host band sets plus
+  1 official guest band set (reveal 22 Feb 2027; Guest Band #2 dropped) and solo piano interlude.
+  Exact set list order and unannounced guest name stay hidden until reveal. So everything
+  below is marked `sample: true`, and the page shows a "sample content" label wherever it appears.
 
   The song titles are real Yorushika titles, used only to test how Japanese
   type and long names sit in the layout. They are not a promise of the set list.
@@ -55,7 +55,6 @@ export const PROGRAMME: Programme = {
         { kind: 'hidden' },
       ],
     },
-    { id: 'guest-2', kind: 'guest', number: 2, songs: [] },
     {
       id: 'set-3',
       kind: 'host',
@@ -83,8 +82,7 @@ export type GuestBand = {
 export const GUESTS: { sample: boolean; bands: GuestBand[] } = {
   sample: true,
   bands: [
-    { id: 'guest-1', name: null, revealOn: null, picture: '/placeholders/A_yorushika/yorushika_album_ghost_in_a_flower_3000.webp' },
-    { id: 'guest-2', name: null, revealOn: null, picture: '/placeholders/A_yorushika/yorushika_album_matasaburo_3000.webp' },
+    { id: 'guest-1', name: null, revealOn: '2027-02-22', picture: '/placeholders/A_yorushika/yorushika_album_ghost_in_a_flower_3000.webp' },
   ],
 };
 
