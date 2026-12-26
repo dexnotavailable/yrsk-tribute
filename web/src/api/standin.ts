@@ -84,7 +84,7 @@ const REFERRAL_BONUS_PCT = 5;
 const REFERRAL_MAX_COUNT = 3;
 const REFERRAL_MAX_PCT = 25;
 
-const BANK = { bankName: 'VPBank', bankCode: 'VPB', accountNumber: null, accountName: null } as const;
+const BANK = { bankName: 'MBBank', bankCode: 'MB', accountNumber: null, accountName: null } as const;
 const COPY_NEEDED = { vi: ['[copy needed]'], en: ['[copy needed]'] };
 
 type TierDef = {
@@ -3046,7 +3046,7 @@ export const standIn: ApiClient = {
       const recent = included.slice(0, Math.max(1, Math.min(50, limit))).map(toFundTx);
       return {
         preview: true,
-        accountLabel: 'Quỹ BTC · VPBank …2003',
+        accountLabel: 'Quỹ sự kiện',
         currency: 'VND',
         balanceVnd: totalInVnd - totalOutVnd,
         totalInVnd,

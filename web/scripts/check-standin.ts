@@ -146,7 +146,7 @@ await check('hall: 400 seats, stand-in, about 18% sold, 4 blocked, some held; pr
   assert.deepEqual(progress, { seatsTotal: 400, ticketsSold: 72, preview: true });
 });
 
-await check('order for 2 seats in 2 tiers is held 15 minutes with VPBank details and nulls', async () => {
+await check('order for 2 seats in 2 tiers is held 15 minutes with MBBank details and nulls', async () => {
   const [s1, s2] = freeSeats;
   const order = await api.createOrder({
     buyer,
@@ -159,7 +159,7 @@ await check('order for 2 seats in 2 tiers is held 15 minutes with VPBank details
   assert.equal(order.totalVnd, 550000);
   assert.equal(Date.parse(order.holdExpiresAt) - Date.parse(order.createdAt), 15 * 60_000);
   assert.deepEqual(order.payment, {
-    bankName: 'VPBank', bankCode: 'VPB', accountNumber: null, accountName: null,
+    bankName: 'MBBank', bankCode: 'MB', accountNumber: null, accountName: null,
     amountVnd: 550000, note: order.code, qrImageUrl: null, testPay: true,
   });
   assert.equal(order.tickets.length, 2);
