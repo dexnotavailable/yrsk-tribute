@@ -3,8 +3,8 @@
 - **Board Ref:** `REQ-018`
 - **Requested By:** `dwmaanx`
 - **Written By:** `eiraine` (Antigravity)
-- **Date (VN):** 2026-12-09 16:46 (timeline, 70 EB shared pool & exact VietQR synced 2026-12-28)
-- **Status:** `OPEN` (implement with Phase 2 standing-show checkout before `10/01/2027 20:00`; real `2.000đ` test deadline `09/01`; live Supabase migration will be `NEEDS DEX`)
+- **Date (VN):** 2026-12-09 16:46 (timeline, split 50/15/5 EB pools & exact VietQR synced 2026-12-28)
+- **Status:** `ON DEV` (Phase 2 standing checkout live on `dev.kodomare.com` + live Supabase migration applied; real `2.000đ` test deadline `09/01`; launch `10/01/2027 20:00`)
 
 ## Context
 Wave 2 survey accounts already earn an account-bound, single-use discount (`public.coupons`: `source = 'wave2_survey'`, `shareable = false`, `max_uses = 1`, `discount_pct` starting at `10%` and climbing `+5%` per referred signed-in finisher up to `25%` max — live via migration `20261205010000_survey_referrals_and_account_discount.sql`). Because `public.place_order()` (`20261201100100_rules.sql`) and `web/src/booking/` do not redeem coupons yet, this handoff locks the approved redemption & revenue-protection rules so `25%` can stay live without eroding high-tier or multi-ticket margins.
@@ -33,7 +33,7 @@ Wave 2 survey accounts already earn an account-bound, single-use discount (`publ
 5. **Validity window - first 21 days of ticket sales (`10/01/2027 20:00 -> 31/01/2027`):**
    - Survey coupon redemption is valid only during the **first 21 days after official ticket sales open** (`sales_open_at` + 21 days in `Asia/Ho_Chi_Minh`, checked server-side via `private.app_now()` - `10/01/2027 -> 31/01/2027` under the locked schedule).
    - Reject expired usage cleanly server-side and display the expiry date in checkout/account views once sales open.
-   - *(Related Phase 2 cutoffs & tier caps synced 28/12/2026: target show date Sun `04/04/2027` `18:00-21:00`; Wave 2 survey closes `07/01/2027 23:59` via `survey_ends_at` server + UI gate; **Early Bird pool locked at `70` total slots as a shared pool (bể chung)** with per-tier sub-caps **`15` max EB VIP** and **`5` max EB TRIBUTE** (Standard EB draws from the remaining shared 70-slot EB pool), hard close `07/02/2027 23:59`; **VIP has NO total cap** within the 300 standing capacity (only the `15` EB VIP slots are capped; VIP gift merch runs in 2 production waves); **TRIBUTE is hard-capped at `20` total slots** (numbered `01/20 - 20/20`, up to `5` EB TRIBUTE + remaining base, hard close `16/03/2027 23:59`); tier display names will be renamed later to match the show aesthetic while keeping stable internal tier IDs (`standard` / `vip` / `tribute`); Pre-order Merch `18/02/2027 -> 16/03/2027 23:59`; **Phase 2 post-purchase "Mã mời bạn" / invite parcel is permanently dropped** - do not build post-checkout referral codes.)*
+   - *(Related Phase 2 cutoffs & tier caps synced 28/12/2026: target show date Sun `04/04/2027` `18:00-21:00`; Wave 2 survey closes `07/01/2027 23:59` via `survey_ends_at` server + UI gate; **Early Bird locked at `70` total slots split strictly per tier (chia bể riêng): `50` Standard EB / `15` VIP EB / `5` TRIBUTE EB** with **no rollover** across tiers (displayed as `x/50`, `x/15`, `x/5` on checkout cards), hard close `07/02/2027 23:59`; **VIP has NO total cap** within the 300 standing capacity (only the `15` EB VIP slots are capped; VIP gift merch runs in 2 production waves); **TRIBUTE is hard-capped at `20` total slots** (numbered `01/20 - 20/20`, `5` EB TRIBUTE + `15` base, hard close `16/03/2027 23:59`); tier display names will be renamed later to match the show aesthetic while keeping stable internal tier IDs (`standard` / `vip` / `tribute`); Pre-order Merch `18/02/2027 -> 16/03/2027 23:59`; **Phase 2 post-purchase "Mã mời bạn" / invite parcel is permanently dropped** - do not build post-checkout referral codes.)*
 6. **Pre-launch noise review (ops — tooling already exists):**
    - Review `FLAGGED` responses in `/staff/survey` (7 automated flags from `REQ-015` + same-device referral anti-farming) before launch and use existing admin RPCs `staff_manage_coupon` (`update` / `revoke`) or `staff_reset_survey` on clear abuse.
 
@@ -53,4 +53,4 @@ Wave 2 survey accounts already earn an account-bound, single-use discount (`publ
 - [x] Record approved Wave 2 coupon policy in handoff doc and link from `docs/agent-board.md` (`REQ-018`).
 - [x] Show concise non-price terms line (`survey.done.terms`) on the Wave 2 completion screen (`RewardSummary.tsx`, VI & EN).
 - [x] Resolve the 3 open clarifications above with `dwmaanx`.
-- [ ] Implement backend migration + tests + booking checkout breakdown for standing-show flow and final Phase 2 tiers (ready for real `2.000đ` test on `09/01`, launch `10/01/2027 20:00`; no post-checkout "Mã mời bạn" referral parcel).
+- [x] Implement backend migration + tests + booking checkout breakdown for standing-show flow and final Phase 2 tiers (deployed on `dev.kodomare.com` + Supabase live; remaining: real `2.000đ` test on `09/01`, launch `10/01/2027 20:00`).

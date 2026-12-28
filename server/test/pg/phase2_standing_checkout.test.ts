@@ -1,8 +1,8 @@
 // Phase 2 Standing-Show Checkout & Wave 2 Survey Coupon Redemption (REQ-018) PG17 tests.
 // Uses clear placeholder prices (zero unreleased public-repo prices) to verify every invariant:
 // - Standing capacity cap (300) without seat selection
-// - Shared Early Bird pool (70) with per-tier EB sub-caps (VIP <= 15, TRIBUTE <= 5) & hard close (07/02 23:59)
-// - Partial EB spillover inside a single multi-ticket order when pool runs out mid-order
+// - Split Early Bird pools (70 total: Standard <= 50, VIP <= 15, TRIBUTE <= 5; no rollover) & hard close (07/02 23:59)
+// - Partial EB spillover inside a single multi-ticket order when a tier's EB pool runs out mid-order
 // - TRIBUTE hard total cap (20), monotonic collector serials 01/20..20/20 assigned on payment, hard close (16/03 23:59)
 // - Wave 2 survey coupon (10%-25%): 1 ticket/account (highest-priced eligible ticket), stacks on EB,
 //   uniform 150,000 VND cap, exact integer đồng (NO 1,000đ rounding), 21-day window (10/01-31/01),
@@ -15,12 +15,14 @@ import { freshDb, refused, BUYER, type TestDb, type TestUser } from './db.ts';
 async function setupStandingMode(db: TestDb, opts: {
   standingCapacity?: number;
   ebPoolCap?: number;
+  standardEbCap?: number;
   vipEbCap?: number;
   tributeEbCap?: number;
   tributeTotalCap?: number;
 } = {}) {
   const standingCap = opts.standingCapacity ?? 300;
   const ebPoolCap = opts.ebPoolCap ?? 70;
+  const standardEbCap = opts.standardEbCap ?? 50;
   const vipEbCap = opts.vipEbCap ?? 15;
   const tributeEbCap = opts.tributeEbCap ?? 5;
   const tributeTotalCap = opts.tributeTotalCap ?? 20;
@@ -51,7 +53,7 @@ async function setupStandingMode(db: TestDb, opts: {
     insert into public.tiers (id, sort, name, perks, vip, quantity, eb_price_vnd, eb_cap, numbered_cap, tier_kind, sale_starts_at, sale_ends_at, opens_after, active)
     values
       ('standard', 0, '{"vi":"Standard","en":"Standard"}'::jsonb, '{"vi":["Vé đứng"],"en":["Standing entry"]}'::jsonb,
-        false, null, 150000, null, null, 'ticket', '2027-01-10T20:00:00+07:00', null, null, true),
+        false, null, 150000, $4, null, 'ticket', '2027-01-10T20:00:00+07:00', null, null, true),
       ('vip', 1, '{"vi":"VIP","en":"VIP"}'::jsonb, '{"vi":["Vé đứng + quà VIP"],"en":["Standing + VIP pack"]}'::jsonb,
         true, null, 350000, $1, null, 'ticket', '2027-01-10T20:00:00+07:00', null, null, true),
       ('tribute', 2, '{"vi":"TRIBUTE","en":"TRIBUTE"}'::jsonb, '{"vi":["Đánh số 01/20 - 20/20"],"en":["Numbered 01/20 - 20/20"]}'::jsonb,
@@ -64,13 +66,13 @@ async function setupStandingMode(db: TestDb, opts: {
       numbered_cap = excluded.numbered_cap, tier_kind = excluded.tier_kind,
       sale_starts_at = excluded.sale_starts_at, sale_ends_at = excluded.sale_ends_at,
       opens_after = excluded.opens_after, active = true
-  `, [vipEbCap, tributeEbCap, tributeTotalCap]);
+  `, [vipEbCap, tributeEbCap, tributeTotalCap, standardEbCap]);
 
-  // Placeholder base prices (Standard 198,000 so 25% of EB 150,000 is clean, and we also test odd 151,000 * 25% = 37,750 -> 500đ/750đ exact VietQR!).
+  // Placeholder base prices (zero overlap with unreleased real launch prices).
   await db.sql(`
     insert into public.tier_prices (tier_id, starts_at, price_vnd) values
       ('standard', '2027-01-10T20:00:00+07:00', 200000),
-      ('vip', '2027-01-10T20:00:00+07:00', 400000),
+      ('vip', '2027-01-10T20:00:00+07:00', 500000),
       ('tribute', '2027-01-10T20:00:00+07:00', 950000),
       ('merch-tee', '2027-01-10T20:00:00+07:00', 210000)
   `);
@@ -97,7 +99,7 @@ describe('Phase 2 standing-show checkout & Wave 2 coupon redemption (REQ-018)', 
   });
   after(async () => { await db.close(); });
 
-  test('lists standing tiers, shared 70-EB pool, per-tier EB sub-caps, and global 300 capacity', async () => {
+  test('lists standing tiers, split 50/15/5 EB pools (70 total), and global 300 capacity', async () => {
     const t = await db.call(null, 'list_tiers');
     assert.equal(t.standingMode, true);
     assert.equal(t.standingCapacity, 300);
@@ -108,7 +110,8 @@ describe('Phase 2 standing-show checkout & Wave 2 coupon redemption (REQ-018)', 
     const byId = Object.fromEntries(t.tiers.map((x: any) => [x.id, x]));
     assert.equal(byId.standard.priceVnd, 150000);
     assert.equal(byId.standard.basePriceVnd, 200000);
-    assert.equal(byId.standard.ebLeft, 70);
+    assert.equal(byId.standard.ebCap, 50);
+    assert.equal(byId.standard.ebLeft, 50);
     assert.equal(byId.standard.quantity, null);
     assert.equal(byId.standard.left, 300);
 
@@ -163,10 +166,10 @@ describe('Phase 2 standing-show checkout & Wave 2 coupon redemption (REQ-018)', 
         p_items: [{ tierId: 'standard', quantity: 2 }, { tierId: 'vip', quantity: 1 }],
       })).order;
       assert.equal(o2.tickets.length, 3);
-      assert.equal(o2.subtotalVnd, 200000 * 2 + 400000); // 800,000
-      assert.equal(o2.ebDiscountVnd, 55000 * 2 + 50000); // 160,000
+      assert.equal(o2.subtotalVnd, 200000 * 2 + 500000); // 900,000
+      assert.equal(o2.ebDiscountVnd, 55000 * 2 + 150000); // 260,000
       assert.equal(o2.couponDiscountVnd, 87500); // 25% of single VIP EB 350k
-      assert.equal(o2.totalVnd, 800000 - 160000 - 87500); // 552,500 exact!
+      assert.equal(o2.totalVnd, 900000 - 260000 - 87500); // 552,500 exact!
       const vipTicket = o2.tickets.find((t: any) => t.tier.id === 'vip');
       assert.equal(o2.couponTicketId, vipTicket.id);
 
@@ -310,13 +313,13 @@ describe('Phase 2 standing-show checkout & Wave 2 coupon redemption (REQ-018)', 
     }
   });
 
-  test('shared EB pool spillover, per-tier EB sub-caps (VIP/TRIBUTE), global cap, and TRIBUTE 01/N..N/N serials', async () => {
+  test('split EB pools (no rollover), per-tier caps, global standing cap, and TRIBUTE 01/N..N/N serials', async () => {
     const clean = await freshDb();
     try {
-      // Small deterministic caps to test every boundary + partial spillover cleanly:
-      // standing = 8, shared EB pool = 4, VIP EB sub-cap = 2, TRIBUTE EB sub-cap = 1, TRIBUTE total cap = 3
+      // Small deterministic caps to test strict split EB pools (no rollover) + partial spillover:
+      // standing = 8, total EB = 4 (Standard EB = 1, VIP EB = 2, TRIBUTE EB = 1), TRIBUTE total cap = 3
       await setupStandingMode(clean, {
-        standingCapacity: 8, ebPoolCap: 4, vipEbCap: 2, tributeEbCap: 1, tributeTotalCap: 3,
+        standingCapacity: 8, ebPoolCap: 4, standardEbCap: 1, vipEbCap: 2, tributeEbCap: 1, tributeTotalCap: 3,
       });
       await clean.setClock('2027-01-10T13:05:00.000Z');
 
@@ -325,7 +328,22 @@ describe('Phase 2 standing-show checkout & Wave 2 coupon redemption (REQ-018)', 
       const u3 = await clean.user('pool3@example.test');
       const u4 = await clean.user('pool4@example.test');
 
-      // u1 buys 2x TRIBUTE: only 1 gets TRIBUTE EB sub-cap (800k), 2nd pays base (950k); shared EB pool 4 -> 3!
+      // u3 buys 2x Standard FIRST while VIP (2) & TRIBUTE (1) EB are still untouched:
+      // Standard strictly gets ONLY 1 EB (150k) + 1 base (200k) — ZERO rollover from VIP/TRIBUTE!
+      const o3 = (await clean.call(u3, 'place_order', {
+        p_buyer: BUYER, p_items: [{ tierId: 'standard', quantity: 2 }],
+      })).order;
+      assert.equal(o3.tickets.filter((t: any) => t.isEarlyBird).length, 1);
+      assert.equal(o3.ebDiscountVnd, 50000);
+      assert.equal(o3.totalVnd, 350000);
+      const afterStd = await clean.call(null, 'list_tiers');
+      const afterStdById = Object.fromEntries(afterStd.tiers.map((x: any) => [x.id, x]));
+      assert.equal(afterStdById.standard.ebLeft, 0);
+      assert.equal(afterStdById.standard.priceVnd, 200000); // Standard flipped to base price
+      assert.equal(afterStdById.vip.ebLeft, 2); // VIP EB untouched
+      assert.equal(afterStdById.tribute.ebLeft, 1); // TRIBUTE EB untouched
+
+      // u1 buys 2x TRIBUTE: only 1 gets TRIBUTE EB cap (800k), 2nd pays base (950k); total EB 3 -> 2!
       const o1 = (await clean.call(u1, 'place_order', {
         p_buyer: BUYER, p_items: [{ tierId: 'tribute', quantity: 2 }],
       })).order;
@@ -336,21 +354,13 @@ describe('Phase 2 standing-show checkout & Wave 2 coupon redemption (REQ-018)', 
       // Before paying, editionNumber is null (cancelled holds never burn 01/03)
       assert.equal(o1.tickets[0].editionNumber, null);
 
-      // u2 buys 3x VIP: VIP EB sub-cap is 2 (gets 2 EB @ 350k, 1 base @ 400k); shared EB pool 3 -> 1!
+      // u2 buys 3x VIP: VIP EB cap is 2 (gets 2 EB @ 350k, 1 base @ 500k); total EB 2 -> 0!
       const o2 = (await clean.call(u2, 'place_order', {
         p_buyer: BUYER, p_items: [{ tierId: 'vip', quantity: 3 }],
       })).order;
       assert.equal(o2.tickets.filter((t: any) => t.isEarlyBird).length, 2);
-      assert.equal(o2.ebDiscountVnd, 100000);
-      assert.equal(o2.totalVnd, 350000 * 2 + 400000);
-
-      // u3 buys 2x Standard when shared EB pool has 1 left: 1 gets EB (150k), 1 gets base (200k); pool 1 -> 0!
-      const o3 = (await clean.call(u3, 'place_order', {
-        p_buyer: BUYER, p_items: [{ tierId: 'standard', quantity: 2 }],
-      })).order;
-      assert.equal(o3.tickets.filter((t: any) => t.isEarlyBird).length, 1);
-      assert.equal(o3.ebDiscountVnd, 50000);
-      assert.equal(o3.totalVnd, 350000);
+      assert.equal(o2.ebDiscountVnd, 300000);
+      assert.equal(o2.totalVnd, 350000 * 2 + 500000);
 
       // Live standing count is now 2 + 3 + 2 = 7 out of 8 (1 standing slot left, 1 TRIBUTE slot left, 0 EB left)
       const midTiers = await clean.call(null, 'list_tiers');

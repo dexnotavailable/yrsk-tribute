@@ -73,7 +73,10 @@ export function TierCard({ tier, tiers, count, room, onSet }: Props) {
   const showLeft = onSale && typeof tier.left === 'number' && typeof tier.quantity === 'number' && tier.quantity > 0;
   const leftShare = showLeft ? Math.max(0, Math.min(1, (tier.left as number) / (tier.quantity as number))) : 0;
   const ebActive = Boolean(onSale && tier.ebActive && typeof tier.basePriceVnd === 'number' && tier.basePriceVnd > tier.priceVnd);
-  const showEbSubcap = Boolean(onSale && tier.ebCap !== null && tier.ebCap !== undefined && typeof tier.ebLeft === 'number' && tier.ebLeft > 0);
+  const hasEbCap = Boolean(onSale && typeof tier.ebCap === 'number' && tier.ebCap > 0 && typeof tier.ebLeft === 'number');
+  const showEbSubcap = Boolean(hasEbCap && (tier.ebLeft as number) > 0);
+  const showEbSoldOut = Boolean(hasEbCap && (tier.ebLeft as number) === 0 && (tier.ebPoolLeft ?? 0) > 0);
+  const ebShare = showEbSubcap ? Math.max(0, Math.min(1, (tier.ebLeft as number) / (tier.ebCap as number))) : 0;
   const gone = tier.status === 'sold_out' || tier.status === 'ended';
   const mine = count > 0;
 
@@ -112,8 +115,17 @@ export function TierCard({ tier, tiers, count, room, onSet }: Props) {
 
       <div className="tiercard__state">
         {showEbSubcap ? (
-          <p className="tiercard__note">
-            {t('tier.eb_subcap', { left: tier.ebLeft as number, cap: tier.ebCap as number })}
+          <div className="tiercard__left">
+            <p className="tiercard__note">
+              {t('tier.eb_subcap', { left: tier.ebLeft as number, cap: tier.ebCap as number })}
+            </p>
+            <div className="tiercard__bar" aria-hidden="true">
+              <span className="tiercard__bar-fill" style={{ transform: `scaleX(${ebShare})` }} />
+            </div>
+          </div>
+        ) : showEbSoldOut ? (
+          <p className="tiercard__note tiercard__note--muted">
+            {t('tier.eb_subcap_gone', { cap: tier.ebCap as number })}
           </p>
         ) : null}
 

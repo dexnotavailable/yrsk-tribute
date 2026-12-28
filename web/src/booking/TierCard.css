@@ -127,6 +127,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.tiercard__note--muted {
+  color: color-mix(in srgb, var(--ink) 55%, transparent);
+}
+
 .tiercard__gone {
   font-weight: 600;
   font-size: var(--text-sm);
