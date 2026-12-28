@@ -1251,6 +1251,7 @@ const STATUS_OF: Record<ApiErrorCode, number> = {
   already_claimed: 409,
   cannot_demote_self: 409,
   already_cancelled: 409,
+  survey_closed: 410,
   wrong_login: 400,
   email_taken: 422,
   too_many_attempts: 429,
@@ -2212,7 +2213,7 @@ function notifySeatWatchers(): void {
 // ---------------------------------------------------------------------------
 
 export const standIn: ApiClient = {
-  serverTime: () => run('serverTime', () => ({ now: nowIso(), preview: true })),
+  serverTime: () => run('serverTime', () => ({ now: nowIso(), preview: true, surveyEndsAt: null, surveyClosed: false })),
 
   tiers: () =>
     run('tiers', () => {

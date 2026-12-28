@@ -51,14 +51,14 @@ test('quiet hours are 00:00 up to 07:00, and can wrap past midnight', () => {
   assert.equal(isQuiet(vn('2027-03-10T12:00:00'), late), false);
 });
 
-test('price ladder: 100 Early Bird, then 200k, then 250k from 29 March', () => {
+test('price ladder: 70 Early Bird, then 200k, then 250k from 28 March', () => {
   const plan = loadPlan();
   const feb = Date.parse('2027-02-20T12:00:00+07:00');
   const apr = Date.parse('2027-04-02T12:00:00+07:00');
   assert.equal(nextTicketPrice(plan, 0, feb), 150000);
-  assert.equal(nextTicketPrice(plan, 99, feb), 150000);
-  assert.equal(nextTicketPrice(plan, 100, feb), 200000);
-  assert.equal(nextTicketPrice(plan, 100, apr), 250000);
+  assert.equal(nextTicketPrice(plan, 69, feb), 150000);
+  assert.equal(nextTicketPrice(plan, 70, feb), 200000);
+  assert.equal(nextTicketPrice(plan, 70, apr), 250000);
   assert.equal(targetAt(plan, Date.parse(plan.show.doorsAt)), plan.capacity);
 });
 
@@ -86,10 +86,10 @@ test('KPI numbers: left, days, a day needed, today, break-even, profit', () => {
   const k = computeKpi(plan, { now: vn('2027-03-10T12:00:00'), stats: stats(byDay, 100), kind: 'fixture' });
   assert.equal(k.sold, 120);
   assert.equal(k.left, 280);
-  assert.equal(k.daysLeft, 32); // 32.25 days to doors at 18:00 on 11 April
-  assert.equal(k.perDayNeeded, Math.ceil(280 / 32.25));
-  // Today's quota is set at midnight: 282 left over 32.75 days = 9. Two sold since, so 7 to go.
-  assert.deepEqual(k.today, { quota: 9, soldToday: 2, leftToday: 7, hoursLeft: 12 });
+  assert.equal(k.daysLeft, 25); // 25.25 days to doors at 18:00 on 4 April
+  assert.equal(k.perDayNeeded, Math.ceil(280 / 25.25));
+  // Today's quota is set at midnight: 282 left over 25.75 days = 11. Two sold since, so 9 to go.
+  assert.deepEqual(k.today, { quota: 11, soldToday: 2, leftToday: 9, hoursLeft: 12 });
   // The last 7 full days are 3 to 9 March: 18 tickets.
   assert.equal(k.perDayRecent, 18 / 7);
   assert.equal(k.moneyInVnd, 19_000_000);

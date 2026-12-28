@@ -29,7 +29,12 @@ export type AuthProviders = {
 // ---------------------------------------------------------------------------
 
 /** "server_time()": the database's clock, pretend (in preview) or real. Use `now` for countdowns, never the phone's clock. */
-export type ServerTime = { now: string; preview: boolean };
+export type ServerTime = {
+  now: string;
+  preview: boolean;
+  surveyEndsAt?: string | null;
+  surveyClosed?: boolean;
+};
 
 /** "list_tiers()": where a tier stands right now. */
 export type TierStatus = 'not_yet' | 'on_sale' | 'sold_out' | 'ended';
@@ -890,6 +895,7 @@ export type ApiErrorCode =
   | 'already_claimed'
   | 'cannot_demote_self'
   | 'already_cancelled'
+  | 'survey_closed'
   /** The site's own, from Supabase's login: wrong email or password. */
   | 'wrong_login'
   /** The site's own, from Supabase's login: that email already has an account. */

@@ -79,8 +79,8 @@ import './TeaserPage.css';
 export type TeaserView = 'landing' | 'gate' | 'survey';
 
 /** The screens the camera travels between, in order: a higher number is deeper (forward). */
-type Screen = 'landing' | 'gate' | 'loading' | 'survey' | 'done';
-const SCREEN_DEPTH: Record<Screen, number> = { landing: 0, gate: 1, loading: 2, survey: 2, done: 2 };
+type Screen = 'landing' | 'gate' | 'loading' | 'survey' | 'done' | 'closed';
+const SCREEN_DEPTH: Record<Screen, number> = { landing: 0, gate: 1, loading: 2, survey: 2, done: 2, closed: 2 };
 
 export type TeaserPageProps = {
   initialView?: TeaserView;
@@ -188,6 +188,8 @@ export function TeaserPage(props?: TeaserPageProps) {
   const [view, setView] = useState<TeaserView>(() => resolveInitialView(initialView));
   const [reward, setReward] = useState<SurveyReward | null>(null);
   const [rewardCheckedUserId, setRewardCheckedUserId] = useState<string | null>(null);
+  const [surveyClosed, setSurveyClosed] = useState(false);
+  const [clockChecked, setClockChecked] = useState(false);
   const [discordCopied, setDiscordCopied] = useState(false);
 
   // The opening: decided once per mount.
@@ -219,7 +221,20 @@ export function TeaserPage(props?: TeaserPageProps) {
     dismissBoot();
     // The gate's sign-in buttons are then complete (icon and label) from its first frame.
     prefetchAuthProviders();
+    let alive = true;
+    api
+      .serverTime()
+      .then((clock) => {
+        if (alive) setSurveyClosed(Boolean(clock.surveyClosed));
+      })
+      .catch(() => {
+        // Keep open on transient network error; server RPC enforces the hard cutoff.
+      })
+      .finally(() => {
+        if (alive) setClockChecked(true);
+      });
     return () => {
+      alive = false;
       if (discordTimerRef.current !== null) window.clearTimeout(discordTimerRef.current);
     };
   }, []);
@@ -388,6 +403,7 @@ export function TeaserPage(props?: TeaserPageProps) {
   const signVisible = !intro || signShown;
 
   const handleStart = () => {
+    if (surveyClosed && !showCompletedHome) return;
     // The logo whip: the corner mark comes in once the signature has whipped off and the title
     // has cleared that corner (if the signature had not signed yet, only the corner mark plays).
     brandDelay.current = reduced ? 0 : dur.swingHandoff;
@@ -408,22 +424,22 @@ export function TeaserPage(props?: TeaserPageProps) {
     setView('survey');
   };
 
-  // Whether the landing knows yet which version to show (new visitor or finished visitor).
+  // Whether the landing knows yet which version to show (new visitor, finished visitor, or closed).
   // Until it does, the landing waits rather than showing the button and swapping it out.
   const waitingAuth = !session.ready && api.isLoggedIn();
   const waitingReward = Boolean(session.user && rewardCheckedUserId !== session.user.id);
-  const landingReady = !waitingAuth && !waitingReward;
+  const landingReady = !waitingAuth && !waitingReward && clockChecked;
 
   // Arriving straight on the survey (a sign-in redirect lands on /?view=survey): wait for the
-  // account and its reward before choosing between the questions and the finish screen, so a
-  // visitor who already finished never sees a question flash by first.
+  // account, its reward, and the server clock before choosing between the questions, finish screen,
+  // or closed notice, so a visitor never sees a wrong screen flash by first.
   // Not once this visit's own finish screen is up: signing in there (the email form) must not
   // swap it for the waiting screen and back.
   const waitingSurveyRewardCheck = Boolean(
-    view === 'survey' &&
+    view !== 'landing' &&
       !finishedHere &&
       !getPendingSurveyRescue() &&
-      (waitingAuth || (session.user && rewardCheckedUserId !== session.user.id)),
+      (!clockChecked || waitingAuth || (session.user && rewardCheckedUserId !== session.user.id)),
   );
   const showCompletedHome = Boolean(session.user && reward?.completed);
 
@@ -617,11 +633,13 @@ export function TeaserPage(props?: TeaserPageProps) {
     ? 'landing'
     : waitingSurveyRewardCheck
       ? 'loading'
-      : view === 'gate'
-        ? 'gate'
-        : showCompletedHome && !finishedHere && reward && !getPendingSurveyRescue()
-          ? 'done'
-          : 'survey';
+      : showCompletedHome && !finishedHere && reward && !getPendingSurveyRescue()
+        ? 'done'
+        : surveyClosed && !finishedHere && !getPendingSurveyRescue()
+          ? 'closed'
+          : view === 'gate'
+            ? 'gate'
+            : 'survey';
   // Which way the camera moves for this change: deeper is forward.
   const lastScreen = useRef<Screen>(screen);
   const travel = useRef<1 | -1>(1);
@@ -714,7 +732,7 @@ export function TeaserPage(props?: TeaserPageProps) {
         {screen === 'landing' ? (
           <m.div
             className="teaser__landing"
-            data-depth-select=".teaser__title, .teaser__meta, .teaser__thanks, .teaser__reward .reward__slot, .teaser__reward .reward__actions, .teaser__reward .reward__boost, .teaser__cta, .teaser__cta-hint, .teaser__sign .logo-reveal, .teaser__foot"
+            data-depth-select=".teaser__title, .teaser__meta, .teaser__thanks, .teaser__reward .reward__slot, .teaser__reward .reward__actions, .teaser__reward .reward__boost, .teaser__cta, .teaser__cta-hint, .teaser__closed, .teaser__sign .logo-reveal, .teaser__foot"
             {...landingEnter}
           >
             {landingReady ? (
@@ -749,6 +767,16 @@ export function TeaserPage(props?: TeaserPageProps) {
                         />
                       </m.div>
                     </>
+                  ) : surveyClosed ? (
+                    <m.div className="teaser__closed" data-depth="0.55" {...rise(AT.action, 12)}>
+                      <p className="teaser__closed-title">{t('teaser.survey_closed.title')}</p>
+                      <p className="teaser__closed-body">{t('teaser.survey_closed.body')}</p>
+                      {!session.user ? (
+                        <Link href={ROUTES.login} className="teaser__closed-login">
+                          {t('teaser.survey_closed.login')}
+                        </Link>
+                      ) : null}
+                    </m.div>
                   ) : (
                     <div className="teaser__cta-wrap">
                       {/* Clickable from the first frame: an arriving button never blocks a tap. */}
@@ -844,6 +872,25 @@ export function TeaserPage(props?: TeaserPageProps) {
               onBack={backFromGate}
               redirectPath={buildSurveyRedirectPath()}
             />,
+          )
+        ) : screen === 'closed' ? (
+          flowScreen(
+            <section className="spage__closed" aria-labelledby="teaser-closed-heading">
+              <h1 id="teaser-closed-heading" className="spage__closed-title">
+                {t('survey.closed.title')}
+              </h1>
+              <p className="spage__closed-body">{t('survey.closed.body')}</p>
+              <div className="spage__closed-actions">
+                <button type="button" className="sflow__btn sflow__btn--primary" onClick={goToLanding}>
+                  {t('survey.closed.back')}
+                </button>
+                {!session.user ? (
+                  <Link href={ROUTES.login} className="spage__closed-login">
+                    {t('teaser.survey_closed.login')}
+                  </Link>
+                ) : null}
+              </div>
+            </section>,
           )
         ) : screen === 'done' && reward ? (
           flowScreen(<SurveyDone responseId="" initialCoupon={null} initialReward={reward} onExit={goToLanding} />)

@@ -3,7 +3,7 @@
 - **Board Ref:** `REQ-018`
 - **Requested By:** `dwmaanx`
 - **Written By:** `eiraine` (Antigravity)
-- **Date (VN):** 2026-12-09 16:46 (timeline & 70 EB split synced 2026-12-28)
+- **Date (VN):** 2026-12-09 16:46 (timeline, 70 EB shared pool & exact VietQR synced 2026-12-28)
 - **Status:** `OPEN` (implement with Phase 2 standing-show checkout before `10/01/2027 20:00`; real `2.000đ` test deadline `09/01`; live Supabase migration will be `NEEDS DEX`)
 
 ## Context
@@ -23,9 +23,9 @@ Wave 2 survey accounts already earn an account-bound, single-use discount (`publ
    - **Per-ticket coupon cap:** applies uniformly on **both Early Bird (`P_EB`) and Standard (`P_std`)** pricing — the extra survey-coupon deduction is always capped at **150,000 VND**:
      ```text
      base_price          = P_EB during Early Bird window, else P_std
-     coupon_discount_vnd = min(round_to_1000(base_price * discount_pct / 100), 150_000)
+     coupon_discount_vnd = min(round(base_price * discount_pct / 100), 150_000)
      ```
-     *(Round to a clean 1,000 VND step for SePay bank-transfer clarity unless Dex locks another rounding rule.)*
+     *(No 1,000 VND rounding per Dex 28/12: `vietqr.app/img?...&amount=<total_vnd>&des=<order_code>` embeds the exact đồng total — including 500đ values — so banking apps auto-fill the exact amount on scan and SePay matches exact integer VND.)*
    - **Multi-tier single order:** when one order contains multiple tickets of different tiers, auto-apply the 1-ticket survey coupon to the **highest-priced eligible ticket** (still capped at `150,000 VND`).
    - **Pre-launch teaser display:** keep the `150,000 VND` cap **hidden** from the live Wave 2 teaser UI (`survey.done.terms`) for now so visitors cannot infer upper-tier pricing before `10/01/2027 20:00`.
 4. **Pre-launch pricing check (ops - done 28/12/2026; final re-check after 07/01):**
@@ -33,12 +33,12 @@ Wave 2 survey accounts already earn an account-bound, single-use discount (`publ
 5. **Validity window - first 21 days of ticket sales (`10/01/2027 20:00 -> 31/01/2027`):**
    - Survey coupon redemption is valid only during the **first 21 days after official ticket sales open** (`sales_open_at` + 21 days in `Asia/Ho_Chi_Minh`, checked server-side via `private.app_now()` - `10/01/2027 -> 31/01/2027` under the locked schedule).
    - Reject expired usage cleanly server-side and display the expiry date in checkout/account views once sales open.
-   - *(Related Phase 2 cutoffs & tier caps synced 28/12/2026: target show date Sun `04/04/2027` `18:00-21:00`; Wave 2 survey closes `07/01/2027 23:59`; **Early Bird pool locked at `70` total slots with hard per-tier caps: `50` EB Standard | `15` EB VIP | `5` EB TRIBUTE - NO rollover of unsold EB VIP/TRIBUTE into EB Standard**, hard close `07/02/2027 23:59`; **VIP has NO total cap** within the 300 standing capacity (only the `15` EB VIP slots are capped; VIP gift merch runs in 2 production waves); **TRIBUTE is hard-capped at `20` total slots** (numbered `01/20 - 20/20`, `5` EB TRIBUTE + `15` base, hard close `16/03/2027 23:59`); Pre-order Merch `18/02/2027 -> 16/03/2027 23:59`; **Phase 2 post-purchase "Mã mời bạn" / invite parcel is permanently dropped** - do not build post-checkout referral codes.)*
+   - *(Related Phase 2 cutoffs & tier caps synced 28/12/2026: target show date Sun `04/04/2027` `18:00-21:00`; Wave 2 survey closes `07/01/2027 23:59` via `survey_ends_at` server + UI gate; **Early Bird pool locked at `70` total slots as a shared pool (bể chung)** with per-tier sub-caps **`15` max EB VIP** and **`5` max EB TRIBUTE** (Standard EB draws from the remaining shared 70-slot EB pool), hard close `07/02/2027 23:59`; **VIP has NO total cap** within the 300 standing capacity (only the `15` EB VIP slots are capped; VIP gift merch runs in 2 production waves); **TRIBUTE is hard-capped at `20` total slots** (numbered `01/20 - 20/20`, up to `5` EB TRIBUTE + remaining base, hard close `16/03/2027 23:59`); tier display names will be renamed later to match the show aesthetic while keeping stable internal tier IDs (`standard` / `vip` / `tribute`); Pre-order Merch `18/02/2027 -> 16/03/2027 23:59`; **Phase 2 post-purchase "Mã mời bạn" / invite parcel is permanently dropped** - do not build post-checkout referral codes.)*
 6. **Pre-launch noise review (ops — tooling already exists):**
    - Review `FLAGGED` responses in `/staff/survey` (7 automated flags from `REQ-015` + same-device referral anti-farming) before launch and use existing admin RPCs `staff_manage_coupon` (`update` / `revoke`) or `staff_reset_survey` on clear abuse.
 
 ## Resolved Clarifications (Confirmed by `dwmaanx`, 2026-12-09 16:52 VN)
-- [x] **Standard-wave cap:** Yes — keep the **150,000 VND** cap on Standard prices as well (`min(round_to_1000(base_price * pct / 100), 150_000)` on both EB and Standard).
+- [x] **Standard-wave cap & rounding:** Keep the **150,000 VND** cap on both EB and Standard; **no 1,000 VND rounding** per Dex (`2026-12-28`) — VietQR embeds the exact `amount` and `des` so bank apps pre-fill exact đồng on scan.
 - [x] **Multi-tier single order:** Auto-apply the 1-ticket coupon to the **highest-priced** eligible ticket in the order (still capped at `150,000 VND`).
 - [x] **Pre-launch teaser disclosure of `150,000 VND` cap:** Keep hidden from `survey.done.terms` on the teaser finish screen for now.
 

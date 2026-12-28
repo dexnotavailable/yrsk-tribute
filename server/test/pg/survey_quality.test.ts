@@ -93,6 +93,7 @@ describe('survey quality filter and referral anti-farming (REQ-015)', () => {
 
   before(async () => {
     db = await freshDb();
+    await db.sql(`update public.settings set survey_ends_at = null where id = true`);
     admin = await db.user('admin-sq@example.test', 'admin');
     mkt = await db.user('mkt-sq@example.test', 'marketing');
     door = await db.user('door-sq@example.test', 'door');
@@ -137,6 +138,7 @@ describe('survey quality filter and referral anti-farming (REQ-015)', () => {
   test('evaluates all 7 quality flags accurately without false positives on thoughtful/UTF-8 responses', async () => {
     const cleanDb = await freshDb();
     try {
+      await cleanDb.sql(`update public.settings set survey_ends_at = null where id = true`);
       const mkt1 = await cleanDb.user('mkt-q@example.test', 'marketing');
       const uClean = await cleanDb.user('clean1@example.test');
       const uDup = await cleanDb.user('dup1@example.test');
@@ -388,6 +390,7 @@ describe('survey quality filter and referral anti-farming (REQ-015)', () => {
   test('blocks same-device referral self-farming while preserving anonymous-to-login rescue', async () => {
     const cleanDb = await freshDb();
     try {
+      await cleanDb.sql(`update public.settings set survey_ends_at = null where id = true`);
       const mkt1 = await cleanDb.user('mkt-farm@example.test', 'marketing');
       const host = await cleanDb.user('host-farm@example.test');
       const otherHost = await cleanDb.user('other-host@example.test');
@@ -545,5 +548,63 @@ describe('survey quality filter and referral anti-farming (REQ-015)', () => {
     assert.equal(ovRevert.qualityStatus, 'flagged');
     assert.equal(ovRevert.qualityOverride, null);
     assert.equal(ovRevert.qualityAutoStatus, 'flagged');
+  });
+
+  test('enforces survey_ends_at (2027-01-07 23:59:59+07) on submit_survey and claim_survey_coupon using real clock while keeping existing rewards visible', async () => {
+    const gateDb = await freshDb();
+    try {
+      const earlyFan = await gateDb.user('early-cutoff@example.test');
+      const lateFan = await gateDb.user('late-cutoff@example.test');
+      const anonLateClaim = await gateDb.user('anon-late-claim@example.test');
+
+      // Default cutoff stored in settings is 2027-01-07 23:59:59+07 (16:59:59Z)
+      const [row] = await gateDb.sql<{ survey_ends_at: Date }>(`select survey_ends_at from public.settings limit 1`);
+      assert.equal(row!.survey_ends_at.toISOString(), '2027-01-07T16:59:59.000Z');
+
+      // Even when ticketing preview_mode clock is way past Jan 7 (2027-03-07), a future survey_ends_at stays open
+      await gateDb.setClock('2027-03-07T12:00:00.000Z');
+      await gateDb.sql(`update public.settings set survey_ends_at = now() + interval '1 hour' where id = true`);
+      const tBefore = await gateDb.call(null, 'server_time');
+      assert.equal(tBefore.preview, true);
+      assert.equal(tBefore.surveyClosed, false);
+      assert.ok(tBefore.surveyEndsAt);
+
+      const earlyRes = await gateDb.call(earlyFan, 'submit_survey', {
+        p_answers: GOOD_HANOI, p_visitor_id: 'vis-cutoff-early', p_telemetry: GOOD_TELEMETRY,
+      });
+      assert.equal(earlyRes.reward.discountPct, 10);
+
+      const anonBefore = await gateDb.call(null, 'submit_survey', {
+        p_answers: GOOD_HANOI, p_visitor_id: 'vis-cutoff-anon1', p_telemetry: GOOD_TELEMETRY,
+      });
+
+      // Once real wall-clock now() passes survey_ends_at: closed (410 survey_closed)
+      await gateDb.sql(`update public.settings set survey_ends_at = now() - interval '1 second' where id = true`);
+      const tAfter = await gateDb.call(null, 'server_time');
+      assert.equal(tAfter.surveyClosed, true);
+
+      const errAnon = await refused(gateDb.call(null, 'submit_survey', {
+        p_answers: GOOD_HANOI, p_visitor_id: 'vis-cutoff-late1', p_telemetry: GOOD_TELEMETRY,
+      }), 'survey_closed');
+      assert.equal(errAnon.status, 410);
+
+      const errAuth = await refused(gateDb.call(lateFan, 'submit_survey', {
+        p_answers: GOOD_HANOI, p_visitor_id: 'vis-cutoff-late2', p_telemetry: GOOD_TELEMETRY,
+      }), 'survey_closed');
+      assert.equal(errAuth.status, 410);
+
+      const errClaim = await refused(gateDb.call(anonLateClaim, 'claim_survey_coupon', {
+        p_response_id: anonBefore.responseId, p_visitor_id: 'vis-cutoff-anon1',
+      }), 'survey_closed');
+      assert.equal(errClaim.status, 410);
+
+      // Existing pre-cutoff coupon stays readable via my_survey_reward()
+      const existing = await gateDb.call(earlyFan, 'my_survey_reward');
+      assert.equal(existing.completed, true);
+      assert.equal(existing.discountPct, 10);
+      assert.equal(existing.couponStatus, 'active');
+    } finally {
+      await gateDb.close();
+    }
   });
 });
