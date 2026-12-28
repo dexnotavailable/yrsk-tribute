@@ -115,7 +115,7 @@ export const en: Record<MessageKey, string> = {
   'field.password': 'The password needs at least 8 characters.',
 
   'tier.heading': 'Choose tickets',
-  'tier.left': '{left} of {quantity} left',
+  'tier.left': '{left}/{quantity} tickets left',
   'tier.opens.after': 'Opens when {tier} runs out',
   'tier.opens.at': 'Opens {when}',
   'tier.sold_out': 'Sold out',
@@ -130,7 +130,6 @@ export const en: Record<MessageKey, string> = {
   'tier.eb_pool_gone': 'Early Bird sold out · regular pricing applies.',
   'tier.eb_subcap': 'Early Bird: {left}/{cap} left',
   'tier.eb_subcap_gone': 'Early Bird: sold out (0/{cap})',
-  'tier.numbered': 'Numbered edition 01/{cap} – {cap}/{cap}',
   'tier.standing_note': 'Standing show · up to {capacity} tickets',
   'tier.coupon.active': 'Your survey discount: {pct}% off 1 highest-priced ticket (capped at {cap})',
   'tier.coupon.toggle': 'Apply my survey discount to this order',

@@ -83,7 +83,13 @@
   color: color-mix(in srgb, var(--ink) 55%, transparent);
 }
 
-/* ---- Perks ---- */
+/* ---- Perks & limited-tier availability ---- */
+.tiercard__details {
+  display: grid;
+  align-content: start;
+  gap: var(--s2);
+}
+
 .tiercard__perks {
   display: grid;
   gap: var(--s1);
@@ -261,7 +267,7 @@
     font-size: 1.5rem;
   }
 
-  .tiercard__perks,
+  .tiercard__details,
   .tiercard__state {
     grid-column: 1 / -1;
   }

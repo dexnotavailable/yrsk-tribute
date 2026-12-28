@@ -129,7 +129,7 @@ export const vi = {
 
   // Step 2: tier
   'tier.heading': 'Chọn hạng vé',
-  'tier.left': 'Còn {left} / {quantity} vé',
+  'tier.left': 'Còn {left}/{quantity} vé',
   'tier.opens.after': 'Mở bán khi {tier} hết',
   'tier.opens.at': 'Mở bán {when}',
   'tier.sold_out': 'Đã hết',
@@ -144,7 +144,6 @@ export const vi = {
   'tier.eb_pool_gone': 'Đã hết suất Early Bird · áp dụng giá gốc.',
   'tier.eb_subcap': 'Early Bird: còn {left}/{cap} suất',
   'tier.eb_subcap_gone': 'Early Bird: hết suất (0/{cap})',
-  'tier.numbered': 'Giới hạn đánh số 01/{cap} – {cap}/{cap}',
   'tier.standing_note': 'Show đứng · tối đa {capacity} vé',
   'tier.coupon.active': 'Ưu đãi khảo sát của bạn: giảm {pct}% cho 1 vé cao nhất trong đơn (tối đa {cap})',
   'tier.coupon.toggle': 'Áp dụng ưu đãi khảo sát vào đơn này',

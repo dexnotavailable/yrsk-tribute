@@ -98,20 +98,31 @@ export function TierCard({ tier, tiers, count, room, onSet }: Props) {
         ) : null}
       </div>
 
-      <ul className="tiercard__perks">
-        {realPerks.map((perk, i) => (
-          <li key={i} className="tiercard__perk">
-            <Tick />
-            <span>{perk}</span>
-          </li>
-        ))}
-        {gap ? (
-          <li className="tiercard__perk">
-            <Tick />
-            <span className="copy-needed">{gap}</span>
-          </li>
+      <div className="tiercard__details">
+        <ul className="tiercard__perks">
+          {realPerks.map((perk, i) => (
+            <li key={i} className="tiercard__perk">
+              <Tick />
+              <span>{perk}</span>
+            </li>
+          ))}
+          {gap ? (
+            <li className="tiercard__perk">
+              <Tick />
+              <span className="copy-needed">{gap}</span>
+            </li>
+          ) : null}
+        </ul>
+
+        {showLeft ? (
+          <div className="tiercard__left">
+            <p className="tiercard__note">{t('tier.left', { left: tier.left as number, quantity: tier.quantity as number })}</p>
+            <div className="tiercard__bar" aria-hidden="true">
+              <span className="tiercard__bar-fill" style={{ transform: `scaleX(${leftShare})` }} />
+            </div>
+          </div>
         ) : null}
-      </ul>
+      </div>
 
       <div className="tiercard__state">
         {showEbSubcap ? (
@@ -127,19 +138,6 @@ export function TierCard({ tier, tiers, count, room, onSet }: Props) {
           <p className="tiercard__note tiercard__note--muted">
             {t('tier.eb_subcap_gone', { cap: tier.ebCap as number })}
           </p>
-        ) : null}
-
-        {tier.numberedCap ? (
-          <p className="tiercard__note">{t('tier.numbered', { cap: tier.numberedCap })}</p>
-        ) : null}
-
-        {showLeft ? (
-          <div className="tiercard__left">
-            <p className="tiercard__note">{t('tier.left', { left: tier.left as number, quantity: tier.quantity as number })}</p>
-            <div className="tiercard__bar" aria-hidden="true">
-              <span className="tiercard__bar-fill" style={{ transform: `scaleX(${leftShare})` }} />
-            </div>
-          </div>
         ) : null}
 
         {onSale && tier.nextPrice ? (
