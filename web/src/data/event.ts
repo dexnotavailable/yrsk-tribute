@@ -4,13 +4,13 @@
   page shows a [bracketed] gap for it.
 */
 export const EVENT = {
-  /** Target date, if the venue is free. docs/decisions.md, 1 Dec 2026. */
-  date: '2027-04-11',
+  /** Locked target date (Option A, backup 11/04/2027). Synced 21 Dec 2026. */
+  date: '2027-04-04',
   /** Doors and end time. docs/decisions.md, 1 Dec 2026. */
   doors: '18:00',
   ends: '21:00',
-  /** Locked by Dex on 2 Dec 2026 ("sunday 4/11 - Rap Dai Nam"). */
-  venue: 'Rạp Đại Nam' as string | null,
+  /** Venue stays hidden on the public website in January until official reveal. */
+  venue: null as string | null,
   /** How many seats the chosen hall has. Unknown until the venue is signed. */
   capacity: null as number | null,
   /** docs/decisions.md, 1 Dec 2026. */

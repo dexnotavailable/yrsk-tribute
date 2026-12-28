@@ -3,7 +3,7 @@
   page's first step. Already logged in: the same panel with the account name,
   log out, and the way to booking.
 */
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { useLocation } from 'wouter';
 import { SiteHeader } from '../poster/SiteHeader';
 import { Button } from '../components/Button';
@@ -19,7 +19,8 @@ export function LoginPage() {
   const [, navigate] = useLocation();
   const [leaving, setLeaving] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
     document.getElementById('boot')?.remove();
   }, []);
 

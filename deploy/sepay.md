@@ -14,6 +14,8 @@ What is left is mostly Dex's:
 
 ## What the account has today
 
+> **Update 26 Dec 2026 (switched to MBBank):** VPBank personal Open Banking API on SePay only syncs incoming transfers (`Tiền vào`) and omits outflows (`Tiền ra`) and running balance (`accumulated`), which left show expenses missing from `/staff/finance` and the `#finance` ledger. On 26 Dec 2026, `dwmaanx` linked a dedicated personal **MBBank** account inside this **same SePay account** and confirmed 2-way (`+IN` and `-OUT`) sync works live. Because `sepay-pull` uses the existing account-wide `SEPAY_API_TOKEN`, no new API token is needed; disconnect the old VPBank `...2003` link in SePay after moving the fund balance so personal VPBank transfers stop entering `kodomare.com`. Real MBBank account digits are shared privately with Dex (never committed here). See `REQ-024`.
+
 | Thing | What is there |
 |---|---|
 | Plan | **Free.** 50 transactions a month, 1 used. Started 1 Dec 2026, no end date, active |
@@ -53,7 +55,7 @@ After Dex stored the token in the project's Edge Function secrets, the hosted `s
 
 ## What Dex has to do, in order
 
-1. **Done 1 Dec 2026: Dex confirmed VPBank …2003 (the treasurer's) as the ticket account.** Its number and holder name go into the database's `public.settings` (`bank_account`, `bank_account_name`) so the pay page can show the QR. Two things stay true while it is a personal account: every transaction on it uses up the SePay plan, and every incoming transfer, personal ones included, reaches the server and waits in the staff queue as "no code", where admins can see the sender's note.
+1. **Updated 26 Dec 2026 (`REQ-024`, `NEEDS DEX`): Switched fund & ticket account from VPBank `...2003` to MBBank (`bank_code = 'MB'`).** Dex to update `public.settings` on live Supabase (`bank_name = 'MBBank'`, `bank_code = 'MB'`, `bank_account`, `bank_account_name` from `dwmaanx`'s private message) so VietQR (`https://vietqr.app/img?acc=...&bank=MB...`) points to MBBank. Keeping the old VPBank disconnected on SePay prevents personal transfers from hitting `sepay-pull`, and duplicate/internal transfer rows can be marked `personal_ignored` in `/staff/finance`. *(Historical note from 1 Dec 2026: originally set up on VPBank `...2003` before hitting VPBank personal API's inflow-only limit.)*
 2. **Choose a paid plan before sales open**, under *Cấu hình Công ty → Gói dịch vụ → Đổi gói*. Prices on sepay.vn/bang-gia.html on 1 Dec 2026, monthly:
 
    | Transactions a month | Price a month |
@@ -87,10 +89,10 @@ SePay sends an HTTP POST to our server for every matching transaction. Not regis
 |---|---|---|
 | Basic | Name | `yrsk-tribute-payments` |
 | Basic | URL | `https://mcrpmomjdmwayjolelni.supabase.co/functions/v1/sepay-webhook` (the hosted function answers there already, with 503 until its key is set) |
-| Basic | Transaction type | Tiền vào (money in) |
+| Basic | Transaction type | Tất cả (in & out) - `bankTxFromWebhook` logs both fund inflows and expenses realtime while `fromWebhook` safely ignores `out` for ticket matching |
 | Basic | Data format | JSON |
 | Basic | Retry when our server returns an error | On |
-| Account and filter | Bank account | Only the ticket account |
+| Account and filter | Bank account | Only the new MBBank ticket/fund account |
 | Account and filter | Used to confirm payments | On |
 | Account and filter | Only send when there is a payment code | **Off**, so payments with a wrong or missing note still reach us and land in the staff queue |
 | Security | Method | HMAC-SHA256. Press *Tạo khoá ngẫu nhiên*, then SePay's copy button, and paste it into the Supabase dashboard under Edge Functions → Secrets as `SEPAY_WEBHOOK_KEY`. SePay shows the key in full only once |

@@ -53,7 +53,7 @@ function normalizeQualityCounts(raw?: SurveyQualityCounts): SurveyQualityCounts 
 const CONTRACT_CODES: ReadonlySet<string> = new Set<ApiErrorCode>([
   'bad_request', 'login_needed', 'not_allowed', 'not_found', 'rate_limited', 'seat_taken', 'seat_blocked',
   'tier_not_on_sale', 'tier_sold_out', 'too_many_seats', 'order_not_held', 'checked_in', 'not_queued',
-  'code_taken', 'already_claimed', 'cannot_demote_self', 'already_cancelled',
+  'code_taken', 'already_claimed', 'cannot_demote_self', 'already_cancelled', 'survey_closed',
 ]);
 
 function normalizeLink(raw: StaffLink): StaffLink {
@@ -647,6 +647,8 @@ export function createSupabaseClient(url: string, publishableKey: string): ApiCl
 
     staffDeleteProjectionSnapshot: (id) =>
       rpc('staff_delete_projection_snapshot', shapes.deleteProjectionSnapshot, { p_id: id }),
+
+    staffProjectionReceipts: () => rpc('staff_projection_receipts', shapes.projectionReceipts),
 
     staffProjectionInputs: async (version = 'wave2', since = '2026-12-09T13:00:00Z') => {
       const res = await rpc('staff_projection_inputs', shapes.projectionInputs, {

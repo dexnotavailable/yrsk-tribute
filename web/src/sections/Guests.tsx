@@ -56,7 +56,7 @@ export function Guests() {
           {t('guests.heading')}
         </SectionHeading>
         <div className="sec__body guests__body">
-          <ul className="guests__cards">
+          <ul className="guests__cards" data-count={GUESTS.bands.length}>
             {GUESTS.bands.map((band, i) => {
               const up = isRevealed(band, revealGuests);
               return (

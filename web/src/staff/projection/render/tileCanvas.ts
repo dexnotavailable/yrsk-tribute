@@ -292,7 +292,8 @@ export function focusOnWorldRect(r: { x: number; y: number; w: number; h: number
 export function makeTransitions(prev: StageSnapshot, next: StageSnapshot, pop: Population, maxParticles = 260): FlyingTile[] {
   const moved: number[] = [];
   for (let i = 0; i < pop.n; i++) {
-    if (prev.agentBay[i] !== next.agentBay[i]) moved.push(i);
+    // A tile with no size is not on screen (left out of this world), so it has nowhere to fly from.
+    if (prev.agentBay[i] !== next.agentBay[i] && prev.agentSize[i]! > 0 && next.agentSize[i]! > 0) moved.push(i);
   }
   if (moved.length === 0) return [];
   const stride = Math.max(1, Math.ceil(moved.length / maxParticles));
@@ -468,12 +469,12 @@ export function renderFunnelCanvas(
     }
   }
 
-  if (hovered >= 0 && hovered < pop.n && hovered !== selected) {
+  if (hovered >= 0 && hovered < pop.n && hovered !== selected && snap.agentSize[hovered]! > 0) {
     drawCrosshair(ctx, cam, snap.agentX[hovered]!, snap.agentY[hovered]!, snap.agentSize[hovered]!, 'rgba(255,255,255,0.65)');
   }
-  if (selected >= 0 && selected < pop.n) {
+  if (selected >= 0 && selected < pop.n && snap.agentSize[selected]! > 0) {
     const partner = pop.dyad[selected]!;
-    if (partner >= 0 && partner < pop.n) {
+    if (partner >= 0 && partner < pop.n && snap.agentSize[partner]! > 0) {
       const x0 = (snap.agentX[selected]! - cam.x) * cam.zoom;
       const y0 = (snap.agentY[selected]! - cam.y) * cam.zoom;
       const x1 = (snap.agentX[partner]! - cam.x) * cam.zoom;

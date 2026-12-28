@@ -1,7 +1,8 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   api,
   isApiError,
+  isStandIn,
   type StaffSurveySummary,
   type SurveyQualityFilter,
   type SurveyQualityFlag,
@@ -11,6 +12,8 @@ import {
 } from '../api';
 import { SURVEY_QUESTIONS, otherAnswerKey, type SurveyQuestion } from '../survey/questions';
 import { HelpTip } from './HelpTip';
+import { DateFit } from './insights/DateFit';
+import { accessDenied, percentage, tallyChoices } from './insights/wave2';
 import { staffLocale, useStaffCopy, useStaffLang, type StaffLang } from './i18n';
 
 const FLAG_ORDER: readonly SurveyQualityFlag[] = [
@@ -265,6 +268,7 @@ function formatDateTime(iso: string, lang: StaffLang): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleString(staffLocale(lang), {
+    timeZone: 'Asia/Ho_Chi_Minh',
     month: 'short',
     day: '2-digit',
     hour: '2-digit',
@@ -287,48 +291,18 @@ function computeBreakdowns(recent: SurveyRecentItem[], lang: StaffLang): Questio
   const choiceQuestions = SURVEY_QUESTIONS.filter((q) => q.kind === 'single' || q.kind === 'multi');
 
   return choiceQuestions.map((question) => {
-    const counts = new Map<string, number>();
-    for (const opt of question.options ?? []) {
-      counts.set(opt.value, 0);
-    }
-
-    let answeredCount = 0;
-
-    for (const item of recent) {
-      const val = item.answers[question.id];
-      if (question.kind === 'single') {
-        if (typeof val === 'string' && val.trim() !== '') {
-          answeredCount += 1;
-          counts.set(val, (counts.get(val) ?? 0) + 1);
-        }
-      } else if (question.kind === 'multi') {
-        if (Array.isArray(val) && val.length > 0) {
-          answeredCount += 1;
-          for (const entry of val) {
-            if (typeof entry === 'string' && entry.trim() !== '') {
-              counts.set(entry, (counts.get(entry) ?? 0) + 1);
-            }
-          }
-        } else if (typeof val === 'string' && val.trim() !== '') {
-          // Back-compat for responses saved before a question switched from single to multi
-          answeredCount += 1;
-          counts.set(val, (counts.get(val) ?? 0) + 1);
-        }
-      }
-    }
-
-    const knownKeys = new Set((question.options ?? []).map((o) => o.value));
+    const knownKeys = new Set(OPTION_LABELS.get(question.id)?.keys());
+    const { counts, answeredCount } = tallyChoices(recent, question, knownKeys);
     const rows = (question.options ?? []).map((opt) => {
       const count = counts.get(opt.value) ?? 0;
       const pct = answeredCount > 0 ? (count / answeredCount) * 100 : 0;
       return { value: opt.value, label: opt.label[lang], count, pct };
     });
 
-    // Include any unexpected extra values gracefully
     for (const [val, count] of counts.entries()) {
-      if (!knownKeys.has(val) && count > 0) {
+      if (!question.options?.some((option) => option.value === val)) {
         const pct = answeredCount > 0 ? (count / answeredCount) * 100 : 0;
-        rows.push({ value: val, label: val, count, pct });
+        rows.push({ value: val, label: formatAnswerHuman(question.id, val, lang), count, pct });
       }
     }
 
@@ -389,7 +363,9 @@ export function SurveyTab() {
   const tx = useStaffCopy();
 
   const [qualityFilter, setQualityFilter] = useState<SurveyQualityFilter>('clean');
-  const [summary, setSummary] = useState<StaffSurveySummary | null>(null);
+  const [snapshot, setSnapshot] = useState<{ data: StaffSurveySummary; loadedAt: string } | null>(null);
+  const summary = snapshot?.data.qualityFilter === qualityFilter ? snapshot.data : null;
+  const requestId = useRef(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -397,20 +373,35 @@ export function SurveyTab() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [exportedFlash, setExportedFlash] = useState(false);
 
+  const clearDeniedSnapshot = useCallback((err: unknown) => {
+    if (!accessDenied(err)) return;
+    requestId.current++;
+    setSnapshot(null);
+    setExpandedId(null);
+    setLoading(false);
+  }, []);
+
   const load = useCallback(async () => {
+    const request = ++requestId.current;
     setLoading(true);
     setError(null);
     try {
       const data = await api.staffSurveySummary('wave2', qualityFilter);
-      setSummary(data);
+      if (request !== requestId.current) return;
+      if (data.qualityFilter !== qualityFilter) throw new Error(LOAD_FAILED_SENTINEL);
+      setSnapshot({ data, loadedAt: new Date().toISOString() });
     } catch (err) {
+      if (request !== requestId.current) return;
+      clearDeniedSnapshot(err);
       setError(isApiError(err) ? `${err.code}: ${err.message}` : LOAD_FAILED_SENTINEL);
     } finally {
-      setLoading(false);
+      if (request === requestId.current) setLoading(false);
     }
-  }, [qualityFilter]);
+  }, [qualityFilter, clearDeniedSnapshot]);
 
   useEffect(() => {
+    setExpandedId(null);
+    setExportedFlash(false);
     void load();
   }, [load]);
 
@@ -423,6 +414,7 @@ export function SurveyTab() {
         await api.staffSetSurveyQuality(responseId, override);
         await load();
       } catch (err) {
+        clearDeniedSnapshot(err);
         setActionError(
           isApiError(err)
             ? `${err.code}: ${err.message}`
@@ -432,7 +424,7 @@ export function SurveyTab() {
         setMutatingId(null);
       }
     },
-    [load, mutatingId, tx],
+    [load, mutatingId, tx, clearDeniedSnapshot],
   );
 
   const breakdowns = useMemo(
@@ -456,15 +448,18 @@ export function SurveyTab() {
     return Math.max(1, ...summary.byDay.map((d) => d.total));
   }, [summary]);
 
+  const detailCount = summary?.recent.length ?? 0;
+  const partial = summary !== null && detailCount < summary.totalResponses;
   const handleExportCsv = () => {
-    if (!summary) return;
+    if (!summary || loading || error) return;
     const csv = buildSurveyCsv(summary);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
-    const stamp = new Date().toISOString().slice(0, 10);
+    const stamp = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
     const a = document.createElement('a');
     a.href = url;
-    a.download = `kodomare-survey-${summary.version}-${qualityFilter}-${stamp}.csv`;
+    const scope = partial ? `-recent-${detailCount}-of-${summary.totalResponses}` : '';
+    a.download = `kodomare-survey-${isStandIn ? 'demo-' : ''}${summary.version}-${qualityFilter}${scope}-${stamp}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -480,10 +475,8 @@ export function SurveyTab() {
   const authPct = total > 0 ? (authCount / total) * 100 : 0;
   const anonPct = total > 0 ? (anonCount / total) * 100 : 0;
   const numLocale = lang === 'vi' ? 'vi-VN' : 'en-US';
-  const qualityCounts = summary?.qualityCounts ?? null;
-  const cleanCount = qualityCounts?.clean ?? total;
-  const rawTotalCount = qualityCounts?.total ?? total;
-  const flaggedCount = qualityCounts?.flagged ?? 0;
+  const qualityCounts = snapshot?.data.qualityCounts ?? null;
+  const flaggedCount = qualityCounts?.flagged;
   const activeFlagSummary = useMemo(() => {
     if (!qualityCounts?.byFlag) return [];
     return FLAG_ORDER.map((flag) => ({ flag, count: qualityCounts.byFlag[flag] ?? 0 })).filter((x) => x.count > 0);
@@ -494,7 +487,7 @@ export function SurveyTab() {
       ? tx('Failed to load survey telemetry', 'Không tải được dữ liệu khảo sát')
       : error;
 
-  return (
+  const header = (
     <>
       {/* Header Bar */}
       <div className="px-panel px-panel--tight px-panel--accent-lavender">
@@ -511,6 +504,7 @@ export function SurveyTab() {
             <div className="px-section-title">
               <span className="px-led px-led--sky" />
               {tx('SURVEY ANALYTICS', 'THỐNG KÊ KHẢO SÁT')}
+              {isStandIn && <span className="px-badge px-badge--amber">{tx('DEMO DATA', 'DỮ LIỆU MẪU')}</span>}
               {summary && (
                 <HelpTip
                   underline={false}
@@ -534,22 +528,23 @@ export function SurveyTab() {
               <button
                 type="button"
                 className="px-btn px-btn--amber"
-                disabled={!summary || summary.recent.length === 0}
+                disabled={!detailCount || loading || !!error || !!mutatingId}
                 onClick={handleExportCsv}
               >
                 {exportedFlash ? tx('CSV EXPORTED!', 'ĐÃ XUẤT CSV!') : tx('EXPORT CSV', 'XUẤT CSV')}
+                {!exportedFlash && summary && ` (${detailCount})`}
               </button>
               <HelpTip
                 mode="cue"
                 ariaLabel={tx('About CSV export', 'Giải thích Xuất CSV')}
-                en="Downloads an Excel-friendly UTF-8 CSV spreadsheet of all loaded Wave 2 responses, including timestamp, signed-in status, /p/ source link, coupon code, and every answer."
-                vi="Tải xuống file bảng tính CSV (chuẩn UTF-8 mở tốt trên Excel) gồm toàn bộ phản hồi Đợt 2 đã tải: thời gian, trạng thái đăng nhập, link /p/, mã ưu đãi và đầy đủ câu trả lời."
+                en="Downloads only the loaded rows for this filter, not older responses outside the sample."
+                vi="Chỉ xuất các phản hồi đã tải theo bộ lọc này, không gồm phản hồi cũ ngoài mẫu."
               />
             </span>
             <button
               type="button"
               className="px-btn px-btn--ghost"
-              disabled={loading}
+              disabled={loading || !!mutatingId}
               onClick={() => void load()}
             >
               {loading ? tx('LOADING…', 'ĐANG TẢI…') : tx('REFRESH', 'LÀM MỚI')}
@@ -574,25 +569,28 @@ export function SurveyTab() {
               type="button"
               className={`px-pill px-pill--emerald${qualityFilter === 'clean' ? ' px-pill--active' : ''}`}
               aria-pressed={qualityFilter === 'clean'}
+              disabled={!!mutatingId}
               onClick={() => setQualityFilter('clean')}
             >
-              {tx('CLEAN DATA', 'DỮ LIỆU SẠCH')} ({cleanCount.toLocaleString(numLocale)})
+              {tx('CLEAN DATA', 'DỮ LIỆU SẠCH')} ({qualityCounts?.clean.toLocaleString(numLocale) ?? '—'})
             </button>
             <button
               type="button"
               className={`px-pill${qualityFilter === 'all' ? ' px-pill--active' : ''}`}
               aria-pressed={qualityFilter === 'all'}
+              disabled={!!mutatingId}
               onClick={() => setQualityFilter('all')}
             >
-              {tx('ALL RAW', 'TẤT CẢ THÔ')} ({rawTotalCount.toLocaleString(numLocale)})
+              {tx('ALL RAW', 'TẤT CẢ THÔ')} ({qualityCounts?.total.toLocaleString(numLocale) ?? '—'})
             </button>
             <button
               type="button"
               className={`px-pill px-pill--crimson${qualityFilter === 'flagged' ? ' px-pill--active' : ''}`}
               aria-pressed={qualityFilter === 'flagged'}
+              disabled={!!mutatingId}
               onClick={() => setQualityFilter('flagged')}
             >
-              {tx('FLAGGED NOISE', 'NHIỄU BỊ GẮN CỜ')} ({flaggedCount.toLocaleString(numLocale)})
+              {tx('FLAGGED NOISE', 'NHIỄU BỊ GẮN CỜ')} ({flaggedCount?.toLocaleString(numLocale) ?? '—'})
             </button>
             <HelpTip
               mode="cue"
@@ -604,16 +602,24 @@ export function SurveyTab() {
             />
           </div>
 
-          <span className="px-muted" style={{ fontSize: '11.5px' }}>
-            {qualityFilter === 'clean'
-              ? tx('Charts, notes & CSV show clean data only', 'Biểu đồ, lời nhắn & CSV chỉ tính dữ liệu sạch')
-              : qualityFilter === 'flagged'
-                ? tx('Inspecting flagged noise rows only', 'Đang kiểm tra riêng các phản hồi nhiễu bị gắn cờ')
-                : tx('Showing every raw submission (clean + flagged)', 'Đang hiển thị toàn bộ dữ liệu gốc (sạch + nhiễu)')}
+          <span className={error ? 'px-amber' : 'px-dim'} role="status">
+            {summary && snapshot
+              ? tx(`${error ? 'Stale · ' : ''}Loaded ${formatDateTime(snapshot.loadedAt, lang)} VN`,
+                `${error ? 'Dữ liệu cũ · ' : ''}Đã tải ${formatDateTime(snapshot.loadedAt, lang)} giờ VN`)
+              : loading ? tx('Loading responses…', 'Đang tải phản hồi…') : '—'}
           </span>
         </div>
 
-        {qualityFilter === 'clean' && flaggedCount > 0 && (
+        {summary && (
+          <div className={partial ? 'px-section-sub px-amber' : 'px-section-sub'}>
+            {partial
+              ? tx(`Partial sample: answers, notes and CSV cover the latest ${detailCount} of ${total} matching responses. Daily totals cover all ${total}.`,
+                `Mẫu chưa đầy đủ: câu trả lời, lời nhắn và CSV chỉ gồm ${detailCount} / ${total} phản hồi mới nhất theo bộ lọc. Tổng theo ngày tính đủ ${total} phản hồi.`)
+              : tx(`All ${total} matching responses loaded.`, `Đã tải đủ ${total} phản hồi theo bộ lọc.`)}
+          </div>
+        )}
+
+        {summary && qualityFilter === 'clean' && flaggedCount !== undefined && flaggedCount > 0 && (
           <div
             style={{
               marginTop: '10px',
@@ -630,8 +636,8 @@ export function SurveyTab() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <span className="px-dim">
                 {lang === 'vi'
-                  ? `Đang ẩn ${flaggedCount} phản hồi nhiễu/trùng khỏi biểu đồ & CSV · bấm NHIỄU BỊ GẮN CỜ để kiểm tra hoặc giữ lại`
-                  : `Hiding ${flaggedCount} flagged noise/duplicate responses from charts & CSV · click FLAGGED NOISE to inspect or keep`}
+                  ? `Ẩn ${flaggedCount} phản hồi bị gắn cờ. Số cờ tự động có thể trùng nhau và gồm cả phản hồi đã được giữ lại.`
+                  : `${flaggedCount} flagged responses hidden. Automatic flags can overlap and include manually kept responses.`}
               </span>
               {activeFlagSummary.map(({ flag, count }) => {
                 const meta = FLAG_META[flag];
@@ -647,6 +653,7 @@ export function SurveyTab() {
             <button
               type="button"
               className="px-btn px-btn--sm px-btn--ghost"
+              disabled={!!mutatingId}
               onClick={() => setQualityFilter('flagged')}
             >
               {tx('INSPECT NOISE →', 'KIỂM TRA NHIỄU →')}
@@ -672,6 +679,15 @@ export function SurveyTab() {
           </button>
         </div>
       )}
+    </>
+  );
+
+  if (!summary) return header;
+
+  return (
+    <>
+      {header}
+      {qualityFilter === 'clean' && <DateFit summary={summary} />}
 
       {/* Top 5 KPI Summary Row */}
       <div className="px-kpi-grid">
@@ -685,14 +701,10 @@ export function SurveyTab() {
               {tx('TOTAL RESPONSES', 'TỔNG PHẢN HỒI')}
             </HelpTip>
           </div>
-          <div className="px-kpi__val">{loading && !summary ? '…' : total.toLocaleString(numLocale)}</div>
+          <div className="px-kpi__val">{total.toLocaleString(numLocale)}</div>
           <div className="px-kpi__sub">
             <span>
-              {summary
-                ? lang === 'vi'
-                  ? `Đã tải chi tiết ${summary.recent.length} phản hồi`
-                  : `${summary.recent.length} loaded in detail`
-                : '—'}
+              {tx(`${detailCount} loaded in detail`, `Đã tải chi tiết ${detailCount} phản hồi`)}
             </span>
           </div>
         </div>
@@ -707,7 +719,7 @@ export function SurveyTab() {
               {tx('SIGNED UP', 'ĐÃ ĐĂNG NHẬP')}
             </HelpTip>
           </div>
-          <div className="px-kpi__val px-sky">{loading && !summary ? '…' : authCount.toLocaleString(numLocale)}</div>
+          <div className="px-kpi__val px-sky">{authCount.toLocaleString(numLocale)}</div>
           <div className="px-kpi__sub">
             <span>{tx('Linked to account', 'Đã gắn tài khoản')}</span>
           </div>
@@ -723,7 +735,7 @@ export function SurveyTab() {
               {tx('ANONYMOUS', 'ẨN DANH')}
             </HelpTip>
           </div>
-          <div className="px-kpi__val">{loading && !summary ? '…' : anonCount.toLocaleString(numLocale)}</div>
+          <div className="px-kpi__val">{anonCount.toLocaleString(numLocale)}</div>
           <div className="px-kpi__sub">
             <span>{tx('No login / discount skipped', 'Không đăng nhập / bỏ qua ưu đãi')}</span>
           </div>
@@ -740,7 +752,7 @@ export function SurveyTab() {
             </HelpTip>
           </div>
           <div className="px-kpi__val px-emerald">
-            {loading && !summary ? '…' : `${authPct.toFixed(1)}%`}
+            {percentage(authCount, total)}
           </div>
           <div className="px-kpi__sub">
             <span>{tx('Signed-up ratio', 'Tỷ lệ có tài khoản')}</span>
@@ -758,32 +770,28 @@ export function SurveyTab() {
             </HelpTip>
           </div>
           <div className="px-kpi__val px-lavender">
-            {loading && !summary ? '…' : couponsCount.toLocaleString(numLocale)}
+            {couponsCount.toLocaleString(numLocale)}
           </div>
           <div className="px-kpi__sub">
             <span>
-              {authCount > 0
-                ? lang === 'vi'
-                  ? `${((couponsCount / authCount) * 100).toFixed(0)}% người đã đăng nhập`
-                  : `${((couponsCount / authCount) * 100).toFixed(0)}% of signed-up users`
-                : '—'}
+              {isStandIn ? tx('Demo · filtered', 'Mẫu · đã lọc') : tx('All quality groups', 'Mọi nhóm chất lượng')}
             </span>
           </div>
         </div>
       </div>
 
       {/* Auth vs Anon Stacked Meter + Daily Mini Bar Chart */}
-      <div className="px-grid-2">
+      <div className="px-grid-2 px-survey-totals">
         <div className="px-panel">
           <div className="px-section-head">
             <div>
               <div className="px-section-title">{tx('SIGNED-UP VS ANONYMOUS', 'ĐÃ ĐĂNG NHẬP VS ẨN DANH')}</div>
               <div className="px-section-sub">
-                {tx('Account conversion inside the survey funnel', 'Tỷ lệ tạo tài khoản trong phễu khảo sát')}
+                {tx('Account status for this filter', 'Trạng thái tài khoản theo bộ lọc')}
               </div>
             </div>
             <span className="px-badge px-badge--sky px-badge--num">
-              {authPct.toFixed(1)}% {tx('SIGNED UP', 'CÓ TK')}
+              {percentage(authCount, total)} {tx('SIGNED UP', 'CÓ TK')}
             </span>
           </div>
 
@@ -826,13 +834,10 @@ export function SurveyTab() {
             }}
           >
             <span className="px-sky">
-              ■ {tx('SIGNED UP', 'ĐÃ ĐĂNG NHẬP')}: <strong>{authCount}</strong> ({authPct.toFixed(1)}%)
+              ■ {tx('SIGNED UP', 'ĐÃ ĐĂNG NHẬP')}: <strong>{authCount}</strong> ({percentage(authCount, total)})
             </span>
             <span className="px-dim">
-              ■ {tx('ANONYMOUS', 'ẨN DANH')}: <strong>{anonCount}</strong> ({anonPct.toFixed(1)}%)
-            </span>
-            <span className="px-lavender">
-              ★ {tx('COUPONS', 'ƯU ĐÃI')}: <strong>{couponsCount}</strong>
+              ■ {tx('ANONYMOUS', 'ẨN DANH')}: <strong>{anonCount}</strong> ({percentage(anonCount, total)})
             </span>
           </div>
         </div>
@@ -854,11 +859,11 @@ export function SurveyTab() {
               </div>
             </div>
             <span className="px-badge px-badge--muted px-badge--num">
-              {summary?.byDay.length ?? 0} {tx('DAYS', 'NGÀY')}
+              {summary.byDay.length} {tx('ACTIVE DAYS', 'NGÀY CÓ PHẢN HỒI')}
             </span>
           </div>
 
-          {!summary || summary.byDay.length === 0 ? (
+          {summary.byDay.length === 0 ? (
             <div className="px-empty">{tx('No daily buckets yet.', 'Chưa có dữ liệu theo ngày.')}</div>
           ) : (
             <div
@@ -867,7 +872,7 @@ export function SurveyTab() {
               aria-label={tx('Daily survey response counts', 'Số lượt phản hồi khảo sát theo ngày')}
             >
               {summary.byDay.map((day) => {
-                const totalHeight = Math.max(8, Math.round((day.total / maxDayTotal) * 78));
+                const totalHeight = Math.max(1, Math.round((day.total / maxDayTotal) * 78));
                 const authHeight = day.total > 0 ? Math.round((day.auth / day.total) * totalHeight) : 0;
                 const anonHeight = Math.max(0, totalHeight - authHeight);
                 return (
@@ -907,18 +912,17 @@ export function SurveyTab() {
                 {tx('WAVE 2 ANSWER BREAKDOWN', 'PHÂN TÍCH CÂU TRẢ LỜI ĐỢT 2')}
               </HelpTip>
             </div>
-            <div className="px-section-sub">
-              {lang === 'vi'
-                ? `Tính trực tiếp từ ${summary?.recent.length ?? 0} phản hồi (mỗi câu chỉ tính trên những người đã đi qua câu đó)`
-                : `Computed live from ${summary?.recent.length ?? 0} responses (each follow-up counts only fans who reached it)`}
+            <div className={partial ? 'px-section-sub px-amber' : 'px-section-sub'}>
+              {tx(`Latest ${detailCount} of ${total} · Each base counts valid answers on that branch, once per response.`,
+                `${detailCount} / ${total} phản hồi mới nhất · Mỗi câu chỉ tính phản hồi có đáp án hợp lệ ở đúng nhánh, không đếm trùng.`)}
             </div>
           </div>
         </div>
 
-        {breakdowns.length === 0 ? (
-          <div className="px-empty">{tx('Waiting for survey responses…', 'Đang chờ phản hồi khảo sát…')}</div>
+        {!detailCount ? (
+          <div className="px-empty">{tx('No answers loaded for this filter.', 'Chưa tải được câu trả lời theo bộ lọc này.')}</div>
         ) : (
-          <div className="px-grid-cards">
+          <div className="px-grid-cards px-survey-breakdowns">
             {breakdowns.map((b, idx) => {
               const barTone = QUESTION_BAR_TONES[idx % QUESTION_BAR_TONES.length] ?? 'px-meter__fill--sky';
               return (
@@ -973,7 +977,7 @@ export function SurveyTab() {
                         <div className="px-breakdown-row__meta">
                           <span>{r.label}</span>
                           <span className="px-breakdown-row__counts">
-                            <strong style={{ color: 'var(--px-text)' }}>{r.count}</strong> ({r.pct.toFixed(0)}%)
+                            <strong style={{ color: 'var(--px-text)' }}>{r.count}</strong> ({b.answeredCount ? `${r.pct.toFixed(0)}%` : '—'})
                           </span>
                         </div>
                         <div className="px-meter">
@@ -1014,10 +1018,10 @@ export function SurveyTab() {
 
         {fanNotes.length === 0 ? (
           <div className="px-empty">
-            {tx('No fan notes or suggestions submitted yet.', 'Chưa có lời nhắn hay góp ý nào từ khán giả.')}
+            {tx('No notes in the loaded sample.', 'Không có lời nhắn trong mẫu đã tải.')}
           </div>
         ) : (
-          <div className="px-quotes-grid">
+          <div className="px-quotes-grid px-survey-notes">
             {fanNotes.map(({ item, text }) => (
               <div key={item.id} className="px-quote">
                 <div className="px-quote__text">“{text}”</div>
@@ -1044,7 +1048,7 @@ export function SurveyTab() {
           <div>
             <div className="px-section-title">
               <span>{tx('RECENT RESPONSES', 'PHẢN HỒI GẦN ĐÂY')}</span>
-              <span className="px-count">({summary?.recent.length ?? 0})</span>
+              <span className="px-count">({detailCount} / {total})</span>
             </div>
             <div className="px-section-sub">
               {tx('Click any row to inspect full Q&A answers', 'Nhấn XEM ở từng dòng để xem đầy đủ câu trả lời')}
@@ -1052,9 +1056,9 @@ export function SurveyTab() {
           </div>
         </div>
 
-        {!summary || summary.recent.length === 0 ? (
+        {detailCount === 0 ? (
           <div className="px-empty">
-            {tx('No survey responses recorded yet.', 'Chưa ghi nhận phản hồi khảo sát nào.')}
+            {tx('No responses loaded for this filter.', 'Chưa có phản hồi đã tải theo bộ lọc này.')}
           </div>
         ) : (
           <div className="px-table-wrap">

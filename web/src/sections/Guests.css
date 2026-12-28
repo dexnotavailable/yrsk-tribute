@@ -13,6 +13,10 @@
   gap: var(--s6) var(--s4);
 }
 
+.guests__cards[data-count='1'] {
+  grid-template-columns: minmax(0, 360px);
+}
+
 @media (min-width: 900px) {
   .guests__cards {
     column-gap: var(--s5);

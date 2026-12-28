@@ -23,6 +23,7 @@ describe('referral funnel tracking (/r/<code>)', () => {
 
   before(async () => {
     db = await freshDb();
+    await db.sql(`update public.settings set survey_ends_at = null where id = true`);
     await db.setClock('2027-02-08T14:00:00.000Z');
     admin = await db.user('admin-rf@example.test', 'admin');
     marketing = await db.user('mkt-rf@example.test', 'marketing');

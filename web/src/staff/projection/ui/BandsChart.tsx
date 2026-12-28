@@ -1,11 +1,14 @@
 /*
-  P10 / P50 / P90 cumulative fan chart (tickets or gross ticket cash vs budget),
-  overlaid with the replayed medoid world, live actual sales curve, key milestone
-  lines (VIP launch, late price step, merch lock), and clickable day cursor.
+  P10 / P50 / P90 cumulative fan chart (tickets or ticket cash), overlaid with
+  the replayed median world, the real sales path, the re-read from real sales
+  once there is one, key milestone lines (VIP launch, late price step, merch
+  lock), and a clickable day cursor. Bills and the balance live in the cash
+  runway, not here.
 */
 import { useState } from 'react';
 import type { StaffLang } from '../../i18n';
-import { fmtInt, fmtM } from '../i18n';
+import type { ActualPoint, Nowcast } from '../calib/nowcast';
+import { fmtInt, fmtM, fmtVndFull } from '../i18n';
 import { shortDate, type Calendar } from '../model/calendar';
 import type { DraftConfig, McSummary, WorldSummary } from '../model/types';
 
@@ -17,10 +20,13 @@ type Props = {
   cfg: DraftConfig;
   currentDay: number;
   onSelectDay: (day: number) => void;
-  actualByDay: readonly { day: number; cumTickets: number }[];
+  /** The real path so far. Empty before sales open. */
+  actual: readonly ActualPoint[];
+  /** The re-read from real sales, once sales exist. */
+  nowcast: Nowcast | null;
 };
 
-export function BandsChart({ lang, mc, medoid, cal, cfg, currentDay, onSelectDay, actualByDay }: Props) {
+export function BandsChart({ lang, mc, medoid, cal, cfg, currentDay, onSelectDay, actual: actualByDay, nowcast }: Props) {
   const vi = lang === 'vi';
   const [mode, setMode] = useState<'tickets' | 'cash'>('tickets');
   const days = Math.max(2, mc.salesDays);
@@ -36,14 +42,18 @@ export function BandsChart({ lang, mc, medoid, cal, cfg, currentDay, onSelectDay
 
   const series = mode === 'tickets' ? mc.curve : mc.cashCurve;
   const medSeries = mode === 'tickets' ? medoid.cumTickets : medoid.cumCashVnd;
-  const refLine = mode === 'tickets' ? medoid.sellableCap : cfg.venues[cfg.venue].fixedBudgetVnd;
+  const refLine = mode === 'tickets' ? medoid.sellableCap : null;
+  const reread = nowcast && nowcast.status === 'ok' && nowcast.curve.p50.length > 0 ? nowcast : null;
+  const rereadP50 = reread ? (mode === 'tickets' ? reread.curve.p50 : reread.actualCashVnd === null ? null : reread.cashCurve.p50) : null;
+  const realCash = [...actualByDay].reverse().find((pt) => pt.cumCashVnd !== null && pt.day >= 0 && pt.day <= last) ?? null;
 
   const rawMax = Math.max(
     1,
     series.p90[last] ?? 0,
     medSeries[last] ?? 0,
     refLine ?? 0,
-    mode === 'tickets' ? (actualByDay[actualByDay.length - 1]?.cumTickets ?? 0) : 0,
+    mode === 'tickets' ? (actualByDay[actualByDay.length - 1]?.cumTickets ?? 0) : (realCash?.cumCashVnd ?? 0),
+    rereadP50 ? (rereadP50[last] ?? 0) : 0,
   );
   const yMax = rawMax * 1.12;
   const xOf = (d: number) => padL + (d / Math.max(1, last)) * plotW;
@@ -69,6 +79,13 @@ export function BandsChart({ lang, mc, medoid, cal, cfg, currentDay, onSelectDay
           .map((pt, idx) => `${idx === 0 ? 'M' : 'L'}${xOf(pt.day).toFixed(1)},${yOf(pt.cumTickets).toFixed(1)}`)
           .join(' ')
       : '';
+  const rereadPath = reread && rereadP50
+    ? rereadP50
+        .map((v, d) => ({ v, d }))
+        .filter((pt) => pt.d >= reread.day && pt.d <= last)
+        .map((pt, idx) => `${idx === 0 ? 'M' : 'L'}${xOf(pt.d).toFixed(1)},${yOf(pt.v).toFixed(1)}`)
+        .join(' ')
+    : '';
 
   const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => ({ v: yMax * t, y: yOf(yMax * t) }));
   const xTicks = [0, Math.round(last * 0.25), Math.round(last * 0.5), Math.round(last * 0.75), last];
@@ -83,6 +100,11 @@ export function BandsChart({ lang, mc, medoid, cal, cfg, currentDay, onSelectDay
   const curP10 = series.p10[cur] ?? 0;
   const curP50 = series.p50[cur] ?? 0;
   const curP90 = series.p90[cur] ?? 0;
+  const ticketIn = medoid.cumCashVnd[cur]! - (medoid.cumCashVnd[cur - 1] ?? 0);
+  const inflow = medoid.cumInflowVnd[cur]! - (medoid.cumInflowVnd[cur - 1] ?? 0);
+  const opening = mc.runway.floatVnd + (medoid.cumNetCashVnd[cur - 1] ?? medoid.preLaunchNetVnd);
+  const closing = mc.runway.floatVnd + medoid.cumNetCashVnd[cur]!;
+  const beforeReceipts = closing - inflow;
 
   return (
     <section className="prj-panel">
@@ -182,7 +204,7 @@ export function BandsChart({ lang, mc, medoid, cal, cfg, currentDay, onSelectDay
               fontFamily="Cascadia Mono, monospace"
               fontWeight="700"
             >
-              {mode === 'tickets' ? `CAP ${refLine}` : `BUDGET ${fmtM(refLine)}`}
+              {`CAP ${refLine}`}
             </text>
           </g>
         )}
@@ -192,19 +214,54 @@ export function BandsChart({ lang, mc, medoid, cal, cfg, currentDay, onSelectDay
         <path d={linePath(series.p10)} fill="none" stroke={mode === 'tickets' ? '#5cc8ff' : '#34e89e'} strokeOpacity="0.45" strokeDasharray="3 3" strokeWidth="1.2" />
         <path d={linePath(medSeries)} fill="none" stroke="#f4f5f7" strokeOpacity="0.45" strokeWidth="1" />
         <path d={linePath(series.p50)} fill="none" stroke={mode === 'tickets' ? '#5cc8ff' : '#34e89e'} strokeWidth="2.4" />
+        {rereadPath && <path d={rereadPath} fill="none" stroke="#ffd166" strokeWidth="1.8" strokeDasharray="5 3" />}
         {actualPath && <path d={actualPath} fill="none" stroke="#ffd166" strokeWidth="2.4" />}
+        {mode === 'cash' && realCash && realCash.cumCashVnd !== null && (
+          <rect x={xOf(realCash.day) - 4} y={yOf(realCash.cumCashVnd) - 4} width="8" height="8" fill="#ffd166" stroke="#111318" strokeWidth="1.5" />
+        )}
 
         <line x1={xOf(cur)} x2={xOf(cur)} y1={padT} y2={H - padB} stroke="#f4f5f7" strokeWidth="1.5" strokeOpacity="0.8" />
         <circle cx={xOf(cur)} cy={yOf(curP50)} r="4" fill={mode === 'tickets' ? '#5cc8ff' : '#34e89e'} stroke="#111318" strokeWidth="1.5" />
       </svg>
 
+      {mode === 'cash' && (
+        <>
+          <p className="prj-note">
+            {vi ? 'Riêng ngày' : 'Daily breakdown'} {shortDate(cur, cfg.launchDate)} · {vi ? 'kịch bản mô phỏng' : 'simulated run'} #{mc.medoidRun + 1}
+            {medoid.billsTotalVnd === 0 ? (vi ? ' · thiếu chi phí' : ' · costs missing') : !mc.runway.floatEntered ? (vi ? ' · tạm tính quỹ 0' : ' · float assumed zero') : ''}
+          </p>
+          <div className="prj-stat-row">
+            {[
+              { label: vi ? 'Đầu ngày' : 'Opening', amount: opening },
+              { label: vi ? 'Chi và hoàn tiền' : 'Bills & refunds', amount: beforeReceipts - opening },
+              { label: vi ? 'Trước khi thu' : 'Before receipts', amount: beforeReceipts },
+              { label: vi ? 'Vé sau giảm giá' : 'Discounted tickets', amount: ticketIn },
+              { label: 'Merch', amount: inflow - ticketIn },
+              { label: vi ? 'Cuối ngày' : 'Close', amount: closing },
+            ].map(({ label, amount }) => (
+              <div className="prj-stat" key={label}>
+                <span className="prj-stat__k">{label}</span>
+                <strong className="px-mono" style={{ color: amount < 0 ? 'var(--px-crimson)' : undefined }}>{fmtVndFull(amount)}</strong>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
       <div className="prj-swatches" style={{ fontSize: 11, color: 'var(--px-text-muted)' }}>
         <span>{vi ? 'Nhấp biểu đồ để nhảy tới ngày tương ứng.' : 'Click chart to move the day scrubber.'}</span>
-        {mode === 'cash' && cfg.venues[cfg.venue].fixedBudgetVnd === null && (
-          <span className="prj-tag prj-tag--muted">
-            {vi ? 'Chưa nhập ngân sách cố định — ẩn đường hòa vốn' : 'No fixed budget entered — break-even line hidden'}
+        {actualByDay.length > 0 && (mode === 'tickets' || realCash) && (
+          <span className="prj-swatch">
+            <span className="prj-swatch__box" style={{ background: '#ffd166' }} />
+            {mode === 'tickets'
+              ? vi
+                ? 'Vàng liền: vé bán thật. Vàng đứt: P50 đọc lại theo số thật.'
+                : 'Solid yellow: real tickets sold. Dashed yellow: P50 re-read from real sales.'
+              : vi
+                ? 'Ô vàng: chuyển khoản đã khớp sau giảm giá, chưa trừ hoàn tiền và phí. Nét đứt: P50 dự tính lại.'
+                : 'Yellow square: matched payments after discounts, before refunds and fees. Dashed: revised P50.'}
           </span>
         )}
+        {mode === 'cash' && !realCash && <span>{vi ? 'Chưa có số thu đối soát. Chỉ hiển thị mô phỏng.' : 'No matched receipts available. Simulated cash only.'}</span>}
       </div>
     </section>
   );

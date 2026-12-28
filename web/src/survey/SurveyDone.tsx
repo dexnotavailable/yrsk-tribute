@@ -195,14 +195,16 @@ export function SurveyDone({ responseId, initialCoupon, initialReward = null, on
       }
       setShowEmail(false);
     } catch (err) {
-      if (isApiError(err, 'not_found') || isApiError(err, 'not_allowed')) {
+      if (isApiError(err, 'not_found') || isApiError(err, 'not_allowed') || isApiError(err, 'survey_closed')) {
         clearPendingSurveyRescue();
       }
-      const msg = isApiError(err, 'network')
-        ? t('error.network')
-        : isApiError(err, 'login_needed')
-          ? t('error.login_needed')
-          : t('survey.done.rescue.error');
+      const msg = isApiError(err, 'survey_closed')
+        ? t('error.survey_closed')
+        : isApiError(err, 'network')
+          ? t('error.network')
+          : isApiError(err, 'login_needed')
+            ? t('error.login_needed')
+            : t('survey.done.rescue.error');
       setRescueError(msg);
     } finally {
       claimInFlightRef.current = false;

@@ -1,12 +1,3 @@
-/*
-  The header. Corners only: account top-left, language and sound top-right.
-  Four looks (data-look, chosen in SiteHeader.tsx):
-    over-bar      transparent, inside the poster's top black bar, white
-    over-picture  transparent, over the picture, navy
-    black         solid black bar, computers (after the poster, other pages)
-    paper         solid Paper with a hairline, phones (after the poster, other pages)
-  Changing look is a quick fade; the corners never jump.
-*/
 .site-header {
   position: fixed;
   top: 0;
@@ -31,29 +22,10 @@
     height var(--t-fade) var(--ease-out);
 }
 
-.site-header[data-stage='waiting'] {
-  opacity: 0;
-}
-
-/* Computers and sideways phones, over the poster: as tall as its top cinema bar. */
-.site-header[data-look='over-bar'] {
-  height: var(--lb-bar);
-  padding-top: 0;
-  color: #fff;
-}
-
-@media (orientation: landscape) {
-  .site-header[data-look='over-picture'] {
-    height: var(--lb-bar);
-    padding-top: 0;
-  }
-}
-
-/* Sideways phones: the cinema bar is only 36 px, so the switch comes down to 64 x 27 there. */
-@media (orientation: landscape) and (max-height: 500px) {
-  .site-header[data-look^='over'] .ls-wrap {
-    zoom: 0.8;
-  }
+.site-header--poster {
+  position: sticky;
+  padding-inline: max(var(--gutter), env(safe-area-inset-left) + 1rem)
+    max(var(--gutter), env(safe-area-inset-right) + 1rem);
 }
 
 .site-header[data-look='black'] {
@@ -66,17 +38,6 @@
 .site-header[data-look='paper'] {
   background-color: var(--paper);
   border-bottom-color: var(--rule);
-}
-
-/* Measures --lb-bar for SiteHeader.tsx, whatever the look. */
-.site-header__probe {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 0;
-  height: var(--lb-bar);
-  visibility: hidden;
-  pointer-events: none;
 }
 
 .site-header__left,

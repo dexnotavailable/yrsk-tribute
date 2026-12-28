@@ -1,12 +1,17 @@
 /*
-  Private team draft editor for ticket prices, caps, venue capacities, draft
-  fixed budgets (nullable — kept blank until entered), schedule dates, and
-  campaign beat reach multipliers. Saved only to private Supabase
-  `projection_configs` by Admin, never committed to the public repository.
+  Private team draft editor for ticket prices, caps, venue capacities,
+  schedule dates and campaign posts (date and reach). Saved only to private
+  Supabase `projection_configs` by Admin, never committed to the public
+  repository. Bills and the float are entered in the cash runway; the single
+  budget figure here is the older way and is kept for drafts that still use it.
 */
 import type { StaffLang } from '../../i18n';
 import { pickBi } from '../i18n';
+import { isoFromIndex, shortDate } from '../model/calendar';
+import { COUPON_CAP_K, COUPON_DAYS } from '../model/pricing';
+import { ANNOUNCEMENT, REF_LAUNCH } from '../model/priors';
 import type { DraftConfig, VenueId } from '../model/types';
+import { DateSpecInput } from './DateSpecInput';
 
 type Props = {
   lang: StaffLang;
@@ -21,7 +26,7 @@ export function DraftEditor({ lang, cfg, isAdmin, onUpdateCfg }: Props) {
     onUpdateCfg((p) => ({
       ...p,
       priceSource: p.priceSource === 'proposal' ? 'team' : p.priceSource,
-      prices: { ...p.prices, [field]: Math.max(0, val) },
+      prices: { ...p.prices, [field]: Math.min(field === 'pairDiscountPct' ? 60 : 3000, Math.max(0, val)) },
     }));
 
   const patchVenue = (id: VenueId, patch: Partial<DraftConfig['venues'][VenueId]>) =>
@@ -85,16 +90,36 @@ export function DraftEditor({ lang, cfg, isAdmin, onUpdateCfg }: Props) {
             <input type="number" className="prj-num-in" style={{ width: '100%' }} min={0} max={1000} value={cfg.ebCap} onChange={(e) => onUpdateCfg((p) => ({ ...p, ebCap: Math.max(0, Math.round(Number(e.target.value) || 0)) }))} />
           </div>
           <div className="prj-field">
+            <label htmlFor="prj-eb-days">{vi ? 'Số ngày Early Bird' : 'Early Bird days'}</label>
+            <input
+              type="number"
+              className="prj-num-in"
+              style={{ width: '100%' }}
+              min={1}
+              max={180}
+              step={1}
+              id="prj-eb-days"
+              placeholder={vi ? 'để trống' : 'blank'}
+              value={cfg.ebDays === null ? '' : cfg.ebDays}
+              onChange={(e) => {
+                const raw = e.target.value.trim();
+                const n = Math.round(Number(raw));
+                onUpdateCfg((p) => ({ ...p, ebDays: raw === '' || !Number.isFinite(n) || n < 1 ? null : Math.min(180, n) }));
+              }}
+            />
+            <span className="prj-echo">
+              {cfg.ebDays === null
+                ? vi
+                  ? `để trống: chỉ hết khi bán đủ ${cfg.ebCap} vé`
+                  : `blank: ends only when ${cfg.ebCap} tickets are sold`
+                : vi
+                  ? `hết sau ${cfg.ebDays} ngày hoặc khi đủ ${cfg.ebCap} vé, tùy cái nào tới trước`
+                  : `ends after ${cfg.ebDays} days or at ${cfg.ebCap} tickets, whichever comes first`}
+            </span>
+          </div>
+          <div className="prj-field">
             <label>{vi ? 'Hạn mức VIP' : 'VIP cap'}</label>
             <input type="number" className="prj-num-in" style={{ width: '100%' }} min={0} max={500} value={cfg.vipCap} onChange={(e) => onUpdateCfg((p) => ({ ...p, vipCap: Math.max(0, Math.round(Number(e.target.value) || 0)) }))} />
-          </div>
-          <div className="prj-field">
-            <label>{vi ? 'Hạn coupon KS2 (ngày)' : 'Coupon window (days)'}</label>
-            <input type="number" className="prj-num-in" style={{ width: '100%' }} min={0} max={180} value={cfg.couponDays} onChange={(e) => onUpdateCfg((p) => ({ ...p, couponDays: Math.max(0, Math.round(Number(e.target.value) || 0)) }))} />
-          </div>
-          <div className="prj-field">
-            <label>{vi ? 'Trần giảm coupon (k)' : 'Coupon cap (k)'}</label>
-            <input type="number" className="prj-num-in" style={{ width: '100%' }} min={0} max={500} value={cfg.couponCapK} onChange={(e) => onUpdateCfg((p) => ({ ...p, couponCapK: Math.max(0, Math.round(Number(e.target.value) || 0)) }))} />
           </div>
           <div className="prj-field">
             <label>{vi ? 'Vốn gói VIP (k)' : 'VIP pack cost (k)'}</label>
@@ -105,6 +130,17 @@ export function DraftEditor({ lang, cfg, isAdmin, onUpdateCfg }: Props) {
             <input type="number" className="prj-num-in" style={{ width: '100%' }} min={0} max={500} value={cfg.giftCardCostK} onChange={(e) => onUpdateCfg((p) => ({ ...p, giftCardCostK: Math.max(0, Number(e.target.value) || 0) }))} />
           </div>
         </div>
+        <p className="prj-note">
+          <strong>Wave 2 · {shortDate(0, cfg.launchDate)}–{shortDate(COUPON_DAYS - 1, cfg.launchDate)} · {COUPON_DAYS} {vi ? 'ngày' : 'days'} · {COUPON_CAP_K}k VND</strong>{' '}
+          {vi
+            ? 'Mỗi tài khoản dùng một lần cho vé cao giá nhất trong đơn, sau giá Early Bird cố định. Làm tròn mức giảm đến 1.000 ₫ rồi áp trần, kể cả gói VIP. Không giảm merch rời. Vé đi cùng tính chung một đơn; ưu đãi cặp (nếu thử) áp sau coupon.'
+            : 'One use per account on the highest ticket in the order, after fixed Early Bird pricing. Round the discount to 1,000 VND then cap it, including VIP bundles. Standalone merch excluded. A pair shares one order; any experimental pair offer follows the coupon.'}
+        </p>
+        {(cfg.couponDays !== COUPON_DAYS || cfg.couponCapK !== COUPON_CAP_K) && (
+          <div className="prj-banner">
+            {vi ? 'Bản nháp có quy tắc coupon cũ. Mô phỏng dùng REQ-018, không thay đổi nháp đã lưu.' : 'Legacy coupon settings detected. The simulation uses REQ-018 without rewriting the saved draft.'}
+          </div>
+        )}
       </section>
 
       <div className="prj-two-col">
@@ -135,7 +171,7 @@ export function DraftEditor({ lang, cfg, isAdmin, onUpdateCfg }: Props) {
                 </div>
                 <div className="prj-field">
                   <label>
-                    <span>{vi ? 'Ngân sách cố định (triệu ₫)' : 'Fixed budget (M VND)'}</span>
+                    <span>{vi ? 'Ngân sách cũ (triệu ₫)' : 'Old budget figure (M VND)'}</span>
                     {v.fixedBudgetVnd !== null && (
                       <button type="button" className="prj-btn-xs" style={{ padding: '0 4px', fontSize: 9.5 }} onClick={() => patchVenue(id, { fixedBudgetVnd: null })}>
                         {vi ? 'Xóa' : 'Clear'}
@@ -149,7 +185,7 @@ export function DraftEditor({ lang, cfg, isAdmin, onUpdateCfg }: Props) {
                     min={0}
                     max={2000}
                     step={0.5}
-                    placeholder={vi ? 'Để trống nếu chưa chốt' : 'Blank = unentered'}
+                    placeholder={vi ? 'để trống' : 'blank'}
                     value={budgetM}
                     onChange={(e) => {
                       const raw = e.target.value.trim();
@@ -160,6 +196,15 @@ export function DraftEditor({ lang, cfg, isAdmin, onUpdateCfg }: Props) {
                       }
                     }}
                   />
+                  <span className="prj-echo">
+                    {v.fixedBudgetVnd !== null
+                      ? vi
+                        ? 'chỉ tính vào ngày diễn nếu chưa có hóa đơn chi phí theo ngày'
+                        : 'due on show day only if no dated cost bills apply'
+                      : vi
+                        ? 'để trống: dùng hóa đơn ở phần Dòng tiền'
+                        : 'blank: use the bills in the cash runway'}
+                  </span>
                 </div>
               </div>
             </section>
@@ -171,10 +216,26 @@ export function DraftEditor({ lang, cfg, isAdmin, onUpdateCfg }: Props) {
         <div className="prj-panel__head">
           <span className="prj-panel__title">{vi ? 'LỊCH CHIẾN DỊCH & BÀI ĐĂNG' : 'MILESTONE DATES & CAMPAIGN BEATS'}</span>
         </div>
+        <p className="prj-note" style={{ fontSize: 11.5 }}>
+          {vi
+            ? 'Ngày bài đăng: nhập ngày lịch dạng 2027-02-14, hoặc tương đối để bài đi theo khi dời lịch: launch+7 (7 ngày sau mở bán), show-14 (14 ngày trước show). Bài rơi trước ngày mở bán hoặc từ ngày diễn trở đi sẽ không bán được vé nào.'
+            : 'Post dates: a calendar day like 2027-02-14, or relative so the post follows when the schedule moves: launch+7 (7 days after sales open), show-14 (14 days before the show). A post before sales open, or on or after show day, sells nothing.'}
+        </p>
         <div className="prj-form-grid">
           <div className="prj-field">
-            <label>{vi ? 'Ngày mở bán' : 'Launch date'}</label>
-            <input type="date" className="prj-text-in" value={cfg.launchDate} onChange={(e) => e.target.value && onUpdateCfg((p) => ({ ...p, launchDate: e.target.value }))} />
+            <label htmlFor="prj-launch">{vi ? 'Ngày mở bán vé' : 'Ticket sales start'}</label>
+            <input id="prj-launch" type="date" className="prj-text-in" min="2026-12-01" max={isoFromIndex(-7, cfg.showDate)} value={cfg.launchDate} onChange={(e) => {
+              const date = e.currentTarget.value;
+              if (date && e.currentTarget.validity.valid) onUpdateCfg(p => ({ ...p, launchDate: date }));
+            }} />
+            <span className="prj-echo">
+              {shortDate(0, ANNOUNCEMENT)} {vi ? 'công bố, chưa nêu giá' : 'announcement, no prices'} · {shortDate(0, REF_LAUNCH)} {vi ? 'dự kiến mở bán' : 'sales target'}
+            </span>
+            {cfg.launchDate !== REF_LAUNCH && (
+              <button type="button" className="prj-btn-xs" onClick={() => onUpdateCfg(p => ({ ...p, launchDate: REF_LAUNCH }))}>
+                {vi ? 'Dùng ngày dự kiến' : 'Use target date'}
+              </button>
+            )}
           </div>
           <div className="prj-field">
             <label>{vi ? 'Ngày mở VIP' : 'VIP open date'}</label>
@@ -212,7 +273,20 @@ export function DraftEditor({ lang, cfg, isAdmin, onUpdateCfg }: Props) {
                     />
                   </td>
                   <td>{pickBi(lang, b.label)}</td>
-                  <td className="px-mono" style={{ fontSize: 11 }}>{b.date}</td>
+                  <td>
+                    <DateSpecInput
+                      value={b.date}
+                      cfg={cfg}
+                      vi={vi}
+                      ariaLabel={`${vi ? 'Ngày đăng' : 'Post date'}: ${pickBi(lang, b.label)}`}
+                      onCommit={(next) =>
+                        onUpdateCfg((p) => ({
+                          ...p,
+                          beats: p.beats.map((x, k) => (k === i ? { ...x, date: next } : x)),
+                        }))
+                      }
+                    />
+                  </td>
                   <td className="num">
                     <input
                       type="number"

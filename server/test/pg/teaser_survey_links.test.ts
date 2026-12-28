@@ -17,6 +17,7 @@ describe('teaser link tracking, survey wave 2, and coupons', () => {
 
   before(async () => {
     db = await freshDb();
+    await db.sql(`update public.settings set survey_ends_at = null where id = true`);
     await db.setClock('2027-02-08T14:00:00.000Z');
     mkt1 = await db.user('mkt1@example.test', 'marketing');
     mkt2 = await db.user('mkt2@example.test', 'marketing');
@@ -317,6 +318,7 @@ describe('teaser link tracking, survey wave 2, and coupons', () => {
   test('viral survey referral boost: 10 -> 15 -> 20 -> 25 -> 25 cap, anon rescue credit, anti-self & anti-duplicate', async () => {
     const clean = await freshDb();
     try {
+      await clean.sql(`update public.settings set survey_ends_at = null where id = true`);
       const host = await clean.user('host@example.test');
       const f1 = await clean.user('ref1@example.test');
       const f2 = await clean.user('ref2@example.test');

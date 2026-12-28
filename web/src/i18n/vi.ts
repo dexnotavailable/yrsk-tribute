@@ -27,9 +27,13 @@ export const vi = {
   'header.lang.vi': 'VI',
 
   // Poster
-  'poster.kicker': 'Yorushika Tribute',
+  'poster.kicker': 'Yorushika tribute:',
+  'poster.title': 'To ‘You’',
+  'poster.pause': 'Dừng chuyển động của sóng',
+  'poster.resume': 'Tiếp tục chuyển động của sóng',
   'poster.band': 'kodomare band',
   'poster.book': 'Đặt vé',
+  'poster.buy': 'Mua vé',
   'poster.programme': 'Xem chương trình',
   'poster.tickets': 'Xem vé',
   'poster.time': '{date}, {time}',
@@ -213,6 +217,7 @@ export const vi = {
   'error.not_yet': 'Phần này chưa dùng được.',
   'error.not_configured': 'Máy chủ chưa cài xong phần này.',
   'error.checked_in': 'Vé này đã soát rồi nên không đổi tên được.',
+  'error.survey_closed': 'Khảo sát Đợt 2 đã đóng sau 23:59 ngày 07/01/2027. Hẹn gặp bạn khi mở bán vé lúc 20:00 ngày 10/01/2027 nhé!',
   'error.retry': 'Thử lại',
   'error.dismiss': 'Đóng',
 
@@ -223,6 +228,9 @@ export const vi = {
   'teaser.cta_hint.pct': 'lên\u00a0đến\u00a025%',
   'teaser.cta_hint.after': '',
   'teaser.done.thanks': 'Cảm ơn bạn đã làm khảo sát',
+  'teaser.survey_closed.title': 'Khảo sát Đợt 2 đã khép lại',
+  'teaser.survey_closed.body': 'Cảm ơn mọi người đã góp ý cùng tụi mình. Vé sẽ mở bán từ 20:00 ngày 10/01/2027 — nếu bạn đã hoàn thành khảo sát, ưu đãi vẫn nằm sẵn trong tài khoản.',
+  'teaser.survey_closed.login': 'Đăng nhập để xem ưu đãi của bạn',
   'reward.label': 'Ưu đãi vé của bạn',
   'reward.boost': 'Tăng ưu đãi lên đến {max}%',
   'reward.desc': '+{step}% cho mỗi người bạn đăng nhập và làm khảo sát qua link của bạn.',
@@ -261,6 +269,9 @@ export const vi = {
   'survey.submit': 'Gửi khảo sát',
   'survey.submitting': 'Đang gửi…',
   'survey.error': 'Chưa gửi được khảo sát. Thử lại nhé.',
+  'survey.closed.title': 'Khảo sát Đợt 2 đã đóng',
+  'survey.closed.body': 'Khảo sát đã khép lại sau 23:59 ngày 07/01/2027 nên không nhận thêm bài mới hay cấp thêm mã ưu đãi nữa. Các bạn đã hoàn thành trước giờ đóng vẫn giữ nguyên ưu đãi trong tài khoản khi mở bán vé lúc 20:00 ngày 10/01/2027.',
+  'survey.closed.back': 'Về trang chủ',
   'survey.done.title': 'Cảm ơn bạn đã góp ý cho\u00a0Kodomare',
   'survey.done.attached_to': 'Đã gắn vào tài khoản · tự áp dụng khi mở bán.',
   'survey.done.terms': 'Áp dụng cho 1 vé/tài khoản trong 21 ngày đầu mở bán · cộng dồn Early Bird · không áp dụng cho merch mua lẻ.',
@@ -284,6 +295,7 @@ export const vi = {
   'privacy.s3.title': '3. Yêu cầu xoá dữ liệu',
   'privacy.s3.body': 'Bạn có thể yêu cầu xoá tài khoản, dữ liệu đăng nhập Facebook/Google/Discord, câu trả lời khảo sát hoặc thông tin liên hệ bất cứ lúc nào bằng cách gửi email tới {email} từ đúng địa chỉ email đã đăng ký (hoặc kèm mã tài khoản). Tụi mình sẽ xử lý và xác nhận trong vòng 7 ngày.',
   'privacy.back': 'Về trang chính',
+  'legal.disclaimer': 'Sự kiện fan-made tribute không chính thức, không trực thuộc Yorushika. Toàn bộ bản quyền âm nhạc thuộc về Yorushika và Universal Music Japan.',
 } as const;
 
 export type MessageKey = keyof typeof vi;

@@ -86,6 +86,7 @@ export function PrivacyPage() {
 
           <footer className="privacy__footer">
             <RuleMark width={72} className="privacy__mark" />
+            <p className="privacy__disclaimer">{t('legal.disclaimer')}</p>
             <Link href={ROUTES.home} className="privacy__back">
               <Icon name="arrow-left" className="privacy__back-icon" />
               <span>{t('privacy.back')}</span>

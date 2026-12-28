@@ -93,6 +93,7 @@ export type KnobId =
   | 'attachRate' | 'itemsPerBuyer' | 'vipPackOverlap' | 'preorderShareBig' | 'preorderShareSmall'
   | 'below150Share' | 'wtpSoftK' | 'wtpDeflator' | 'dateMissFactor' | 'slotMissFactor'
   | 'seatedAtStanding' | 'standingAtSeated' | 'vipTake' | 'vipUpgrade' | 'doorWalkup' | 'w1Overlap'
+  | 'poolPartnerOnly' | 'fatigueRecoveryDays' | 'intentCooling' | 'firstWeekSpeed' | 'coldDeferShare' | 'preorderOnlyKeep'
   | 'macroSigmaReach' | 'macroSigmaCvr' | 'macroSigmaIntent' | 'macroSigmaK';
 
 export type KnobDef = {
@@ -115,7 +116,7 @@ export type Params = Record<KnobId, number>;
 export type Beat = {
   id: string;
   label: { en: string; vi: string };
-  /** ISO date (Vietnam calendar day). */
+  /** ISO date (Vietnam calendar day), or relative: 'launch+N' / 'show-N' days. */
   date: string;
   channels: number[];
   /** Reach multiplier for this post on top of the channel's base reach. */
@@ -140,6 +141,37 @@ export type VenueDraft = {
   fixedBudgetVnd: number | null;
 };
 
+/**
+ * One cost. Most suppliers take part up front to book and the rest later, so a
+ * bill has a deposit and a balance, each with its own due date.
+ * Dates are ISO days, or relative: 'launch+N', 'show-N', 'show+N'.
+ */
+export type Bill = {
+  id: string;
+  refund?: boolean;
+  label: string;
+  /** Full cost of the item. */
+  amountVnd: number;
+  /** Part paid up front. 0 = nothing up front. */
+  depositVnd: number;
+  depositDue: string;
+  balanceDue: string;
+  /** Only counted when this venue is selected. */
+  venue: VenueId | 'any';
+  enabled: boolean;
+  /** Where the number comes from (sheet row, quote, guess). */
+  source: string;
+};
+
+/** Money on hand and money owed. Private: saved in the config row, never in git. */
+export type CashDraft = {
+  /** Cash in hand before sales open. null = not entered. */
+  floatVnd: number | null;
+  bills: Bill[];
+  /** Count the model's own print costs (merch, VIP packs, gift cards) as a bill on the merch lock date. */
+  autoPrintBill: boolean;
+};
+
 export type MerchDraft = { mode: ShelfMode; priceK: number; costK: number; boothStock: number };
 
 export type PriceDraft = {
@@ -153,7 +185,7 @@ export type PriceDraft = {
 
 /** The team's working setup. Saved privately in public.projection_configs, never in git. */
 export type DraftConfig = {
-  version: 1;
+  version: 2;
   venue: VenueId;
   showDate: ShowDateId;
   slot: 'afternoon' | 'evening';
@@ -166,6 +198,8 @@ export type DraftConfig = {
   /** Where the prices came from, shown as a badge. */
   priceSource: 'proposal' | 'team' | 'live';
   ebCap: number;
+  /** Early Bird also ends after this many sales days. null = only the ticket cap ends it. */
+  ebDays: number | null;
   vipCap: number;
   venues: Record<VenueId, VenueDraft>;
   merch: Record<MerchItem, MerchDraft>;
@@ -177,7 +211,11 @@ export type DraftConfig = {
   /** null = scenario default (12k / 25k / 46k). */
   poolSize: number | null;
   knobOverrides: Partial<Record<KnobId, number>>;
+  cash: CashDraft;
 };
+
+/** How the worlds of a batch are spread: one scenario's point values, or every guess drawn across its range. */
+export type Spread = 'point' | 'range';
 
 /** One real survey answer, already reduced to buckets by the database (no ids, no free text). */
 export type PinnedSurvey = {
@@ -221,6 +259,8 @@ export type MerchItemResult = {
   revenueVnd: number;
   cogsVnd: number;
   lostPreorderAfterLock: number;
+  /** Would have bought at the table, but the item is pre-order only and they did not order ahead. */
+  lostNoBooth: number;
 };
 
 export type WorldSummary = {
@@ -230,12 +270,43 @@ export type WorldSummary = {
   vipUpgrades: number;
   waitlist: number;
   sellableCap: number;
+  /** People in this world's crowd (the roster can hold more than one world uses). */
+  crowdSize: number;
   grossTicketVnd: number;
+  ebDiscountVnd: number;
   couponDiscountVnd: number;
+  couponRedemptions: number;
+  pairDiscountVnd: number;
+  ticketReceiptsVnd: number;
+  refundsVnd: number;
   /** Cumulative paid tickets at the end of each sales day, index 0 = launch day. */
   cumTickets: number[];
   /** Cumulative ticket cash (VND) by day. */
   cumCashVnd: number[];
+  upgradesByDayVnd: number[];
+  preordersByDayVnd: number[];
+  /**
+   * Cash position by day with the float left out: all money in (tickets, merch
+   * pre-orders, booth) minus all bills due so far. One slot longer than the
+   * sales days: the last slot is "settled after the show".
+   */
+  cumNetCashVnd: number[];
+  /** All money in by day (same length as cumNetCashVnd). */
+  cumInflowVnd: number[];
+  /** Bills due before sales open (negative or 0): the position before the first ticket. */
+  preLaunchNetVnd: number;
+  /** Lowest point of the cash position, float left out, and the slot it happens in (-1 = before sales open). */
+  minNetCashVnd: number;
+  minNetCashDay: number;
+  /** Cash position just before each payment in the bill schedule, float left out (same order as the schedule). */
+  billCashBeforeVnd: number[];
+  /** Sum of the bills entered for this venue, and of the model's own print bill. */
+  billsTotalVnd: number;
+  printBillVnd: number;
+  /** Simulated buying accounts from signed-in survey rows, by intent and day. */
+  intentPaidCum: number[][];
+  /** First-3-day site visitors (days 0-2), to compare with a real push. */
+  launchVisitors: number;
   originatingParties: number;
   partnerJoins: number;
   referralParties: number;
@@ -257,8 +328,53 @@ export type WorldSummary = {
   vipPackCogsVnd: number;
   giftCardCogsVnd: number;
   contributionBeforeFixedVnd: number;
-  /** null when the venue's fixed budget is not entered. */
+  /** null when neither bills nor a venue budget are entered. */
   netProfitVnd: number | null;
+  /** How the friend and referral strengths landed on this roster (the same for every world of a batch). */
+  coupling: Coupling | null;
+};
+
+/** One payment in the schedule, resolved to a sales day. */
+export type ScheduledPayment = {
+  billId: string;
+  refund?: boolean;
+  label: string;
+  part: 'deposit' | 'balance' | 'print';
+  amountVnd: number;
+  /** Sales day; -1 = before sales open; showDay + 1 = after the show. */
+  day: number;
+  iso: string;
+};
+
+export type BillOutlook = ScheduledPayment & {
+  /** Cash position before paying, float included (0 when not entered). */
+  cashBefore: Quantiles;
+  /** Share of worlds where the payment is covered. */
+  coveredShare: number;
+};
+
+export type Runway = {
+  floatVnd: number;
+  floatEntered: boolean;
+  /** Share of worlds where the balance dips below zero at any point. */
+  shortOdds: number;
+  lowestBalance: Quantiles;
+  /** Slot of the lowest point in the median world (-1 = before sales open). */
+  lowestDay: number;
+  endBalance: Quantiles;
+  payments: BillOutlook[];
+};
+
+/** How well the friend and referral strengths hit their targets on this crowd. */
+export type Coupling = {
+  pJoin: number;
+  refBoost: number;
+  targetRatio: number;
+  achievedRatio: number;
+  targetK: number;
+  achievedK: number;
+  /** True when every friend already joins and the target is still out of reach. */
+  capped: boolean;
 };
 
 export type Quantiles = { p10: number; p50: number; p90: number };
@@ -269,6 +385,9 @@ export type McSummary = {
   scenario: Scenario;
   preset: PriorPreset;
   paidTickets: Quantiles;
+  meanTickets: number;
+  /** People in the crowd per world (moves only when pool guesses vary). */
+  crowdSize: Quantiles;
   contributionVnd: Quantiles;
   netProfitVnd: Quantiles | null;
   /** Share of runs with net >= 0. null when the budget is not entered. */
@@ -278,6 +397,16 @@ export type McSummary = {
   /** Per sales day P10/P50/P90 cumulative tickets. */
   curve: { p10: number[]; p50: number[]; p90: number[] };
   cashCurve: { p10: number[]; p50: number[]; p90: number[] };
+  /** Cash position by slot, float left out (one slot longer than the sales days). */
+  netCashCurve: { p10: number[]; p50: number[]; p90: number[] };
+  /** Position before sales open (bills due before launch), float left out. */
+  preLaunchNetVnd: number;
+  runway: Runway;
+  spread: Spread;
+  /** Simulated buying accounts by intent. */
+  intentPaidCurve: { p10: number[]; p50: number[]; p90: number[]; mean: number[] }[];
+  launchVisitors: Quantiles;
+  coupling: Coupling | null;
   /** Run number of the world closest to the median (replayed for the tile view). */
   medoidRun: number;
   /** Booth demand per item across runs, for the sweet-spot calculator. */

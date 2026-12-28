@@ -28,6 +28,7 @@ import type {
   Progress,
   ProjectionConfigRow,
   ProjectionInputs,
+  ProjectionReceipts,
   ProjectionSnapshotRow,
   RecordLinkEventResult,
   RecordReferralEventResult,
@@ -209,6 +210,7 @@ export interface ApiClient {
   staffDeleteProjectionSnapshot(id: number): Promise<DeleteProjectionSnapshotResult>;
   /** `staff_projection_inputs(p_version?, p_since?)` — marketing, admin */
   staffProjectionInputs(version?: string, since?: string): Promise<ProjectionInputs>;
+  staffProjectionReceipts(): Promise<ProjectionReceipts>;
 }
 
 /** A logged-in flag with listeners, for a back to keep its auth state in. */

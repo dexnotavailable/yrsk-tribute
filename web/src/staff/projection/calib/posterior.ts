@@ -8,7 +8,7 @@
   Suppressed small cells from the database (fewer than 5 people) are skipped,
   never guessed back.
 */
-import type { SourceTag } from '../model/types';
+import type { KnobId, SourceTag } from '../model/types';
 
 export type Honesty = 'unobserved' | 'early' | 'calibrated';
 
@@ -118,34 +118,74 @@ export function farmScale(cleanDistinctIp: number, totalCredits: number): number
 
 export type IntentRow = { bucket: string; surveyedClean: number; paidBuyers: number | null; suppressed: boolean };
 
+export type IntentParityRow = {
+  bucket: string;
+  /** Guess that carries this answer into a purchase. */
+  knob: KnobId;
+  surveyedClean: number;
+  /** Real respondents with this answer who hold a ticket. null = hidden small cell, or not on sale. */
+  observed: number | null;
+  /** What the model expected for the same people on the same day. */
+  predictedMean: number;
+  predictedLo: number;
+  predictedHi: number;
+  verdict: 'not_on_sale' | 'suppressed' | 'below' | 'inside' | 'above';
+  /** Real / expected, pulled toward 1 while the counts are small. */
+  multiplier: number | null;
+  /** The guess scaled by that multiplier: what to try if the gap holds. */
+  suggested: number | null;
+  status: Honesty;
+};
+
+export const INTENT_KNOB: Record<string, KnobId> = {
+  first_week: 'pFirstWeek',
+  closer_to_date: 'pCloser',
+  depends: 'pDepends',
+  just_looking: 'pJustLooking',
+};
+
 /**
- * Survey answer -> paid, per intent bucket. Only once sales are open; before
- * that "0 paid" means "not on sale yet", not "nobody buys". Suppressed cells
- * are skipped.
+ * Survey answer -> ticket, per answer, like for like. The database counts the
+ * respondents (clean, signed in, not remote) who hold a paid ticket; the model
+ * counts the same people in every simulated world on the same sales day. Both
+ * are counts after the price check and after timing, so they can be compared
+ * directly. (The guess itself is "would buy at all, before price": comparing
+ * that to a paid share would always read low.)
+ *
+ * Before sales open "0 paid" means "not on sale yet", not "nobody buys".
+ * Hidden small cells are skipped, never guessed back.
  */
-export function intentPosteriors(
+export function intentParity(
   rows: readonly IntentRow[],
-  priors: Record<string, number>,
+  predicted: Record<string, { mean: number; lo: number; hi: number }>,
+  knobs: Record<string, number>,
   salesOpen: boolean,
-  ess = 20,
-): Record<string, BetaPost & { skipped: 'not_on_sale' | 'suppressed' | null }> {
-  const out: Record<string, BetaPost & { skipped: 'not_on_sale' | 'suppressed' | null }> = {};
-  for (const r of rows) {
-    const p = betaFromMean(priors[r.bucket] ?? 0.1, ess);
-    if (!salesOpen) {
-      out[r.bucket] = { ...betaUpdate(p.alpha, p.beta, 0, 0), skipped: 'not_on_sale' };
-      continue;
-    }
-    if (r.suppressed || r.paidBuyers === null) {
-      out[r.bucket] = { ...betaUpdate(p.alpha, p.beta, 0, 0), skipped: 'suppressed' };
-      continue;
-    }
-    out[r.bucket] = {
-      ...betaUpdate(p.alpha, p.beta, r.paidBuyers, Math.max(0, r.surveyedClean - r.paidBuyers)),
-      skipped: null,
+  strength = 5,
+): IntentParityRow[] {
+  return rows.map((r) => {
+    const pred = predicted[r.bucket] ?? { mean: 0, lo: 0, hi: 0 };
+    const base = {
+      bucket: r.bucket,
+      knob: INTENT_KNOB[r.bucket] ?? 'pDepends',
+      surveyedClean: r.surveyedClean,
+      predictedMean: pred.mean,
+      predictedLo: pred.lo,
+      predictedHi: pred.hi,
     };
-  }
-  return out;
+    if (!salesOpen) return { ...base, observed: null, verdict: 'not_on_sale' as const, multiplier: null, suggested: null, status: 'unobserved' as const };
+    if (r.suppressed || r.paidBuyers === null) return { ...base, observed: null, verdict: 'suppressed' as const, multiplier: null, suggested: null, status: 'unobserved' as const };
+    const obs = Math.max(0, r.paidBuyers);
+    const post = velocityUpdate(strength, obs, pred.mean, 1);
+    const knobNow = knobs[r.bucket] ?? 0;
+    return {
+      ...base,
+      observed: obs,
+      verdict: obs < Math.floor(pred.lo) ? ('below' as const) : obs > Math.ceil(pred.hi) ? ('above' as const) : ('inside' as const),
+      multiplier: post.mean,
+      suggested: Math.max(0, Math.min(1, knobNow * post.mean)),
+      status: honesty(obs),
+    };
+  });
 }
 
 export type CalibrationRow = {

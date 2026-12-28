@@ -1,15 +1,19 @@
 /*
-  Self-calibration panel (Bayesian conjugate updates with honesty badges:
-  unobserved / early / calibrated), k >= 5 suppressed survey-to-order tables,
-  and full tagged knobs inspector (DATA / BENCHMARK / ASSUMPTION).
+  Calibration panel: what the live data says about a few guesses (with an
+  honesty badge: unobserved / early / calibrated), how the friend and referral
+  strengths landed on this crowd, the k >= 5 suppressed survey-to-order tables,
+  every editable guess with its source tag (DATA / BENCHMARK / ASSUMPTION),
+  and the fixed numbers that are not sliders. Survey answer -> ticket is
+  compared like for like in the Reality check tab.
 */
 import { useMemo, useState } from 'react';
 import type { ProjectionInputs } from '../../../api';
 import type { StaffLang } from '../../i18n';
-import { farmPosterior, farmScale, halfLifeFromDrop, intentPosteriors, velocityUpdate, type Honesty } from '../calib/posterior';
-import { fmtPct } from '../i18n';
-import { KNOBS, knobValue } from '../model/priors';
-import type { DraftConfig, KnobDef, KnobId, McSummary, Params, PriorPreset, Scenario, SourceTag } from '../model/types';
+import type { ActualPoint } from '../calib/nowcast';
+import { farmPosterior, farmScale, halfLifeFromDrop, velocityUpdate, type Honesty } from '../calib/posterior';
+import { fmtKnob, fmtPct } from '../i18n';
+import { FIXED_ASSUMPTIONS, KNOBS, knobValue } from '../model/priors';
+import type { DraftConfig, KnobId, McSummary, Params, PriorPreset, Scenario, SourceTag } from '../model/types';
 
 type Props = {
   lang: StaffLang;
@@ -20,6 +24,10 @@ type Props = {
   preset: PriorPreset;
   params: Params;
   mc: McSummary;
+  /** Sales have opened and at least one paid ticket is on record. */
+  salesOpen: boolean;
+  lastFinished?: ActualPoint;
+  onOpenReality: () => void;
   onUpdateCfg: (updater: (draft: DraftConfig) => DraftConfig) => void;
 };
 
@@ -35,16 +43,7 @@ function honestyLabel(h: Honesty, n: number, vi: boolean): string {
   return vi ? 'CHƯA CÓ DỮ LIỆU (n=0)' : 'UNOBSERVED (n=0)';
 }
 
-function fmtKnob(val: number, unit: KnobDef['unit']): string {
-  if (unit === 'count') return Math.round(val).toLocaleString('en-US');
-  if (unit === 'share') return `${(val * 100).toFixed(1)}%`;
-  if (unit === 'days') return `${val.toFixed(2)} d`;
-  if (unit === 'k') return `${Math.round(val)}k`;
-  if (unit === 'pp') return `${val.toFixed(1)} pp`;
-  return `${val.toFixed(2)}×`;
-}
-
-export function CalibrationPanel({ lang, inputs, usingFallback, cfg, scenario, preset, params, mc, onUpdateCfg }: Props) {
+export function CalibrationPanel({ lang, inputs, usingFallback, cfg, scenario, preset, params, mc, salesOpen, lastFinished, onOpenReality, onUpdateCfg }: Props) {
   const vi = lang === 'vi';
   const [filterTag, setFilterTag] = useState<'ALL' | SourceTag>('ALL');
   const [query, setQuery] = useState('');
@@ -60,32 +59,12 @@ export function CalibrationPanel({ lang, inputs, usingFallback, cfg, scenario, p
     return halfLifeFromDrop(inputs.survey.first24hCount, inputs.survey.next24hCount, 24);
   }, [inputs]);
 
-  const salesOpen = (inputs?.orders.paidTickets ?? 0) > 0;
-  const intentPost = useMemo(() => {
-    const rows = (inputs?.surveyToOrder.byIntent ?? []).map((r) => ({
-      bucket: r.bucket,
-      surveyedClean: r.surveyedClean ?? 0,
-      paidBuyers: r.paidBuyers,
-      suppressed: r.suppressed,
-    }));
-    return intentPosteriors(
-      rows,
-      {
-        first_week: params.pFirstWeek,
-        closer_to_date: params.pCloser,
-        depends: params.pDepends,
-        just_looking: params.pJustLooking,
-      },
-      salesOpen,
-    );
-  }, [inputs, params, salesOpen]);
-
   const velPost = useMemo(() => {
-    const obs = inputs?.orders.paidTickets ?? 0;
-    const days = inputs?.orders.byDay.length ?? 0;
+    const obs = lastFinished?.cumTickets ?? 0;
+    const days = lastFinished ? lastFinished.day + 1 : 0;
     const exp = days > 0 ? (mc.curve.p50[Math.min(mc.curve.p50.length - 1, days - 1)] ?? 0) : 0;
     return velocityUpdate(12, obs, exp, days);
-  }, [inputs, mc]);
+  }, [lastFinished, mc]);
 
   const visibleKnobs = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -182,53 +161,98 @@ export function CalibrationPanel({ lang, inputs, usingFallback, cfg, scenario, p
                 <td>{vi ? 'Tốc độ bán vé thực tế / dự báo' : 'Sales pace multiplier (Gamma)'}</td>
                 <td><span className="prj-tag prj-tag--ASSUMPTION">ASSUMPTION</span></td>
                 <td className="num">1.00×</td>
-                <td className="num">{velPost.mean.toFixed(2)}×</td>
-                <td><span className={`prj-tag ${honestyClass(velPost.status)}`}>{honestyLabel(velPost.status, inputs?.orders.paidTickets ?? 0, vi)}</span></td>
+                <td className="num">{lastFinished ? `${velPost.mean.toFixed(2)}×` : '—'}</td>
+                <td><span className={`prj-tag ${honestyClass(velPost.status)}`}>{honestyLabel(velPost.status, lastFinished?.cumTickets ?? 0, vi)}</span></td>
                 <td style={{ fontSize: 11, color: 'var(--px-text-dim)' }}>
-                  {salesOpen ? `${inputs?.orders.paidTickets} paid / ${inputs?.orders.byDay.length} days` : vi ? 'Chờ ngày mở bán vé' : 'Awaiting first paid order'}
+                  {lastFinished
+                    ? vi ? `${lastFinished.cumTickets} vé / ${lastFinished.day + 1} ngày đã hết` : `${lastFinished.cumTickets} tickets / ${lastFinished.day + 1} full days`
+                    : vi ? 'Chờ dữ liệu trọn ngày' : 'Awaiting completed-day data'}
                 </td>
               </tr>
-              {(['first_week', 'closer_to_date', 'depends', 'just_looking'] as const).map((bucket) => {
-                const bp = intentPost[bucket];
-                return (
-                  <tr key={bucket}>
-                    <td className="px-mono" style={{ fontSize: 11.5 }}>intent:{bucket}</td>
-                    <td><span className="prj-tag prj-tag--ASSUMPTION">ASSUMPTION</span></td>
-                    <td className="num">
-                      {fmtPct(
-                        bucket === 'first_week'
-                          ? params.pFirstWeek
-                          : bucket === 'closer_to_date'
-                            ? params.pCloser
-                            : bucket === 'depends'
-                              ? params.pDepends
-                              : params.pJustLooking,
-                        1,
-                      )}
-                    </td>
-                    <td className="num">{bp ? fmtPct(bp.mean, 1) : '—'}</td>
-                    <td>
-                      <span className={`prj-tag ${bp ? honestyClass(bp.status) : 'prj-tag--muted'}`}>
-                        {bp ? honestyLabel(bp.status, bp.n, vi) : '—'}
-                      </span>
-                    </td>
-                    <td style={{ fontSize: 11, color: 'var(--px-text-dim)' }}>
-                      {bp?.skipped === 'suppressed'
-                        ? vi
-                          ? 'Ẩn vì <5 người (chống lộ danh tính)'
-                          : 'Skipped (<5 cell suppressed)'
-                        : bp?.skipped === 'not_on_sale'
-                          ? vi
-                            ? 'Chưa mở bán — giữ nguyên prior'
-                            : 'Not on sale yet — prior kept'
-                          : `${bp?.n ?? 0} surveyed linked`}
-                    </td>
-                  </tr>
-                );
-              })}
+              <tr>
+                <td>{vi ? 'Câu trả lời khảo sát → vé' : 'Survey answer → ticket'}</td>
+                <td><span className="prj-tag prj-tag--ASSUMPTION">ASSUMPTION</span></td>
+                <td className="num" colSpan={2}>
+                  {fmtPct(params.pFirstWeek)} / {fmtPct(params.pCloser)} / {fmtPct(params.pDepends)} / {fmtPct(params.pJustLooking)}
+                </td>
+                <td>
+                  <span className="prj-tag prj-tag--muted">{vi ? 'CHỈ THAM KHẢO' : 'CONTEXT ONLY'}</span>
+                </td>
+                <td style={{ fontSize: 11, color: 'var(--px-text-dim)' }}>
+                  {vi ? 'Ý định tự khai, không phải số đơn đã trả tiền. ' : 'Self-reported intent, not paid orders. '}
+                  <button type="button" className="prj-btn-xs" onClick={onOpenReality}>
+                    {vi ? 'Mở đối chiếu thực tế' : 'Open the reality check'}
+                  </button>
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section className="prj-panel">
+        <div className="prj-panel__head">
+          <div>
+            <div className="prj-panel__title">{vi ? 'RỦ BẠN VÀ GIỚI THIỆU: MỤC TIÊU SO VỚI ĐẠT ĐƯỢC' : 'FRIENDS AND REFERRALS: TARGET AGAINST ACHIEVED'}</div>
+            <p className="prj-note" style={{ marginTop: 2 }}>
+              {vi
+                ? 'Trước mỗi lô, mô hình chạy thử trên chính đám đông này và chỉnh lực rủ bạn cùng lực giới thiệu cho tới khi khớp hai giả định dưới đây.'
+                : 'Before each batch the model runs pilots on this exact crowd and tunes how strongly friends join and referrals land until the two guesses below are met.'}
+            </p>
+          </div>
+          {mc.coupling && (
+            <span className={`prj-tag ${mc.coupling.capped ? 'prj-tag--crimson' : 'prj-tag--DATA'}`}>
+              {mc.coupling.capped ? (vi ? 'CHẠM TRẦN' : 'CAPPED') : vi ? 'ĐÃ CHỈNH' : 'TUNED'}
+            </span>
+          )}
+        </div>
+        {!mc.coupling ? (
+          <p className="prj-note">{vi ? 'Lô này chưa có số liệu chỉnh.' : 'This batch carries no tuning readout.'}</p>
+        ) : (
+          <>
+            <div className="prj-table-wrap">
+              <table className="prj-table">
+                <thead>
+                  <tr>
+                    <th>{vi ? 'Chỉ số' : 'Reading'}</th>
+                    <th className="num">{vi ? 'Mục tiêu (giả định)' : 'Target (the guess)'}</th>
+                    <th className="num">{vi ? 'Đạt được' : 'Achieved'}</th>
+                    <th className="num">{vi ? 'Lực sau khi chỉnh' : 'Strength after tuning'}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>{vi ? 'Số vé mỗi nhóm mua' : 'Tickets per buying group'}</td>
+                    <td className="num">{mc.coupling.targetRatio.toFixed(2)}</td>
+                    <td className="num" style={{ color: mc.coupling.capped ? 'var(--px-crimson)' : undefined }}>
+                      <strong>{mc.coupling.achievedRatio.toFixed(2)}</strong>
+                    </td>
+                    <td className="num">
+                      {vi ? 'bạn mua theo' : 'a friend joins'} {fmtPct(mc.coupling.pJoin, 1)}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>{vi ? 'Số nhóm đến từ giới thiệu, trên mỗi nhóm mua' : 'Referral groups per buying group'}</td>
+                    <td className="num">{mc.coupling.targetK.toFixed(3)}</td>
+                    <td className="num">
+                      <strong>{mc.coupling.achievedK.toFixed(3)}</strong>
+                    </td>
+                    <td className="num">
+                      {vi ? 'hệ số' : 'scale'} {mc.coupling.refBoost.toFixed(2)}×
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            {mc.coupling.capped && (
+              <p className="prj-note">
+                {vi
+                  ? 'Chạm trần: mọi người bạn của người mua đều đã mua theo mà số vé mỗi nhóm vẫn chưa tới mục tiêu. Đám đông này không đủ cặp bạn để đạt con số đó, nên kết quả dùng mức đạt được.'
+                  : 'Capped: every friend of a buyer already joins and tickets per group is still under the target. This crowd does not hold enough friend pairs to reach it, so the results use the achieved figure.'}
+              </p>
+            )}
+          </>
+        )}
       </section>
 
       {inputs && (
@@ -242,27 +266,30 @@ export function CalibrationPanel({ lang, inputs, usingFallback, cfg, scenario, p
                 <span className="prj-panel__title">{tbl.title}</span>
                 <span className="prj-tag prj-tag--muted">k ≥ {inputs.surveyToOrder.minCellSize}</span>
               </div>
+              <p className="prj-note">
+                {vi ? 'Trạng thái đơn, có thể gồm vé tặng và hôm nay. Không dùng để chấm dự báo.' : 'Order status may include comps and today’s orders. Not used for scoring.'}
+              </p>
               <table className="prj-table">
                 <thead>
                   <tr>
                     <th>{vi ? 'Nhóm' : 'Bucket'}</th>
                     <th className="num">{vi ? 'Khảo sát sạch' : 'Clean surveyed'}</th>
-                    <th className="num">{vi ? 'Đã mua vé' : 'Paid buyers'}</th>
+                    <th className="num">{vi ? 'Có đơn đã thanh toán' : 'Paid order status'}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {tbl.rows.map((r) => (
                     <tr key={r.bucket}>
                       <td className="px-mono" style={{ fontSize: 11.5 }}>{r.bucket}</td>
-                      <td className="num">{r.surveyedClean === null ? '<5 suppressed' : r.surveyedClean}</td>
-                      <td className="num" style={{ color: r.suppressed ? 'var(--px-amber)' : 'var(--px-text)' }}>
-                        {r.paidBuyers === null ? '<5 suppressed' : r.paidBuyers}
+                      <td className="num">{r.surveyedClean === null ? (vi ? 'ẩn (dưới 5)' : '<5 suppressed') : r.surveyedClean}</td>
+                      <td className="num" style={{ color: !salesOpen ? 'var(--px-text-dim)' : r.suppressed ? 'var(--px-amber)' : 'var(--px-text)' }}>
+                        {!salesOpen ? '—' : r.suppressed || r.paidBuyers === null ? (vi ? 'ẩn' : 'suppressed') : r.paidBuyers}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              {tbl.sup !== null && tbl.sup > 0 && (
+              {salesOpen && tbl.sup !== null && tbl.sup > 0 && (
                 <p className="prj-note" style={{ fontSize: 11 }}>
                   {vi ? `Tổng người mua thuộc các ô bị ẩn: ${tbl.sup}` : `Combined paid buyers in suppressed cells: ${tbl.sup}`}
                 </p>
@@ -347,6 +374,41 @@ export function CalibrationPanel({ lang, inputs, usingFallback, cfg, scenario, p
               </div>
             );
           })}
+        </div>
+      </section>
+
+      <section className="prj-panel">
+        <div className="prj-panel__head">
+          <div>
+            <div className="prj-panel__title">{vi ? `CON SỐ CỐ ĐỊNH TRONG MÔ HÌNH (${FIXED_ASSUMPTIONS.length})` : `FIXED NUMBERS IN THE ENGINE (${FIXED_ASSUMPTIONS.length})`}</div>
+            <p className="prj-note" style={{ marginTop: 2 }}>
+              {vi
+                ? 'Những con số mô hình dùng nhưng không có ô chỉnh ở trên. Liệt kê ra để không có gì bị giấu.'
+                : 'Numbers the engine uses that have no control above. Listed so nothing is hidden.'}
+            </p>
+          </div>
+        </div>
+        <div className="prj-table-wrap">
+          <table className="prj-table">
+            <thead>
+              <tr>
+                <th>{vi ? 'Con số' : 'What'}</th>
+                <th>{vi ? 'Nhãn' : 'Source'}</th>
+                <th>{vi ? 'Giá trị' : 'Value'}</th>
+                <th>{vi ? 'Cơ sở' : 'Basis'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {FIXED_ASSUMPTIONS.map((a) => (
+                <tr key={a.id}>
+                  <td>{a.label}</td>
+                  <td><span className={`prj-tag prj-tag--${a.tag}`}>{a.tag}</span></td>
+                  <td className="px-mono" style={{ fontSize: 11.5 }}>{a.value}</td>
+                  <td style={{ fontSize: 11, color: 'var(--px-text-dim)' }}>{a.basis}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
     </div>

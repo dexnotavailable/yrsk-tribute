@@ -3,13 +3,13 @@
 - **Board Ref:** `REQ-018`
 - **Requested By:** `dwmaanx`
 - **Written By:** `eiraine` (Antigravity)
-- **Date (VN):** 2026-12-09 16:46
-- **Status:** `OPEN` (implement with Phase 2 checkout before `16/01/2027`; live Supabase migration will be `NEEDS DEX`)
+- **Date (VN):** 2026-12-09 16:46 (timeline, 70 EB shared pool & exact VietQR synced 2026-12-28)
+- **Status:** `OPEN` (implement with Phase 2 standing-show checkout before `10/01/2027 20:00`; real `2.000đ` test deadline `09/01`; live Supabase migration will be `NEEDS DEX`)
 
 ## Context
 Wave 2 survey accounts already earn an account-bound, single-use discount (`public.coupons`: `source = 'wave2_survey'`, `shareable = false`, `max_uses = 1`, `discount_pct` starting at `10%` and climbing `+5%` per referred signed-in finisher up to `25%` max — live via migration `20261205010000_survey_referrals_and_account_discount.sql`). Because `public.place_order()` (`20261201100100_rules.sql`) and `web/src/booking/` do not redeem coupons yet, this handoff locks the approved redemption & revenue-protection rules so `25%` can stay live without eroding high-tier or multi-ticket margins.
 
-> **Public-repo guardrail:** Unreleased ticket tier names and final prices are intentionally omitted here until public announcement / ticket launch (`16/01/2027`). Refer to the private BTC pricing sheet for concrete `P_std` and fixed Early Bird `P_EB` values.
+> **Public-repo guardrail:** Unreleased ticket final prices and detailed venue address are intentionally omitted here until ticket launch (**Sun `10/01/2027 20:00`**; official Show Announcement is `05/01/2027 20:00` with full KV + `04/04/2027` `18:00-21:00` Hanoi, no prices and no venue details before `10/01 20:00`). Refer to the private BTC pricing sheet for concrete `P_std` and fixed Early Bird `P_EB` values.
 
 ## Approved Redemption Rules (`source = 'wave2_survey'`)
 1. **1 ticket per account (`max_tickets = 1`, `max_uses = 1`, `shareable = false`):**
@@ -23,21 +23,22 @@ Wave 2 survey accounts already earn an account-bound, single-use discount (`publ
    - **Per-ticket coupon cap:** applies uniformly on **both Early Bird (`P_EB`) and Standard (`P_std`)** pricing — the extra survey-coupon deduction is always capped at **150,000 VND**:
      ```text
      base_price          = P_EB during Early Bird window, else P_std
-     coupon_discount_vnd = min(round_to_1000(base_price * discount_pct / 100), 150_000)
+     coupon_discount_vnd = min(round(base_price * discount_pct / 100), 150_000)
      ```
-     *(Round to a clean 1,000 VND step for SePay bank-transfer clarity unless Dex locks another rounding rule.)*
+     *(No 1,000 VND rounding per Dex 28/12: `vietqr.app/img?...&amount=<total_vnd>&des=<order_code>` embeds the exact đồng total — including 500đ values — so banking apps auto-fill the exact amount on scan and SePay matches exact integer VND.)*
    - **Multi-tier single order:** when one order contains multiple tickets of different tiers, auto-apply the 1-ticket survey coupon to the **highest-priced eligible ticket** (still capped at `150,000 VND`).
-   - **Pre-launch teaser display:** keep the `150,000 VND` cap **hidden** from the live Wave 2 teaser UI (`survey.done.terms`) for now so visitors cannot infer upper-tier pricing before `16/01/2027`.
-4. **Pre-launch pricing check (ops — no code change):**
-   - After Wave 2 survey closes and before publishing prices on `16/01/2027`, simulate expected average discount across the actual `10% / 15% / 20% / 25%` account distribution in `/staff` and confirm net revenue clears breakeven.
-5. **Validity window — first 21 days of ticket sales:**
-   - Survey coupon redemption is valid only during the **first 21 days after official ticket sales open** (`sales_open_at` + 21 days in `Asia/Ho_Chi_Minh`, checked server-side via `private.app_now()`).
+   - **Pre-launch teaser display:** keep the `150,000 VND` cap **hidden** from the live Wave 2 teaser UI (`survey.done.terms`) for now so visitors cannot infer upper-tier pricing before `10/01/2027 20:00`.
+4. **Pre-launch pricing check (ops - done 28/12/2026; final re-check after 07/01):**
+   - Audited live Wave 2 survey on `28/12/2026` (`251` clean / `287` raw; `241` signed-in coupons: `89%` at `10%`, only `3.3%` at `25%`, ~`11.0%` actual average discount). Final ticket prices are locked in the private BTC sheet (sent privately to Dex; omitted from git until `10/01/2027 20:00`). Re-check after Wave 2 closes (`07/01/2027 23:59` - needs `survey_ends_at` server + UI cutoff gate) and finish the real `2.000đ` live transfer test by `09/01`.
+5. **Validity window - first 21 days of ticket sales (`10/01/2027 20:00 -> 31/01/2027`):**
+   - Survey coupon redemption is valid only during the **first 21 days after official ticket sales open** (`sales_open_at` + 21 days in `Asia/Ho_Chi_Minh`, checked server-side via `private.app_now()` - `10/01/2027 -> 31/01/2027` under the locked schedule).
    - Reject expired usage cleanly server-side and display the expiry date in checkout/account views once sales open.
+   - *(Related Phase 2 cutoffs & tier caps synced 28/12/2026: target show date Sun `04/04/2027` `18:00-21:00`; Wave 2 survey closes `07/01/2027 23:59` via `survey_ends_at` server + UI gate; **Early Bird pool locked at `70` total slots as a shared pool (bể chung)** with per-tier sub-caps **`15` max EB VIP** and **`5` max EB TRIBUTE** (Standard EB draws from the remaining shared 70-slot EB pool), hard close `07/02/2027 23:59`; **VIP has NO total cap** within the 300 standing capacity (only the `15` EB VIP slots are capped; VIP gift merch runs in 2 production waves); **TRIBUTE is hard-capped at `20` total slots** (numbered `01/20 - 20/20`, up to `5` EB TRIBUTE + remaining base, hard close `16/03/2027 23:59`); tier display names will be renamed later to match the show aesthetic while keeping stable internal tier IDs (`standard` / `vip` / `tribute`); Pre-order Merch `18/02/2027 -> 16/03/2027 23:59`; **Phase 2 post-purchase "Mã mời bạn" / invite parcel is permanently dropped** - do not build post-checkout referral codes.)*
 6. **Pre-launch noise review (ops — tooling already exists):**
    - Review `FLAGGED` responses in `/staff/survey` (7 automated flags from `REQ-015` + same-device referral anti-farming) before launch and use existing admin RPCs `staff_manage_coupon` (`update` / `revoke`) or `staff_reset_survey` on clear abuse.
 
 ## Resolved Clarifications (Confirmed by `dwmaanx`, 2026-12-09 16:52 VN)
-- [x] **Standard-wave cap:** Yes — keep the **150,000 VND** cap on Standard prices as well (`min(round_to_1000(base_price * pct / 100), 150_000)` on both EB and Standard).
+- [x] **Standard-wave cap & rounding:** Keep the **150,000 VND** cap on both EB and Standard; **no 1,000 VND rounding** per Dex (`2026-12-28`) — VietQR embeds the exact `amount` and `des` so bank apps pre-fill exact đồng on scan.
 - [x] **Multi-tier single order:** Auto-apply the 1-ticket coupon to the **highest-priced** eligible ticket in the order (still capped at `150,000 VND`).
 - [x] **Pre-launch teaser disclosure of `150,000 VND` cap:** Keep hidden from `survey.done.terms` on the teaser finish screen for now.
 
@@ -52,4 +53,4 @@ Wave 2 survey accounts already earn an account-bound, single-use discount (`publ
 - [x] Record approved Wave 2 coupon policy in handoff doc and link from `docs/agent-board.md` (`REQ-018`).
 - [x] Show concise non-price terms line (`survey.done.terms`) on the Wave 2 completion screen (`RewardSummary.tsx`, VI & EN).
 - [x] Resolve the 3 open clarifications above with `dwmaanx`.
-- [ ] Implement backend migration + tests + booking checkout breakdown once venue and final Phase 2 tiers are locked (before `16/01/2027`).
+- [ ] Implement backend migration + tests + booking checkout breakdown for standing-show flow and final Phase 2 tiers (ready for real `2.000đ` test on `09/01`, launch `10/01/2027 20:00`; no post-checkout "Mã mời bạn" referral parcel).

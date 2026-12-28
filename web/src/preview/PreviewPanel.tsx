@@ -34,14 +34,14 @@ export function PreviewPanel() {
       </button>
       {open ? (
         <div className="preview__body">
-          <p className="preview__note">Not in service. Pictures, title and music are placeholders.</p>
+          <p className="preview__note">Preview only. No real ticket sales. Title treatment and music are provisional.</p>
           <div className="preview__row">
             <button
               type="button"
               className="preview__action"
               onClick={() => {
                 forgetOpening();
-                location.assign('/');
+                location.assign('/?opening=first');
               }}
             >
               Replay opening (first visit)

@@ -13,7 +13,7 @@
 import { useEffect, useState, type MouseEvent } from 'react';
 import { animate, m, useMotionValue, useReducedMotion, useTransform, type AnimationPlaybackControls } from 'motion/react';
 import { useT } from '../i18n';
-import { loadMusic, onHit, setMusicOn } from '../audio/music';
+import { loadMusic, onHit, setMusicOn, useMusicStatus } from '../audio/music';
 import { setMusic, usePrefs } from '../state/prefs';
 import './SpeakerButton.css';
 
@@ -34,7 +34,9 @@ const FALL_S = 0.42;
 
 export function SpeakerButton({ deferStart = false, className }: SpeakerButtonProps) {
   const t = useT();
-  const { music } = usePrefs();
+  const { music: enabled } = usePrefs();
+  const status = useMusicStatus();
+  const music = enabled && (deferStart || status === 'playing' || status === 'loading');
   const lessMotion = useReducedMotion() ?? false;
   const [presses, setPresses] = useState(0);
 

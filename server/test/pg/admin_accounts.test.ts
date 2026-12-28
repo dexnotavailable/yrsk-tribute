@@ -15,6 +15,7 @@ describe('admin account ledger, roles, live-tier tickets, coupons, and emergency
 
   before(async () => {
     db = await freshDb();
+    await db.sql(`update public.settings set survey_ends_at = null where id = true`);
     await db.setClock('2027-02-08T14:00:00.000Z');
     admin = await db.user('admin@example.test', 'admin');
     door = await db.user('door@example.test', 'door');
@@ -298,6 +299,7 @@ describe('admin account ledger, roles, live-tier tickets, coupons, and emergency
   test('staff_reset_survey clears response/coupon/referrals cleanly so an account can redo Wave 2 and referrer discounts step back down', async () => {
     const clean = await freshDb();
     try {
+      await clean.sql(`update public.settings set survey_ends_at = null where id = true`);
       const a = await clean.user('admin-rst@example.test', 'admin');
       const host = await clean.user('host-rst@example.test');
       const friend = await clean.user('friend-rst@example.test');

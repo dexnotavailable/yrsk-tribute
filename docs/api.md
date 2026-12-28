@@ -307,6 +307,14 @@ The ticket account is a person's own account, so their personal incoming transfe
 
 Written to the staff log. Answers `{ "payment": Payment, "order": Order | null }`.
 
+### `staff_projection_receipts()` — additive migration, requires Dex to apply — admin
+
+Returns `{ "preview": boolean, "byDay": [{ "day": "YYYY-MM-DD", "matchedVnd": integer, "paidTickets": integer }] }`. The simulator uses this separately from `staff_projection_inputs`: valid ticket face values are not receipts. Marketing can still simulate without the admin feed.
+
+- In preview the array is always empty. Preview, denied access or an unavailable RPC means actual cash is **unknown**, not zero. Only a successful non-preview response establishes zero on days with no matches.
+- `paidTickets` counts currently valid tickets on paid orders backed by a matched transfer, by order payment date in Vietnam. Grants without a transfer do not count. A later revocation revises the valid-ticket count, not the receipt. The bank day and order day can differ.
+- Sums incoming matched, non-test transfers for non-preview orders once per payment, by bank date in Vietnam (fallback: received date). No order identifiers or bank details. Amounts reflect what was transferred, including discounts or staff-attached differences, not list prices. A grant without payment contributes nothing. Revoking a ticket does not undo a transfer. This is not a balance after fees, refunds or bills.
+
 ### `fake_payment(p_amount_vnd, p_content)` — built — admin, preview only
 
 A pretend incoming transfer for testing the queue, through the same matching as a real one. `{ "payment": Payment, "order": Order | null }`.

@@ -13,6 +13,7 @@ import {
   F_BOUGHT,
   F_CHECKED_IN,
   MERCH_ITEMS,
+  TIER_DOOR,
   TIER_VIP,
   type DraftConfig,
   type MacroDraw,
@@ -34,6 +35,10 @@ export type ShowDayState = {
   merch: Record<MerchItem, MerchItemResult>;
   merchRevenueVnd: number;
   merchCogsVnd: number;
+  /** Pre-order money by the sales day it was paid (with the ticket). */
+  preorderCashByDay: number[];
+  /** Money taken at the table on show day. */
+  boothCashVnd: number;
 };
 
 /** Items in the VIP pack (keychain, art print): a VIP holder rarely buys them again. */
@@ -47,7 +52,7 @@ export function runShowDay(
   cal: Calendar,
   runSeed: number,
   macro: MacroDraw,
-  sales: { flags: Uint8Array; dayBought: Int16Array; tier: Uint8Array; paidK: Float32Array },
+  sales: { flags: Uint8Array; dayBought: Int16Array; tier: Uint8Array },
 ): ShowDayState {
   const n = pop.n;
   const { flags, dayBought, tier } = sales;
@@ -64,11 +69,13 @@ export function runShowDay(
   for (let i = 0; i < n; i++) {
     if (!(flags[i]! & F_BOUGHT)) continue;
     let base: number;
-    if (tier[i] === TIER_VIP) base = p.noShowVip;
+    // Someone who bought at the door is standing at the door.
+    if (tier[i] === TIER_DOOR) base = 0;
+    else if (tier[i] === TIER_VIP) base = p.noShowVip;
     else if (pop.loc[i] === 1) base = p.noShowTravel;
     else if (pop.age[i] === 0) base = p.noShowU18;
     else base = p.noShowHanoi;
-    const pNo = Math.min(0.95, base + extraPp / 100);
+    const pNo = tier[i] === TIER_DOOR ? 0 : Math.min(0.95, base + extraPp / 100);
     if (u01(runSeed, i, 0, S.noShowRoll) < pNo) {
       noShows++;
       continue;
@@ -85,8 +92,9 @@ export function runShowDay(
 
   const merch = {} as Record<MerchItem, MerchItemResult>;
   for (const item of MERCH_ITEMS) {
-    merch[item] = { preorderUnits: 0, boothDemand: 0, boothSold: 0, stockouts: 0, leftover: 0, revenueVnd: 0, cogsVnd: 0, lostPreorderAfterLock: 0 };
+    merch[item] = { preorderUnits: 0, boothDemand: 0, boothSold: 0, stockouts: 0, leftover: 0, revenueVnd: 0, cogsVnd: 0, lostPreorderAfterLock: 0, lostNoBooth: 0 };
   }
+  const preorderCashByDay: number[] = new Array(cal.showDay + 1).fill(0);
   const modes = MERCH_ITEMS.map((it) => cfg.merch[it].mode);
   const boothWanted: number[][] = MERCH_ITEMS.map(() => []);
 
@@ -119,23 +127,31 @@ export function runShowDay(
       picked |= 1 << k;
     }
     const checkedIn = (flags[i]! & F_CHECKED_IN) !== 0;
-    const beforeLock = dayBought[i]! <= cal.lockDay;
+    const beforeLock = tier[i] !== TIER_DOOR && dayBought[i]! <= cal.lockDay;
     for (let k = 0; k < MERCH_ITEMS.length; k++) {
       if (!(picked & (1 << k))) continue;
       const item = MERCH_ITEMS[k]!;
       const mode = modes[k];
       const share = BIG_ITEMS & (1 << k) ? p.preorderShareBig : p.preorderShareSmall;
       let pre = false;
+      // The same roll decides "orders ahead" in both modes, so switching a shelf on moves people, it does not invent them.
+      const ordersAhead = u01(runSeed, i, k, S.merchPreorder) < share;
       if (mode === 'preorder') {
-        if (beforeLock) pre = true;
-        else {
+        if (!beforeLock) {
           merch[item].lostPreorderAfterLock++;
           continue;
         }
-      } else if (mode === 'both') pre = beforeLock && u01(runSeed, i, k, S.merchPreorder) < share;
+        if (ordersAhead || u01(runSeed, i, k + 16, S.merchPreorder) < p.preorderOnlyKeep) pre = true;
+        else {
+          merch[item].lostNoBooth++;
+          continue;
+        }
+      } else if (mode === 'both') pre = beforeLock && ordersAhead;
       if (pre) {
         preorderMask[i] = preorderMask[i]! | (1 << k);
         merch[item].preorderUnits++;
+        const payDay = Math.max(0, Math.min(cal.showDay, dayBought[i]!));
+        preorderCashByDay[payDay] = (preorderCashByDay[payDay] ?? 0) + cfg.merch[item].priceK * 1000;
         merchSpendK[i] = merchSpendK[i]! + cfg.merch[item].priceK;
       } else if (checkedIn && (mode === 'booth' || mode === 'both')) {
         boothWanted[k]!.push(i);
@@ -146,6 +162,7 @@ export function runShowDay(
   // Booth, in arrival order.
   let revenue = 0;
   let cogs = 0;
+  let boothCashVnd = 0;
   MERCH_ITEMS.forEach((item, k) => {
     const d = cfg.merch[item];
     const r = merch[item];
@@ -163,6 +180,7 @@ export function runShowDay(
       }
     }
     r.leftover = stock - r.boothSold;
+    boothCashVnd += r.boothSold * d.priceK * 1000;
     r.revenueVnd = (r.preorderUnits + r.boothSold) * d.priceK * 1000;
     r.cogsVnd = (r.preorderUnits + stock) * d.costK * 1000;
     revenue += r.revenueVnd;
@@ -180,5 +198,7 @@ export function runShowDay(
     merch,
     merchRevenueVnd: revenue,
     merchCogsVnd: cogs,
+    preorderCashByDay,
+    boothCashVnd,
   };
 }

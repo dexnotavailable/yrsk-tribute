@@ -20,6 +20,7 @@ import type {
   Progress,
   ProjectionConfigRow,
   ProjectionInputs,
+  ProjectionReceipts,
   ProjectionSnapshotRow,
   RecordLinkEventResult,
   RecordReferralEventResult,
@@ -97,7 +98,10 @@ const obj = (fields: Record<string, Check>, optFields: Record<string, Check> = {
 const localText = obj({ vi: str, en: str });
 
 /** ServerTime */
-const serverTime = obj({ now: time, preview: bool });
+const serverTime = obj(
+  { now: time, preview: bool },
+  { surveyEndsAt: nullable(time), surveyClosed: bool },
+);
 
 /** Tier */
 const tier = obj({
@@ -694,6 +698,9 @@ export const shapes = {
       deleted: bool,
       id: num,
     }),
+  ),
+  projectionReceipts: checker<ProjectionReceipts>(
+    obj({ preview: bool, byDay: list(obj({ day: str, matchedVnd: int, paidTickets: int })) }),
   ),
   projectionInputs: checker<ProjectionInputs>(
     obj({

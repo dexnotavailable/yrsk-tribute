@@ -21,6 +21,7 @@ const ACCESS: Record<string, 'everyone' | 'user' | 'door' | 'marketing' | 'admin
   staff_get_projection_config: 'marketing', staff_list_projection_snapshots: 'marketing',
   staff_save_projection_snapshot: 'marketing', staff_projection_inputs: 'marketing',
   staff_save_projection_config: 'admin', staff_delete_projection_snapshot: 'admin',
+  staff_projection_receipts: 'admin',
   stats: 'stats', fund_status: 'stats',
   record_payment: 'service', record_bank_tx: 'service', release_expired_holds: 'service', sepay_pull_begin: 'service', sepay_pull_done: 'service',
 };
@@ -29,7 +30,7 @@ const ACCESS: Record<string, 'everyone' | 'user' | 'door' | 'marketing' | 'admin
 const ARGS: Record<string, Record<string, unknown>> = {
   record_link_event: { p_code: 'missing', p_visitor_id: 'visitor-12345678', p_event_type: 'visit' },
   record_referral_event: { p_code: 'missing', p_visitor_id: 'visitor-12345678', p_event_type: 'visit' },
-  submit_survey: { p_answers: { q1: 'yes' }, p_visitor_id: 'visitor-12345678' },
+  submit_survey: { p_answers: { q1: 'yes' }, p_visitor_id: 'visitor-12345678', p_survey_version: 'access_probe' },
   claim_survey_coupon: { p_response_id: 1, p_visitor_id: 'visitor-12345678' },
   place_order: { p_buyer: BUYER, p_items: [{ seatId: 'S1', tierId: 'vip' }] }, get_order: { p_code: 'YT000000' },
   cancel_order: { p_code: 'YT000000' }, test_pay: { p_code: 'YT000000' }, rename_ticket: { p_ticket_id: 1, p_holder_name: 'x' },

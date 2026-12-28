@@ -206,3 +206,11 @@ html:has(.privacy[data-ground='dark']) body {
   display: block;
   color: var(--p-muted);
 }
+
+.privacy__disclaimer {
+  font-family: var(--font-plain);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  color: var(--p-muted);
+  text-wrap: pretty;
+}

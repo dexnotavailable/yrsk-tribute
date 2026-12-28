@@ -1,0 +1,61 @@
+.shore-title {
+  position: absolute;
+  top: max(7svh, env(safe-area-inset-top) + 1rem);
+  left: max(var(--gutter), env(safe-area-inset-left) + 1rem);
+  width: min(31vw, 47svh);
+  container-type: inline-size;
+  color: var(--ink);
+}
+
+.shore-title__mark {
+  position: relative;
+  width: 72%;
+}
+
+.shore-title__mark .title-lockup {
+  --title-lockup-ink: var(--ink);
+}
+
+.shore-title__mark::after {
+  content: '';
+  position: absolute;
+  left: 95%;
+  bottom: 1.6%;
+  width: 1.45%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 -2.7cqi currentColor;
+}
+
+.shore-title__name {
+  margin: 3.5% 0 0 -0.04em;
+  font-family: var(--font-soft);
+  font-style: italic;
+  font-weight: 370;
+  font-size: 33cqi;
+  font-optical-sizing: auto;
+  line-height: 0.96;
+  letter-spacing: -0.055em;
+  word-spacing: 0.016em;
+  white-space: nowrap;
+}
+
+@media (max-aspect-ratio: 3/4) {
+  .shore-title {
+    width: min(53vw, 25svh);
+    top: max(6svh, env(safe-area-inset-top) + 1.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shore-title {
+    animation: shore-ink var(--t-enter-slow) var(--ease-settle);
+  }
+}
+
+@keyframes shore-ink {
+  from {
+    opacity: 0.68;
+  }
+}

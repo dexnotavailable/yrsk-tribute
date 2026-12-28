@@ -57,6 +57,15 @@
   overflow-wrap: anywhere;
 }
 
+.last__disclaimer {
+  margin-top: var(--s5);
+  max-width: 56ch;
+  color: color-mix(in srgb, var(--cloud) 46%, var(--black));
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
 @media (min-width: 900px) {
   .last__inner {
     grid-column: 1 / 10;
