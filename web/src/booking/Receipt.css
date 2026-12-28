@@ -101,6 +101,18 @@
   color: color-mix(in srgb, var(--ink) 65%, transparent);
 }
 
+.slip__tag {
+  padding: 1px 6px;
+  border: var(--line) solid var(--ink);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.slip__row--discount .slip__value {
+  font-weight: 600;
+}
+
 .slip__total {
   align-items: baseline;
   padding-block: var(--s4);

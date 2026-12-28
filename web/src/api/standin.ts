@@ -243,7 +243,12 @@ type StoredTicket = {
   id: number;
   seatId: string;
   tierId: string;
+  basePriceVnd?: number;
   priceVnd: number;
+  isEarlyBird?: boolean;
+  standing?: boolean;
+  editionNumber?: number | null;
+  editionTotal?: number | null;
   holderName: string;
   status: TicketStatus;
   code: string | null;
@@ -256,7 +261,13 @@ type StoredOrder = {
   userId: string;
   status: OrderStatus;
   buyer: Buyer;
+  subtotalVnd?: number;
+  ebDiscountVnd?: number;
+  couponCode?: string | null;
+  couponDiscountVnd?: number;
+  couponTicketId?: number | null;
   totalVnd: number;
+  standing?: boolean;
   source: string | null;
   createdAt: string;
   holdExpiresAt: string;
@@ -267,6 +278,7 @@ type StoredOrder = {
 type StoredCoupon = Coupon & {
   userId: string;
   responseId: string | null;
+  usedOrderCode?: string | null;
 };
 
 type StoredSurveyResponse = {
@@ -1252,6 +1264,8 @@ const STATUS_OF: Record<ApiErrorCode, number> = {
   cannot_demote_self: 409,
   already_cancelled: 409,
   survey_closed: 410,
+  coupon_expired: 409,
+  coupon_unavailable: 409,
   wrong_login: 400,
   email_taken: 422,
   too_many_attempts: 429,
@@ -1934,12 +1948,24 @@ function accountSummaryOf(u: StoredUser): AccountSummary {
 // The rules
 // ---------------------------------------------------------------------------
 
+function releaseCouponForOrder(orderCode: string): void {
+  for (const c of state.coupons) {
+    if (c.usedOrderCode === orderCode) {
+      const nextUses = Math.max(0, (c.usesCount ?? 1) - 1);
+      c.usesCount = nextUses;
+      if (c.status === 'used' && nextUses < (c.maxUses ?? 1)) c.status = 'active';
+      c.usedOrderCode = null;
+    }
+  }
+}
+
 function sweepExpired(): void {
   const now = nowMs();
   for (const order of state.orders) {
     if (order.status === 'held' && Date.parse(order.holdExpiresAt) <= now) {
       order.status = 'expired';
       for (const t of order.tickets) if (t.status === 'held') t.status = 'released';
+      releaseCouponForOrder(order.code);
     }
   }
 }
@@ -1971,7 +1997,8 @@ function liveTickets(skipOrder?: (o: StoredOrder) => boolean) {
     for (const t of order.tickets) {
       if (t.status === 'held' || t.status === 'valid') {
         const paid = t.status === 'valid';
-        bySeat.set(t.seatId, { tierId: t.tierId, userId: order.userId, paid, holdExpiresAt: paid ? null : order.holdExpiresAt });
+        const key = t.standing ? `ga-${t.id}` : t.seatId;
+        bySeat.set(key, { tierId: t.tierId, userId: order.userId, paid, holdExpiresAt: paid ? null : order.holdExpiresAt });
       }
     }
   }
@@ -2017,14 +2044,21 @@ function tierStates(live = liveTickets()): Map<string, TierState> {
 }
 
 function ticketView(order: StoredOrder, t: StoredTicket): OrderTicket {
-  const seat = SEAT_BY_ID.get(t.seatId);
+  const seat = t.standing ? undefined : SEAT_BY_ID.get(t.seatId);
   const tier = TIER_DEFS.find((d) => d.id === t.tierId);
   return {
     id: t.id,
     orderCode: order.code,
-    seat: { id: t.seatId, level: seat?.level ?? '', row: seat?.row ?? '', number: seat?.number ?? 0 },
+    seat: t.standing
+      ? { id: t.seatId || 'GA', level: 'standing', row: 'GA', number: t.editionNumber ?? 0 }
+      : { id: t.seatId, level: seat?.level ?? '', row: seat?.row ?? '', number: seat?.number ?? 0 },
     tier: { id: t.tierId, name: tier?.name ?? { vi: t.tierId, en: t.tierId }, vip: tier?.vip ?? false },
     priceVnd: t.priceVnd,
+    basePriceVnd: t.basePriceVnd ?? t.priceVnd,
+    isEarlyBird: Boolean(t.isEarlyBird),
+    standing: Boolean(t.standing),
+    editionNumber: t.editionNumber ?? null,
+    editionTotal: t.editionTotal ?? null,
     holderName: t.holderName,
     status: t.status,
     code: t.status === 'valid' ? t.code : null,
@@ -2037,12 +2071,21 @@ function orderView(order: StoredOrder): Order {
     order.status === 'held' || order.status === 'expired'
       ? { ...BANK, amountVnd: order.totalVnd, note: order.code, qrImageUrl: null, testPay: true }
       : null;
-  const tickets = [...order.tickets].sort((a, b) => (SEAT_SORT.get(a.seatId) ?? 0) - (SEAT_SORT.get(b.seatId) ?? 0));
+  const tickets = [...order.tickets].sort((a, b) => (SEAT_SORT.get(a.seatId) ?? 0) - (SEAT_SORT.get(b.seatId) ?? 0) || a.id - b.id);
+  const ebDiscountVnd = order.ebDiscountVnd ?? 0;
+  const couponDiscountVnd = order.couponDiscountVnd ?? 0;
+  const subtotalVnd = order.subtotalVnd ?? order.totalVnd + ebDiscountVnd + couponDiscountVnd;
   return {
     code: order.code,
     status: order.status,
     buyer: { ...order.buyer },
+    subtotalVnd,
+    ebDiscountVnd,
+    couponCode: order.couponCode ?? null,
+    couponDiscountVnd,
+    couponTicketId: order.couponTicketId ?? null,
     totalVnd: order.totalVnd,
+    standing: Boolean(order.standing),
     createdAt: order.createdAt,
     holdExpiresAt: order.holdExpiresAt,
     paidAt: order.paidAt,
@@ -2402,30 +2445,52 @@ export const standIn: ApiClient = {
       const phone = cleanPhone(buyer.phone, 'buyer.phone');
       const email = cleanEmail(buyer.email, 'buyer.email');
       const items = input?.items;
-      if (!Array.isArray(items) || items.length === 0) throw badRequest('Pick at least one seat', 'items');
-      if (items.length > MAX_SEATS_PER_ORDER) {
-        throw fail('too_many_seats', `At most ${MAX_SEATS_PER_ORDER} seats per order`, { max: MAX_SEATS_PER_ORDER });
-      }
-      const seatIds: string[] = [];
-      for (const it of items) {
-        if (typeof it?.seatId !== 'string' || typeof it?.tierId !== 'string') throw badRequest('Each item needs seatId and tierId', 'items');
-        if (seatIds.includes(it.seatId)) throw badRequest(`Seat ${it.seatId} is in the order twice`, 'items');
-        seatIds.push(it.seatId);
+      if (!Array.isArray(items) || items.length === 0) throw badRequest('Pick at least one ticket', 'items');
+
+      const isStanding = items.every((it) => it && (it.seatId === undefined || it.seatId === null));
+      const expanded: { tierId: string; seatId: string }[] = [];
+
+      if (isStanding) {
+        for (const it of items) {
+          if (typeof it?.tierId !== 'string') throw badRequest('Each item needs tierId', 'items');
+          const qty = it.quantity === undefined ? 1 : it.quantity;
+          if (!Number.isInteger(qty) || qty < 1 || qty > MAX_SEATS_PER_ORDER) {
+            throw badRequest(`quantity must be between 1 and ${MAX_SEATS_PER_ORDER}`, 'items');
+          }
+          for (let i = 0; i < qty; i += 1) expanded.push({ tierId: it.tierId, seatId: 'GA' });
+        }
+        if (expanded.length > MAX_SEATS_PER_ORDER) {
+          throw fail('too_many_seats', `At most ${MAX_SEATS_PER_ORDER} tickets per order`, { max: MAX_SEATS_PER_ORDER });
+        }
+      } else {
+        if (items.length > MAX_SEATS_PER_ORDER) {
+          throw fail('too_many_seats', `At most ${MAX_SEATS_PER_ORDER} seats per order`, { max: MAX_SEATS_PER_ORDER });
+        }
+        const seatIds: string[] = [];
+        for (const it of items) {
+          if (typeof it?.seatId !== 'string' || typeof it?.tierId !== 'string') throw badRequest('Each item needs seatId and tierId', 'items');
+          if (seatIds.includes(it.seatId)) throw badRequest(`Seat ${it.seatId} is in the order twice`, 'items');
+          seatIds.push(it.seatId);
+          expanded.push({ tierId: it.tierId, seatId: it.seatId });
+        }
       }
 
       const isOld = (o: StoredOrder) => o.userId === user.id && o.status === 'held';
       const live = liveTickets(isOld);
 
-      const unknown = seatIds.filter((id) => !SEAT_BY_ID.has(id));
-      if (unknown.length) throw fail('bad_request', `No such seat: ${unknown.join(', ')}`, { field: 'items', seats: unknown });
-      const blocked = seatIds.filter((id) => SEEDED.blocked.has(id));
-      if (blocked.length) throw fail('seat_blocked', `Not on sale: ${blocked.join(', ')}`, { seats: blocked });
-      const taken = seatIds.filter((id) => live.has(id));
-      if (taken.length) throw fail('seat_taken', `No longer free: ${taken.join(', ')}`, { seats: taken });
+      if (!isStanding) {
+        const seatIds = expanded.map((x) => x.seatId);
+        const unknown = seatIds.filter((id) => !SEAT_BY_ID.has(id));
+        if (unknown.length) throw fail('bad_request', `No such seat: ${unknown.join(', ')}`, { field: 'items', seats: unknown });
+        const blocked = seatIds.filter((id) => SEEDED.blocked.has(id));
+        if (blocked.length) throw fail('seat_blocked', `Not on sale: ${blocked.join(', ')}`, { seats: blocked });
+        const taken = seatIds.filter((id) => live.has(id));
+        if (taken.length) throw fail('seat_taken', `No longer free: ${taken.join(', ')}`, { seats: taken });
+      }
 
       const states = tierStates(live);
       const wanted = new Map<string, number>();
-      for (const it of items) wanted.set(it.tierId, (wanted.get(it.tierId) ?? 0) + 1);
+      for (const it of expanded) wanted.set(it.tierId, (wanted.get(it.tierId) ?? 0) + 1);
       for (const [tierId, n] of wanted) {
         const st = states.get(tierId);
         if (!st) throw fail('bad_request', `No such tier: ${tierId}`, { field: 'items', tierId });
@@ -2436,24 +2501,91 @@ export const standIn: ApiClient = {
       for (const old of state.orders.filter(isOld)) {
         old.status = 'cancelled';
         for (const t of old.tickets) if (t.status === 'held') t.status = 'released';
+        releaseCouponForOrder(old.code);
       }
 
       const now = nowMs();
-      const tickets: StoredTicket[] = items.map((it) => ({
-        id: state.nextTicketId++,
-        seatId: it.seatId,
-        tierId: it.tierId,
-        priceVnd: states.get(it.tierId)!.priceVnd,
-        holderName: name,
-        status: 'held',
-        code: null,
-      }));
+      const tickets: StoredTicket[] = expanded.map((it) => {
+        const priceVnd = states.get(it.tierId)!.priceVnd;
+        return {
+          id: state.nextTicketId++,
+          seatId: it.seatId,
+          tierId: it.tierId,
+          basePriceVnd: priceVnd,
+          priceVnd,
+          isEarlyBird: it.tierId === 'early-bird',
+          standing: isStanding,
+          editionNumber: null,
+          editionTotal: null,
+          holderName: name,
+          status: 'held',
+          code: null,
+        };
+      });
+
+      const subtotalVnd = tickets.reduce((sum, t) => sum + t.priceVnd, 0);
+      let couponCode: string | null = null;
+      let couponDiscountVnd = 0;
+      let couponTicketId: number | null = null;
+
+      // In standing checkout (or when explicit couponCode passed), apply 1-ticket Wave 2 survey coupon
+      // on the single highest-priced ticket, capped at 150,000 VND, with NO 1,000đ rounding.
+      const orderCode = newOrderCode();
+      const wantCoupon = input.useCoupon !== false;
+      const explicitCode = input.couponCode?.trim().toUpperCase() || null;
+      if ((isStanding && wantCoupon) || explicitCode) {
+        let coupon: StoredCoupon | undefined;
+        if (explicitCode) {
+          coupon = state.coupons.find((c) => c.code.toUpperCase() === explicitCode);
+          if (!coupon) throw fail('not_found', 'No such coupon', { field: 'couponCode' });
+          if (coupon.status !== 'active' || (coupon.usesCount ?? 0) >= (coupon.maxUses ?? 1)) {
+            throw fail('coupon_unavailable', 'Coupon is no longer active');
+          }
+        } else {
+          coupon = state.coupons
+            .filter(
+              (c) =>
+                c.userId === user.id &&
+                (c.source === 'wave2_survey' || c.source === 'survey:wave2') &&
+                c.status === 'active' &&
+                (c.usesCount ?? 0) < (c.maxUses ?? 1),
+            )
+            .sort((a, b) => (b.discountPct ?? 0) - (a.discountPct ?? 0))[0];
+        }
+        if (coupon) {
+          const highest = [...tickets].sort((a, b) => b.priceVnd - a.priceVnd || a.id - b.id)[0];
+          if (highest) {
+            const isW2 = coupon.source === 'wave2_survey' || coupon.source === 'survey:wave2';
+            const cap = isW2 ? 150000 : (coupon.maxDiscountVnd ?? Infinity);
+            const raw =
+              typeof coupon.discountPct === 'number' && coupon.discountPct > 0
+                ? Math.round((highest.priceVnd * coupon.discountPct) / 100)
+                : (coupon.discountVnd ?? 0);
+            couponDiscountVnd = Math.max(0, Math.min(raw, cap, highest.priceVnd));
+            if (couponDiscountVnd > 0) {
+              couponCode = coupon.code;
+              couponTicketId = highest.id;
+              const nextUses = (coupon.usesCount ?? 0) + 1;
+              coupon.usesCount = nextUses;
+              coupon.status = nextUses >= (coupon.maxUses ?? 1) ? 'used' : 'active';
+              coupon.usedOrderCode = orderCode;
+            }
+          }
+        }
+      }
+
       const order: StoredOrder = {
-        code: newOrderCode(),
+        code: orderCode,
         userId: user.id,
         status: 'held',
         buyer: { name, phone, email },
-        totalVnd: tickets.reduce((sum, t) => sum + t.priceVnd, 0),
+        subtotalVnd,
+        ebDiscountVnd: 0,
+        couponCode,
+        couponDiscountVnd,
+        couponTicketId,
+        totalVnd: Math.max(0, subtotalVnd - couponDiscountVnd),
+        standing: isStanding,
         source: cleanSource(input.source),
         createdAt: new Date(now).toISOString(),
         holdExpiresAt: new Date(now + state.holdSeconds * 1000).toISOString(),
@@ -2485,6 +2617,7 @@ export const standIn: ApiClient = {
       if (order.status !== 'held') throw fail('order_not_held', `Order is ${order.status}`);
       order.status = 'cancelled';
       for (const t of order.tickets) if (t.status === 'held') t.status = 'released';
+      releaseCouponForOrder(order.code);
       return orderView(order);
     }),
 
@@ -2717,7 +2850,17 @@ export const standIn: ApiClient = {
       const user = requireUser();
       return state.coupons
         .filter((c) => c.userId === user.id)
-        .map(({ userId: _u, responseId: _r, ...pub }) => pub);
+        .map(({ userId: _u, responseId: _r, usedOrderCode: _o, ...pub }) => {
+          const active = pub.status === 'active' && (pub.usesCount ?? 0) < (pub.maxUses ?? 1);
+          const isW2 = pub.source === 'wave2_survey' || pub.source === 'survey:wave2';
+          return {
+            ...pub,
+            maxTickets: pub.maxTickets ?? 1,
+            maxDiscountVnd: isW2 ? 150000 : (pub.maxDiscountVnd ?? null),
+            eligibleNow: active,
+            ineligibleReason: active ? null : pub.status,
+          };
+        });
     }),
 
   // --- Staff Backend ---

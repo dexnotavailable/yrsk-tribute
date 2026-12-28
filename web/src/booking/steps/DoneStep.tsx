@@ -1,16 +1,15 @@
 /*
-  Booking step 5: done. The same panel as the pay step, now listing each
-  ticket with its holder and no payment rows. The Leaf "paid" mark sits at
-  the panel's top right on the heading's baseline; it fades in and settles
-  once, after the step has slid in. Then the way to the tickets.
+  Booking step 4: done. Paid receipt listing each standing ticket with its tier,
+  optional Early Bird badge, numbered collector edition (e.g. 01/20 for TRIBUTE),
+  and holder name.
 
-  The post-purchase invite/referral parcel ("Mã mời bạn", docs/design.md) is permanently dropped
-  (27 Dec 2026); keep checkout done focused on paid tickets only.
+  The post-purchase invite/referral parcel ("Mã mời bạn") is permanently dropped
+  (27 Dec 2026); keep checkout done focused strictly on paid tickets.
 */
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { useLang, useT } from '../../i18n';
-import type { Order } from '../../api';
+import type { Order, OrderTicket } from '../../api';
 import { ROUTES } from '../../data/event';
 import { Button } from '../../components/Button';
 import { bookAgain, useBooking } from '../store';
@@ -27,19 +26,21 @@ export type StepProps = {
 /** Wait for the booking strip to bring this step to rest before the mark arrives. */
 const SLIDE_IN_MS = 520;
 
+function formatEdition(ticket: OrderTicket): string | null {
+  if (typeof ticket.editionNumber !== 'number' || typeof ticket.editionTotal !== 'number') return null;
+  return `${String(ticket.editionNumber).padStart(2, '0')}/${String(ticket.editionTotal).padStart(2, '0')}`;
+}
+
 export function DoneStep({ active }: StepProps) {
   const t = useT();
   const lang = useLang();
   const booking = useBooking();
   const lessMotion = useReducedMotion() ?? false;
 
-  // Keep the paid order on the panel while the strip slides away after "book more".
   const last = useRef<Order | null>(null);
   if (booking.order?.status === 'paid') last.current = booking.order;
   const order = last.current;
 
-  // The mark arrives the first time the step is on screen with a paid order,
-  // once the strip has finished sliding the step into view (spring.slide).
   const [arrive, setArrive] = useState(false);
   useEffect(() => {
     if (!active || !order || arrive) return;
@@ -65,15 +66,25 @@ export function DoneStep({ active }: StepProps) {
         </p>
 
         <ul className="done-step__lines">
-          {order.tickets.map((ticket) => (
-            <li key={ticket.id} className="slip__row">
-              <span className="slip__ticket">
-                <span className="slip__seat">{ticket.seat.id}</span>
-                <span className="slip__tier">{pick(ticket.tier.name, lang)}</span>
-              </span>
-              <span className="slip__value">{ticket.holderName}</span>
-            </li>
-          ))}
+          {order.tickets.map((ticket, index) => {
+            const edition = formatEdition(ticket);
+            const isStanding = ticket.standing !== false && (order.standing || ticket.seat.level === 'standing' || ticket.seat.id === 'GA');
+            const labelLeft = edition
+              ? t('pay.edition', { edition })
+              : isStanding
+                ? t('pay.ticket_item', { n: index + 1 })
+                : ticket.seat.id;
+            return (
+              <li key={ticket.id} className="slip__row">
+                <span className="slip__ticket">
+                  <span className="slip__seat">{labelLeft}</span>
+                  <span className="slip__tier">{pick(ticket.tier.name, lang)}</span>
+                  {ticket.isEarlyBird ? <span className="slip__tag">{t('tier.eb_badge')}</span> : null}
+                </span>
+                <span className="slip__value">{ticket.holderName}</span>
+              </li>
+            );
+          })}
         </ul>
       </Receipt>
 

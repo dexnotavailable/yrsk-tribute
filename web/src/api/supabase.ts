@@ -54,6 +54,7 @@ const CONTRACT_CODES: ReadonlySet<string> = new Set<ApiErrorCode>([
   'bad_request', 'login_needed', 'not_allowed', 'not_found', 'rate_limited', 'seat_taken', 'seat_blocked',
   'tier_not_on_sale', 'tier_sold_out', 'too_many_seats', 'order_not_held', 'checked_in', 'not_queued',
   'code_taken', 'already_claimed', 'cannot_demote_self', 'already_cancelled', 'survey_closed',
+  'coupon_expired', 'coupon_unavailable',
 ]);
 
 function normalizeLink(raw: StaffLink): StaffLink {
@@ -359,6 +360,8 @@ export function createSupabaseClient(url: string, publishableKey: string): ApiCl
           p_buyer: input.buyer,
           p_items: input.items,
           p_source: input.source ?? null,
+          p_use_coupon: input.useCoupon ?? true,
+          p_coupon_code: input.couponCode ?? null,
         })
       ).order,
     getOrder: async (code) => (await rpc('get_order', shapes.order, { p_code: code })).order,

@@ -100,24 +100,50 @@ const localText = obj({ vi: str, en: str });
 /** ServerTime */
 const serverTime = obj(
   { now: time, preview: bool },
-  { surveyEndsAt: nullable(time), surveyClosed: bool },
+  {
+    surveyEndsAt: nullable(time),
+    surveyClosed: bool,
+    standingMode: bool,
+    standingCapacity: nullable(int),
+    standingLeft: nullable(int),
+    ebPoolCap: nullable(int),
+    ebPoolLeft: nullable(int),
+    ebEndsAt: nullable(time),
+    salesOpenAt: nullable(time),
+    couponEndsAt: nullable(time),
+    couponMaxDiscountVnd: nullable(int),
+  },
 );
 
 /** Tier */
-const tier = obj({
-  id: str,
-  name: localText,
-  perks: obj({ vi: list(str), en: list(str) }),
-  vip: bool,
-  status: oneOf('not_yet', 'on_sale', 'sold_out', 'ended'),
-  priceVnd: int,
-  nextPrice: nullable(obj({ priceVnd: int, from: time })),
-  quantity: nullable(int),
-  left: nullable(int),
-  saleStartsAt: time,
-  saleEndsAt: nullable(time),
-  opensAfter: nullable(str),
-});
+const tier = obj(
+  {
+    id: str,
+    name: localText,
+    perks: obj({ vi: list(str), en: list(str) }),
+    vip: bool,
+    status: oneOf('not_yet', 'on_sale', 'sold_out', 'ended'),
+    priceVnd: int,
+    nextPrice: nullable(obj({ priceVnd: int, from: time })),
+    quantity: nullable(int),
+    left: nullable(int),
+    saleStartsAt: time,
+    saleEndsAt: nullable(time),
+    opensAfter: nullable(str),
+  },
+  {
+    tierKind: oneOf('ticket', 'merch'),
+    basePriceVnd: int,
+    ebPriceVnd: nullable(int),
+    ebActive: bool,
+    ebCap: nullable(int),
+    ebLeft: int,
+    ebPoolCap: nullable(int),
+    ebPoolLeft: nullable(int),
+    ebEndsAt: nullable(time),
+    numberedCap: nullable(int),
+  },
+);
 
 /** Seat */
 const seat = obj({
@@ -160,17 +186,26 @@ const user = obj({
 });
 
 /** Ticket */
-const ticket = obj({
-  id: int,
-  orderCode: str,
-  seat: obj({ id: str, level: str, row: str, number: int }),
-  tier: obj({ id: str, name: localText, vip: bool }),
-  priceVnd: int,
-  holderName: str,
-  status: oneOf('held', 'valid', 'released', 'cancelled'),
-  code: nullable(str),
-  checkedInAt: nullable(time),
-});
+const ticket = obj(
+  {
+    id: int,
+    orderCode: str,
+    seat: obj({ id: str, level: str, row: str, number: int }),
+    tier: obj({ id: str, name: localText, vip: bool }),
+    priceVnd: int,
+    holderName: str,
+    status: oneOf('held', 'valid', 'released', 'cancelled'),
+    code: nullable(str),
+    checkedInAt: nullable(time),
+  },
+  {
+    basePriceVnd: int,
+    isEarlyBird: bool,
+    standing: bool,
+    editionNumber: nullable(int),
+    editionTotal: nullable(int),
+  },
+);
 
 /** Payment */
 const payment = obj({
@@ -185,17 +220,27 @@ const payment = obj({
 });
 
 /** Order */
-const order = obj({
-  code: str,
-  status: oneOf('held', 'paid', 'expired', 'cancelled'),
-  buyer: obj({ name: str, phone: str, email: str }),
-  totalVnd: int,
-  createdAt: time,
-  holdExpiresAt: time,
-  paidAt: nullable(time),
-  tickets: list(ticket),
-  payment: nullable(payment),
-});
+const order = obj(
+  {
+    code: str,
+    status: oneOf('held', 'paid', 'expired', 'cancelled'),
+    buyer: obj({ name: str, phone: str, email: str }),
+    totalVnd: int,
+    createdAt: time,
+    holdExpiresAt: time,
+    paidAt: nullable(time),
+    tickets: list(ticket),
+    payment: nullable(payment),
+  },
+  {
+    subtotalVnd: int,
+    ebDiscountVnd: int,
+    couponCode: nullable(str),
+    couponDiscountVnd: int,
+    couponTicketId: nullable(int),
+    standing: bool,
+  },
+);
 
 /** PaymentCheck */
 const paymentCheck: Check = (v, at) => {
@@ -218,6 +263,12 @@ const coupon = obj(
     shareable: bool,
     maxUses: int,
     usesCount: int,
+    maxTickets: int,
+    maxDiscountVnd: nullable(int),
+    validFrom: nullable(time),
+    validUntil: nullable(time),
+    eligibleNow: bool,
+    ineligibleReason: nullable(str),
   },
 );
 

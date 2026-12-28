@@ -34,6 +34,15 @@ export type ServerTime = {
   preview: boolean;
   surveyEndsAt?: string | null;
   surveyClosed?: boolean;
+  standingMode?: boolean;
+  standingCapacity?: number | null;
+  standingLeft?: number | null;
+  ebPoolCap?: number | null;
+  ebPoolLeft?: number | null;
+  ebEndsAt?: string | null;
+  salesOpenAt?: string | null;
+  couponEndsAt?: string | null;
+  couponMaxDiscountVnd?: number | null;
 };
 
 /** "list_tiers()": where a tier stands right now. */
@@ -48,9 +57,19 @@ export type Tier = {
   name: LocalText;
   perks: { vi: string[]; en: string[] };
   vip: boolean;
+  tierKind?: 'ticket' | 'merch';
   status: TierStatus;
-  /** Whole đồng. */
+  /** Whole đồng (effective price for the next ticket: EB price when EB active, else base price). */
   priceVnd: number;
+  basePriceVnd?: number;
+  ebPriceVnd?: number | null;
+  ebActive?: boolean;
+  ebCap?: number | null;
+  ebLeft?: number;
+  ebPoolCap?: number | null;
+  ebPoolLeft?: number | null;
+  ebEndsAt?: string | null;
+  numberedCap?: number | null;
   nextPrice: NextPrice | null;
   quantity: number | null;
   /** Honest number still free in this tier; null when the tier has no cap of its own. */
@@ -138,14 +157,16 @@ export type UserResponse = { user: User };
 /** "place_order()", `p_buyer`: one name (a nickname is fine), phone and email for the whole order. */
 export type Buyer = { name: string; phone: string; email: string };
 
-/** "place_order()", `p_items`: one seat, and the tier it is bought at. */
-export type OrderItemInput = { tierId: string; seatId: string };
+/** "place_order()", `p_items`: standing `{ tierId, quantity? }` or legacy seated `{ tierId, seatId }`. */
+export type OrderItemInput = { tierId: string; seatId?: string; quantity?: number };
 
-/** "place_order()": `items` 1 to 10 seats (`p_items`); `source` the `?from=` or `/p/<code>` tag (`p_source`). */
+/** "place_order()": `items` 1 to 10 tickets (`p_items`); `source` the `?from=` or `/p/<code>` tag (`p_source`). */
 export type CreateOrderInput = {
   buyer: Buyer;
   items: OrderItemInput[];
   source?: string;
+  useCoupon?: boolean;
+  couponCode?: string | null;
 };
 
 /** "place_order()", Order: where an order stands. */
@@ -187,6 +208,11 @@ export type Ticket = {
   seat: TicketSeat;
   tier: TicketTier;
   priceVnd: number;
+  basePriceVnd?: number;
+  isEarlyBird?: boolean;
+  standing?: boolean;
+  editionNumber?: number | null;
+  editionTotal?: number | null;
   holderName: string;
   status: TicketStatus;
   code: string | null;
@@ -202,7 +228,13 @@ export type Order = {
   code: string;
   status: OrderStatus;
   buyer: Buyer;
+  subtotalVnd?: number;
+  ebDiscountVnd?: number;
+  couponCode?: string | null;
+  couponDiscountVnd?: number;
+  couponTicketId?: number | null;
   totalVnd: number;
+  standing?: boolean;
   createdAt: string;
   holdExpiresAt: string;
   paidAt: string | null;
@@ -291,6 +323,12 @@ export type Coupon = {
   shareable?: boolean;
   maxUses?: number;
   usesCount?: number;
+  maxTickets?: number;
+  maxDiscountVnd?: number | null;
+  validFrom?: string | null;
+  validUntil?: string | null;
+  eligibleNow?: boolean;
+  ineligibleReason?: string | null;
   status: string;
   createdAt: string;
 };
@@ -896,6 +934,8 @@ export type ApiErrorCode =
   | 'cannot_demote_self'
   | 'already_cancelled'
   | 'survey_closed'
+  | 'coupon_expired'
+  | 'coupon_unavailable'
   /** The site's own, from Supabase's login: wrong email or password. */
   | 'wrong_login'
   /** The site's own, from Supabase's login: that email already has an account. */
