@@ -71,6 +71,13 @@
   border: var(--line) solid var(--ink);
 }
 
+/* Discount preview chips (EB / Wave 2 coupon). */
+.summary__chip--saved {
+  border: var(--line) solid var(--marker);
+  background: color-mix(in srgb, var(--marker) 42%, var(--paper));
+  font-weight: 600;
+}
+
 /* Seat chips: yours, so a flat Marker fill. */
 .summary__chip--seat {
   min-width: 48px;

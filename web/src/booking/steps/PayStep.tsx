@@ -1,16 +1,12 @@
 /*
-  Booking step 4: pay. One flat panel that reads top to bottom as a plain
-  table: the heading and order code, one row per ticket, the total, "no
-  refunds", then how to pay (the QR, and rows to copy for people typing the
-  transfer by hand), and the time left on the seats.
-
-  The store asks the server every 3 seconds whether the money has arrived;
-  this step only shows the state. When the hold runs out the panel stays,
-  and the payment part gives way to what happened and the way back.
+  Booking step 3: pay. Flat receipt listing each standing ticket, explicit
+  Early Bird markdown and Wave 2 survey discount lines, exact integer VND total
+  (NO 1,000đ rounding), VietQR image pre-filling exact amount & transfer note,
+  copyable bank details, and the 15-minute hold countdown.
 */
 import { useRef } from 'react';
 import { useLang, useT } from '../../i18n';
-import type { Order } from '../../api';
+import type { Order, OrderTicket } from '../../api';
 import { EVENT } from '../../data/event';
 import { Button } from '../../components/Button';
 import { cancelOrder, testPay, useBooking } from '../store';
@@ -31,12 +27,16 @@ function downloadUrl(url: string): string {
   return `${url}${url.includes('?') ? '&' : '?'}download=true`;
 }
 
+function formatEdition(ticket: OrderTicket): string | null {
+  if (typeof ticket.editionNumber !== 'number' || typeof ticket.editionTotal !== 'number') return null;
+  return `${String(ticket.editionNumber).padStart(2, '0')}/${String(ticket.editionTotal).padStart(2, '0')}`;
+}
+
 export function PayStep({ active }: StepProps) {
   const t = useT();
   const lang = useLang();
   const booking = useBooking();
 
-  // Keep the last held order on the panel while the strip slides on to "done".
   const last = useRef<Order | null>(null);
   const live = booking.order;
   if (live && (live.status === 'held' || live.status === 'expired')) last.current = live;
@@ -46,6 +46,10 @@ export function PayStep({ active }: StepProps) {
   const expired = order.status === 'expired';
   const payment = order.payment;
   const busy = booking.busy;
+  const ebDiscountVnd = order.ebDiscountVnd ?? 0;
+  const couponDiscountVnd = order.couponDiscountVnd ?? 0;
+  const subtotalVnd = order.subtotalVnd ?? order.totalVnd + ebDiscountVnd + couponDiscountVnd;
+  const hasDiscounts = ebDiscountVnd > 0 || couponDiscountVnd > 0;
 
   return (
     <section data-step="Pay" className="pay-step" aria-labelledby="pay-step-heading">
@@ -62,16 +66,50 @@ export function PayStep({ active }: StepProps) {
         </p>
 
         <ul>
-          {order.tickets.map((ticket) => (
-            <li key={ticket.id} className="slip__row">
-              <span className="slip__ticket">
-                <span className="slip__seat">{ticket.seat.id}</span>
-                <span className="slip__tier">{pick(ticket.tier.name, lang)}</span>
-              </span>
-              <span className="slip__value">{formatVnd(ticket.priceVnd)}</span>
-            </li>
-          ))}
+          {order.tickets.map((ticket, index) => {
+            const edition = formatEdition(ticket);
+            const isStanding = ticket.standing !== false && (order.standing || ticket.seat.level === 'standing' || ticket.seat.id === 'GA');
+            const labelLeft = edition
+              ? t('pay.edition', { edition })
+              : isStanding
+                ? t('pay.ticket_item', { n: index + 1 })
+                : ticket.seat.id;
+            const linePrice = ticket.basePriceVnd ?? ticket.priceVnd;
+            return (
+              <li key={ticket.id} className="slip__row">
+                <span className="slip__ticket">
+                  <span className="slip__seat">{labelLeft}</span>
+                  <span className="slip__tier">{pick(ticket.tier.name, lang)}</span>
+                  {ticket.isEarlyBird ? <span className="slip__tag">{t('tier.eb_badge')}</span> : null}
+                </span>
+                <span className="slip__value">{formatVnd(linePrice)}</span>
+              </li>
+            );
+          })}
         </ul>
+
+        {hasDiscounts ? (
+          <p className="slip__row">
+            <span className="slip__label">{t('pay.subtotal')}</span>
+            <span className="slip__value">{formatVnd(subtotalVnd)}</span>
+          </p>
+        ) : null}
+
+        {ebDiscountVnd > 0 ? (
+          <p className="slip__row slip__row--discount">
+            <span className="slip__label">{t('pay.eb_discount')}</span>
+            <span className="slip__value">{`−${formatVnd(ebDiscountVnd)}`}</span>
+          </p>
+        ) : null}
+
+        {couponDiscountVnd > 0 ? (
+          <p className="slip__row slip__row--discount">
+            <span className="slip__label">
+              {t('pay.coupon_discount', { code: order.couponCode ?? 'Wave 2' })}
+            </span>
+            <span className="slip__value">{`−${formatVnd(couponDiscountVnd)}`}</span>
+          </p>
+        ) : null}
 
         <p className="slip__row slip__total">
           <span className="slip__label">{t('summary.total')}</span>

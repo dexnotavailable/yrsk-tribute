@@ -72,6 +72,8 @@ export function TierCard({ tier, tiers, count, room, onSet }: Props) {
   const onSale = tier.status === 'on_sale';
   const showLeft = onSale && typeof tier.left === 'number' && typeof tier.quantity === 'number' && tier.quantity > 0;
   const leftShare = showLeft ? Math.max(0, Math.min(1, (tier.left as number) / (tier.quantity as number))) : 0;
+  const ebActive = Boolean(onSale && tier.ebActive && typeof tier.basePriceVnd === 'number' && tier.basePriceVnd > tier.priceVnd);
+  const showEbSubcap = Boolean(onSale && tier.ebCap !== null && tier.ebCap !== undefined && typeof tier.ebLeft === 'number' && tier.ebLeft > 0);
   const gone = tier.status === 'sold_out' || tier.status === 'ended';
   const mine = count > 0;
 
@@ -83,7 +85,15 @@ export function TierCard({ tier, tiers, count, room, onSet }: Props) {
     <li className={classes}>
       <h3 className="tiercard__name">{name}</h3>
 
-      <p className="tiercard__price">{formatVnd(tier.priceVnd)}</p>
+      <div className="tiercard__pricing">
+        <p className="tiercard__price">{formatVnd(tier.priceVnd)}</p>
+        {ebActive ? (
+          <p className="tiercard__eb-meta">
+            <span className="tiercard__eb-badge">{t('tier.eb_badge')}</span>
+            <s className="tiercard__base-price">{formatVnd(tier.basePriceVnd as number)}</s>
+          </p>
+        ) : null}
+      </div>
 
       <ul className="tiercard__perks">
         {realPerks.map((perk, i) => (
@@ -101,6 +111,16 @@ export function TierCard({ tier, tiers, count, room, onSet }: Props) {
       </ul>
 
       <div className="tiercard__state">
+        {showEbSubcap ? (
+          <p className="tiercard__note">
+            {t('tier.eb_subcap', { left: tier.ebLeft as number, cap: tier.ebCap as number })}
+          </p>
+        ) : null}
+
+        {tier.numberedCap ? (
+          <p className="tiercard__note">{t('tier.numbered', { cap: tier.numberedCap })}</p>
+        ) : null}
+
         {showLeft ? (
           <div className="tiercard__left">
             <p className="tiercard__note">{t('tier.left', { left: tier.left as number, quantity: tier.quantity as number })}</p>

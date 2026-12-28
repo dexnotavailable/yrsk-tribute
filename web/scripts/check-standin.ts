@@ -1333,4 +1333,36 @@ await check('staffSurveySummary exposes referrerCode, inviter email, and credit/
   assert.ok(all.recent.some((r) => r.referrerCode && r.referralCreditStatus === 'same_device'));
 });
 
+await check('Phase 2 standing checkout: quantity items without seatId, 1-ticket Wave 2 coupon on highest ticket, rollback on cancel', async () => {
+  await api.register({ email: 'standing-fan@example.vn', password: 'longenough' });
+  const sub = await api.submitSurvey({
+    answers: { location: 'hanoi', price_comfort: '250k' },
+    visitorId: 'vis-standing-check-1',
+  });
+  assert.ok(sub.coupon);
+
+  const held = shapes.order(
+    {
+      order: await api.createOrder({
+        buyer: { name: 'Standing Fan', phone: '0912345678', email: 'standing-fan@example.vn' },
+        items: [{ tierId: 'early-bird', quantity: 2 }, { tierId: 'vip', quantity: 1 }],
+      }),
+    },
+    'createOrder(standing)',
+  ).order;
+  assert.equal(held.standing, true);
+  assert.equal(held.tickets.length, 3);
+  assert.equal(held.subtotalVnd, 700000);
+  // 10% on single highest-priced ticket (VIP 400k = 40k), NOT all 3 tickets!
+  assert.equal(held.couponCode, sub.coupon.code);
+  assert.equal(held.couponDiscountVnd, 40000);
+  assert.equal(held.totalVnd, 660000);
+
+  // Cancel restores the Wave 2 coupon to active
+  await api.cancelOrder(held.code);
+  const restored = (await api.myCoupons()).find((c) => c.code === sub.coupon!.code);
+  assert.equal(restored?.status, 'active');
+  assert.equal(restored?.eligibleNow, true);
+});
+
 console.log(`All ${step} checks passed.`);

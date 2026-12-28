@@ -1,21 +1,15 @@
 /*
-  PREVIEW ONLY. Jumps straight to one booking step, so a step can be looked at
-  without clicking through the ones before it. Works only against the
-  in-browser stand-in, never the real server.
+  PREVIEW ONLY. Jumps straight to one standing-show booking step against the
+  in-browser stand-in, never the real server:
 
-      /dat-ve?demo=details | tier | seats | pay | expired | done
-
-  It makes a throwaway account, fills in the details, puts two Early Bird
-  tickets and one VIP in the basket, picks three free seats, and stops at the
-  step that was asked for. `expired` shortens the seat hold to a few seconds
-  so the "time ran out" screen can be seen.
+      /dat-ve?demo=details | tier | pay | expired | done
 */
 import { isStandIn } from '../api';
 import { setStandInHoldSeconds } from '../api/standin';
-import { getBooking, goTo, placeOrder, refreshHall, saveDetails, setCount, signUp, testPay, toggleSeat } from './store';
+import { getBooking, placeOrder, saveDetails, setCount, signUp, testPay } from './store';
 
-type Demo = 'details' | 'tier' | 'seats' | 'pay' | 'expired' | 'done';
-const STOPS: Demo[] = ['details', 'tier', 'seats', 'pay', 'expired', 'done'];
+type Demo = 'details' | 'tier' | 'pay' | 'expired' | 'done';
+const STOPS: Demo[] = ['details', 'tier', 'pay', 'expired', 'done'];
 
 export async function runDemoFromUrl(): Promise<void> {
   if (!isStandIn) return;
@@ -36,12 +30,6 @@ export async function runDemoFromUrl(): Promise<void> {
   if (vip) setCount(vip.id, 1);
   if (wanted === 'tier') return;
 
-  goTo('seats');
-  await refreshHall();
-  if (wanted === 'seats') return;
-
-  const free = (getBooking().hall?.seats ?? []).filter((seat) => seat.state === 'free' && seat.row === 'F').slice(4, 7);
-  free.forEach((seat) => toggleSeat(seat.id));
   if (wanted === 'expired') setStandInHoldSeconds(4);
   const placed = await placeOrder();
   if (wanted === 'expired') setStandInHoldSeconds(null);

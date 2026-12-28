@@ -26,14 +26,13 @@ import { StepPath } from './StepPath';
 import { LoginStep } from './steps/LoginStep';
 import { DetailsStep } from './steps/DetailsStep';
 import { TierStep } from './steps/TierStep';
-import { SeatsStep } from './steps/SeatsStep';
 import { PayStep } from './steps/PayStep';
 import { DoneStep } from './steps/DoneStep';
 import { SummaryBar } from './SummaryBar';
 import './BookingPage.css';
 
-/** The strip, left to right. */
-const STRIP: readonly StepId[] = ['login', 'details', 'tier', 'seats', 'pay', 'done'];
+/** The strip, left to right (standing show: no seat selection step). */
+const STRIP: readonly StepId[] = ['login', 'details', 'tier', 'pay', 'done'];
 
 /** Steps the phone's back button never walks back out of: an order is held or paid there. */
 const NO_STEP_BACK: readonly StepId[] = ['pay', 'done'];
@@ -52,8 +51,6 @@ function stepContent(step: StepId): ReactNode {
       return <DetailsStep active />;
     case 'tier':
       return <TierStep active />;
-    case 'seats':
-      return <SeatsStep active />;
     case 'pay':
       return <PayStep active />;
     case 'done':
