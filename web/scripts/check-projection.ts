@@ -186,10 +186,16 @@ await check('referrals never target the sharer\'s own partner', () => {
   for (let k = 0; k < log.length; k += 2) assert.notEqual(pop.dyad[log[k]!], log[k + 1]!, 'referral hit partner');
 });
 
-await check('tickets per buying group land near the target (1.32 likely), with no multiplier anywhere', () => {
+await check('tickets per buying group land near the calibrated target (1.32 likely, or capped partner ceiling), with no multiplier anywhere', () => {
   const res = runSpecSync({ pinned: rows, cfg, popCfg: cfg, scenario: 'likely', preset: 'blended', overrides: {}, masterSeed: 42, runIndices: [0, 1, 2, 3, 4, 5, 6, 7] });
   const ratio = res.reduce((a, r) => a + r.partyRatio, 0) / res.length;
-  assert.ok(Math.abs(ratio - 1.32) < 0.12, `likely ratio ${ratio.toFixed(3)}`);
+  const coupling = res[0]!.coupling!;
+  if (coupling.capped) {
+    assert.ok(ratio > 1.15 && ratio <= coupling.targetRatio + 0.02, `likely ratio ${ratio.toFixed(3)}`);
+    assert.ok(Math.abs(ratio - coupling.achievedRatio) < 0.06, `likely ratio ${ratio.toFixed(3)} vs calibrated ${coupling.achievedRatio.toFixed(3)}`);
+  } else {
+    assert.ok(Math.abs(ratio - 1.32) < 0.12, `likely ratio ${ratio.toFixed(3)}`);
+  }
   const big = { ...cfg, venues: { ...cfg.venues, hub: { ...cfg.venues.hub, capacity: 5000 } } };
   const resH = runSpecSync({ pinned: rows, cfg: big, popCfg: big, scenario: 'worst', preset: 'blended', overrides: {}, masterSeed: 42, runIndices: [0, 1, 2, 3, 4, 5] });
   const ratioW = resH.reduce((a, r) => a + r.partyRatio, 0) / resH.length;
@@ -418,8 +424,9 @@ await check('Early Bird can end on a day as well as on a ticket count', () => {
 });
 
 await check('the launch post follows the launch date; posts outside the sales window are reported, not silently lost', () => {
-  assert.equal(cfg.launchDate, '2027-01-16');
+  assert.equal(cfg.launchDate, '2027-01-10');
   const moved = copy(cfg);
+  moved.launchDate = '2027-01-16';
   const cal = buildCalendar(moved, { tetReach: 1, tetWallet: 1, examDampener: 1 });
   assert.equal(cal.beats.find((b) => b.id === 'launch')!.day, 0);
   assert.ok(cal.droppedBeats.some((b) => b.id === 'color_fiesta'), 'a 10 Jan post falls before a 16 Jan opening');
@@ -689,7 +696,7 @@ await check('bills and refunds precede revenue; calendar ordering survives group
 });
 
 await check('finished-day comparison drops previews and partial days, carries gaps without inventing cash', () => {
-  const sample = [{ day: cfg.launchDate, paidTickets: 1 }, { day: '2027-01-18', paidTickets: 4 }];
+  const sample = [{ day: cfg.launchDate, paidTickets: 1 }, { day: '2027-01-12', paidTickets: 4 }];
   for (const mode of [true, null]) assert.deepEqual(N.observedTickets(sample, cfg.launchDate, 2, mode), []);
   const days = N.observedTickets(sample, cfg.launchDate, 2, false);
   assert.deepEqual(N.finishedDays(days, 2, 10), [

@@ -12,8 +12,8 @@
 import type { Bill, DraftConfig, KnobDef, KnobId, Params, PriorPreset, Scenario, SourceTag } from './types';
 import { COUPON_CAP_K, COUPON_DAYS } from './pricing';
 
-export const ANNOUNCEMENT = '2027-01-09';
-export const REF_LAUNCH = '2027-01-16';
+export const ANNOUNCEMENT = '2027-01-05';
+export const REF_LAUNCH = '2027-01-10';
 
 export const KNOBS: readonly KnobDef[] = [
   // Audience pool. Sum: 12,000 / 25,000 / 46,000.
@@ -215,18 +215,17 @@ export const TRAVEL: Record<'tay_ho' | 'central', readonly number[]> = {
 };
 
 function beats(): DraftConfig['beats'] {
-  const src = 'docs/selling.md calendar';
+  const src = 'Locked 2027 launch schedule (REQ-001/018)';
   return [
-    { id: 'launch', label: { en: 'Early Bird opens', vi: 'Mở bán Early Bird' }, date: 'launch+0', channels: [0, 1, 2, 3, 4, 7], mult: 1.0, enabled: true, effect: 'launch', source: 'REQ-018' },
-    { id: 'color_fiesta', label: { en: 'Color Fiesta #18 flyers', vi: 'Phát tờ rơi Color Fiesta #18' }, date: '2027-01-10', channels: [6, 2], mult: 2.5, enabled: true, source: src },
-    { id: 'guest_band_1', label: { en: 'Guest band 1 reveal', vi: 'Công bố band khách 1' }, date: '2027-01-20', channels: [5, 1, 0], mult: 1.0, enabled: true, source: src },
-    { id: 'tet_vip', label: { en: 'Tết: VIP opens', vi: 'Tết: mở bán VIP' }, date: '2027-02-08', channels: [1, 0, 7], mult: 1.0, enabled: true, effect: 'vip_open', source: src },
-    { id: 'valentine_pair', label: { en: 'Valentine pair offer', vi: 'Ưu đãi cặp Valentine' }, date: '2027-02-14', channels: [1, 2], mult: 1.0, enabled: true, effect: 'pair_promo', source: src },
-    { id: 'students_return', label: { en: 'Students back: second push', vi: 'Sinh viên trở lại: đẩy lần 2' }, date: '2027-02-22', channels: [0, 2, 6], mult: 1.0, enabled: true, source: src },
-    { id: 'womens_day', label: { en: '8/3 post', vi: 'Bài 8/3' }, date: '2027-03-08', channels: [1, 2], mult: 0.8, enabled: true, source: src },
-    { id: 'white_day_band_2', label: { en: 'White Day pair + guest band 2', vi: 'White Day + band khách 2' }, date: '2027-03-14', channels: [5, 1, 2], mult: 1.0, enabled: true, effect: 'pair_promo', source: src },
-    { id: 'song_reveals', label: { en: 'Setlist teasers', vi: 'Hé lộ setlist' }, date: '2027-03-21', channels: [0, 1, 3, 2], mult: 0.9, enabled: true, source: 'ASSUMPTION' },
-    { id: 'late_price', label: { en: 'Standard ends: last call', vi: 'Hết giá Standard' }, date: '2027-03-28', channels: [1, 0, 7], mult: 1.0, enabled: true, effect: 'late_step', source: src },
+    { id: 'launch', label: { en: 'Wave 1 opens (Early Bird)', vi: 'Mở bán Đợt 1 (Early Bird)' }, date: 'launch+0', channels: [0, 1, 2, 3, 4, 7], mult: 1.0, enabled: true, effect: 'launch', source: 'REQ-018' },
+    { id: 'color_fiesta', label: { en: 'Color Fiesta #18 flyers', vi: 'Phát tờ rơi Color Fiesta #18' }, date: '2027-01-10', channels: [6, 2], mult: 2.5, enabled: true, source: 'docs/selling.md calendar' },
+    { id: 'eb_last_call', label: { en: 'Early Bird closes (07/02)', vi: 'Đóng Early Bird (07/02)' }, date: '2027-02-07', channels: [1, 0, 7], mult: 1.0, enabled: true, source: src },
+    { id: 'valentine_pair', label: { en: 'Pre-order Merch opens (18/02)', vi: 'Mở Pre-order Merch (18/02)' }, date: '2027-02-18', channels: [1, 2], mult: 1.0, enabled: true, source: src },
+    { id: 'guest_band_1', label: { en: 'Guest band reveal (22/02)', vi: 'Công bố band khách mời (22/02)' }, date: '2027-02-22', channels: [5, 1, 0, 2], mult: 1.0, enabled: true, source: src },
+    { id: 'full_lineup', label: { en: 'Full line-up reveal (07/03)', vi: 'Công bố Full Line-up (07/03)' }, date: '2027-03-07', channels: [1, 2, 0], mult: 0.9, enabled: true, source: src },
+    { id: 'tribute_close', label: { en: 'TRIBUTE & Pre-order close (16/03)', vi: 'Đóng vé TRIBUTE & Pre-order (16/03)' }, date: '2027-03-16', channels: [1, 0, 7], mult: 1.0, enabled: true, source: src },
+    { id: 'song_reveals', label: { en: 'Fan Art Exhibition & setlist teasers', vi: 'Triển lãm Fan Art & hé lộ setlist' }, date: '2027-03-18', channels: [0, 1, 3, 2], mult: 0.9, enabled: true, source: src },
+    { id: 'late_price', label: { en: 'Final push before show', vi: 'Đẩy giai đoạn cuối' }, date: '2027-03-28', channels: [1, 0, 7], mult: 1.0, enabled: true, effect: 'late_step', source: 'ASSUMPTION' },
     { id: 'final_week', label: { en: 'Final week push', vi: 'Tuần cuối' }, date: 'show-7', channels: [0, 1, 2, 3], mult: 1.1, enabled: true, source: 'ASSUMPTION' },
     { id: 'partner_push', label: { en: 'Partner pages post (YRSKVN etc.)', vi: 'Fanpage đối tác đăng bài' }, date: 'launch+0', channels: [4], mult: 1.5, enabled: false, source: 'lever' },
     { id: 'tiktok_push', label: { en: 'Extra TikTok reels', vi: 'Thêm reels TikTok' }, date: '2027-02-25', channels: [2], mult: 1.8, enabled: false, source: 'lever' },
@@ -243,18 +242,18 @@ export function defaultDraftConfig(): DraftConfig {
   return {
     version: 2,
     venue: 'hub',
-    showDate: '2027-04-11',
+    showDate: '2027-04-04',
     slot: 'evening',
     launchDate: REF_LAUNCH,
-    vipOpenDate: '2027-02-08',
+    vipOpenDate: '2027-01-10',
     lateStepDate: '2027-03-28',
     couponDays: COUPON_DAYS,
     couponCapK: COUPON_CAP_K,
     prices: { ebK: 150, standardK: 200, lateK: 250, doorK: 250, vipK: 400, pairDiscountPct: 0 },
     priceSource: 'proposal',
-    ebCap: 100,
-    ebDays: null,
-    vipCap: 40,
+    ebCap: 70,
+    ebDays: 28,
+    vipCap: 60,
     venues: {
       hub: {
         label: 'Hub Cổng Nối',

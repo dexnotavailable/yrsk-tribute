@@ -454,7 +454,11 @@ export function SurveyFlow({ onBack, onFinished, onDoneExit }: SurveyFlowProps):
         reward: res.reward ?? null,
       });
     } catch (err) {
-      const msg = isApiError(err, 'network') ? t('error.network') : t('survey.error');
+      const msg = isApiError(err, 'survey_closed')
+        ? t('error.survey_closed')
+        : isApiError(err, 'network')
+          ? t('error.network')
+          : t('survey.error');
       setSubmitError(msg);
     } finally {
       submitInFlightRef.current = false;

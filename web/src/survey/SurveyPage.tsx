@@ -34,8 +34,8 @@ import { goHome, isStale, pushEntry, readPosition, retagEntry, stepBack, subscri
 import './SurveyFlow.css';
 import { dismissBoot } from '../motion/boot';
 
-type Screen = 'loading' | 'gate' | 'flow' | 'done';
-const SCREEN_DEPTH: Record<Screen, number> = { loading: 0, gate: 1, flow: 2, done: 2 };
+type Screen = 'loading' | 'gate' | 'flow' | 'done' | 'closed';
+const SCREEN_DEPTH: Record<Screen, number> = { loading: 0, gate: 1, flow: 2, done: 2, closed: 2 };
 
 function hasViewSurveyQuery(): boolean {
   if (typeof window === 'undefined') return false;
@@ -65,10 +65,24 @@ export function SurveyPage(): JSX.Element {
   // the "already done" one when the reward refresh arrives (that would replay the screen).
   const [finishedHere, setFinishedHere] = useState(hasRescue);
   const [checkedUserId, setCheckedUserId] = useState<string | null>(null);
+  const [surveyClosed, setSurveyClosed] = useState(false);
+  const [clockChecked, setClockChecked] = useState(false);
 
   useEffect(() => {
     dismissBoot();
     prefetchAuthProviders();
+    let alive = true;
+    api
+      .serverTime()
+      .then((clock) => {
+        if (alive) setSurveyClosed(Boolean(clock.surveyClosed));
+      })
+      .catch(() => {
+        // Keep open on transient network error; server RPC enforces the hard cutoff.
+      })
+      .finally(() => {
+        if (alive) setClockChecked(true);
+      });
     try {
       const url = new URL(window.location.href);
       const fromQuery = normalizeReferralCode(url.searchParams.get('r') ?? url.searchParams.get('ref'));
@@ -90,6 +104,9 @@ export function SurveyPage(): JSX.Element {
     } catch {
       // ignore URL or history restrictions
     }
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const userId = session.user?.id ?? null;
@@ -201,7 +218,16 @@ export function SurveyPage(): JSX.Element {
   };
 
   // The screens in order: deeper is forward, as in TeaserPage.
-  const screen: Screen = staleOnOpen || waitingAuth || waitingRewardCheck ? 'loading' : alreadyCompleted && reward ? 'done' : showSurvey ? 'flow' : 'gate';
+  const screen: Screen =
+    staleOnOpen || waitingAuth || waitingRewardCheck || !clockChecked
+      ? 'loading'
+      : alreadyCompleted && reward
+        ? 'done'
+        : surveyClosed && !finishedHere && !hasRescue
+          ? 'closed'
+          : showSurvey
+            ? 'flow'
+            : 'gate';
   const lastScreen = useRef(screen);
   const travel = useRef<1 | -1>(1);
   if (lastScreen.current !== screen) {
@@ -227,6 +253,25 @@ export function SurveyPage(): JSX.Element {
             <div className="spage__loading" role="status" aria-live="polite">
               <span className="spage__loading-dot" aria-hidden="true" />
               <span>{t('boot.loading')}</span>
+            </div>
+          ) : screen === 'closed' ? (
+            <div className="spage__screen">
+              <section className="spage__closed" aria-labelledby="survey-closed-heading">
+                <h1 id="survey-closed-heading" className="spage__closed-title">
+                  {t('survey.closed.title')}
+                </h1>
+                <p className="spage__closed-body">{t('survey.closed.body')}</p>
+                <div className="spage__closed-actions">
+                  <button type="button" className="sflow__btn sflow__btn--primary" onClick={() => navigate(ROUTES.home)}>
+                    {t('survey.closed.back')}
+                  </button>
+                  {!session.user ? (
+                    <Link href={ROUTES.login} className="spage__closed-login">
+                      {t('teaser.survey_closed.login')}
+                    </Link>
+                  ) : null}
+                </div>
+              </section>
             </div>
           ) : screen === 'done' && reward ? (
             <div className="spage__screen">

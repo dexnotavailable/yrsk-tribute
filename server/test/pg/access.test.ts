@@ -30,7 +30,7 @@ const ACCESS: Record<string, 'everyone' | 'user' | 'door' | 'marketing' | 'admin
 const ARGS: Record<string, Record<string, unknown>> = {
   record_link_event: { p_code: 'missing', p_visitor_id: 'visitor-12345678', p_event_type: 'visit' },
   record_referral_event: { p_code: 'missing', p_visitor_id: 'visitor-12345678', p_event_type: 'visit' },
-  submit_survey: { p_answers: { q1: 'yes' }, p_visitor_id: 'visitor-12345678' },
+  submit_survey: { p_answers: { q1: 'yes' }, p_visitor_id: 'visitor-12345678', p_survey_version: 'access_probe' },
   claim_survey_coupon: { p_response_id: 1, p_visitor_id: 'visitor-12345678' },
   place_order: { p_buyer: BUYER, p_items: [{ seatId: 'S1', tierId: 'vip' }] }, get_order: { p_code: 'YT000000' },
   cancel_order: { p_code: 'YT000000' }, test_pay: { p_code: 'YT000000' }, rename_ticket: { p_ticket_id: 1, p_holder_name: 'x' },
