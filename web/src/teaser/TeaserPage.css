@@ -51,7 +51,7 @@ html:has(.teaser.on-dark) body {
   --pc-ink: var(--postcard-ink, #2e5389);
   --pc-ink-soft: color-mix(in srgb, var(--pc-ink) 72%, transparent);
   --pc-ink-faint: color-mix(in srgb, var(--pc-ink) 28%, transparent);
-  --pc-paper: var(--postcard-bg, #f8f5ee);
+  --pc-paper: var(--postcard-bg, #f4f6f7);
   /* Sync LangSwitch light frame & focus ring to the postcard's exact cobalt ink */
   --ink: var(--pc-ink);
 
@@ -196,7 +196,7 @@ html:has(.teaser.on-dark) body {
 }
 
 .pc__lang .ls {
-  background: rgba(255, 253, 248, 0.72);
+  background: rgba(249, 250, 251, 0.78);
   color: var(--pc-ink);
 }
 
@@ -442,7 +442,7 @@ html:has(.teaser.on-dark) body {
   width: min(100%, 380px);
   padding: 14px 18px;
   border: 1.5px solid var(--pc-ink);
-  background: rgba(255, 253, 248, 0.78);
+  background: rgba(249, 250, 251, 0.82);
   color: var(--pc-ink);
   text-align: center;
   display: flex;
@@ -499,9 +499,9 @@ html:has(.teaser.on-dark) body {
 }
 
 .teaser--postcard .pc__reward .reward {
-  --rw-bone: #fffdf8;
+  --rw-bone: #fafbfc;
   --rw-ink: #2e5389;
-  --rw-ground: #f5f1e8;
+  --rw-ground: #eef1f4;
   --rw-line: rgba(46, 83, 137, 0.2);
 
   color-scheme: only light;
@@ -529,13 +529,13 @@ html:has(.teaser.on-dark) body {
 }
 
 .teaser--postcard .pc__reward .reward__copy-fill {
-  background: #fffdf8;
+  background: #fafbfc;
 }
 
 .teaser--postcard .pc__reward .reward__share {
   border-color: var(--pc-ink);
   color: var(--pc-ink);
-  background: rgba(255, 253, 248, 0.72);
+  background: rgba(249, 250, 251, 0.78);
 }
 
 .teaser--postcard .pc__reward .reward__desc {

@@ -118,7 +118,7 @@ export function App() {
     document.documentElement.dataset.colorScheme = isDarkRoute ? 'dark' : 'light';
     setHeadMeta('color-scheme', scheme);
     setHeadMeta('supported-color-schemes', scheme);
-    setHeadMeta('theme-color', isDarkRoute ? '#191B20' : isTeaserRoute ? '#f8f5ee' : '#ffffff');
+    setHeadMeta('theme-color', isDarkRoute ? '#191B20' : isTeaserRoute ? '#f4f6f7' : '#ffffff');
     // Clear any inline boot-script ground overrides so CSS rules stay authoritative across routes.
     document.documentElement.style.removeProperty('background');
     document.documentElement.style.removeProperty('color');

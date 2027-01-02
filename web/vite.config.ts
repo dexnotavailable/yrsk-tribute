@@ -5,8 +5,8 @@ function htmlMetaPlugin(isTeaser: boolean, hasPin: boolean): Plugin {
   const allowIndexing = isTeaser && !hasPin;
   const colorScheme = 'only light';
   const dataColorScheme = 'light';
-  const themeColor = isTeaser ? '#f8f5ee' : '#ffffff';
-  const bootBg = isTeaser ? '#f8f5ee' : '#ffffff';
+  const themeColor = isTeaser ? '#f4f6f7' : '#ffffff';
+  const bootBg = isTeaser ? '#f4f6f7' : '#ffffff';
   const bootColor = isTeaser ? '#2e5389' : '#14224a';
   const robotsMeta = allowIndexing
     ? ''

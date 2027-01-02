@@ -70,7 +70,7 @@ const ogHtml = `<!doctype html>
     width: 1200px;
     height: 630px;
     overflow: hidden;
-    background-color: #f8f5ee;
+    background-color: #f4f6f7;
     background-image: url('${paperUrl}');
     background-size: cover;
     background-position: center;

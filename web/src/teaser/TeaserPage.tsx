@@ -139,7 +139,7 @@ function syncColorSchemeMeta(dark: boolean) {
   const updates: Array<[string, string]> = [
     ['color-scheme', scheme],
     ['supported-color-schemes', scheme],
-    ['theme-color', dark ? '#191B20' : '#f8f5ee'],
+    ['theme-color', dark ? '#191B20' : '#f4f6f7'],
   ];
   for (const [name, content] of updates) {
     const meta = document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
