@@ -49,6 +49,7 @@ html:has(.teaser.on-dark) body {
 
 .teaser--postcard {
   --pc-ink: var(--postcard-ink, #2e5389);
+  --pc-charcoal: #333333;
   --pc-ink-soft: color-mix(in srgb, var(--pc-ink) 72%, transparent);
   --pc-ink-faint: color-mix(in srgb, var(--pc-ink) 28%, transparent);
   --pc-paper: var(--postcard-bg, #f4f6f7);
@@ -367,7 +368,12 @@ html:has(.teaser.on-dark) body {
   font-weight: 700;
   letter-spacing: 0.1em;
   line-height: 1.25;
+  color: var(--pc-charcoal);
   font-variant-numeric: tabular-nums;
+}
+
+.pc__eb-dot {
+  color: var(--pc-ink);
 }
 
 .pc__action {

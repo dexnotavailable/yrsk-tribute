@@ -508,6 +508,9 @@ export function TeaserPage(props?: TeaserPageProps) {
       ? [disclaimerRaw.slice(0, dotBreak + 1), disclaimerRaw.slice(dotBreak + 2)]
       : [disclaimerRaw];
 
+  const ebDatetimeRaw = t('teaser.eb.datetime');
+  const ebParts = ebDatetimeRaw.split(' · ');
+
   const flowScreen = (content: ReactNode) => (
     <main className="spage__main teaser__flow">
       <div className="teaser__screen">{content}</div>
@@ -712,7 +715,17 @@ export function TeaserPage(props?: TeaserPageProps) {
 
                   <m.div className="pc__eb" data-depth="0.55" {...rise(AT.eb, 10)}>
                     <p className="pc__eb-label">{t('teaser.eb.label')}</p>
-                    <p className="pc__eb-time">{t('teaser.eb.datetime')}</p>
+                    <p className="pc__eb-time">
+                      {ebParts.length === 2 ? (
+                        <>
+                          {ebParts[0]}
+                          <span className="pc__eb-dot"> · </span>
+                          {ebParts[1]}
+                        </>
+                      ) : (
+                        ebDatetimeRaw
+                      )}
+                    </p>
                   </m.div>
                 </div>
               </main>

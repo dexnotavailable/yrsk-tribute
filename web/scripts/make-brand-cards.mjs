@@ -123,6 +123,10 @@ const ogHtml = `<!doctype html>
     font-weight: 700;
     letter-spacing: 0.12em;
     line-height: 1.24;
+    color: #333333;
+  }
+  .eb-dot {
+    color: #2e5389;
   }
   .disclaimer {
     position: absolute;
@@ -147,7 +151,7 @@ const ogHtml = `<!doctype html>
   <img src="${jpKimiE}" class="jp-right" alt="" />
   <div class="eb">
     <p class="eb-label">MỞ BÁN VÉ EARLY BIRD</p>
-    <p class="eb-time">20:00 · 10.01.2027</p>
+    <p class="eb-time">20:00<span class="eb-dot"> · </span>10.01.2027</p>
   </div>
   <p class="disclaimer">
     Sự kiện fan-made tribute không chính thức, không trực thuộc Yorushika.<br />
