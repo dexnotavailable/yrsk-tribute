@@ -78,8 +78,22 @@ const ogHtml = `<!doctype html>
     font-family: 'SVN-Calling Code', monospace;
     -webkit-font-smoothing: antialiased;
     position: relative;
+    isolation: isolate;
   }
-  img { display: block; position: absolute; }
+  body::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    background-image: url('${paperUrl}');
+    background-size: cover;
+    background-position: center;
+    filter: brightness(0.55) contrast(2.4);
+    mix-blend-mode: soft-light;
+    opacity: 0.6;
+  }
+  img { display: block; position: absolute; mix-blend-mode: multiply; filter: saturate(0.9) brightness(1.05); }
   .airmail-left { left: 0; top: 0; height: 630px; width: 13px; object-fit: cover; object-position: left top; }
   .airmail-top { top: 0; left: 287px; width: 473px; height: auto; }
   .airmail-right { top: 0; right: 0; width: 13px; height: auto; }
@@ -93,6 +107,8 @@ const ogHtml = `<!doctype html>
     right: 196px;
     bottom: 92px;
     text-align: right;
+    mix-blend-mode: multiply;
+    filter: saturate(0.9) brightness(1.05);
   }
   .eb-label {
     font-size: 29px;
@@ -115,6 +131,8 @@ const ogHtml = `<!doctype html>
     font-size: 11px;
     line-height: 1.42;
     color: rgba(46, 83, 137, 0.85);
+    mix-blend-mode: multiply;
+    filter: saturate(0.9) brightness(1.05);
   }
 </style>
 </head>

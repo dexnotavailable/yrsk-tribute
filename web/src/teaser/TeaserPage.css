@@ -114,19 +114,45 @@ html:has(.teaser.on-dark) body {
   flex-direction: column;
   justify-content: space-between;
   padding: 20px 18px max(16px, env(safe-area-inset-bottom, 0px)) 24px;
+  /* Keep the newsprint paper right inside .pc's isolated stacking context so every
+     mix-blend-mode: multiply element blends authentically into the paper grain & creases. */
+  background-color: var(--pc-paper);
+  background-image: url('/postcard/paper-texture.webp');
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
   isolation: isolate;
 }
 
-/* Edge airmail stripes (decorative vector frames, never intercept clicks) */
+/* Tactile top paper-grain & crease light-catch pass across printed ink (neutral paper stays unchanged) */
+.pc::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background-image: url('/postcard/paper-texture.webp');
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: brightness(0.55) contrast(2.4);
+  mix-blend-mode: soft-light;
+  opacity: 0.6;
+}
+
+/* Edge airmail stripes & postal artwork (matte offset ink multiplied into newsprint grain & creases) */
 .pc__airmail-left,
 .pc__airmail-top,
 .pc__airmail-right,
 .pc__jp-left,
 .pc__jp-right,
-.pc__stamps {
+.pc__stamps,
+.pc__date {
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;
+  mix-blend-mode: multiply;
+  filter: saturate(0.9) brightness(1.05);
 }
 
 .pc__airmail-left {
@@ -169,10 +195,9 @@ html:has(.teaser.on-dark) body {
   z-index: 1;
 }
 
-/* Top bar: 04·04 date left + account/lang right */
+/* Top bar: 04·04 date left + account/lang right (no z-index here so children blend with .pc paper) */
 .pc__header {
   position: relative;
-  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -181,6 +206,8 @@ html:has(.teaser.on-dark) body {
 }
 
 .pc__date {
+  position: relative;
+  z-index: 3;
   width: clamp(138px, 42vw, 196px);
   height: auto;
   flex-shrink: 0;
@@ -195,6 +222,11 @@ html:has(.teaser.on-dark) body {
   flex-shrink: 0;
 }
 
+.pc__lang {
+  position: relative;
+  z-index: 8;
+}
+
 .pc__lang .ls {
   background: rgba(249, 250, 251, 0.78);
   color: var(--pc-ink);
@@ -206,6 +238,8 @@ html:has(.teaser.on-dark) body {
 }
 
 .pc__account {
+  position: relative;
+  z-index: 5;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -214,6 +248,7 @@ html:has(.teaser.on-dark) body {
   line-height: 1.25;
   color: var(--pc-ink-soft);
   font-family: var(--font-postcard);
+  mix-blend-mode: multiply;
 }
 
 .pc__account-icon {
@@ -272,10 +307,9 @@ html:has(.teaser.on-dark) body {
   margin-bottom: -14px;
 }
 
-/* Main content stack on mobile */
+/* Main content stack on mobile (no z-index here so multiplied ink children blend into .pc paper) */
 .pc__body {
   position: relative;
-  z-index: 4;
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
@@ -286,7 +320,11 @@ html:has(.teaser.on-dark) body {
 }
 
 .pc__hero {
+  position: relative;
+  z-index: 4;
   width: min(100%, 440px);
+  mix-blend-mode: multiply;
+  filter: saturate(0.9) brightness(1.05);
 }
 
 .pc__hero-svg {
@@ -305,10 +343,14 @@ html:has(.teaser.on-dark) body {
 }
 
 .pc__eb {
+  position: relative;
+  z-index: 4;
   text-align: center;
   color: var(--pc-ink);
   font-family: var(--font-postcard);
   font-size-adjust: from-font;
+  mix-blend-mode: multiply;
+  filter: saturate(0.9) brightness(1.05);
 }
 
 .pc__eb-label {
@@ -336,8 +378,10 @@ html:has(.teaser.on-dark) body {
 }
 
 /* ---------- Distressed Postage-Stamp CTA Button ---------- */
+/* multiply blends the cobalt ink into the newsprint creases & turns #fff text into natural uninked paper knockout */
 .pc__stamp-btn {
   position: relative;
+  z-index: 4;
   display: block;
   width: min(100%, 344px);
   aspect-ratio: 828 / 354;
@@ -348,6 +392,9 @@ html:has(.teaser.on-dark) body {
   text-align: left;
   cursor: pointer;
   touch-action: manipulation;
+  mix-blend-mode: multiply;
+  filter: saturate(0.9) brightness(1.06);
+  transition: filter var(--t-hover) var(--ease-settle);
 }
 
 .pc__stamp-bg {
@@ -423,10 +470,10 @@ html:has(.teaser.on-dark) body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Tactile stamp press on hover/active */
+/* Tactile stamp press on hover/active (ink deepens slightly into the paper) */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .pc__stamp-btn:hover {
-    filter: brightness(1.06);
+    filter: saturate(1.02) brightness(0.95);
   }
 }
 
@@ -439,6 +486,8 @@ html:has(.teaser.on-dark) body {
 
 /* ---------- Closed Wave 2 Notice (Postcard style) ---------- */
 .pc__closed {
+  position: relative;
+  z-index: 7;
   width: min(100%, 380px);
   padding: 14px 18px;
   border: 1.5px solid var(--pc-ink);
@@ -479,6 +528,8 @@ html:has(.teaser.on-dark) body {
 
 /* ---------- Finished Visitor RewardSummary (Postcard Cobalt Cardstock Theme) ---------- */
 .pc__done-block {
+  position: relative;
+  z-index: 7;
   width: min(100%, 356px);
   display: flex;
   flex-direction: column;
@@ -554,6 +605,8 @@ html:has(.teaser.on-dark) body {
   color: var(--pc-ink);
   font-family: var(--font-postcard);
   font-size-adjust: from-font;
+  mix-blend-mode: multiply;
+  filter: saturate(0.9) brightness(1.05);
 }
 
 .pc__foot-links {
@@ -686,7 +739,7 @@ html:has(.teaser.on-dark) body {
     bottom: clamp(44px, 6.2dvh, 84px);
     width: calc(13.9 * var(--pc-u));
     height: auto;
-    opacity: 1;
+    opacity: 0.92;
     z-index: 2;
   }
 
@@ -711,7 +764,6 @@ html:has(.teaser.on-dark) body {
     width: 25.5%;
     justify-content: center;
     gap: 12px;
-    z-index: 8;
   }
 
   .pc__account-icon {
@@ -731,10 +783,9 @@ html:has(.teaser.on-dark) body {
     z-index: 2;
   }
 
-  /* Main editorial grid matching web.png optical geometry */
+  /* Main editorial grid matching web.png optical geometry (no z-index so ink multiplies directly with .pc) */
   .pc__body {
     position: relative;
-    z-index: 4;
     flex: 1 1 auto;
     width: 100%;
     padding: 0;
