@@ -683,7 +683,7 @@ html:has(.teaser.on-dark) body {
     display: block;
     position: absolute;
     right: 0;
-    bottom: clamp(22px, 5.4dvh, 72px);
+    bottom: clamp(44px, 6.2dvh, 84px);
     width: calc(13.9 * var(--pc-u));
     height: auto;
     opacity: 1;
@@ -822,19 +822,25 @@ html:has(.teaser.on-dark) body {
     white-space: nowrap;
   }
 
-  /* Footer anchored cleanly in bottom-left whitespace, clear of airmail-left */
+  /* Footer: 2-line disclaimer stays pure bottom-left; contact links sit bottom-right under 「君へ」 */
   .pc__foot {
     position: absolute;
     left: 2.5%;
+    right: 2.2%;
     bottom: clamp(10px, 1.8dvh, 22px);
     padding: 0;
-    gap: 2px;
-    max-width: 56vw;
+    flex-direction: row-reverse;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    max-width: none;
   }
 
   .pc__foot-links {
     gap: 8px;
-    font-size: clamp(0.6875rem, calc(0.72 * var(--pc-u)), 0.8125rem);
+    justify-content: flex-end;
+    flex-shrink: 0;
+    font-size: clamp(0.6875rem, calc(0.76 * var(--pc-u)), 0.8125rem);
   }
 
   .pc__foot-link {
