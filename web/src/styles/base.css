@@ -52,7 +52,7 @@ html[data-color-scheme='light'] body {
 
 .on-dark,
 .on-night,
-.teaser,
+.teaser:not(.teaser--postcard),
 .spage,
 .px-root,
 .privacy[data-ground='dark'],
@@ -84,7 +84,7 @@ html[data-color-scheme='light'] body {
 
   .on-dark,
   .on-night,
-  .teaser,
+  .teaser:not(.teaser--postcard),
   .spage,
   .privacy[data-ground='dark'],
   .pin-gate {

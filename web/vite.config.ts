@@ -3,11 +3,11 @@ import react from '@vitejs/plugin-react';
 
 function htmlMetaPlugin(isTeaser: boolean, hasPin: boolean): Plugin {
   const allowIndexing = isTeaser && !hasPin;
-  const colorScheme = isTeaser ? 'dark' : 'only light';
-  const dataColorScheme = isTeaser ? 'dark' : 'light';
-  const themeColor = isTeaser ? '#191B20' : '#ffffff';
-  const bootBg = isTeaser ? '#191B20' : '#ffffff';
-  const bootColor = isTeaser ? '#F6F5F1' : '#14224a';
+  const colorScheme = 'only light';
+  const dataColorScheme = 'light';
+  const themeColor = isTeaser ? '#f8f5ee' : '#ffffff';
+  const bootBg = isTeaser ? '#f8f5ee' : '#ffffff';
+  const bootColor = isTeaser ? '#2e5389' : '#14224a';
   const robotsMeta = allowIndexing
     ? ''
     : '\n    <meta name="robots" content="noindex, nofollow" />';

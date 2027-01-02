@@ -242,6 +242,13 @@ export const vi = {
 
   // ---- Teaser, Split Gate & Survey ----
   'teaser.location': 'HÀ NỘI · 2027',
+  'teaser.hero.sr': "To 'You' - Yorushika Live Band Tribute · Hà Nội 2027 · 04.04.2027",
+  'teaser.eb.label': 'MỞ BÁN VÉ EARLY BIRD',
+  'teaser.eb.datetime': '20:00 · 10.01.2027',
+  'teaser.stamp.cta': 'LÀM KHẢO SÁT',
+  'teaser.stamp.line1': 'Đăng nhập và làm khảo sát',
+  'teaser.stamp.line2': 'để được giảm lên đến',
+  'teaser.stamp.pct': '25%',
   'teaser.cta': 'Làm khảo sát',
   'teaser.cta_hint.before': 'Đăng\u00a0nhập\u00a0và\u00a0làm\u00a0khảo\u00a0sát để\u00a0được\u00a0giảm\u00a0', // non-breaking spaces: the line may only wrap between its two halves
   'teaser.cta_hint.pct': 'lên\u00a0đến\u00a025%',

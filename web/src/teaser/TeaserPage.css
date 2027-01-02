@@ -1,45 +1,76 @@
 /*
-  The teaser (polish round 2, 5 Dec 2026). Matte #191B20, bone-white type, square corners,
-  thin lines, no shadows. The drawn title is the hero; the Kodomare logo signs off at the
-  bottom; one quiet footer line. No frame border any more.
+  TeaserPage.css - 05/01 Official Show Announcement Postcard Landing + Dark Survey Flow Shell.
 
-  The header and the gate/survey column reuse /survey's own shell classes (spage__bar,
-  spage__main in survey/SurveyFlow.css), so the embedded flow matches /survey exactly;
-  `.teaser` only provides the custom properties those classes read.
+  - Landing (`.teaser--postcard`): forced `only light` tactile cotton paper (#F8F5EE +
+    paper-texture.webp) with cobalt postal ink (#2E5389) and hiwaeri's extracted Illustrator SVGs.
+    Desktop (>= 900px) adapts to both 16:9 and shorter browser viewports via `--pc-u: min(1vw, 1.7778dvh)`
+    so edge airmail stripes hug the viewport while nothing at the bottom gets clipped.
+    Mobile (< 900px) reflows cleanly into a vertical postcard with zero overlap or horizontal scroll.
+  - Embedded survey views (`.teaser.on-dark`): retains the matte #191B20 dark theme & spage__bar.
 */
 
-html:has(.teaser) {
-  color-scheme: dark;
+/* ---------- Root ground sync (prevents dark overscroll flash behind cotton paper) ---------- */
+html:has(.teaser--postcard),
+html:has(.teaser--postcard) body {
+  color-scheme: only light;
   forced-color-adjust: none;
-  background: var(--teaser-bg);
+  background-color: var(--postcard-bg);
+  color: var(--postcard-ink);
+  height: auto;
 }
 
-html:has(.teaser) body {
+html:has(.teaser.on-dark),
+html:has(.teaser.on-dark) body {
   color-scheme: dark;
   forced-color-adjust: none;
   background: var(--teaser-bg);
   height: auto;
 }
 
+/* ---------- Shared shell ---------- */
 .teaser {
   --gp-bone: #f6f3ea;
-  --gp-pad: clamp(20px, 5vw, 48px); /* same as .spage */
+  --gp-pad: clamp(20px, 5vw, 48px);
 
-  color-scheme: dark;
-  forced-color-adjust: none;
   position: relative;
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  background-color: var(--teaser-bg);
-  color: var(--gp-bone);
-  font-family: var(--font-plain);
-  /* Both axes: pieces flying past the edges between screens never add a scrollbar. */
   overflow: clip;
 }
 
-/* ---------- Header: logo or account left, language right (geometry from .spage__bar) ---------- */
-/* One grid cell, so the corner mark and the account line overlap while one of them leaves. */
+.teaser.on-dark {
+  color-scheme: dark;
+  forced-color-adjust: none;
+  background-color: var(--teaser-bg);
+  color: var(--gp-bone);
+  font-family: var(--font-plain);
+}
+
+.teaser--postcard {
+  --pc-ink: var(--postcard-ink, #2e5389);
+  --pc-ink-soft: color-mix(in srgb, var(--pc-ink) 72%, transparent);
+  --pc-ink-faint: color-mix(in srgb, var(--pc-ink) 28%, transparent);
+  --pc-paper: var(--postcard-bg, #f8f5ee);
+  /* Sync LangSwitch light frame & focus ring to the postcard's exact cobalt ink */
+  --ink: var(--pc-ink);
+
+  color-scheme: only light;
+  forced-color-adjust: none;
+  background-color: var(--pc-paper);
+  background-image: url('/postcard/paper-texture.webp');
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  color: var(--pc-ink);
+  font-family: var(--font-postcard);
+}
+
+.teaser--postcard :focus-visible {
+  outline-color: var(--pc-ink);
+}
+
+/* ---------- Dark survey header bar (when inside gate / survey / done / closed) ---------- */
 .teaser__bar-slot {
   display: grid;
   min-width: 0;
@@ -66,500 +97,765 @@ html:has(.teaser) body {
   cursor: pointer;
 }
 
-/* Signed in: phones show a person icon and "Đăng xuất"; computers the email and "Đăng xuất". */
-.teaser__account {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
-  min-height: 44px;
-  font-size: var(--text-xs);
-  line-height: 1.3;
-  color: color-mix(in srgb, var(--gp-bone) 62%, transparent);
-}
-
-.teaser__account-icon {
-  flex-shrink: 0;
-}
-
-.teaser__account-email {
-  display: none;
-  white-space: nowrap;
-}
-
-/* Muted and regular: it must not be the second-loudest thing above the artwork. */
-.teaser__signout {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 2px;
-  color: inherit;
-  font-size: var(--text-xs);
-  font-weight: 400;
-  white-space: nowrap;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.25em;
-  text-decoration-color: transparent;
-  transition:
-    color var(--t-hover) var(--ease-settle),
-    text-decoration-color var(--t-hover) var(--ease-settle);
-}
-
-.teaser__signout:focus-visible {
-  color: var(--gp-bone);
-  text-decoration-color: currentColor;
-}
-
-@media (hover: hover) {
-  .teaser__signout:hover {
-    color: var(--gp-bone);
-    text-decoration-color: currentColor;
-  }
-}
-
-/* Admin only: reset my own survey. Set a little apart from "Đăng xuất"; bright once armed. */
-.teaser__reset {
-  margin-left: var(--s2);
-}
-
-.teaser__reset[data-step='armed'],
-.teaser__reset[data-step='failed'] {
-  color: var(--gp-bone);
-  text-decoration-color: currentColor;
-}
-
-.teaser__reset:disabled {
-  opacity: 0.5;
-}
-
-@media (min-width: 768px) {
-  .teaser__account-icon {
-    display: none;
-  }
-
-  .teaser__account-email {
-    display: inline;
-  }
-
-  .teaser__account {
-    gap: var(--s3);
-  }
-}
-
-/* ---------- Screens (DepthStage moves between them) ---------- */
-/* The flow's column takes the full width of its screen, as it did inside /survey's main. */
 .teaser__screen {
   width: 100%;
 }
 
-/* ---------- Landing ---------- */
-.teaser__landing {
+/* ============================================================================
+   POSTCARD LANDING (Mobile-first vertical postcard -> Desktop 16:9 composition)
+   ============================================================================ */
+
+.pc {
+  position: relative;
   flex: 1 1 auto;
+  min-height: 100dvh;
+  width: 100%;
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  justify-content: space-between;
+  padding: 20px 18px max(16px, env(safe-area-inset-bottom, 0px)) 24px;
+  isolation: isolate;
 }
 
-/*
-  The hero group (title, city, action) is centred in the space between the header and the
-  signature, which puts the artwork's optical centre about 36% down the screen.
-*/
-.teaser__hero {
+/* Edge airmail stripes (decorative vector frames, never intercept clicks) */
+.pc__airmail-left,
+.pc__airmail-top,
+.pc__airmail-right,
+.pc__jp-left,
+.pc__jp-right,
+.pc__stamps {
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.pc__airmail-left {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 9px;
+  height: 100%;
+  object-fit: cover;
+  object-position: left top;
+  z-index: 1;
+}
+
+.pc__airmail-top {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  width: min(64vw, 300px);
+  height: auto;
+  z-index: 1;
+}
+
+.pc__airmail-right {
+  display: none;
+}
+
+.pc__jp-left {
+  display: none;
+}
+
+.pc__jp-right {
+  position: absolute;
+  right: 0;
+  bottom: max(58px, env(safe-area-inset-bottom, 0px) + 46px);
+  width: 62px;
+  height: auto;
+  opacity: 0.22;
+  z-index: 1;
+}
+
+/* Top bar: 04·04 date left + account/lang right */
+.pc__header {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 8px;
+}
+
+.pc__date {
+  width: clamp(138px, 42vw, 196px);
+  height: auto;
+  flex-shrink: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.pc__controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.pc__lang .ls {
+  background: rgba(255, 253, 248, 0.72);
+  color: var(--pc-ink);
+}
+
+.pc__lang .ls::after {
+  border-color: var(--pc-ink);
+  border-width: 1.5px;
+}
+
+.pc__account {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-size: 0.75rem;
+  line-height: 1.25;
+  color: var(--pc-ink-soft);
+  font-family: var(--font-postcard);
+}
+
+.pc__account-icon {
+  flex-shrink: 0;
+}
+
+.pc__account-email {
+  display: none;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pc__account-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 2px;
+  color: var(--pc-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  text-decoration-color: color-mix(in srgb, var(--pc-ink) 40%, transparent);
+  transition: text-decoration-color var(--t-hover) var(--ease-settle), opacity var(--t-hover) var(--ease-settle);
+}
+
+@media (hover: hover) {
+  .pc__account-btn:hover {
+    text-decoration-color: var(--pc-ink);
+  }
+}
+
+.pc__reset[data-step='armed'],
+.pc__reset[data-step='failed'] {
+  color: var(--coral);
+  text-decoration-color: currentColor;
+}
+
+.pc__reset:disabled {
+  opacity: 0.5;
+}
+
+/* Stamps cluster on mobile: sits naturally above-right of To 'You' */
+.pc__stamps {
+  position: relative;
+  z-index: 2;
+  align-self: flex-end;
+  width: clamp(190px, 60vw, 290px);
+  height: auto;
+  margin-top: 8px;
+  margin-right: -18px;
+  margin-bottom: -14px;
+}
+
+/* Main content stack on mobile */
+.pc__body {
+  position: relative;
+  z-index: 4;
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 18px;
+  padding: 6px 0 14px;
+}
+
+.pc__hero {
+  width: min(100%, 440px);
+}
+
+.pc__hero-svg {
   width: 100%;
-  padding: var(--s3) max(28px, 7.2vw) var(--hero-lift, 0px);
+  height: auto;
+  aspect-ratio: 2148 / 834;
+}
+
+/* On mobile, show Early Bird date directly under hero lockup, then the CTA stamp below */
+.pc__lower {
+  width: 100%;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 18px;
+}
+
+.pc__eb {
   text-align: center;
-  /*
-    The artwork's size, shared by the title and by the city line that sits in its lower left:
-    it fills the column on phones (334 px at 390), 280 px on a 360 x 640 phone, 560 px on a
-    computer, and is never taller than 44% of the screen so the button stays above the fold at
-    1366 x 768. The 100% resolves against this column wherever the value is used.
-  */
-  --art-h: max(150px, min(44dvh, 100dvh - 455px));
-  --title-max: 560px;
-  --title-w: min(100%, var(--title-max), calc(var(--art-h) * 1600 / 1058));
+  color: var(--pc-ink);
+  font-family: var(--font-postcard);
+  font-size-adjust: from-font;
 }
 
-/* Upright phones, new visitor: the group sits ~32 px higher (bottom padding = twice the lift). */
-@media (max-width: 767px) and (min-height: 720px) {
-  .teaser[data-state='new'] .teaser__hero {
-    --hero-lift: 64px;
-  }
-}
-
-/* The artwork. Its box is reserved from the first frame (aspect ratio in TitleLockup.css). */
-.teaser__title {
-  width: var(--title-w);
-  forced-color-adjust: none;
-}
-
-/* A finished visitor: the title steps back a little to make room for the reward block. */
-.teaser[data-state='done'] .teaser__hero {
-  --art-h: max(120px, min(30dvh, 100dvh - 560px));
-  --title-max: 260px;
-}
-
-@media (min-width: 768px) {
-  /*
-    Computers (round 4): the artwork steps down to ~340 px so the signature gets room: at least
-    56 px from the reward block to the logo and ~32 px from the logo to the footer's text
-    (the footer's 44 px tap row adds ~15 px above its text, hence 16 px of padding here).
-  */
-  .teaser[data-state='done'] .teaser__hero {
-    /* follows the screen height so the artwork keeps air under the header (~318 px at 900 tall) */
-    --art-h: max(150px, min(30dvh, 100dvh - 690px));
-    --title-max: 340px;
-  }
-
-  .teaser[data-state='done'] .teaser__thanks {
-    margin-top: 20px;
-  }
-
-  .teaser[data-state='done'] .teaser__sign {
-    padding-top: 56px;
-    padding-bottom: var(--s4);
-  }
-}
-
-/*
-  HÀ NỘI · 2027. The artwork is heavy on its lower right: the script "Tribute" hangs under
-  the last letters and leaves the lower left empty. The city line fills that corner, flush
-  with the wordmark's left edge and standing on the script's baseline (97.5% down the art),
-  so the title reads as one balanced block: wordmark on top, city left, script right.
-  (Dex, 5 Dec 2026: centred under the art, it pointed at the imbalance.)
-  The pull-up is the art's last 2.5% (1.65% of its width) plus this line's own baseline.
-*/
-.teaser__meta {
-  width: var(--title-w);
-  margin-top: calc(var(--title-w) * -0.0165 - 1.15em);
-  text-align: left;
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.28em;
-  line-height: 1.6;
-  color: color-mix(in srgb, var(--gp-bone) 64%, transparent);
+.pc__eb-label {
+  font-size: clamp(0.875rem, 0.7rem + 1.2vw, 1.15rem);
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  line-height: 1.3;
   text-transform: uppercase;
 }
 
-/* Computer: under the 560px title the phone size nearly disappears. It still ends well short
-   of the script (187px of 234). */
-@media (min-width: 768px) {
-  .teaser__meta {
-    font-size: 16px;
-  }
+.pc__eb-time {
+  margin-top: 3px;
+  font-size: clamp(1rem, 0.85rem + 1.2vw, 1.3rem);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
 }
 
-/* A finished visitor's smaller artwork: the line steps down with it and stays clear of the script. */
-.teaser[data-state='done'] .teaser__meta {
-  font-size: 10.5px;
-  letter-spacing: 0.24em;
-}
-
-@media (min-width: 768px) {
-  .teaser[data-state='done'] .teaser__meta {
-    font-size: 11.5px;
-  }
-}
-
-/* ---------- Action ---------- */
-.teaser__cta-wrap {
+.pc__action {
   width: 100%;
-  margin-top: 36px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
 }
 
-/* The inverted bone-white main button: full column width on phones, 224 px on computers. */
-.teaser__cta {
-  color-scheme: only light;
-  forced-color-adjust: none;
-  display: inline-flex;
+/* ---------- Distressed Postage-Stamp CTA Button ---------- */
+.pc__stamp-btn {
+  position: relative;
+  display: block;
+  width: min(100%, 344px);
+  aspect-ratio: 828 / 354;
+  container-type: inline-size;
+  color: #ffffff;
+  font-family: var(--font-postcard);
+  font-size-adjust: from-font;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.pc__stamp-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+.pc__stamp-content {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.pc__stamp-title {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 11%;
+  height: 41%;
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 52px;
-  padding: 0 var(--s5);
-  border: 1px solid var(--gp-bone);
-  border-radius: 0;
-  background: var(--gp-bone);
-  color: var(--teaser-bg);
-  font-family: var(--font-plain);
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  line-height: 1.3;
   text-align: center;
-  transition:
-    translate var(--t-release) var(--ease-settle),
-    scale var(--t-release) var(--ease-settle),
-    background-color var(--t-hover) var(--ease-settle),
-    border-color var(--t-hover) var(--ease-settle);
+  font-size: 11.2cqi;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  color: #ffffff;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
-@media (min-width: 768px) {
-  .teaser__cta {
-    width: 224px;
+:lang(en) .pc__stamp-title {
+  font-size: 8.8cqi;
+  letter-spacing: 0.055em;
+}
+
+.pc__stamp-sub {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 64.5%;
+  height: 27%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.6cqi;
+}
+
+.pc__stamp-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 4.05cqi;
+  font-weight: 400;
+  line-height: 1.22;
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.96);
+  white-space: nowrap;
+}
+
+.pc__stamp-pct {
+  font-size: 10.8cqi;
+  font-weight: 700;
+  line-height: 0.88;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile stamp press on hover/active */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .pc__stamp-btn:hover {
+    filter: brightness(1.06);
   }
 }
 
-.teaser__cta-arrow {
-  display: block;
-  flex-shrink: 0;
-  transition: translate var(--t-hover) var(--ease-settle);
-}
-
-/* Under a mouse the lift and press come from u-pop (base.css); the arrow leans on ahead. */
-@media (hover: hover) {
-  .teaser__cta:hover {
-    background: #faf8f2;
-    border-color: #faf8f2;
-  }
-  .teaser__cta:hover .teaser__cta-arrow {
-    translate: 3px 0;
-  }
-}
-
-/* Touch screens: the press only, quick down and a calm return. */
 @media (hover: none) and (prefers-reduced-motion: no-preference) {
-  .teaser__cta:active {
+  .pc__stamp-btn:active {
     scale: 0.98;
     transition-duration: var(--t-press);
   }
 }
 
-.teaser__cta-hint {
-  font-size: var(--text-xs);
-  line-height: 1.55;
-  color: color-mix(in srgb, var(--gp-bone) 56%, transparent);
-  max-width: 44ch;
-  text-wrap: balance; /* never leave the reward alone on a second line */
-}
-
-.teaser__cta-pct {
-  color: var(--gp-bone);
-  font-weight: 600;
-}
-
-/* Closed Wave 2 survey notice (after 2027-01-07 23:59 VN) */
-.teaser__closed {
-  width: min(100%, 420px);
-  margin-top: 32px;
-  padding: var(--s4) var(--s5);
-  border: 1px solid color-mix(in srgb, var(--gp-bone) 22%, transparent);
+/* ---------- Closed Wave 2 Notice (Postcard style) ---------- */
+.pc__closed {
+  width: min(100%, 380px);
+  padding: 14px 18px;
+  border: 1.5px solid var(--pc-ink);
+  background: rgba(255, 253, 248, 0.78);
+  color: var(--pc-ink);
+  text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--s2);
-  text-align: center;
+  gap: 6px;
 }
 
-.teaser__closed-title {
-  font-size: var(--text-sm);
+.pc__closed-title {
+  font-size: 0.9375rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--gp-bone);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
-.teaser__closed-body {
-  font-size: var(--text-xs);
-  line-height: 1.6;
-  color: color-mix(in srgb, var(--gp-bone) 70%, transparent);
-  text-wrap: balance;
+.pc__closed-body {
+  font-family: var(--font-plain);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--pc-ink-soft);
 }
 
-.teaser__closed-login {
+.pc__closed-login {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  margin-top: 2px;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  color: var(--gp-bone);
+  min-height: 40px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--pc-ink);
   text-decoration: underline;
-  text-decoration-thickness: 1px;
+  text-decoration-thickness: 1.5px;
   text-underline-offset: 0.28em;
-  transition: opacity var(--t-hover) var(--ease-settle);
 }
 
-@media (hover: hover) {
-  .teaser__closed-login:hover {
-    opacity: 0.78;
-  }
-}
-
-/* ---------- A finished visitor: thanks, then the reward block ---------- */
-.teaser__thanks {
-  margin-top: 28px;
-  font-size: var(--text-sm);
-  font-weight: 500;
-  line-height: 1.5;
-  color: color-mix(in srgb, var(--gp-bone) 82%, transparent);
-}
-
-/* RewardSummary styles its own inside; the page only gives it a column and room. */
-.teaser__reward {
-  /*
-    The ticket is the same size here as on the finish screen: it reaches 8 px past the hero's
-    column on each side on phones, which also keeps its printed link on one line at 360 wide.
-  */
-  width: min(calc(100% + 16px), 360px);
-  margin-top: var(--s5);
-}
-
-/* ---------- The signature ---------- */
-.teaser__sign {
-  display: flex;
-  justify-content: center;
-  padding: var(--s6) var(--gp-pad) var(--s2);
-}
-
-.teaser__logo {
-  display: block;
-  width: 120px;
-  height: auto;
-  forced-color-adjust: none;
-}
-
-@media (min-width: 768px) {
-  .teaser__logo {
-    width: 150px;
-  }
-}
-
-/* ---------- Footer: quiet contact row + fan-made disclaimer ---------- */
-.teaser__foot {
+/* ---------- Finished Visitor RewardSummary (Postcard Cobalt Cardstock Theme) ---------- */
+.pc__done-block {
+  width: min(100%, 356px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding:
-    0
-    var(--gp-pad)
-    max(var(--s3), env(safe-area-inset-bottom, 0px));
-  font-size: var(--text-xs);
-  line-height: 1.4;
-  color: color-mix(in srgb, var(--gp-bone) 52%, transparent);
+  gap: 10px;
 }
 
-.teaser__foot-links {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  justify-content: center;
-  gap: var(--s2);
-  white-space: nowrap;
-}
-
-.teaser__disclaimer {
-  max-width: 60ch;
+.pc__thanks {
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--pc-ink);
   text-align: center;
-  font-size: 0.6875rem;
-  line-height: 1.5;
-  color: color-mix(in srgb, var(--gp-bone) 38%, transparent);
-  text-wrap: pretty;
 }
 
-.teaser__foot-item {
+.pc__reward {
+  width: 100%;
+}
+
+.teaser--postcard .pc__reward .reward {
+  --rw-bone: #fffdf8;
+  --rw-ink: #2e5389;
+  --rw-ground: #f5f1e8;
+  --rw-line: rgba(46, 83, 137, 0.2);
+
+  color-scheme: only light;
+  color: var(--pc-ink);
+  gap: 12px;
+}
+
+.teaser--postcard .pc__reward .reward__paper {
+  border: 1.5px solid var(--pc-ink);
+}
+
+.teaser--postcard .pc__reward .reward__notch {
+  box-shadow: inset 0 0 0 1.5px var(--pc-ink);
+}
+
+.teaser--postcard .pc__reward .reward__copy {
+  background: var(--pc-ink);
+  border-color: var(--pc-ink);
+  color: #ffffff;
+}
+
+.teaser--postcard .pc__reward .reward__copy[data-copied] {
+  color: var(--pc-ink);
+  border-color: var(--pc-ink);
+}
+
+.teaser--postcard .pc__reward .reward__copy-fill {
+  background: #fffdf8;
+}
+
+.teaser--postcard .pc__reward .reward__share {
+  border-color: var(--pc-ink);
+  color: var(--pc-ink);
+  background: rgba(255, 253, 248, 0.72);
+}
+
+.teaser--postcard .pc__reward .reward__desc {
+  color: var(--pc-ink-soft);
+}
+
+/* ---------- Footer (quiet contact row + exact 2-line disclaimer) ---------- */
+.pc__foot {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding-top: 10px;
+  color: var(--pc-ink);
+  font-family: var(--font-postcard);
+  font-size-adjust: from-font;
+}
+
+.pc__foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  color: var(--pc-ink-soft);
+}
+
+.pc__foot-item {
   position: relative;
   display: inline-flex;
 }
 
-.teaser__foot-link {
+.pc__foot-link {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-height: 44px;
-  min-width: 44px;
-  justify-content: center;
-  padding: 0 var(--s1);
+  gap: 5px;
+  min-height: 36px;
   color: inherit;
-  font: inherit;
   text-decoration: none;
-  cursor: pointer;
   transition: color var(--t-hover) var(--ease-settle);
 }
 
-.teaser__foot-icon {
+@media (hover: hover) {
+  .pc__foot-link:hover {
+    color: var(--pc-ink);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+}
+
+.pc__foot-icon {
   flex-shrink: 0;
 }
 
-/*
-  Phones: Discord and email are icons (labelled for screen readers), no dot separators; the 44 px
-  tap boxes sit edge to edge, which leaves ~28 px of air between the drawn icons.
-  Computers add the text beside the icons, with quiet dots between the items.
-*/
-.teaser__foot-text {
+.pc__foot-text {
   display: none;
 }
 
-@media (max-width: 639px) {
-  .teaser__foot-links {
-    gap: 0;
-  }
-
-  .teaser__foot-sep {
-    display: none;
-  }
-
-  .teaser__foot-links > a:last-child {
-    margin-left: var(--s2);
-  }
+.pc__foot-sep {
+  color: var(--pc-ink-faint);
 }
 
-@media (min-width: 640px) {
-  .teaser__foot-text {
-    display: inline;
-  }
-
-  .teaser__foot-link {
-    min-width: 0;
-  }
-}
-
-@media (hover: hover) {
-  .teaser__foot-link:hover {
-    color: var(--gp-bone);
-  }
-}
-
-/* "Copied" floats above the Discord link, so the line never shifts. */
-.teaser__foot-copied {
+.pc__foot-copied {
   position: absolute;
-  bottom: calc(100% - 4px);
+  bottom: calc(100% - 2px);
   left: 50%;
   translate: -50% 0;
-  padding: 2px 8px;
-  border: 1px solid color-mix(in srgb, var(--gp-bone) 40%, transparent);
-  background: var(--teaser-bg);
-  color: var(--gp-bone);
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.4;
+  padding: 2px 7px;
+  border: 1px solid var(--pc-ink);
+  background: var(--pc-paper);
+  color: var(--pc-ink);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
   pointer-events: none;
 }
 
-.teaser__foot-sep {
-  color: color-mix(in srgb, var(--gp-bone) 24%, transparent);
+.pc__disclaimer {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: clamp(0.625rem, 0.56rem + 0.24vw, 0.78rem);
+  line-height: 1.42;
+  color: color-mix(in srgb, var(--pc-ink) 86%, transparent);
 }
 
-/* ---------- Short screens ---------- */
-@media (max-height: 560px) {
-  .teaser__sign {
-    padding-top: var(--s4);
-  }
+.pc__disclaimer-line {
+  display: block;
+}
 
-  .teaser__cta-wrap {
-    margin-top: var(--s5);
+@media (min-width: 560px) {
+  .pc__foot-text {
+    display: inline;
   }
 }
 
-/* No permanent layers here: the pieces that fly on a tap are promoted when the pointer comes
-   onto a control and released if nothing moves (motion/depth.ts prime), so a resting homepage
-   holds no extra GPU memory. */
+/* ============================================================================
+   DESKTOP POSTCARD COMPOSITION (>= 900px: mirrors hiwaeri's 16:9 web.png)
+   Uses `--pc-u: min(1vw, 1.7778dvh)` so even shorter browser windows never clip
+   the bottom disclaimer or CTA stamp while edge frames stay flush to 100vw/100dvh.
+   ============================================================================ */
+@media (min-width: 900px) {
+  .pc {
+    --pc-u: min(1vw, 1.7778dvh);
+    height: 100dvh;
+    min-height: 620px;
+    padding: 0;
+    justify-content: flex-start;
+  }
+
+  .pc__airmail-left {
+    width: clamp(12px, calc(1.15 * var(--pc-u)), 22px);
+  }
+
+  .pc__airmail-top {
+    left: 23.9%;
+    translate: 0 0;
+    width: calc(39.4 * var(--pc-u));
+  }
+
+  .pc__airmail-right {
+    display: block;
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: clamp(12px, calc(1.15 * var(--pc-u)), 22px);
+    height: auto;
+    z-index: 1;
+  }
+
+  .pc__jp-left {
+    display: block;
+    position: absolute;
+    left: 0;
+    top: 8.4%;
+    height: calc(39.4 * var(--pc-u));
+    width: auto;
+    z-index: 2;
+  }
+
+  .pc__jp-right {
+    display: block;
+    position: absolute;
+    right: 0;
+    bottom: clamp(22px, 5.4dvh, 72px);
+    width: calc(13.9 * var(--pc-u));
+    height: auto;
+    opacity: 1;
+    z-index: 2;
+  }
+
+  /* Header anchors 04·04 at top-left and utility controls cleanly in the upper-middle void */
+  .pc__header {
+    position: static;
+    padding: 0;
+  }
+
+  .pc__date {
+    position: absolute;
+    left: 4.1%;
+    top: 3.5%;
+    width: calc(27.6 * var(--pc-u));
+    z-index: 3;
+  }
+
+  .pc__controls {
+    position: absolute;
+    top: clamp(24px, 3.6dvh, 42px);
+    left: 34.5%;
+    width: 25.5%;
+    justify-content: center;
+    gap: 12px;
+    z-index: 8;
+  }
+
+  .pc__account-icon {
+    display: none;
+  }
+
+  .pc__account-email {
+    display: inline;
+  }
+
+  .pc__stamps {
+    position: absolute;
+    right: 0;
+    top: 3.4%;
+    width: calc(38.6 * var(--pc-u));
+    margin: 0;
+    z-index: 2;
+  }
+
+  /* Main editorial grid matching web.png optical geometry */
+  .pc__body {
+    position: relative;
+    z-index: 4;
+    flex: 1 1 auto;
+    width: 100%;
+    padding: 0;
+    display: block;
+  }
+
+  .pc__hero {
+    position: absolute;
+    left: 29.8%;
+    top: 26.2%;
+    width: calc(56.0 * var(--pc-u));
+    max-width: none;
+  }
+
+  /* Returning visitor with RewardSummary: lift hero slightly so ticket clears disclaimer comfortably */
+  .teaser[data-state='done'] .pc__hero {
+    top: 21.5%;
+    width: calc(52.5 * var(--pc-u));
+  }
+
+  .pc__lower {
+    position: static;
+    display: block;
+  }
+
+  .pc__action {
+    position: absolute;
+    left: 11.7%;
+    top: 68.0%;
+    width: auto;
+    align-items: flex-start;
+  }
+
+  .teaser[data-state='done'] .pc__action {
+    left: 9.5%;
+    top: 52.5%;
+  }
+
+  .teaser[data-state='closed'] .pc__action {
+    left: 11.2%;
+    top: 66.5%;
+  }
+
+  .pc__stamp-btn {
+    width: calc(21.6 * var(--pc-u));
+    min-width: 248px;
+    max-width: 430px;
+  }
+
+  .pc__done-block {
+    width: clamp(290px, calc(19.5 * var(--pc-u)), 356px);
+    align-items: flex-start;
+  }
+
+  .pc__thanks {
+    text-align: left;
+  }
+
+  .pc__closed {
+    width: clamp(270px, calc(21.5 * var(--pc-u)), 390px);
+    text-align: left;
+    align-items: flex-start;
+  }
+
+  /* Right-aligned Early Bird schedule directly beneath HANOI · 2027 */
+  .pc__eb {
+    position: absolute;
+    right: 17.2%;
+    top: 68.8%;
+    text-align: right;
+  }
+
+  .pc__eb-label {
+    font-size: calc(2.42 * var(--pc-u));
+    letter-spacing: 0.13em;
+    line-height: 1.28;
+    white-space: nowrap;
+  }
+
+  .pc__eb-time {
+    margin-top: calc(0.32 * var(--pc-u));
+    font-size: calc(2.42 * var(--pc-u));
+    letter-spacing: 0.12em;
+    line-height: 1.24;
+    white-space: nowrap;
+  }
+
+  /* Footer anchored cleanly in bottom-left whitespace, clear of airmail-left */
+  .pc__foot {
+    position: absolute;
+    left: 2.5%;
+    bottom: clamp(10px, 1.8dvh, 22px);
+    padding: 0;
+    gap: 2px;
+    max-width: 56vw;
+  }
+
+  .pc__foot-links {
+    gap: 8px;
+    font-size: clamp(0.6875rem, calc(0.72 * var(--pc-u)), 0.8125rem);
+  }
+
+  .pc__foot-link {
+    min-height: 24px;
+  }
+
+  .pc__disclaimer {
+    font-size: clamp(0.625rem, calc(0.92 * var(--pc-u)), 0.875rem);
+    line-height: 1.38;
+  }
+}
+
+/* Wide screens where left > 17.2% right alignment keeps Early Bird neatly under HANOI · 2027 */
+@media (min-width: 900px) and (max-aspect-ratio: 16/10) {
+  .pc__hero {
+    top: 28%;
+  }
+  .pc__action {
+    top: 66%;
+  }
+  .pc__eb {
+    top: 67%;
+  }
+}

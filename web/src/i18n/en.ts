@@ -223,6 +223,13 @@ export const en: Record<MessageKey, string> = {
 
   // ---- Teaser, Split Gate & Survey ----
   'teaser.location': 'HANOI · 2027',
+  'teaser.hero.sr': "To 'You' - Yorushika Live Band Tribute · Hanoi 2027 · 04.04.2027",
+  'teaser.eb.label': 'EARLY BIRD TICKETS',
+  'teaser.eb.datetime': '20:00 · 10.01.2027',
+  'teaser.stamp.cta': 'TAKE THE SURVEY',
+  'teaser.stamp.line1': 'Sign in & take the survey',
+  'teaser.stamp.line2': 'for a discount up to',
+  'teaser.stamp.pct': '25%',
   'teaser.cta': 'Take survey',
   'teaser.cta_hint.before': 'Sign in & take the survey for ',
   'teaser.cta_hint.pct': 'up to 25%',

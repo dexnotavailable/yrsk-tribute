@@ -1,10 +1,10 @@
 /*
   Generates Kodomare's own branded static PNGs in web/public/:
-  - og-teaser.png (1200x630): dark editorial Open Graph preview card matching the live teaser landing
+  - og-teaser.png (1200x630): 05/01 Official Announcement Postcard Open Graph card matching
+    the live teaser landing (hiwaeri's extracted vector artwork + creased cotton paper +
+    SVN-Calling Code Early Bird date; zero temporary survey CTA so link previews stay valid
+    after 07/01 survey close, and zero unreleased prices or venue address).
   - kodomare-icon-512.png (512x512): dark square stacked Kodomare mark (iOS apple-touch-icon & Discord OAuth icon)
-
-  Uses ONLY Kodomare's own hand-drawn artwork by hiwaeri (public/brand/title-lockup.webp,
-  public/brand/kodomare-logo-website.webp) and self-hosted Be Vietnam Pro. Zero borrowed art.
 
   Run from web/:  node scripts/make-brand-cards.mjs [--og-only]
 */
@@ -35,11 +35,17 @@ function readDataUrl(relPath, mime) {
   return `data:${mime};base64,${buf.toString('base64')}`;
 }
 
-const bvpVi = readDataUrl('node_modules/@fontsource/be-vietnam-pro/files/be-vietnam-pro-vietnamese-500-normal.woff2', 'font/woff2');
-const bvpLatinExt = readDataUrl('node_modules/@fontsource/be-vietnam-pro/files/be-vietnam-pro-latin-ext-500-normal.woff2', 'font/woff2');
-const bvpLatin = readDataUrl('node_modules/@fontsource/be-vietnam-pro/files/be-vietnam-pro-latin-500-normal.woff2', 'font/woff2');
-
-const titleLockupDataUrl = readDataUrl('public/brand/title-lockup.webp', 'image/webp');
+const callingReg = readDataUrl('public/fonts/svn-calling-code-regular.otf', 'font/otf');
+const callingBold = readDataUrl('public/fonts/svn-calling-code-bold.otf', 'font/otf');
+const paperUrl = readDataUrl('public/postcard/paper-texture.webp', 'image/webp');
+const airmailLeft = readDataUrl('public/postcard/airmail-left.svg', 'image/svg+xml');
+const airmailTop = readDataUrl('public/postcard/airmail-top.svg', 'image/svg+xml');
+const airmailRight = readDataUrl('public/postcard/airmail-right.svg', 'image/svg+xml');
+const date0404 = readDataUrl('public/postcard/date-0404.svg', 'image/svg+xml');
+const jpKodomare = readDataUrl('public/postcard/jp-kodomare.svg', 'image/svg+xml');
+const stampsCluster = readDataUrl('public/postcard/stamps-cluster.svg', 'image/svg+xml');
+const heroLockup = readDataUrl('public/postcard/hero-lockup.svg', 'image/svg+xml');
+const jpKimiE = readDataUrl('public/postcard/jp-kimi-e.svg', 'image/svg+xml');
 const logoDataUrl = readDataUrl('public/brand/kodomare-logo-website.webp', 'image/webp');
 
 const ogHtml = `<!doctype html>
@@ -48,91 +54,87 @@ const ogHtml = `<!doctype html>
 <meta charset="utf-8" />
 <style>
   @font-face {
-    font-family: 'Be Vietnam Pro';
+    font-family: 'SVN-Calling Code';
     font-style: normal;
-    font-weight: 500;
-    src: url('${bvpVi}') format('woff2');
-    unicode-range: U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;
+    font-weight: 400;
+    src: url('${callingReg}') format('opentype');
   }
   @font-face {
-    font-family: 'Be Vietnam Pro';
+    font-family: 'SVN-Calling Code';
     font-style: normal;
-    font-weight: 500;
-    src: url('${bvpLatinExt}') format('woff2');
-    unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
-  }
-  @font-face {
-    font-family: 'Be Vietnam Pro';
-    font-style: normal;
-    font-weight: 500;
-    src: url('${bvpLatin}') format('woff2');
-    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+    font-weight: 700;
+    src: url('${callingBold}') format('opentype');
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     width: 1200px;
     height: 630px;
     overflow: hidden;
-    background-color: #191B20;
-    color: #F6F3EA;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding-bottom: 6px;
+    background-color: #f8f5ee;
+    background-image: url('${paperUrl}');
+    background-size: cover;
+    background-position: center;
+    color: #2e5389;
+    font-family: 'SVN-Calling Code', monospace;
     -webkit-font-smoothing: antialiased;
-    --title-w: 560px;
+    position: relative;
   }
-  .hero {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+  img { display: block; position: absolute; }
+  .airmail-left { left: 0; top: 0; height: 630px; width: 13px; object-fit: cover; object-position: left top; }
+  .airmail-top { top: 0; left: 287px; width: 473px; height: auto; }
+  .airmail-right { top: 0; right: 0; width: 13px; height: auto; }
+  .date { left: 50px; top: 24px; width: 326px; height: auto; }
+  .jp-left { left: 0; top: 58px; height: 468px; width: auto; }
+  .stamps { right: 0; top: 20px; width: 448px; height: auto; }
+  .hero { left: 356px; top: 168px; width: 644px; height: auto; }
+  .jp-right { right: 0; bottom: 26px; width: 164px; height: auto; }
+  .eb {
+    position: absolute;
+    right: 196px;
+    bottom: 92px;
+    text-align: right;
   }
-  /* Matches TitleLockup.css (1600 x 1058, solid #F6F3EA bone-white mask, no glow/filter). */
-  .title-lockup {
-    width: var(--title-w);
-    aspect-ratio: 1600 / 1058;
-    background-color: #F6F3EA;
-    -webkit-mask-image: url('${titleLockupDataUrl}');
-    mask-image: url('${titleLockupDataUrl}');
-    -webkit-mask-size: 100% 100%;
-    mask-size: 100% 100%;
-    -webkit-mask-repeat: no-repeat;
-    mask-repeat: no-repeat;
-    -webkit-mask-position: 0 0;
-    mask-position: 0 0;
-  }
-  /* Matches TeaserPage.css desktop optical baseline alignment under the lower-left of the title. */
-  .meta {
-    width: var(--title-w);
-    margin-top: calc(var(--title-w) * -0.0165 - 1.15em);
-    text-align: left;
-    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
-    font-size: 16px;
-    font-weight: 500;
-    letter-spacing: 0.28em;
-    line-height: 1.6;
-    color: rgba(246, 243, 234, 0.64);
+  .eb-label {
+    font-size: 29px;
+    font-weight: 400;
+    letter-spacing: 0.13em;
+    line-height: 1.28;
     text-transform: uppercase;
-    white-space: nowrap;
   }
-  .logo-wrap {
-    margin-top: 56px;
-    line-height: 0;
+  .eb-time {
+    margin-top: 4px;
+    font-size: 29px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    line-height: 1.24;
   }
-  .logo-wide {
-    display: block;
-    height: 64px;
-    width: auto;
+  .disclaimer {
+    position: absolute;
+    left: 34px;
+    bottom: 18px;
+    font-size: 11px;
+    line-height: 1.42;
+    color: rgba(46, 83, 137, 0.85);
   }
 </style>
 </head>
 <body>
-  <div class="hero">
-    <div class="title-lockup" role="img" aria-label="Yorushika Tribute"></div>
-    <p class="meta">HÀ NỘI · 2027</p>
+  <img src="${airmailLeft}" class="airmail-left" alt="" />
+  <img src="${airmailTop}" class="airmail-top" alt="" />
+  <img src="${airmailRight}" class="airmail-right" alt="" />
+  <img src="${date0404}" class="date" alt="" />
+  <img src="${jpKodomare}" class="jp-left" alt="" />
+  <img src="${stampsCluster}" class="stamps" alt="" />
+  <img src="${heroLockup}" class="hero" alt="" />
+  <img src="${jpKimiE}" class="jp-right" alt="" />
+  <div class="eb">
+    <p class="eb-label">MỞ BÁN VÉ EARLY BIRD</p>
+    <p class="eb-time">20:00 · 10.01.2027</p>
   </div>
-  <div class="logo-wrap"><img src="${logoDataUrl}" alt="Kodomare" class="logo-wide" /></div>
+  <p class="disclaimer">
+    Sự kiện fan-made tribute không chính thức, không trực thuộc Yorushika.<br />
+    Toàn bộ bản quyền âm nhạc thuộc về Yorushika và Universal Music Japan.
+  </p>
 </body>
 </html>`;
 
@@ -169,7 +171,6 @@ try {
   await ogPage.setContent(ogHtml, { waitUntil: 'load' });
   await ogPage.evaluate(async () => {
     await document.fonts.ready;
-    // Wait one animation frame after image/mask decoding so the WebP mask is guaranteed painted.
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
   await ogPage.screenshot({ path: path.join(webRoot, 'public/og-teaser.png'), type: 'png' });

@@ -15,6 +15,26 @@
 @import '@fontsource-variable/inter/opsz.css';
 @import '@fontsource-variable/newsreader/opsz.css';
 @import '@fontsource-variable/newsreader/opsz-italic.css';
+
+/*
+  05/01 Postcard Teaser monospace voice (SVN-Calling Code, 38-39 KB OTF self-hosted).
+  Used for the postal Early Bird schedule, stamp button, and quiet disclaimer on the landing.
+*/
+@font-face {
+  font-family: 'SVN-Calling Code';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/svn-calling-code-regular.otf') format('opentype');
+}
+
+@font-face {
+  font-family: 'SVN-Calling Code';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/svn-calling-code-bold.otf') format('opentype');
+}
 /*
   The Japanese typeface (Shippori Mincho B1, song titles only) is not loaded
   here. Its stylesheet lists about 120 slices and weighs more than the rest of
